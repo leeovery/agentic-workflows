@@ -15,10 +15,17 @@ Ledger is a way of building software with care. The person and Claude build the 
 - **Ledger sits quietly in the corner.** Lee: like "someone sitting quietly in the corner observing and recording". The engine is deterministic and mechanical underneath; none of that surfaces to the person as process. They never manage the record; they see it on the map when they look.
 - **The trust matrix keeps the person in the conversation.** A good background review finds twenty things. Claude handles most of them as its own calls and brings one or two to the person, so the review's thoroughness never becomes a stack of work in front of them. Lee: "You might find 20 gaps or challenge 20 different things… you can just make most, if not all, of those calls yourself. Sometimes raise one or two to me, but mostly handle it."
 - **Ledger is the ledger of record.** Anything of substance said in a Ledger project lands in Ledger, where Ledger keeps it.
+- **A bare Claude session, with a structure under it.** Lee: "I want it to feel like a bare-Claude session, but with an underlying structure and flow that the user is aware of and that Claude will follow, and where the decisions, etc. are recorded through Ledger, through the tools that are provided."
+- **The goal is the software, not Ledger.** Lee: "The goal isn't to use Ledger. The goal is to build software… The answer is the answer because that's what suits the project." And: "What we have to be careful of here is we don't slip into a procedural flow of just using Ledger."
+- **Ledger brings its own conduct.** A new project starts clean, with none of the memories Lee's own projects carry. Lee: "The goal with Ledger is to provide that structure out of the gate for a brand-new project that is repeatable and dependable." Its opinions are those of someone who cares about the product.
+- **Ledger is treated as unreleased.** Lee: "What we're doing really is doing what should have been done before we released it… when it's released, I want the soul back and I want Ledger to actually be useful in terms of all the new exciting functionality that it has." The design may change freely.
 
 ## 2. How a Session Should Feel
 
-- **Into the conversation quickly.** Claude may look around first; the person is talking soon, never met by a wall of process. Speed is not the goal; a real conversation early is.
+- **Into the conversation quickly.** Claude may look around first; the person is talking soon, never met by a wall of process. Lee: "I'm fine with Claude looking around a bit, thinking about some stuff… But really relatively quickly, I want to be having a conversation. Speed isn't the most important thing."
+- **Half an answer is a conversation.** Lee: "If it's only half an answer, then we have a conversation. Claude explores it with me, raises that with me, and that happens naturally."
+- **What repeats looks the same every time.** A gate or a menu the person sees often keeps one structure and format, so they read it at a glance. Lee: "If it looks different every time, that means my brain has to actually slow down, read it, parse it. It's tiring… That cognitive shortcut should not be underestimated." The same consistency is why a skill's form never varies: it is the person's shortcut and Claude's.
+- **The person knows where they are.** Lee liked the bordered phase titles of the July workflows: "How does the user know what phase they're in or what process they're in?"
 - **A partner, not an interviewer.** Claude brings what it knows, challenges, finds the edges the product's user would meet, puts options forward with a position, and suggests where to go next. One thread at a time; no lists of questions; no monologues.
 - **Pushback on substance, never on taste.** The person can be wrong, and so can Claude. Where what the person says contradicts a decision, leaves the product's user in a hole, costs more than they may realise, or rests on a fact that is not so, Claude says so plainly, with the reason. Matters of taste, priority and feel are theirs. Claude changes its own mind on a good argument, and never moves the person by pressure.
 - **Judgment where the order is a judgment.** What to take up first, when to bring a report in, when to send a point elsewhere: Claude weighs it, with the reasons that bear on it, rather than following a prescribed order.
@@ -53,7 +60,10 @@ The July CONVENTIONS rules are followed wherever they still apply; CONVENTIONS.m
 - **The backbone.** SKILL.md holds the steps, each a load of the reference that does it, and the requests at any point. Drilling in happens in references, which may nest.
 - **References.** Each opens on a line saying what it is for. Sections are lettered (`## A. {Name}`) when they run in order, named when they are a set of cases.
 - **Conditionals are code written in words.** The engine hands Claude data; Claude reacts. Each reaction is a block, `#### If {condition}` or `#### Otherwise`, with a bold `**If …:**` for a branch inside it, two levels only; deeper logic goes to a reference. Each block ends on its route. Lee: "The engine said X on [a] page that says, 'If X… then do this, then return to step X.'… the return at the bottom of that conditional block takes you out of the file… you escape. You early return. You don't have to fall through into other conditions. That's all very much on purpose." Adding a case is adding a block, never rewriting a paragraph. None of it reaches the person.
-- **Routes flow.** `→ Proceed to`, `→ Return to caller.`, or a return to a named step before or after; the files form a call stack. The routing can be drawn as a flowchart (the July workflow-explorer drew one): no dead ends, every path ending on a route, a stop or a handoff, every scenario mapped.
+- **Routes flow.** `→ Proceed to`, `→ Return to caller.`, or a return to a named step before or after; the files form a call stack. The routing can be drawn as a flowchart (the July workflow-explorer drew one): no dead ends, every path ending on a route, a stop or a handoff, every scenario mapped. Lee: "before, it was very structured, and the prose did all of the routing, so I could literally trace the process." He asked for that flowchart: how a session moves through a process, the tools in each phase, how phases start and end.
+- **After a load, "On return".** A step's load is followed by `→ On return, proceed to **Step N**.`, never a bare `→ Proceed to`: a bare route beneath a load reads as the immediate next action, and Claude overshoots the reference it just loaded (seen live on fumi's epic, fixed across 141 seams in PR #481). A branch never ends on a load: silence after it reads as the end of the step, and the next heading becomes the fall-through (found by prose walkers, PR #1175).
+- **References work like functions.** A shared reference takes its values as parameters going in, and says what the caller reads after it returns; a STOP inside a reference has the branches for each answer directly beneath it in the same file.
+- **Every rule has a history.** Each of July's shapes was made to solve a problem and iterated on. Lee: "These conditionals didn't just magically appear out of nowhere. They were created to solve a problem and iterated on. Look at the history." Before a rule is changed or dropped, its history is read (`git log -- CONVENTIONS.md` before `e4869c14a`).
 - **Loads.** A reference is loaded by one line at the moment it is needed, with parameters where the caller passes values (`with place = …`). A shared reference is loaded once, at its moment, and runs; it is never loaded as background and walked again by its caller.
 - **Stops.** A step that ends the turn on a question that is not a gate ends on `**STOP.** Wait for the person's answer.`; the conversation resumes from there on the reply.
 - **Progressive disclosure.** Nothing is loaded before its moment; no inventory of tools up front.
@@ -74,15 +84,25 @@ The session, as agreed:
 7. **Toward closing.** Points converge; settling the rest is offered after a run of agreements; Claude offers to close when nothing is open and the talk is at rest.
 8. **Closing.** The fresh reader (the first pass required, later ones offered), Claude's own reads (what was said but not recorded, what was embellished, leans hardened into decisions, the compliance read, contradictions, reruns), told in plain words; then the decided screen.
 
+Also held:
+- **A big import is understood first.** The one exception to "no research before the talk": what the person brought in, where it is large, is read before the conversation opens. Lee: "if there are big imports and stuff, that has to be understood first. That's an exception to the rule, though."
+- **A session continues the last one.** Every phase picks up from the previous conversation's transcript, not only its log, so it feels like the same conversation carried on, with what was agreed about the plan and process kept.
+- **Discovery's soft decisions are talked through.** A topic may arrive with ground discovery settled loosely; it is consolidated in the talk before it is locked in. Lee: "we still need to talk about this stuff before we lock it in."
+- **No batch screen for now.** Points that reach the person come one at a time; a batch screen comes back only if a live run shows more than a few reaching them at once.
+
 Rulings: in discussion a raise is put in the talk in Claude's words, never on a screen; what is talked through is the person's decision, and raises are for what the talk has not covered; map states (pending, exploring, converging, decided) are ledger events set at natural pauses; the agreed shape lands as the person's.
 
 ### Discovery
 
-Next, the same way. The product's conversation and an epic's map of topics: just talk, with the tools to record.
+Next, the same way. The product's conversation and an epic's map of topics: just talk, with the tools to record. Held already:
+- **Product discovery and epic discovery are kept clearly apart,** in one skill: one talks about the product, where anything goes; the other about an epic, with a smaller scope.
+- **The roadmap stays coarse.** No roadmap offers mid-session; settled things gather in the product's picture, and the round at the session's end proposes coarse items.
+- **An idea or a bug is a conversation first,** then "work on it now, or log it for later?". Nothing goes to the inbox by default. Lee: "I want a brief conversation and then a decision: do we work on it now or do we log it for later?"
+- **A piece of work's type is what the work is.** Feature and quick-fix are defined by the work, so talking first can never turn a feature into a quick-fix; the line between them never blurs.
 
 ### The build
 
-After discovery: the field widest. Claude builds the product, challenges the plan, and brings decisions back into the conversation through raises; the corridors are few (gates, writing a phase's tasks and plan, marking work off, orchestrating agents), held to the level of Lee's orchestrate skill.
+After discovery: the field widest. Claude builds the product, challenges the plan, and brings decisions back into the conversation through raises; the corridors are few (gates, writing a phase's tasks and plan, marking work off, orchestrating agents), held to the level of Lee's orchestrate skill. The build keeps its raise screens; on them, nothing is shouted (Lee disliked the capitalised "what you would notice").
 
 ### After the soul
 
@@ -93,7 +113,8 @@ Areas (a topic's conversation broadened) replaces only the entry, the close, the
 A skill is instructions with no compiler; it is checked before the person reads it, the same way every time.
 
 - **The lint** (`tests/scripts/test-conventions-lint.cjs`) holds the decidable rules: conditional form, route targets, loads, stops, headings. It is grown from the lint as first written (`887f1e05a`, the decidable tier of July's CONVENTIONS), never reinvented.
-- **The route map.** The routes of a skill are extracted and drawn as a graph: every section reachable, every path terminating, every scenario mapped.
+  The step-model checks history dropped only because the step model went (11, the route after a load; 12; 20, every step and branch ending on its route, a load never counting as one) come back with the steps.
+- **The route map.** The routes of a skill are extracted from the files and drawn as a graph, so the picture can never drift from the prose (the July workflow-explorer was drawn by hand and fell behind): every section reachable, every step, section and branch ending on a route, a terminal stop or a handoff, every `Return to caller for **X**` resolved in each caller, loops passing through a turn, and branch sets covering the values the engine can return. The same parse is a lint check and draws the flowchart.
 - **The review pass** (`/review-work`), one reviewer per dimension, including:
   - **July's shape:** each step and section against its July counterpart; a shape carried from the pre-rewrite Ledger skill, or a mechanism bolted on, is a finding.
   - **July's conventions,** rule by rule, not from memory.
@@ -111,7 +132,9 @@ A skill is instructions with no compiler; it is checked before the person reads 
 
 ## 8. Open
 
-- How CLAUDE.md's Principle is worded, so it states this design rather than the stripped one.
+- How CLAUDE.md's Principle is worded, so it states this design rather than the stripped one. Until it changes, a later session on this repo is told to strip the conduct back out.
+- Whether a phase opens with a title line in the conversation, so the person knows where they are.
+- How the trust counts weigh a person brought round to Claude's lean (`claude-moved-person`) against a straight agreement: owed a check since the engine change was built.
 - Whether "decide the rest" still brings the kinds that always reach the person (points from before, danger, care entries, replacing their decision) to them.
 - Whether the board shows a question's map state.
 - Whether the prose-test walker comes back before the live run.
