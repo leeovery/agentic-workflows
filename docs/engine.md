@@ -34,7 +34,7 @@ Boot runs first on every entry into Ledger, your command and Claude's alike. It 
 
 ## Every surface is the engine's
 
-The screens you see — the menus, the gates, a raised question, the matrix, the board's views — are drawn by the engine and relayed exactly as drawn, never written afresh by Claude from a template it was trying to follow. Each menu has its help beside it. Where Ledger's Claude Code mod runs, it draws the same menus as buttons; without it, the engine's text is the menu.
+The screens you see — the menus, the gates, the matrix, the board's views — are drawn by the engine and relayed exactly as drawn, never written afresh by Claude from a template it was trying to follow. In a discussion, a question raised is said in Claude's own words, not drawn. Each menu has its help beside it. Where Ledger's Claude Code mod runs, it draws the same menus as buttons; without it, the engine's text is the menu.
 
 ## What it changed
 

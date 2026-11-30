@@ -118,10 +118,11 @@ describe('pipeline simulation: epic', () => {
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'in-progress');
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress · mail waiting (recommended)');
     assert.match(sim.render(['send-report', `${wu}.alpha`, '--sent', decision.message_path], { expect: 'content' }), /^\/ledger orbit alpha$/m);
-    // The entry raises the waiting message before anything is read; the
-    // question it raised is asked, and the message answered by it leaves.
+    // The entry names the waiting message in what it reads, drawing none of
+    // it; the question it raises is put on the map, and the message
+    // answered by it leaves.
     enterEntry(sim, wu, 'discussion', 'alpha');
-    assert.match(sim.sections, /^=== DISPLAY: waiting mail [^\n]*\n1 message waiting — raised before anything else\n\nFrom Beta · \d{1,2} [A-Z][a-z]{2}\na-decision\n/);
+    assert.doesNotMatch(sim.sections, /^=== DISPLAY: /m);
     const raised = sim.run(['ledger', 'ask', `${wu}.discussion.alpha`], null, JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'Does a-decision change alpha?' }));
     assert.strictEqual(sim.run(['topic', 'answered', wu, 'alpha', '001-a-decision', '--entry', raised.id]).remaining, 0);
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress (recommended)');

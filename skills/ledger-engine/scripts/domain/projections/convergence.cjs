@@ -85,7 +85,7 @@ function settled(mine, yours) {
 function offerData(run, forecast, warnings) {
   return dataSection([
     `offer: ${run === null ? 'on the person\'s word' : `after ${run} agreements in a row`}`,
-    'forecast: the ask rule\'s as the counts stand now, never binding — settling raises each open question as any call, and the rule decides each; at settle time a point may still be drawn blind and come to the person, its reveal saying why',
+    'forecast: the ask rule\'s as the counts stand now, never binding — settling raises each open question as any call, and the rule decides each; at settle time a point may still be asked blind and come to the person, its reveal saying why',
     ...forecast.map(({ short, kind, mine }) => `open ${short}: ${mine ? 'mine' : 'yours'}, ${kind ?? 'no kind'}`),
     ...warnings.map((warning) => `warning: ${warning}`),
   ]);

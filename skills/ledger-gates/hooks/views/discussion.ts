@@ -79,7 +79,7 @@ function openLines(view: Discussion, width: number): Line[] {
 }
 
 function messageLines(view: Discussion, width: number): Line[] {
-  const summary = `${view.messages.length}${view.live ? ' · raised at the next pause' : ''}`
+  const summary = `${view.messages.length}${view.live ? ' · taken in at the next pause' : ''}`
 
   return section(
     heading('talk:mail', { text: 'MESSAGES WAITING', bold: true, color: COLOUR.needs }, [{ text: summary, color: COLOUR.secondary }], width),
@@ -264,9 +264,9 @@ const entryLines = (entry: Entry, kit: Kit): Line[] => [
 
 type MessagePage = { topic: string; file: string; title: string; from: string; when: string; text: string }
 
-/** A message waiting read in full: who sent it and when, that it waits to be raised, and its words. */
+/** A message waiting read in full: who sent it and when, that it waits to be taken in, and its words. */
 const messagePageLines = (message: MessagePage, kit: Kit): Line[] => [
-  ...titled('message', [{ text: message.title, bold: true }], [{ text: `${MARK.message} from ${message.from} · ${message.when} · waiting to be raised`, color: COLOUR.needs }], kit.width),
+  ...titled('message', [{ text: message.title, bold: true }], [{ text: `${MARK.message} from ${message.from} · ${message.when} · waiting to be taken in`, color: COLOUR.needs }], kit.width),
   ...prose('message:text', message.text),
 ]
 
