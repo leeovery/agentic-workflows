@@ -21,7 +21,7 @@ The person's keep holds the decision, and the build changes the code to match; t
 
 ## Doors
 
-Every call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb} …`, its content one JSON object on stdin through a quoted heredoc (`<<'JSON'`). `{place}` is where the phase writes to the ledger, as its skill names it; `--task` and `--parks` are the build's, naming a task.
+Every call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb} …`, its content one JSON object on stdin through a quoted heredoc (`<<'JSON'`). `{place}` is the address of the work it is loaded in, `{work_unit}.{phase}.{topic}`; `--task` and `--parks` are the build's, naming a task.
 
 - The finding → `ledger find {place} --relies-on {decision} [--task {task}]`, `{"text", "how", "known": "read", "by": "claude", "who_moved_whom": "none"}`.
 - Your call → `raise {place} --replaces {decision} --reason new-fact --cause {finding} [--parks {task}]`, `{task}` the one the work is in.

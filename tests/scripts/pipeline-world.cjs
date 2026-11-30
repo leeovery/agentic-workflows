@@ -808,11 +808,12 @@ function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }, { 
 }
 
 /**
- * A discussion worked from its entry to its close as the prose works it
- * (9.3, 9.7): the entry; the reads — every other decided topic's record and
- * the product record; each waiting message raised as a question and answered
- * off the mailbox; the topic's shape asked, explored and landed as the
- * person's decision, the log written; then the close — an epic's topic's through its
+ * A discussion worked from its entry to its close in the prose's order, its
+ * talk cut to the shape alone (9.3, 9.7): the entry; the reads — every other
+ * decided topic's record, as the talk reaches it, and the product record;
+ * each waiting message taken in as a question and answered off the mailbox;
+ * the topic's shape asked, explored and landed as the person's decision, the
+ * log written; then the close — an epic's topic's through its
  * decided gate's yes, a feature's staged into its spec. Answers what the yes,
  * or the stage, answered.
  * @param {Sim} sim @param {string} wu @param {string} topic

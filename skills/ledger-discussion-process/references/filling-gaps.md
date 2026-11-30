@@ -16,11 +16,20 @@ A question the code, the record or a run can answer is a fact, not a call: check
 
 Everything else the talk has not settled is a call: what the product does, a data shape, a contract, the code's insides, the process. Large or small, it goes through a raise.
 
+A fact, once checked or read from the record:
+
+→ Return to caller.
+
+A call:
+
 → Proceed to **B. Raise It**.
 
 ## B. Raise It
 
 Raise the call before you say anything about it. Its question goes on the map first, where it is not there yet.
+
+- **A decision you would now change**, yours or the person's, is raised as its replacement: `--replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}]` in place of `--answers`.
+- **A fact only the person holds**, such as a deadline, an outside constraint or an account you cannot reach, is raised with `--fact`.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs raise {work_unit}.discussion.{topic} --answers {id} [--relies-on {entry_id} …] <<'JSON'
@@ -28,22 +37,23 @@ node .claude/skills/ledger-engine/scripts/engine.cjs raise {work_unit}.discussio
 JSON
 ```
 
-- **A decision you would now change**, yours or the person's, is raised as its replacement: `--replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}]` in place of `--answers`.
-- **A fact only the person holds**, such as a deadline, an outside constraint or an account you cannot reach, is raised with `--fact`.
-
 → Proceed to **C. What the Engine Answers**.
 
 ## C. What the Engine Answers
 
 Where it asks, the raise's answer carries what you say: its `question`, and its `ways` in the order to put them, each with the `pick` the person's answer is recorded by.
 
-- **`proceed`**: at the next natural break, name what landed since the last one, together and briefly, each as what the product now does, so the person can glance over them. One they challenge is talked through; a change they make is a replacement of theirs (**[recording.md](recording.md)**, A Changed Answer).
-- **`ask`**: put it to the person at a natural break, in the talk. Say the situation as the product's user would meet it, the ways, what you would pick, its `lean`, and why, its `why`, and the strongest case for another way; then ask what they think. One call at a time, never a list of them, and no screen.
-- **`blind`**: the same, its ways in the order given and no lean. Once they have answered, their answer's `reveal` gives your lean and whether they took it: say where you stood.
+- **`proceed`:** at the next natural break, name what landed since the last one, together and briefly, each as what the product now does, so the person can glance over them. One they challenge is talked through; a change they make is a replacement of theirs (**[recording.md](recording.md)**, A Changed Answer).
+- **`ask`:** put it to the person at a natural break, in the talk. Say the situation as the product's user would meet it, the ways, what you would pick, its `lean`, and why, its `why`, and the strongest case for another way; then ask what they think. One call at a time, never a list of them, and no screen.
+- **`blind`:** the same, its ways in the order given and no lean. Once they have answered, their answer's `reveal` gives your lean and whether they took it: say where you stood.
 
-A `proceed` or a `check`:
+A `proceed`:
 
 → Return to caller.
+
+A `check`, which raising-a-call.md takes as a fact to find out:
+
+→ Proceed to **A. A Fact or a Call**.
 
 An `ask` or a `blind`:
 
@@ -59,13 +69,13 @@ Record it as **[raising-a-call.md](../../ledger-shared/references/raising-a-call
 
 ## E. Settling the Rest
 
-Where an answer carries `convergence`, meaning the person has agreed with your leans enough times running, or where the person asks, offer to settle what is still open:
+Where an answer carries `convergence`, meaning the person has agreed with your leans enough times running, or where the person asks, offer to settle what is still open. Add `--asked` where the person asked:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render convergence {work_unit}.{topic} [--asked]
 ```
 
-`--asked` is added on the person's word. The screen shows how many points are open, how many you would settle, and which would still come to them. It draws nothing where there is nothing to settle. Its yes is the yes to close as well: raise each open question in turn, name what landed together, put what comes to the person in the talk one at a time as **C** says, and once each is answered:
+The screen shows how many points are open, how many you would settle, and which would still come to them. It draws nothing where there is nothing to settle. Its yes is the yes to close as well: raise each open question in turn, name what landed together, put what comes to the person in the talk one at a time as **C** says, and once each is answered:
 
 → Return to **[the skill](../SKILL.md)** for **Step 3**.
 

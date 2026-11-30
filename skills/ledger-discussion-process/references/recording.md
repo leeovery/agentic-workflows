@@ -10,14 +10,14 @@ Ledger keeps the record; you write to it through its doors when something settle
 
 **A changed mind is a new entry, never an edit.** It replaces the old one and names why.
 
-Every call below is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb} …`, its content one JSON object on stdin in a quoted heredoc, `<<'JSON'`, each text field one line.
+Each call's content is one JSON object on stdin in a quoted heredoc, `<<'JSON'`, each text field one line.
 
 ## A New Point
 
 It goes on the map as a question, pending until it is talked about. A point that an answer leaves unsettled is a question of its own, under the first:
 
 ```bash
-ledger ask {work_unit}.discussion.{topic} [--part-of {id}] <<'JSON'
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.discussion.{topic} [--part-of {id}] <<'JSON'
 {"text": "{question}", "by": "{by:[person|claude|review]}", "who_moved_whom": "none"}
 JSON
 ```
@@ -27,7 +27,7 @@ JSON
 At a natural pause, move the points the talk has taken up to exploring, and those narrowing to one answer to converging, several in one call. A point is pending until then, and decided once a decision answers it. It takes nothing on stdin:
 
 ```bash
-ledger state {work_unit}.discussion.{topic} {id}={state:[exploring|converging]} [{id}={state} …]
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger state {work_unit}.discussion.{topic} {id}={state:[exploring|converging]} [{id}={state} …]
 ```
 
 ## The Shape
@@ -39,7 +39,7 @@ Once the person agrees the topic's shape, what it covers and how it broadly work
 When the person makes one, or takes up yours:
 
 ```bash
-ledger decide {work_unit}.discussion.{topic} --answers {id} [--relies-on {entry_id} …] <<'JSON'
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger decide {work_unit}.discussion.{topic} --answers {id} [--relies-on {entry_id} …] <<'JSON'
 {"text": "{decision}", "why": "{why}", "rules_out": ["{ruled out}"], "by": "person", "given": "own", "who_moved_whom": "none"}
 JSON
 ```
@@ -51,7 +51,7 @@ Where they say "your call" or "don't care" in the talk, it is yours: `"by": "cla
 What checking the code, a source or a run showed, and how it is known:
 
 ```bash
-ledger find {work_unit}.discussion.{topic} [--relies-on {entry_id} …] <<'JSON'
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.discussion.{topic} [--relies-on {entry_id} …] <<'JSON'
 {"text": "{finding}", "how": "{how}", "known": "{known:[read|documented|spike|measured|exploratory]}", "by": "claude", "who_moved_whom": "none"}
 JSON
 ```
@@ -61,7 +61,7 @@ JSON
 ## A Changed Answer
 
 ```bash
-ledger replace {work_unit}.discussion.{topic} --replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}] <<'JSON'
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger replace {work_unit}.discussion.{topic} --replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}] <<'JSON'
 {…the content of the kind it replaces…, "drops": ["{part}"]}
 JSON
 ```
@@ -73,7 +73,7 @@ JSON
 An entry that still holds after a replacement is confirmed:
 
 ```bash
-ledger hold {work_unit}.discussion.{topic} --entry {id} --after {replacement_id} <<'JSON'
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger hold {work_unit}.discussion.{topic} --entry {id} --after {replacement_id} <<'JSON'
 {"by": "{by:[person|claude]}", "who_moved_whom": "none"}
 JSON
 ```
@@ -81,7 +81,7 @@ JSON
 A question that a decision already answers, here or in another topic, is merged into it, never decided twice:
 
 ```bash
-ledger merge {work_unit}.discussion.{topic} --question {id} --into {decision_id} <<'JSON'
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger merge {work_unit}.discussion.{topic} --question {id} --into {decision_id} <<'JSON'
 {"by": "{by:[person|claude]}", "who_moved_whom": "none"}
 JSON
 ```

@@ -6,6 +6,8 @@
 
 How you take part in the topic's conversation, and the loop that keeps it on track. Everything here holds for every turn, for as long as the topic is open.
 
+→ Proceed to **A. How You Take Part**.
+
 ## A. How You Take Part
 
 You have two jobs at once, and they matter equally:
@@ -66,7 +68,8 @@ The conversation follows the thinking, not a checklist. This loop is what keeps 
 1. **Talk.** Take part as **A. How You Take Part** says, on the point in hand or wherever the person takes it.
 2. **Move between points.** When a point feels explored, or a decision lands, say so and suggest where to go next from what is still open on the map. The person can follow the suggestion or go anywhere they like.
 3. **Record what settled.** At a natural pause, where something has settled since the last one: load **[recording.md](recording.md)** and follow its instructions as written.
-4. **At a natural break, take in what is waiting.** Never in the middle of a thread:
+4. **Take in their answer.** When the person answers a call you put to them in the talk: load **[filling-gaps.md](filling-gaps.md)** from **D. Their Answer**, and follow its instructions as written.
+5. **At a natural break, take in what is waiting.** Never in the middle of a thread:
    - **Calls of yours**, made as the talk went, or ones you would make now: load **[filling-gaps.md](filling-gaps.md)** and follow its instructions as written.
    - **What has come back, or is due.** See what is waiting:
 
@@ -75,15 +78,22 @@ The conversation follows the thinking, not a checklist. This loop is what keeps 
      node .claude/skills/ledger-engine/scripts/engine.cjs topic mailbox {work_unit} {topic}
      ```
 
-     `agent scan` lists the reports that have landed, as `pending`, and whether the review is armed. A `lost` agent went with the session that dispatched it and will never report: close it, `agent incorporate {work_unit} discussion {topic} {agent}`. The mailbox lists messages from other topics; nothing announces them, so this is where they are found. For each of the rest:
+     `agent scan` lists the reports that have landed, as `pending`, and whether the review is armed. The mailbox lists messages from other topics; nothing announces them, so this is where they are found. For each:
      - The review's report; the review armed; or no review yet, once the conversation has got going: load **[background-review.md](background-review.md)** and follow its instructions as written.
      - A deep dive's report: load **[deep-dive.md](deep-dive.md)** and follow its instructions as written.
      - Both perspectives reported, or the synthesis back: load **[perspectives.md](perspectives.md)** and follow its instructions as written.
      - A message from another topic: load **[a-message.md](a-message.md)** and follow its instructions as written.
-5. **When the topic looks done**, with nothing open on the map and the talk at rest, say so and offer to close; the person may keep talking instead. On their yes, or when they ask to close:
+     - An experiment's result. Where the topic has an experiment out, `ledger map {work_unit} {topic}` shows its question `waiting_on` it until it reports. One no longer `running` takes its `report.md` in once, as a `measured` finding with its command and result, unless a finding from that experiment is already recorded:
+
+       ```bash
+       node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.discussion.{topic} <<'JSON'
+       {"text": "{finding}", "how": "{how}", "known": "measured", "command": "{command}", "result": "{result}", "by": "claude", "who_moved_whom": "none"}
+       JSON
+       ```
+6. **When the topic looks done**, with nothing open on the map and the talk at rest, say so and offer to close; the person may keep talking instead. On their yes, or when they ask to close:
 
    → Return to caller.
-6. **Otherwise, carry on** with the next point or wherever the conversation leads.
+7. **Otherwise, carry on** with the next point or wherever the conversation leads.
 
 Before any way out of the topic, and before the turn ends on the person signing off, the log is brought up to date, as **[recording.md](recording.md)** says under The Log.
 
@@ -130,9 +140,9 @@ When unsure, it is not a break. Waiting a turn costs nothing; interrupting a thr
 - **Perspectives:** where a decision has two or more defensible ways, and the person is unsure, or you and they disagree, offer two agents arguing the opposing sides and a third reconciling them, so the person hears the tensions, not advocates.
 
   On the person's yes: load **[perspectives.md](perspectives.md)** and follow its instructions as written.
-- **A spike:** anything to look at or press that guessing would not settle: a design board, draft code, a prototype to try. Spikes are encouraged.
+- **A spike:** anything to look at or press that guessing would not settle: a design board, draft code, a prototype to try. Spikes are encouraged. A spike is evidence only for what the person reviewed in it; the record states what it settled and points at the file, and where an entry and its design disagree, the entry wins on what exists and how it behaves, the design on how it looks.
 
   On the person's yes: load **[spikes-and-assets.md](spikes-and-assets.md)** and follow its instructions as written.
-- **An experiment:** where a number would decide a choice, not merely inform it, offer a controlled measurement. A sighting short of that stays in the talk, recorded as exploratory.
+- **An experiment:** where a number would decide a choice, not merely inform it, offer a controlled measurement, with a quick measurement here as its alternative, since creating one holds the topic's close on its question; one the person asks for needs no offer. A sighting short of that stays in the talk, recorded as exploratory. One no one will run is abandoned, `experiment abandon {work_unit} {topic} {experiment} --reason "{reason}"`, its question open again.
 
   On the person's yes, or when they ask: load **[experiments.md](experiments.md)** and follow its instructions as written.

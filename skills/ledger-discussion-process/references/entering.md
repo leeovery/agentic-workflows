@@ -6,13 +6,15 @@
 
 This takes the session from the handoff to the first thing said to the person: enter the topic, read what the opening needs, deal with anything waiting, put the brief's open questions on the map, and open the conversation. It is quick: the person should be talking within a minute.
 
+→ Proceed to **A. Enter the Topic**.
+
 ## A. Enter the Topic
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs enter discussion {work_unit} {topic}
 ```
 
-If another session already has the topic open, the entry asks the person first and enters nothing. If they leave it to that session, the turn ends there.
+If another session already has the topic open, the entry asks the person first and enters nothing.
 
 → Proceed to **B. Read What the Opening Needs**.
 
@@ -25,28 +27,36 @@ The entry's DATA lists what there is to read. Read what the opening needs:
 - where the topic's log leaves off, if this is not the first session;
 - a `catch up` transcript, where the DATA names one, as the framework says;
 - a large import the person brought, in full;
-- an `earlier` one as input never changed: the record the topic left where it was before.
+- an `earlier` one as input never changed: what the work left in its first place, a topic back from the roadmap or a piece of work moved here from another kind, its logs among them.
 
-Research nothing else yet: no one knows where the conversation will go.
+The rest the DATA names (the decided topics' records, discovery's logs, the seeds, the spikes) is read when the talk reaches what it bears on. Research nothing else yet: no one knows where the conversation will go.
 
 → Proceed to **C. Anything Waiting**.
 
 ## C. Anything Waiting
 
-These are dealt with before the conversation opens:
+These are dealt with before the conversation opens.
+
+Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+
+Where the DATA names a report as `landed`, take it in from its row, `agent scan {work_unit} discussion {topic}`, which moves what has landed to `pending`.
 
 - **Messages from other topics, or a background agent's report** that landed or was lost since the last session, the DATA's `mail`, `landed` and `lost`. A lost agent went with the session that dispatched it and will never report: close it, `agent incorporate {work_unit} discussion {topic} {agent}`. For each of the rest:
   - The review's report: load **[background-review.md](background-review.md)** and follow its instructions as written.
+  - The closing reader's report, landed after its session ended: load **[background-review.md](background-review.md)** and follow its instructions as written, taking it in as the close does (**[closing.md](closing.md)**, D. What the Pass Found).
   - A deep dive's report: load **[deep-dive.md](deep-dive.md)** and follow its instructions as written.
   - A perspective's or a synthesis's report: load **[perspectives.md](perspectives.md)** and follow its instructions as written.
   - A message: load **[a-message.md](a-message.md)** and follow its instructions as written.
-- **An experiment's result.** A question `ledger map {work_unit} {topic}` shows `waiting_on` an experiment no longer `running` takes its `report.md` in as a `measured` finding, with its command and result (**[recording.md](recording.md)**, A Finding). One no one will run is abandoned, `experiment abandon {work_unit} {topic} {experiment} --reason "{reason}"`, its question open again.
-- **Decisions here that rest on something since replaced**, the DATA's `affected`: confirm each that still holds, `ledger hold`, or replace it. One of the person's is settled with them.
+- **Decisions here that rest on something since replaced**, the DATA's `affected`: confirm each that still holds, `ledger hold`, or replace it. One of the person's is settled with them. A replacement you would make is a call, raised as its replacement:
 
-  Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+  ```bash
+  node .claude/skills/ledger-engine/scripts/engine.cjs raise {work_unit}.discussion.{topic} --replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}] <<'JSON'
+  {the call, as raising-a-call.md gives it}
+  JSON
+  ```
 
-  A replacement you would make is a call, raised as its replacement (**[filling-gaps.md](filling-gaps.md)**, B. Raise It).
-- **A topic already decided**, entered only to settle those, as the DATA's `stays decided` says: once they are settled, go back to the epic's menu, and the session ends there.
+  What it answers is taken as **[filling-gaps.md](filling-gaps.md)** says, from C. What the Engine Answers.
+- **A topic already decided**, entered only to settle those, as the DATA's `stays decided` says: once they are settled, bring the log up to date (the DATA's `log`, appended), go back to the epic's menu, and the session ends there.
 
   ```bash
   node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}
@@ -56,7 +66,7 @@ These are dealt with before the conversation opens:
 
 ## D. Put the Brief's Questions on the Map
 
-Each question the brief leaves open goes on the map, so nothing from it is lost:
+On a first session, each question the brief leaves open goes on the map, so nothing from it is lost; a later session finds them there already:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.discussion.{topic} <<'JSON'
@@ -64,7 +74,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.disc
 JSON
 ```
 
-A point from before, which the brief marks with its id, goes on with that id, adding `"from_before": "{id}"`, so it always comes to the person.
+A point from before, which the brief marks with its id, goes on with that id, adding `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean. What the person settled in discovery is working ground: never asked again unless something here contradicts it or they reopen it. What the brief leaves open is still open.
 
 Then search earlier work in the topic's area, each term a search of its own:
 
@@ -82,7 +92,7 @@ A decision that still holds is built on, never made again. One that has to chang
 
 A first session opens in a few lines:
 
-1. What the brief covers. Where the work came here from a quick-fix, the entry also names its branch with unlanded commits, `kept branch`, and any fix work set aside, `kept work`: say what they are and what needs deciding about them.
+1. What the brief covers. Where the work came here from a quick-fix, the entry also names its branch with unlanded commits, `kept branch`, and any fix work set aside, `kept work`: say what they are, and the calls `kept work`'s line gives.
 2. How the session runs: the person leads, you push back where you disagree, and the record is kept as you go.
 3. Where you would start, and why, leaving them free to go elsewhere. You have read what there is to talk about, so suggest a place to begin; never ask an open "where shall we start?".
 

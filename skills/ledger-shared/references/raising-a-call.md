@@ -92,7 +92,7 @@ A raise is not a gate: its answer never goes to `gate`. `{id}` is the id the rai
 
 The person may also:
 - **Not follow it**, at a screen's Explain or in words in the talk → `raise answer {id} --didnt-follow`; explain it again, then, on a screen, `raise show {id}`. The question stays open.
-- **Ask for the technical side** on a screen → `raise show {id} --technical`; `raise show {id}` hides the mechanism again.
+- **Ask for the technical side**, on a screen or in the talk → `raise show {id} --technical`, which answers the mechanism; on a screen, `raise show {id}` hides it again.
 - **Comment or ask about it** → talk it through, then, on a screen, `raise show {id}`.
 
 Where the answer carries `care_drop`, propose dropping that care entry, as the framework says.

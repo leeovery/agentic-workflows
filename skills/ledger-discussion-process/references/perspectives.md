@@ -23,17 +23,23 @@ Brief each agent the dispatch names, and call both, each Agent call's `subagent_
 
 ## When Both Have Reported
 
-A synthesis reconciles them, on the `set` the dispatch answered; then close each perspective, `agent incorporate {work_unit} discussion {topic} {agent}`:
+A synthesis reconciles them, on the `set` the dispatch answered. Dispatch and brief it, then make the Agent call, its `subagent_type` the agent `brief` names and its prompt the pointer alone:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent dispatch {work_unit} discussion {topic} --kind synthesis --set {set}
 node .claude/skills/ledger-engine/scripts/engine.cjs brief synthesis {work_unit} {topic} --agent {agent}
 ```
 
+Then close each perspective, `agent incorporate {work_unit} discussion {topic} {agent}`: the perspectives feed the synthesis, never the conversation.
+
+Where one of the pair was lost, the synthesis has no whole pair to read: close both, `agent incorporate`, and offer the perspectives again.
+
 → Return to caller.
 
 ## When the Synthesis Comes Back
 
-Tell the person the tensions it found. One they take up becomes a question on the map. Weigh each of its unresolved questions: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
+Read the report, then record the tensions it holds by the ids its headings carry, `agent ack {work_unit} discussion {topic} {agent} --findings {T1,T2}`, or `--clean` where it found none.
+
+Tell the person the tensions it found. One they take up becomes a question on the map, recorded against the tension, `agent surface {work_unit} discussion {topic} {agent} {tension} --question {id}`. Once the person has heard them, close the rest, `agent incorporate {work_unit} discussion {topic} {agent}`. Weigh each of its unresolved questions: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
 
 → Return to caller.

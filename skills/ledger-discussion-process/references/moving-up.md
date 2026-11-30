@@ -17,3 +17,5 @@ node .claude/skills/ledger-engine/scripts/engine.cjs enter discovery {home} --mo
 ```
 
 Once it enters, invoke `/ledger-discovery none {work_unit}`, or `/ledger-discovery none none` for the product's conversation; the conversation carries on there.
+
+**STOP.** Do not proceed — terminal condition.

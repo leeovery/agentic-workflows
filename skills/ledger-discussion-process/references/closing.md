@@ -6,6 +6,8 @@
 
 This closes the topic: a last read of everything it decided, by a fresh reader and by you; what that read finds, put right and told to the person; then the close they say yes to. Nothing new is decided here unless the read turns up something that needs it, and then the conversation takes it up as it would anywhere.
 
+Each question still open on the map is closed first: answered in the talk, settled as your call (**[filling-gaps.md](filling-gaps.md)**), moved to another topic with its message, or put on the roadmap. Nothing waits half-decided.
+
 The close has a checklist. See its items:
 
 ```bash
@@ -24,7 +26,11 @@ A background agent still running may hold something the read needs. Wait for any
 node .claude/skills/ledger-engine/scripts/engine.cjs render wait-agents {work_unit}.{topic}
 ```
 
-It draws nothing where none runs. Take in each report that lands by its file, as the loop in **[the-conversation.md](the-conversation.md)** says.
+It draws nothing where none runs. Take in each report that lands from its row, `agent scan {work_unit} discussion {topic}`, by its kind:
+
+- The review's report: load **[background-review.md](background-review.md)** and follow its instructions as written.
+- A deep dive's report: load **[deep-dive.md](deep-dive.md)** and follow its instructions as written.
+- A perspective's or a synthesis's report: load **[perspectives.md](perspectives.md)** and follow its instructions as written.
 
 → Proceed to **B. The Fresh Reader**.
 
@@ -47,12 +53,12 @@ Each is an item of the checklist.
 
 Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 
-- **`decisions-entered`: the record against the conversation, both ways.** Every decision made in the talk has its entry, and every answer the person gave landed. Then the other way: nothing in the record says more than was said. Look for a decision worded beyond what was agreed, a detail no one discussed, and a lean of the person's, or a suggestion of yours they never took up, recorded as their decision. A missing entry is written; an overstated one is replaced, `--reason was-wrong`; one recorded as the person's that was only a lean is put to them now, in the talk, and their answer replaces or confirms it. Read the brief against the record too: an open question of the brief's that never reached the map goes on it, as does a point it marks as from before, asked with its id from before.
+- **`decisions-entered`:** the record against the conversation, both ways. Every decision made in the talk has its entry, and every answer the person gave landed. Then the other way: nothing in the record says more than was said. Look for a decision worded beyond what was agreed, a detail no one discussed, and a lean of the person's, or a suggestion of yours they never took up, recorded as their decision. A missing decision of the person's is written as theirs; a missing call of yours goes through a raise (**[filling-gaps.md](filling-gaps.md)**), never `ledger decide`. An overstated decision of yours is replaced, `--reason was-wrong`; an overstated one of the person's is raised as its replacement, which always comes to them. One recorded as the person's that was only a lean is put to them now, in the talk, and their answer replaces or confirms it. Read the brief against the record too: an open question of the brief's that never reached the map goes on it, as does a point it marks as from before, asked with its id from before.
 - **`conflicts-read`:** no two current answers on the topic contradict each other. A pair that does is talked through, and one of them replaced.
 - **`findings-rerun`:** each measured or exploratory finding a decision rests on is run again by its command. A value that has changed is replaced, `--reason was-wrong`, with the new result; each decision relying on it is then confirmed (`ledger hold`) or raised as its replacement (`raise --replaces`).
-- **`compliance`:** the record kept the way Ledger keeps it, where the engine cannot see: a call you made in the talk without a raise, and anything written or committed by hand where a door does it. Raise the call now; put what was written by hand through its door. Mark the item once the read is done.
+- **`compliance`:** the record kept the way Ledger keeps it, where the engine cannot see: a call you made in the talk without a raise, and anything written or committed by hand where a door does it. A call already landed without a raise is raised now as its replacement, `--reason was-wrong`, so the ask rule weighs it; put what was written by hand through its door. Mark the item once the read is done.
 
-The engine reads the rest itself, as its own item, `record-kept`: where `checklist show` names a fault under it, put it right as its way says. A commit to the state branch made by hand since the topic was entered is named in the answer's `warnings`, never as a fault, and holds nothing: tell the person of each in a line.
+The engine reads the rest itself, as its own item, `record-kept`: where `checklist show`, or the close, names a fault under it, put it right as its way says. A commit to the state branch made by hand since the topic was first entered, or since its last close where that is later, is named in the answer's `warnings`, never as a fault, and holds nothing: tell the person of each in a line.
 
 → Proceed to **D. What the Pass Found**.
 
@@ -60,11 +66,13 @@ The engine reads the rest itself, as its own item, `record-kept`: where `checkli
 
 The fresh reader's findings are taken in as the review's are. A `product` finding is a line for the close's payload (**E**), written nowhere before the person's yes.
 
-When the fresh reader's report lands: load **[background-review.md](background-review.md)** and follow its instructions as written.
+When the fresh reader's report lands, move it to pending, `agent scan {work_unit} discussion {topic}`.
+
+Once it is pending: load **[background-review.md](background-review.md)** and follow its instructions as written.
 
 Then tell the person what the closing pass found, in plain words: what was missing from the record and is in it now, what changed and why, and what still needs them, one at a time. Where it found nothing, say so in a line.
 
-Where the topic has moved since the reader was dispatched, by its findings or your own reads, with a question opened or an answer replaced, offer another pass over what changed, once the talk has closed what the first opened. Once a pass leaves the topic as it found it, `closing-pass` is done. Where the person declines another, mark it done with the decline:
+Where the topic has moved since the reader was dispatched, by its findings or your own reads, with a question opened or a decision made on it, a replaced answer among them, offer another pass over what changed, once the talk has closed what the first opened. Once a pass leaves the topic as it found it, `closing-pass` is done. Where the person declines another, mark it done with the decline:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs checklist done decided {work_unit} {topic} closing-pass --declined

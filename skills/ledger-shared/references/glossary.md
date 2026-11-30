@@ -291,7 +291,7 @@ A shared file kept to be searched rather than read: one the person shares for re
 The files a piece of work had from before Ledger that the migration found no place for — old plans, agent reports, research — kept with the work, or with the product, for Claude to look in when the work needs them.
 
 **mail**:
-The messages waiting for a discussion or investigation: from another topic of the same epic, from a later phase that met a question only that conversation can settle, or from a conversation outside the work that found something bearing on it. Its next session raises each one, and it cannot close while one waits; the menus show it as *mail waiting*.
+The messages waiting for a discussion or investigation: from another topic of the same epic, from a later phase that met a question only that conversation can settle, or from a conversation outside the work that found something bearing on it. Its next session takes each one in, and it cannot close while one waits; the menus show it as *mail waiting*.
 _Avoid_: triage waiting, triage queue, queue
 
 **message**:
