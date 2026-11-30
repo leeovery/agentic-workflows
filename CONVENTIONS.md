@@ -114,7 +114,7 @@ Load **[framework.md](../ledger-shared/references/framework.md)** and follow its
 
 Load **[{step}.md](references/{step}.md)** and follow its instructions as written.
 
-→ Proceed to **Step 2**.
+→ On return, proceed to **Step 2**.
 
 ---
 
@@ -122,7 +122,7 @@ Load **[{step}.md](references/{step}.md)** and follow its instructions as writte
 
 Load **[{step}.md](references/{step}.md)** and follow its instructions as written.
 
-→ Proceed to **Step 3**.
+→ On return, proceed to **Step 3**.
 
 ---
 
@@ -143,7 +143,7 @@ Load **[{step}.md](references/{step}.md)** and follow its instructions as writte
 Load **[{request}.md](references/{request}.md)** and follow its instructions as written.
 ````
 
-SKILL.md is the session's backbone, always loaded, and reads like a table of contents: its steps follow the phase's arc — entering, the work, closing — and each is the load of its reference and its route. The load takes no arrow: it is the step's content, not a routing instruction. Its `→ Proceed to` follows it, separated by a blank line. The last step has no route: it is terminal. The work of each step is in its reference: what Claude does, how it takes part, the moves at each moment, and the tools and doors it uses there.
+SKILL.md is the session's backbone, always loaded, and reads like a table of contents: its steps follow the phase's arc — entering, the work, closing — and each is the load of its reference and its route. The load takes no arrow: it is the step's content, not a routing instruction. Its route follows it, separated by a blank line, and states the return: `→ On return, proceed to **Step N**.`, never a bare `→ Proceed to`, which beneath a load reads as the next action, so Claude moves on before the reference has run (lint check 11). The last step has no route: it is terminal. The work of each step is in its reference: what Claude does, how it takes part, the moves at each moment, and the tools and doors it uses there.
 
 - **Stays inline:** frontmatter, the sections that frame the skill, a line or two a whole step needs, and simple routing conditionals of a few lines.
 - **Gets extracted:** user interaction sequences, a tool's use, the parsing of an entry's DATA, analysis logic, and routing logic with significant conditional content.
@@ -253,7 +253,7 @@ A skill never says how a section is emitted: the framework follows each marker, 
 
 Every screen the engine draws keeps to the existing design system; a new screen or variant fits it. Its menus, lists and displays are drawn by `domain/projections/surfaces.cjs`, whose header holds their rules, and whose menu frame refuses some breaks outright.
 - **Glyphs.** Squares are structure: `■` a title, `□` a step, `▪` a sub-step. Circles and arrows are an item's state: `○ ◐ ● ◌ → ✓ ⊙ ⊘ ⊖`. `◆` is a decision, `⚑` an alert; `⏺` is the host's own.
-- **Chrome.** A title is `# **`■ Title`**`, one per skill invocation. A marker is `**`□ Name`**` or `**`▪ Name`**`: no numbers, a loop's count in parentheses (`(3 of 12)`, `(cycle 2)`). A marker whose text varies — a count, a position — is the engine's; a fixed one Claude says itself, inline. A marker shows only where something follows it before the next one. A signpost is a markdown blockquote of one to three sentences, one authored line per paragraph.
+- **Chrome.** A title is `# **`■ Title`**`, one per skill invocation. A marker is `**`□ Name`**` or `**`▪ Name`**`: no numbers, a loop's count in parentheses (`(3 of 12)`, `(cycle 2)`). A marker whose text varies — a count, a position — is the engine's; a fixed one Claude says itself, inline. A marker shows only where something follows it before the next one, and is earned: a step whose only work is loading a reference that shows the person nothing — no stop, no command, no word to them — carries none (lint check 12). A signpost is a markdown blockquote of one to three sentences, one authored line per paragraph.
 - **Forms.** A section's marker names one of four forms: markdown (not a code block), for chrome, menus and anything that needs rendered formatting; a text code block (```text fence), for layout — trees, columns, aligned lists; a properties code block (```properties fence), for a blocker and the banner — the product's name drawn in ASCII art at the head of the start menu; a diff code block (```diff fence), for change content.
 - **Callouts and blockers.** An advisory inside a display opens on `⚑` and stays plain. A state the person cannot proceed past renders red, in its own properties fence, one logical line with the flag at column zero, guidance beneath it as a signpost. Red is for a blocked state and the strongest advisory only.
 
@@ -286,6 +286,7 @@ No other verbs — never `→ Go to`, `→ Jump to`, `→ Skip to`, `→ Continu
 
 Each step, and each section of a reference, ends on its route:
 - `→ Proceed to **{target}**.` — on to the next step, `**Step 2**`, or the next section of the reference, `**B. {Name}**`.
+- `→ On return, proceed to **{target}**.` — the same, directly beneath a load: the reference runs first, and the route is taken once it returns (lint check 11).
 - `→ Return to **{A. Name}**.` — back to an earlier section of the same reference.
 - `→ Return to caller.` — back to where the work was when the reference was loaded, the caller's next line taking over.
 - `→ Return to caller for **{B. Name}**.` — back to a specific section of the caller.
@@ -296,7 +297,7 @@ Each step, and each section of a reference, ends on its route:
 
 **The route to the skill** is for two scenarios:
 1. **Short-circuiting the call stack** — a reference loaded by another reference needs to skip past its caller and land on SKILL.md directly. Like an exception bubbling up past intermediate frames.
-2. **Directing to a specific step** — different conditional paths within a file need to route to different steps of SKILL.md (one path to Step 2, another to Step 3). The caller's single `→ Proceed to` line can only go one place, so the file overrides it. This applies whether the caller is SKILL.md or another reference.
+2. **Directing to a specific step** — different conditional paths within a file need to route to different steps of SKILL.md (one path to Step 2, another to Step 3). The caller's single route after its load can only go one place, so the file overrides it. This applies whether the caller is SKILL.md or another reference.
 
 How a reference exits:
 
@@ -308,6 +309,10 @@ How a reference exits:
 | Terminal: hands off, invokes a skill, or meets a terminal condition | No route |
 
 What every section of a reference needs may follow its purpose line: in a reference whose sections run in order it ends on `→ Proceed to **A. {Name}**.`; in a set of cases it ends on no route. A section with more than one way out ends each on its own route. A loop's section ends on its exits, inside the loop, where each is taken. A reference that is a set of cases read whole ends once, after its last; one whose cases are each entered alone ends each on its route. A route's target is a heading of its file, or, for the route to the skill, of SKILL.md (lint check 6). A target is bold; only the route to the skill is a link: internal routing, forward and backward, and `→ Return to caller.` carry none.
+
+**A load is never the last word.** A step but the last, which is terminal, a section of a reference and a branch never end on a load: the reference returns to the line after its load, and where nothing follows, the silence reads as the end of the step and the next heading as what comes next. What follows a load is its route, `→ On return, proceed to …`, a stop, a handoff or an invoke (lint check 20). A route below a stop or a bold conditional is keyed to the person's answer or to its branch, and stays bare.
+
+**No dead ends.** A skill's routes, loads and returns form a graph in which every section is reached — by a route, a load, a return to the caller for it, or as one of a set of cases read whole — and every section a load enters, or a return to the caller names, is a heading where it lands, in every file that loads the reference (lint check 46).
 
 ### Conditional Routing
 
@@ -360,16 +365,19 @@ Use H4 headings for if/else branches within a step or a section:
 
 **Prelude and post-STOP exception** — in a reference's prelude (above its first section heading) and immediately after a `**STOP.** Wait for the person's answer.`, bold `**If …:**` is acceptable for top-level conditionals. H4 in these positions visually competes with the section headings that follow, and disrupts the prelude flow. Inside a section's body, top-level conditionals stay H4.
 
+**A stop's answers sit beneath it.** Where the person's answer to a `**STOP.** Wait for the person's answer.` decides the way on, the branches for each answer sit directly beneath the stop, in the same file, each ending on its route: the reply resumes there, in the reference that stopped.
+
 Rules:
 - Never use else-if chains — each condition gets its own `#### If` heading.
 - Lowercase after "If" (`#### If the call was refused`).
 - Use `#### Otherwise` for the else branch, `**Otherwise:**` for a nested one.
+- A bold conditional is `**If {condition}:**`, its colon inside the bold; a gloss on the condition is folded into it, never set after the bold (lint check 43).
 - Use backticks around specific values, variables and statuses in a condition (`` #### If `horizons` is non-empty ``, `` #### If DATA reads `handoff: mod` ``). Natural-language conditions stay plain text (`#### If the call was refused`).
 - Use "and" between conditions, not commas.
 - Drop implied conditions: where a section is reached only when the entry's DATA names a report, its branches never repeat it.
 - H4 for top-level conditionals in a step or a section, bold text for nested ones or for the prelude and post-STOP positions — never H5 or H6 for conditional nesting (lint checks 43, 44).
 - If double-nesting would occur, flatten by combining the parent and child conditions into a single bold conditional.
-- Every conditional branch must include its own routing instruction (`→ Proceed to` or `→ Return to`). Never place routing outside a conditional expecting it to apply to all branches — each branch is self-contained. Even if multiple branches route to the same destination, each states it explicitly. A branch that hands off, invokes a skill or meets a terminal condition ends there, with no route (lint check 45).
+- Every conditional branch must include its own routing instruction (`→ Proceed to` or `→ Return to`). Never place routing outside a conditional expecting it to apply to all branches — each branch is self-contained. Even if multiple branches route to the same destination, each states it explicitly. A branch that hands off, invokes a skill or meets a terminal condition ends there, with no route. A load never ends a branch (lint check 20).
 
 ### The Framework Load
 
@@ -413,6 +421,35 @@ A reference is:
 
   The title matches the step concept, not the filename. A shared reference, under `skills/ledger-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for.
 - **Loaded** by one line, never mid-sentence, the link bold and resolving (lint checks 7, 7b), in one of three forms. A load that needs no moment named stands alone: `Load **[name.md](references/name.md)** and follow its instructions as written.` A load at a moment opens on the moment and a colon: `{moment}: load **[name.md](references/name.md)** and follow its instructions as written.` A load that enters a file part-way names its section: `… load **[name.md](references/name.md)** from **{section}**, and follow its instructions as written.` Within a reference, a load that routes to another reference takes `→` before it: in that context it is a routing instruction. What it needs from the caller is named in the load line, `with` followed by named assignments — ``… with topic = `{topic}`, kind = `idea`, and follow its instructions as written.`` — and is already in context. String literals and variable values are both backtick-wrapped; variables use curly-brace placeholders. One load names one file: where cases call for different files, each case is a load line of its own, such as a list item each, never one load naming several files or a list of bare links.
+- **Used like a function** where it takes values or gives them back. Below its purpose line it names what its callers pass, which arrives as the load's `with` assignments, and what it leaves for them to act on, each value with what it holds:
+
+  ```markdown
+  It takes, from its caller's load:
+
+  - `work_unit` — the unit the point is in.
+  - `target` — the topic the point goes to.
+
+  After return, the caller reads:
+
+  - `result` — `landed`, or `cancelled` where the person called it off.
+  - `landed_topic` — the topic the point landed in.
+  ```
+
+  The caller's load is followed by its branches on those values, each ending on its route:
+
+  ```markdown
+  Load **[landing-a-point.md](landing-a-point.md)** with work_unit = `{work_unit}`, target = `{target}`, and follow its instructions as written.
+
+  #### If `result` is `cancelled`
+
+  → Return to caller.
+
+  #### Otherwise
+
+  Say where it landed, `{landed_topic}`.
+
+  → Proceed to **C. Carry On**.
+  ```
 - **Nested where needed.** A reference may load another at the point it is needed, at any depth. Its link is written from where it sits: `name.md` for one beside it, `../../ledger-shared/references/name.md` for a shared reference from a skill's reference, and `name.md` again from one shared reference to another.
 - **Named by the engine** where its instructions apply only where state says so: it has no load line, the engine names it in the entry's DATA, with what it covers and when it applies, and its header reads `*Shared reference. Loaded where an entry's DATA names it.*`
 - **Deferring to the owner.** A single call of another skill's mechanic is a door line, written inline. A part that needs more of it invokes that skill or loads its reference at the point it is needed, carrying only what the caller knows. What is never restated is the owner's procedure, paths, naming and format. Where two files say the same thing, delete one rather than keep them aligned.

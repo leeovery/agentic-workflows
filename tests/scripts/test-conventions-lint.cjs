@@ -22,11 +22,14 @@ const path = require('node:path');
 const { RENDER_FORMS: FORMS } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
 const { HANDOFF_TARGETS } = require('../../skills/ledger-engine/scripts/domain/handoff.cjs');
 const { STOPS } = require('../../skills/ledger-engine/scripts/domain/boot.cjs');
+const {
+  readLines, parseFences, flowMarks, isBranch, lastContentLine, holdsAnEnd,
+  HEADING, H4_BRANCH, BOLD_BRANCH, GLOSSED_BRANCH, checkEndings, checkRouteGraph,
+} = require('./route-graph.cjs');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const DOT = '·'; // MIDDLE DOT (U+00B7)
 const MENU_FRAME = Array(12).fill(DOT).join(' '); // "· · · · · · · · · · · ·"
-const FENCE_RUN = /^\s*(?:\d+\.\s+)?(`{3,})(.*)$/; // a fence delimiter's backtick run and what follows, a numbered list item's included
 // A rendering instruction's opening, a numbered list item's included — checks
 // 13 and 24 recognise the instruction by this one prefix.
 const RENDER_INSTRUCTION_HEAD = /^\s*(?:\d+\.\s+)?> \*Output the next fenced block as /;
@@ -63,44 +66,8 @@ function corpusFiles() {
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-function readLines(file) {
-  return fs.readFileSync(file, 'utf8').split('\n').map((l) => l.replace(/\r$/, ''));
-}
-
 function rel(file) {
   return path.relative(REPO, file);
-}
-
-// Parse fenced code blocks. Returns { blocks, inFence } where `blocks` is an
-// array of { open, close, lines: [{ n, text }] } and `inFence` is a boolean
-// array indexed by 0-based line number (true inside a fence, excluding the
-// ``` delimiter lines themselves). A fence closes on a bare run of at least
-// as many backticks as opened it, so a ```` fence holds ``` lines as content.
-function parseFences(lines) {
-  const blocks = [];
-  const inFence = new Array(lines.length).fill(false);
-  let open = -1;
-  let run = 0;
-  let content = [];
-  for (let i = 0; i < lines.length; i++) {
-    const fence = FENCE_RUN.exec(lines[i]);
-    if (fence && open === -1) {
-      open = i;
-      run = fence[1].length;
-      content = [];
-      continue;
-    }
-    if (fence && fence[1].length >= run && fence[2].trim() === '') {
-      blocks.push({ open, close: i, lines: content });
-      open = -1;
-      continue;
-    }
-    if (open !== -1) {
-      inFence[i] = true;
-      content.push({ n: i, text: lines[i] });
-    }
-  }
-  return { blocks, inFence };
 }
 
 // First non-blank content line index after any YAML frontmatter.
@@ -463,6 +430,81 @@ function checkAttribution(files) {
     const attr = (lines[j] || '').trim();
     if (!ATTR_REFERENCE.test(attr) && !ATTR_SHARED.test(attr)) {
       out.push({ file, line: j + 1, message: 'reference file must open with a sanctioned italic attribution line' });
+    }
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Check 11 — the route beneath a load states its return (CONVENTIONS' The
+// Skeleton and Routes). A bare `→ Proceed to **…**` directly beneath a load
+// — nothing but blank lines between them — takes the form `→ On return,
+// proceed to **…**`: the bare form reads as the next action, and Claude moves
+// on before the reference has run. A route below a stop or a bold
+// conditional is keyed to the person's answer or its branch, and stands
+// bare. Fenced content is out of scope.
+// ---------------------------------------------------------------------------
+
+const LOAD_DIRECTIVE = /\b[Ll]oad \*\*\[/;
+const BARE_PROCEED = /^(?:[-*]\s+|\d+\.\s+)?→ Proceed to \*\*/;
+
+function checkLoadFooters(files) {
+  const out = [];
+  for (const file of files) {
+    const lines = readLines(file);
+    const { inFence } = parseFences(lines);
+    lines.forEach((line, i) => {
+      if (inFence[i] || !BARE_PROCEED.test(line.trim())) return;
+      const above = lastContentLine(lines, 0, i);
+      if (above !== -1 && !inFence[above] && LOAD_DIRECTIVE.test(lines[above])) {
+        out.push({ file, line: i + 1, message: 'a bare `→ Proceed to` beneath a load — it is `→ On return, proceed to`, so the reference runs before the route is taken' });
+      }
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Check 12 — a marker is earned (CONVENTIONS' The Design System, Chrome). A
+// step of a skill whose only work is one load carries no marker where the
+// reference it loads shows the person nothing: no stop, no fence (no engine
+// call, nothing drawn), no invoke, no word of the person or to them, and
+// every reference it loads the same. A step with conditionals or other
+// work, and a load whose target is parameterised or resolves to no file,
+// are left to judgment.
+// ---------------------------------------------------------------------------
+
+const MARKER = /`[□▪] [^`]+`/;
+const SHOWS_THE_PERSON = /\*\*STOP\.\*\*|^\s*(?:\d+\.\s+)?```|\bInvoke `\/|\bthe person\b|\b(?:say|tell|ask)\b/im;
+
+/** Whether a reference, and every reference it loads, shows the person nothing. @param {string} file @param {Set<string>} visited */
+function isInertRef(file, visited) {
+  if (visited.has(file)) return true;
+  visited.add(file);
+  if (!fs.existsSync(file)) return false;
+  const text = fs.readFileSync(file, 'utf8');
+  if (SHOWS_THE_PERSON.test(text)) return false;
+  return [...text.matchAll(LOAD_TARGET)].every(([, target]) => !target.includes('{') && isInertRef(path.resolve(path.dirname(file), target.split('#')[0]), visited));
+}
+
+function checkInertLoadChrome(files) {
+  const out = [];
+  for (const file of files.filter((f) => path.basename(f) === 'SKILL.md')) {
+    const lines = readLines(file);
+    const { inFence } = parseFences(lines);
+    const steps = lines.flatMap((line, i) => (!inFence[i] && STEP_HEADING.test(line) ? [i] : []));
+    for (const start of steps) {
+      const next = lines.findIndex((line, j) => j > start && !inFence[j] && /^#{1,2}\s/.test(line));
+      const body = lines.slice(start + 1, next === -1 ? lines.length : next).map((text, k) => ({ text: text.trim(), n: start + 1 + k }));
+      const marker = body.find(({ text }) => MARKER.test(text));
+      if (!marker) continue;
+      const work = body.filter(({ text, n }) => text !== '' && text !== '---' && !/^`{3,}/.test(text) && !(inFence[n] && MARKER.test(text)) && n !== marker.n && !/^→ /.test(text));
+      const load = work.length === 1 && /^Load \*\*\[[^\]]+\]\(([^)]+)\)\*\*/.exec(work[0].text);
+      if (!load || load[1].includes('{')) continue;
+      const target = path.resolve(path.dirname(file), load[1].split('#')[0]);
+      if (fs.existsSync(target) && isInertRef(target, new Set())) {
+        out.push({ file, line: marker.n + 1, message: `a marker on a step that only loads ${load[1]}, which shows the person nothing — a marker is earned, never on plumbing` });
+      }
     }
   }
   return out;
@@ -1264,73 +1306,21 @@ function checkOrderedSections(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Checks 43–45 — conditional routing (CONVENTIONS' Conditional Routing). A
-// top-level branch is an H4, `#### If {condition}` or `#### Otherwise`; a
+// Checks 43 and 44 — conditional routing (CONVENTIONS' Conditional Routing).
+// A top-level branch is an H4, `#### If {condition}` or `#### Otherwise`; a
 // nested one a bold line of its own, `**If {condition}:**` or
-// `**Otherwise:**`, which also opens a top-level branch in a file's prelude
-// or right after a `**STOP.**`. Each branch ends on its own route — or on a
-// handoff, an invoke or the terminal stop — before the next heading, and a
-// bold branch before the next bold conditional too: one opening while the
-// bold branch above has met no route is nested in it. Fenced content is out
-// of scope.
+// `**Otherwise:**`, its colon inside the bold, which also opens a top-level
+// branch in a file's prelude or right after a `**STOP.**`. A bold
+// conditional opening while the bold branch above has met no end — a route,
+// a load, a stop, a handoff or an invoke — is nested in it. Fenced content
+// is out of scope. How each branch ends is check 20's (route-graph.cjs).
 // ---------------------------------------------------------------------------
 
-const HEADING = /^(#{1,6})\s+(.+?)\s*$/;
-const H4_BRANCH = /^If\s+\S|^Otherwise$/;
-const BOLD_BRANCH = /^\*\*(If\s.+|Otherwise)(?::\*\*|\*\*:)$/;
 const ELSE_IF = /^(?:Else\b|Otherwise,?\s+if\b|Or if\b)/i;
 const BOLD_LINE = /^\*\*(.+?)(?::\*\*|\*\*:)$/;
 // A capitalised function word after "If" is sentence case; a name such as
 // Claude or DATA stays as it is written.
 const CAPITALISED_IF = /^(?:#{4}\s+|\*\*)If\s+(?:The|A|An|This|That|These|Those|There|It|Its|Any|No|All|Each|Every|Some)\b/;
-const ROUTE_LINE = /^(?:[-*]\s+|\d+\.\s+)?→ /;
-const TERMINAL_STOP = /\*\*STOP\.\*\* Do not proceed — terminal condition\.$/;
-const INVOKE = /\bInvoke `\/[^`]+`/;
-
-/**
- * A file's headings and bold conditionals, outside fences, in order.
- * @param {string[]} lines
- * @param {boolean[]} inFence
- * @returns {{i: number, level: number, text: string}[]} level 0 for a bold conditional
- */
-function flowMarks(lines, inFence) {
-  const marks = [];
-  lines.forEach((line, i) => {
-    if (inFence[i]) return;
-    const hm = HEADING.exec(line);
-    if (hm) marks.push({ i, level: hm[1].length, text: hm[2] });
-    else if (BOLD_BRANCH.test(line.trimEnd())) marks.push({ i, level: 0, text: line.trimEnd() });
-  });
-  return marks;
-}
-
-/** Whether a mark opens a branch: an H4 conditional or a bold one. @param {{level: number, text: string}} mark */
-function isBranch(mark) {
-  return mark.level === 0 || (mark.level === 4 && H4_BRANCH.test(mark.text));
-}
-
-/** The last line of lines[from..to) that is neither blank nor a rule, or -1. */
-function lastContentLine(lines, from, to) {
-  for (let i = to - 1; i >= from; i--) {
-    const t = lines[i].trim();
-    if (t !== '' && t !== '---') return i;
-  }
-  return -1;
-}
-
-/** Whether lines[from..to) holds a route line outside fences. */
-function holdsRoute(lines, inFence, from, to) {
-  for (let i = from; i < to; i++) if (!inFence[i] && ROUTE_LINE.test(lines[i].trim())) return true;
-  return false;
-}
-
-/** Whether a branch's last line ends it: a route, the terminal stop, a handoff's fence or an invoke. */
-function endsTheBranch(line, i, blocks) {
-  const t = line.trim();
-  if (ROUTE_LINE.test(t) || TERMINAL_STOP.test(t) || INVOKE.test(t)) return true;
-  const block = blocks.find((b) => b.close === i);
-  return Boolean(block && block.lines.some(({ text }) => /engine\.cjs handoff\b/.test(text)));
-}
 
 function checkConditionalHeadings(files) {
   const out = [];
@@ -1347,6 +1337,8 @@ function checkConditionalHeadings(files) {
         out.push({ file, line: i + 1, message: 'an H5 or H6 heading — headings stop at H4, and a conditional nested in an H4 is bold, `**If {condition}:**`' });
       } else if (hm && hm[1].length === 4 && !H4_BRANCH.test(hm[2])) {
         out.push({ file, line: i + 1, message: 'an H4 heading that is no conditional — H4 is `#### If {condition}` or `#### Otherwise` only' });
+      } else if (GLOSSED_BRANCH.test(line.trimEnd())) {
+        out.push({ file, line: i + 1, message: 'a bold conditional with a gloss outside the bold — it is `**If {condition}:**`, the gloss folded into the condition' });
       } else if (CAPITALISED_IF.test(line) && (hm || BOLD_BRANCH.test(line.trimEnd()))) {
         out.push({ file, line: i + 1, message: 'a capital after "If" — lowercase after "If"' });
       }
@@ -1359,7 +1351,7 @@ function checkBoldConditionalPlacement(files) {
   const out = [];
   for (const file of files) {
     const lines = readLines(file);
-    const { inFence } = parseFences(lines);
+    const { blocks, inFence } = parseFences(lines);
     const marks = flowMarks(lines, inFence);
     let heading = null; // the nearest heading above, or null in the prelude
     let sawSection = false;
@@ -1375,34 +1367,13 @@ function checkBoldConditionalPlacement(files) {
       }
       const prev = lastContentLine(lines, heading ? heading.i + 1 : 0, mark.i);
       if (prev !== -1 && !inFence[prev] && /\*\*STOP\.\*\*/.test(lines[prev])) afterStop = true;
-      if (openBold && !holdsRoute(lines, inFence, openBold.i + 1, mark.i)) {
-        out.push({ file, line: mark.i + 1, message: 'a bold conditional nested in the bold branch above, which has met no route — flatten it by combining the conditions, and end each branch on its own route' });
+      if (openBold && !holdsAnEnd(lines, inFence, blocks, openBold.i + 1, mark.i)) {
+        out.push({ file, line: mark.i + 1, message: 'a bold conditional nested in the bold branch above, which has met no end — flatten it by combining the conditions, and end each branch on its own route' });
       } else if (sawSection && !afterStop && !(heading && heading.level === 4 && isBranch(heading))) {
         out.push({ file, line: mark.i + 1, message: 'a top-level conditional in a step or section takes an H4 — bold `**If {condition}:**` is for a branch nested in an H4, the prelude, or right after a `**STOP.**`' });
       }
       openBold = mark;
     }
-  }
-  return out;
-}
-
-function checkBranchesRoute(files) {
-  const out = [];
-  for (const file of files) {
-    const lines = readLines(file);
-    const { blocks, inFence } = parseFences(lines);
-    const marks = flowMarks(lines, inFence);
-    marks.forEach((mark, k) => {
-      if (!isBranch(mark)) return;
-      const next = marks.slice(k + 1).find((m) => m.level > 0 || mark.level === 0);
-      const end = next ? next.i : lines.length;
-      // A bold branch with no route before a bold conditional holds it nested: check 44's finding.
-      if (mark.level === 0 && next && next.level === 0 && !holdsRoute(lines, inFence, mark.i + 1, end)) return;
-      const last = lastContentLine(lines, mark.i + 1, end);
-      if (last === -1 || !endsTheBranch(lines[last], last, blocks)) {
-        out.push({ file, line: mark.i + 1, message: 'a branch that ends on no route — each branch ends on its own `→ Proceed to` or `→ Return to`, or on a handoff, an invoke or the terminal stop' });
-      }
-    });
   }
   return out;
 }
@@ -1420,9 +1391,12 @@ const CHECKS = [
   ['7b: a load is its own line, never carried mid-sentence', checkLoadLines],
   ['8: H1 category rule', checkH1Category],
   ['10: reference-file attribution', checkAttribution],
+  ['11: the route beneath a load states its return', checkLoadFooters],
+  ['12: a marker is earned, never on a step that only loads a reference showing the person nothing', checkInertLoadChrome],
   ['13: nothing rendered from prose varies', checkNoTemplatedRenders],
   ['14: buried invocation imperatives', checkBuriedInvoke],
   ['15: cross-file section references', checkCrossFileSections],
+  ['20: every step, section and branch ends on its route, a stop, a handoff or an invoke, never on a load', checkEndings],
   ['21: an engine section\'s form is its marker\'s alone', checkSectionFormsAreTheMarkers],
   ['22: free-text flag values are quoted', checkQuotedFreeTextFlags],
   ['24: rendering instructions name one of four forms over a fence carrying its tag', checkRenderForms],
@@ -1441,7 +1415,7 @@ const CHECKS = [
   ['42: steps and lettered sections run in order', checkOrderedSections],
   ['43: H4 is for conditionals alone, never H5 or H6, never an else-if', checkConditionalHeadings],
   ['44: a bold conditional is nested in an H4, or opens the prelude or a stop\'s answer, never nested in another', checkBoldConditionalPlacement],
-  ['45: each conditional branch ends on its own route', checkBranchesRoute],
+  ['46: every section is reached, and every load and return to the caller lands on a heading', checkRouteGraph],
 ];
 
 function report(violations) {
@@ -1469,10 +1443,55 @@ function write(dir, relPath, content) {
 }
 
 // ---------------------------------------------------------------------------
-// Corpus tests — every check must find zero violations on the audited tree.
+// Corpus tests — every check must find zero violations on the audited tree,
+// but for what a skill not yet rewritten to CONVENTIONS still carries
+// (CONVENTIONS: a skill keeps its shape until its rewrite), held here by file
+// and check. An entry comes off as its skill is rewritten, and one whose file
+// the check no longer flags fails, so the list only shrinks.
 // ---------------------------------------------------------------------------
 
+const NOT_YET_REWRITTEN = [
+  ['skills/ledger-discovery/references/a-message-to-a-topic.md', '20'],
+  ['skills/ledger-discovery/references/approving-the-map.md', '20'],
+  ['skills/ledger-discovery/references/changing-the-map.md', '20'],
+  ['skills/ledger-discovery/references/ending-the-session.md', '20'],
+  ['skills/ledger-discovery/references/researching-the-code.md', '20'],
+  ['skills/ledger-discovery/references/starting-this-work.md', '20'],
+  ['skills/ledger-discovery/references/writing-a-brief.md', '20'],
+  ['skills/ledger-experiment-process/references/design-template.md', '20'],
+  ['skills/ledger-experiment-process/references/report-template.md', '20'],
+  ['skills/ledger-experiment-process/references/splitting.md', '20'],
+  ['skills/ledger-implementation-process/references/outside-the-plan.md', '20'],
+  ['skills/ledger-implementation-process/references/phase-close.md', '20'],
+  ['skills/ledger-implementation-process/references/phase-start.md', '20'],
+  ['skills/ledger-implementation-process/references/questions-waiting.md', '20'],
+  ['skills/ledger-implementation-process/references/the-task-loop.md', '20'],
+  ['skills/ledger-implementation-process/references/waiting-on-the-person.md', '20'],
+  ['skills/ledger-shared/references/answering-how-it-works.md', '20'],
+  ['skills/ledger-shared/references/environment-setup.md', '20'],
+  ['skills/ledger-shared/references/glossary.md', '20'],
+  ['skills/ledger-shared/references/handing-off.md', '20'],
+  ['skills/ledger-shared/references/importing-shared-files.md', '20'],
+  ['skills/ledger-shared/references/pivot-to-epic.md', '20'],
+  ['skills/ledger-specification-process/references/phase-cut.md', '20'],
+  ['skills/ledger-specification-process/references/ready-to-build.md', '20'],
+  ['skills/ledger-specification-process/references/review-page.md', '20'],
+  ['skills/ledger-specification-process/references/the-sweep.md', '20'],
+  ['skills/ledger-specification-process/references/writing-and-review.md', '20'],
+  ['skills/ledger/references/absorb-into-epic.md', '20'],
+  ['skills/ledger/references/boot.md', '20'],
+  ['skills/ledger/references/brownfield-offer.md', '20'],
+  ['skills/ledger/references/knowledge-gate.md', '20'],
+  ['skills/ledger/references/manage-work-unit.md', '20'],
+  ['skills/ledger/references/session-label-prompt.md', '20'],
+  ['skills/ledger/references/start-menu.md', '20'],
+  ['skills/ledger/references/triage.md', '20'],
+  ['skills/ledger/references/walk.md', '20'],
+];
+
 const CORPUS = corpusFiles();
+const checkNumber = (label) => label.split(':')[0];
+const held = (label, v) => NOT_YET_REWRITTEN.some(([file, check]) => check === checkNumber(label) && rel(v.file) === file);
 
 test('corpus is non-empty and covers both scan roots', () => {
   assert.ok(CORPUS.length > 100, `expected a large corpus, found ${CORPUS.length}`);
@@ -1482,8 +1501,11 @@ test('corpus is non-empty and covers both scan roots', () => {
 
 for (const [label, fn] of CHECKS) {
   test(`check ${label} — corpus is clean`, () => {
-    const violations = fn(CORPUS);
+    const all = fn(CORPUS);
+    const violations = all.filter((v) => !held(label, v));
     assert.strictEqual(violations.length, 0, `expected 0 violations, found ${violations.length}:\n${report(violations)}`);
+    const cleared = NOT_YET_REWRITTEN.filter(([file, check]) => check === checkNumber(label) && !all.some((v) => rel(v.file) === file));
+    assert.deepStrictEqual(cleared, [], 'a held file the check no longer flags — take its entry off NOT_YET_REWRITTEN');
   });
 }
 
@@ -1694,6 +1716,57 @@ test('check 10 (attribution) — catches missing/wrong attribution', () => {
     const refForm = write(dir, 'skills/x/references/c.md', '# C\n\n*Reference for **[skill-name](../SKILL.md)***\n\n---\n');
     const sharedForm = write(dir, 'skills/x/references/d.md', '# D\n\n*Shared reference for all Ledger skills.*\n');
     assert.strictEqual(checkAttribution([refForm, sharedForm]).length, 0, 'sanctioned forms must pass');
+  });
+});
+
+test('check 11 (the route beneath a load) — catches a bare proceed directly beneath a load, a load at its moment and a list of loads among them; permits the On return form, a route below a stop, a bold conditional or further work, and fenced content', () => {
+  withTemp((dir) => {
+    const load = 'Load **[a.md](references/a.md)** and follow its instructions as written.';
+    const file = write(dir, 'skills/ledger-x/SKILL.md', [
+      '## Step 1: A', '', load, '', '→ Proceed to **Step 2**.', '',
+      '## Step 2: B', '', load, '', '→ On return, proceed to **Step 3**.', '',
+      '## Step 3: C', '', '- A report: load **[a.md](references/a.md)** and follow its instructions as written.', '', '→ Proceed to **Step 4**.', '',
+      '## Step 4: D', '', load, '', "**STOP.** Wait for the person's answer.", '', '→ Proceed to **Step 5**.', '',
+      '## Step 5: E', '', load, '', '**If ready:**', '', '→ Proceed to **Step 6**.', '',
+      '## Step 6: F', '', load, '', 'Then say what landed.', '', '→ Proceed to **Step 7**.', '',
+      '```markdown', load, '', '→ Proceed to **Step 2**.', '```', '',
+      '## Step 7: G', '',
+    ].join('\n'));
+    const v = checkLoadFooters([file]);
+    assert.deepStrictEqual(v.map((x) => x.line), [5, 17], `each bare route beneath a load is caught at its line, got ${report(v)}`);
+    assert.match(v[0].message, /^a bare `→ Proceed to` beneath a load/);
+  });
+});
+
+test('check 12 (a marker is earned) — catches a marker, fenced or said, on a step that only loads a reference showing the person nothing at any depth; permits a reference that stops, runs a command, invokes, or speaks of or to the person, at any depth, a step with conditionals or more work, a step with no marker, and an unresolvable or parameterised load', () => {
+  withTemp((dir) => {
+    write(dir, 'skills/ledger-x/references/inert.md', '# Inert\n\nRead the file and hold its values.\n\nLoad **[deeper.md](deeper.md)** and follow its instructions as written.\n');
+    write(dir, 'skills/ledger-x/references/deeper.md', '# Deeper\n\nHold the values.\n');
+    write(dir, 'skills/ledger-x/references/stops.md', "# Stops\n\n**STOP.** Wait for the person's answer.\n");
+    write(dir, 'skills/ledger-x/references/runs.md', '# Runs\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs enter x\n```\n');
+    write(dir, 'skills/ledger-x/references/invokes.md', '# Invokes\n\nInvoke `/ledger-y`.\n');
+    write(dir, 'skills/ledger-x/references/speaks.md', '# Speaks\n\nTell them what landed.\n');
+    write(dir, 'skills/ledger-x/references/nested.md', '# Nested\n\nLoad **[speaks.md](speaks.md)** and follow its instructions as written.\n');
+    const step = (n, body) => [`## Step ${n}: S`, '', ...body, '', `→ On return, proceed to **Step ${n + 1}**.`, ''];
+    const loads = (ref) => `Load **[${ref}](references/${ref})** and follow its instructions as written.`;
+    const fenced = ['```markdown', '**`□ Reading`**', '```', ''];
+    const skill = write(dir, 'skills/ledger-x/SKILL.md', [
+      ...step(1, [...fenced, loads('inert.md')]),
+      ...step(2, ['Say the marker **`▪ Reading`** on a line of its own.', '', loads('inert.md')]),
+      ...step(3, [...fenced, loads('stops.md')]),
+      ...step(4, [...fenced, loads('runs.md')]),
+      ...step(5, [...fenced, loads('invokes.md')]),
+      ...step(6, [...fenced, loads('nested.md')]),
+      ...step(7, [...fenced, '#### If ready', '', loads('inert.md')]),
+      ...step(8, [...fenced, loads('inert.md'), '', 'Then record it.']),
+      ...step(9, [loads('inert.md')]),
+      ...step(10, [...fenced, loads('gone.md')]),
+      ...step(11, [...fenced, 'Load **[{reference}](references/{reference})** and follow its instructions as written.']),
+      '## Step 12: End', '',
+    ].join('\n'));
+    const v = checkInertLoadChrome([skill]);
+    assert.deepStrictEqual(v.map((x) => x.line), [4, 13], `each unearned marker is caught at its line, got ${report(v)}`);
+    assert.match(v[0].message, /^a marker on a step that only loads references\/inert\.md/);
   });
 });
 
@@ -2377,7 +2450,7 @@ test('check 42 (ordered sections) — catches a step out of order, a decimal ste
   });
 });
 
-test('check 43 (conditional headings) — catches an H4 that is no conditional, an H5 or H6, an else-if as a heading or a bold line, and a capital after If; permits `#### If`, `#### Otherwise`, a bold `**Otherwise:**`, a name after If, a bold label and fenced content', () => {
+test('check 43 (conditional headings) — catches an H4 that is no conditional, an H5 or H6, an else-if as a heading or a bold line, a bold conditional glossed outside its bold, and a capital after If; permits `#### If`, `#### Otherwise`, a bold `**Otherwise:**`, a name after If, a bold label and fenced content', () => {
   withTemp((dir) => {
     const file = write(dir, 'skills/ledger-x/references/work.md', [
       '# Work', '', '## A. First', '',
@@ -2386,18 +2459,20 @@ test('check 43 (conditional headings) — catches an H4 that is no conditional, 
       '#### Notes', '', '##### If deeper', '', '###### Deepest', '',
       '#### Else if the answer is no', '', '#### Otherwise if it is new', '', '**Else if `inbox`:**', '',
       '#### If The answer is yes', '', '**If A file is named:**', '',
+      '**If work_type is set** (feature, bugfix, or epic):', '',
       '```markdown', '#### Notes', '##### If deeper', '```', '',
     ].join('\n'));
     const v = checkConditionalHeadings([file]);
-    assert.deepStrictEqual(v.map((x) => x.line), [17, 19, 21, 23, 25, 27, 29, 31], `each fault is caught at its line, got ${report(v)}`);
+    assert.deepStrictEqual(v.map((x) => x.line), [17, 19, 21, 23, 25, 27, 29, 31, 33], `each fault is caught at its line, got ${report(v)}`);
     assert.match(v[0].message, /^an H4 heading that is no conditional/);
     assert.match(v[1].message, /^an H5 or H6 heading/);
     assert.match(v[3].message, /^an else-if chain/);
     assert.match(v[6].message, /^a capital after "If"/);
+    assert.match(v[8].message, /^a bold conditional with a gloss outside the bold/);
   });
 });
 
-test('check 44 (bold conditional placement) — catches a top-level bold conditional in a step or section and one nested in a bold branch that has met no route; permits one nested in an H4, in the prelude, and a run right after a stop', () => {
+test('check 44 (bold conditional placement) — catches a top-level bold conditional in a step or section, glossed or not, and one nested in a bold branch that has met no end; permits one nested in an H4, in the prelude, a run right after a stop, and a sibling after a bold branch ending on a stop', () => {
   withTemp((dir) => {
     const file = write(dir, 'skills/ledger-x/references/work.md', [
       '# Work', '', '*Reference for **[ledger-x](../SKILL.md)***', '', '---', '',
@@ -2410,38 +2485,14 @@ test('check 44 (bold conditional placement) — catches a top-level bold conditi
       '**If they name one:**', '', '→ Return to caller.', '', '**Otherwise:**', '', '→ Return to caller.', '',
       '## C. Third', '',
       '#### If nested', '', '**If the outer holds:**', '', 'Shared content.', '', '**If the inner holds:**', '', '→ Return to caller.', '',
+      '#### If it ends', '', '**If `closed`:**', '', '**STOP.** Do not proceed — terminal condition.', '', '**Otherwise:**', '', '→ Return to caller.', '',
+      '## D. Fourth', '',
+      '**If work_type is set** (feature or epic):', '', '→ Return to caller.', '',
     ].join('\n'));
     const v = checkBoldConditionalPlacement([file]);
-    assert.deepStrictEqual(v.map((x) => x.line), [25, 49], `the bold top-level branch and the nested bold branch are caught, got ${report(v)}`);
+    assert.deepStrictEqual(v.map((x) => x.line), [25, 49, 65], `the bold top-level branches and the nested bold branch are caught, got ${report(v)}`);
     assert.match(v[0].message, /^a top-level conditional in a step or section takes an H4/);
     assert.match(v[1].message, /^a bold conditional nested in the bold branch above/);
+    assert.match(v[2].message, /^a top-level conditional in a step or section takes an H4/);
   });
-});
-
-test('check 45 (branches route) — catches an H4 or bold branch ending on no route, or with content after its route; permits each route form, a load as a route, the terminal stop, a handoff, an invoke, an H4 whose last bold branch routes, and leaves a nested bold branch to check 44', () => {
-  withTemp((dir) => {
-    const file = write(dir, 'skills/ledger-x/references/work.md', [
-      '# Work', '', '## A. First', '',
-      '#### If it proceeds', '', '→ Proceed to **B. Second**.', '',
-      '#### If it returns', '', '→ Return to caller.', '',
-      '#### If it loads', '', '→ Load **[other.md](other.md)** with names = `{name}`.', '',
-      '#### If it ends', '', '**STOP.** Do not proceed — terminal condition.', '',
-      '#### If it hands off', '', '```bash', 'node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}', '```', '',
-      '#### If it invokes', '', 'Invoke `/ledger-x {work_unit}`.', '',
-      '#### If it branches in bold', '', '**If `roadmap`:**', '', '→ Proceed to **B. Second**.', '', '**Otherwise:**', '', '→ Proceed to **B. Second**.', '', '---', '',
-      '## B. Second', '',
-      '#### If it trails off', '', 'Says what to do.', '',
-      '#### If more follows its route', '', '→ Return to caller.', '', 'Then more.', '',
-      '#### If its bold branch trails off', '', '**If `inbox`:**', '', 'Says what to do.', '',
-      '#### Otherwise', '', '**If the outer holds:**', '', 'Shared.', '', '**If the inner holds:**', '', '→ Return to caller.', '',
-    ].join('\n'));
-    const v = checkBranchesRoute([file]);
-    assert.deepStrictEqual(v.map((x) => x.line), [45, 49, 55, 57], `each branch ending on no route is caught at its conditional, an H4 and its bold branch each, got ${report(v)}`);
-    assert.match(v[0].message, /^a branch that ends on no route/);
-  });
-});
-
-test('fence parsing — a numbered list item may open a fence', () => {
-  const { inFence } = parseFences(['3. ```bash', 'engine render x', '   ```', 'after']);
-  assert.deepStrictEqual(inFence, [false, true, false, false]);
 });
