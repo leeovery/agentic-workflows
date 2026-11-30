@@ -767,14 +767,16 @@ const gatesAnswered = (sim) => trustLines(sim).map((line) => JSON.parse(line)).f
 const DECIDED_ITEMS = Object.freeze(['closing-pass', 'decisions-entered', 'conflicts-read', 'findings-rerun', 'compliance', 'product-lines-shown']);
 
 /**
- * The closing pass as the prose runs it (9.7): its reader dispatched,
- * briefed, its report written, scanned and acknowledged clean. Answers its
- * id.
+ * The closing pass as the prose runs it (9.7): its reader dispatched and
+ * briefed; Claude's own reads while it works, the topic's record read
+ * fresh; then the reader waited for, its report written, scanned and
+ * acknowledged clean. Answers its id.
  * @param {Sim} sim @param {string} wu @param {string} topic
  */
 function closingPass(sim, wu, topic) {
   const pass = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'closing-pass']);
   sim.run(['brief', 'closing-pass-reader', wu, topic, '--agent', pass.id]);
+  sim.read(['ledger', 'record', wu, topic]);
   sim.write(pass.file, '# Closing Pass\n');
   sim.run(['agent', 'scan', wu, 'discussion', topic]);
   sim.run(['agent', 'ack', wu, 'discussion', topic, pass.id, '--clean']);
@@ -783,7 +785,8 @@ function closingPass(sim, wu, topic) {
 
 /**
  * A discussion closed as the prose closes it (9.7): the map drawn, the
- * checklist seen, no agent left to wait for, a closing pass that changes nothing — or, `declined`,
+ * checklist seen, no agent left to wait for, the rows scanned for a pass
+ * that reported before, a closing pass that changes nothing — or, `declined`,
  * the further pass the person declined, the topic having moved since the
  * last — the decided checklist worked and closed, Claude's payload staged
  * on the decided screen, and the person's yes at its gate run — a feature's
@@ -797,6 +800,7 @@ function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }, { 
   assert.match(sim.render(['map', `${wu}.${topic}`], { expect: 'content' }), /^=== DISPLAY: map /m);
   sim.read(['checklist', 'show', 'decided', wu, topic]);
   waitAgents(sim, wu, topic);
+  sim.run(['agent', 'scan', wu, 'discussion', topic]);
   if (!declined) closingPass(sim, wu, topic);
   for (const item of DECIDED_ITEMS) sim.run(['checklist', 'done', 'decided', wu, topic, item, ...(declined && item === 'closing-pass' ? ['--declined'] : [])]);
   sim.run(['checklist', 'close', 'decided', wu, topic]);

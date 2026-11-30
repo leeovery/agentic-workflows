@@ -9,7 +9,9 @@
 // talk, its ways said in the order the raise gives them and the person's
 // pick recorded by the way's number; then the close, its checklist seen
 // first, the engine's own read of the record holding, Claude's compliance
-// read marked, and the decided gate's yes.
+// read marked, and the decided gate's yes. And the handover: the rest handed
+// to Claude, each point still raised, a point from before still the
+// person's to answer.
 //
 // Layer: simulation. World: the project every scenario starts from
 // (pipeline-world.cjs), a copy per scenario; each replays the engine calls
@@ -72,6 +74,44 @@ describe('pipeline simulation: a topic\'s discussion', () => {
     const shown = JSON.parse(sim.read(['checklist', 'show', 'decided', wu, topic]));
     const item = (/** @type {string} */ key) => shown.items.find((/** @type {{key: string}} */ i) => i.key === key);
     assert.deepStrictEqual([item('record-kept').state, item('compliance').state], ['done', 'open'], 'the engine reads the record kept itself; compliance is Claude\'s read');
+    decideTopic(sim, wu, topic);
+    assert.strictEqual(sim.read(['manifest', 'get', `${wu}.discussion.${topic}`, 'status']), 'completed');
+  });
+
+  it('the handover: "decide the rest" raises each open point, so a call the rule would ask lands as Claude\'s, marked the person\'s "don\'t care", while a point from before still comes to them and is answered there; nothing left open, the topic closes', async (t) => {
+    undrawn(t);
+    const wu = 'notes';
+    const topic = 'note-window';
+    mappedEpic(sim, wu, [topic]);
+    enterEntry(sim, wu, 'discussion', topic);
+    const at = `${wu}.discussion.${topic}`;
+    /** Claude's question `text`, a point from before where `fromBefore` names its id: its short id. @param {string} text @param {string|null} [fromBefore] */
+    const ask = (text, fromBefore = null) => sim.run(['ledger', 'ask', at], null, JSON.stringify({ by: 'claude', who_moved_whom: 'none', text, ...(fromBefore === null ? {} : { from_before: fromBefore }) })).id;
+    /** Claude's call on `question`, worded `text`, raised in the talk: the raise's answer. @param {string} question @param {string} text */
+    const raised = (question, text) => sim.runAsync(['raise', at, '--answers', question], null, JSON.stringify({ ...leaningCall('Ten points.', 'Square.'), question: text }));
+    const CORNERS = 'What radius are a note\'s corners?';
+    const COLOUR = 'Does a note keep its colour?';
+    const corners = ask(CORNERS);
+    const colour = ask(COLOUR, 'D3');
+
+    // Handed over: the rule asks of the person, so the call lands as the
+    // person's "don't care", nothing put to them.
+    const handed = await raised(corners, CORNERS);
+    assert.strictEqual(handed.decision, 'ask');
+    sim.run(['raise', 'answer', handed.raise, '--dont-care']);
+
+    // A point from before always comes to the person, handed over or not.
+    const before = await raised(colour, COLOUR);
+    assert.strictEqual(before.decision, 'ask', 'a point from before is never landed by the handover');
+    sim.run(['raise', 'answer', before.raise, '--pick', before.lean], null, JSON.stringify({ why: 'Colour is how notes are told apart.' }));
+
+    const record = sim.run(['ledger', 'record', wu, topic]);
+    const answering = (/** @type {string} */ question) => record.decisions.find((/** @type {{answers: string[]}} */ d) => d.answers.includes(question));
+    assert.deepStrictEqual([answering(corners).by, answering(corners).given], ['claude', 'dont-care'], 'the handed call is Claude\'s, the person\'s "don\'t care"');
+    assert.strictEqual(answering(colour).by, 'person', 'the point from before is the person\'s answer');
+    assert.deepStrictEqual(sim.run(['ledger', 'map', wu, topic]).questions.filter((/** @type {{stands: string}} */ q) => q.stands === 'open'), [], 'nothing is left open');
+
+    sim.write(`.ledger/${wu}/topics/${topic}/log.md`, `# ${topic}\n\nThe rest handed over; the colour from before put to the person.\n`);
     decideTopic(sim, wu, topic);
     assert.strictEqual(sim.read(['manifest', 'get', `${wu}.discussion.${topic}`, 'status']), 'completed');
   });
