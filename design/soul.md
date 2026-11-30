@@ -94,6 +94,8 @@ The first skill rewritten in this programme (PR #1812). Its first build carried 
 - July moments restored: one point at a time; a blind raise giving nothing of the lean away; a point sent to another topic only on the person's word; a synthesis's tensions one at a time; the knowledge base queried in the talk as well as at entry.
 - "Decide the rest" hands the open points to Claude but never slips the kinds that always reach the person (points from before, danger, care entries, a change to their own decision).
 
+**Trust in the talk.** A person brought round to Claude's lean in the talk counts as an agreement, the same as one who agreed at once: trust measures where the person lands against Claude's call, and a blind ask, which gives nothing of the lean away, is the check against persuasion.
+
 **The session, as agreed:**
 
 1. **The opening.** Enter, read the brief and the product record, put the brief's open questions and the obvious points on the map, search earlier work; no research yet. Say what the brief covers and how the session runs, and suggest where to start, with the reason. A later session opens with where the topic stands and where to pick up.
@@ -154,9 +156,6 @@ A skill is instructions with no compiler; it is checked before the person reads 
 
 ## 8. Open
 
-- How CLAUDE.md's Principle is worded, so it states this design rather than the stripped one. Until it changes, a later session on this repo is told to strip the conduct back out.
 - Whether a phase opens with a title line in the conversation, so the person knows where they are.
-- How the trust counts weigh a person brought round to Claude's lean (`claude-moved-person`) against a straight agreement: owed a check since the engine change was built.
-- Whether "decide the rest" still brings the kinds that always reach the person (points from before, danger, care entries, replacing their decision) to them.
 - Whether the board shows a question's map state.
 - Whether the prose-test walker comes back before the live run.
