@@ -92,7 +92,7 @@ const { MIGRATING_USAGE, cutMigrating } = require('./domain/cut-migrating.cjs');
 const { SPEC_USAGE, landSpec } = require('./domain/spec-land.cjs');
 const { MARKS_USAGE, storeMarks } = require('./domain/spec-review.cjs');
 const { PAGE_USAGE, PUBLISHED_USAGE, PUSH_USAGE, buildPage, recordPublished, pushPage } = require('./domain/spec-page.cjs');
-const { CHECKLIST_USAGE, runChecklistVerb } = require('./domain/checklist.cjs');
+const { CHECKLIST_USAGE, CHECKLIST_BOOLEANS, runChecklistVerb } = require('./domain/checklist.cjs');
 const { DECIDED_USAGE, runDecidedVerb } = require('./domain/decided.cjs');
 const { runStartThisWorkVerb } = require('./domain/start-this-work.cjs');
 const { APPROVE_MAP_USAGE, runApproveMapVerb } = require('./domain/approve-map.cjs');
@@ -1416,9 +1416,9 @@ function runSpec(call, argv) {
 /** @param {Call} call @param {string[]} argv */
 function runChecklist(call, argv) {
   const [verb, ...rest] = argv;
-  const { opts, positional } = parseArgs(rest);
+  const { opts, flags, positional } = parseArgs(rest, CHECKLIST_BOOLEANS);
   try {
-    respond(call, runChecklistVerb(call.cwd, verb, positional, opts));
+    respond(call, runChecklistVerb(call.cwd, verb, positional, opts, flags));
   } catch (err) {
     failJson(call, err);
   }

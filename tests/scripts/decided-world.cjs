@@ -23,6 +23,7 @@ const { ok, output, readManifest, statePath, writeState, layout, fixtureFrom, cl
 const { createManifest, useTempFolder } = require('./discovery-test-utils.cjs');
 const { UNIT, SESSION, SESSION_ID, MADE, NOTE, row } = require('./ledger-world.cjs');
 const { labelling } = require('./labels.cjs');
+const { closingPassRead } = require('./pipeline-world.cjs');
 
 const SOLO = 'solo';
 const SOLO_AT = `${SOLO}.discussion.${SOLO}`;
@@ -33,7 +34,7 @@ const NO_PAYLOAD = Object.freeze({ lines: [], candidates: [] });
 const PINNED = /** @type {string} */ (process.env.LEDGER_CONFIG_DIR);
 
 /** Claude's items of the decided checklist, but the closing pass. */
-const MARKED = ['decisions-entered', 'conflicts-read', 'findings-rerun', 'product-lines-shown'];
+const MARKED = ['decisions-entered', 'conflicts-read', 'findings-rerun', 'compliance', 'product-lines-shown'];
 
 /** The decided checklist items of `topic` marked but for the closing pass, at `at`. @param {string} at */
 function markedItems(at) {
@@ -122,8 +123,9 @@ function useDecidedWorld() {
  * @param {() => string} dir
  */
 function decidedHelpers(dir) {
-  /** The closing pass marked done on `unit`'s `topic`, and the checklist closed. @param {string} [unit] @param {string} [topic] */
+  /** A closing pass read on `unit`'s `topic` and marked done, and the checklist closed. @param {string} [unit] @param {string} [topic] */
   function close(unit = UNIT, topic = 'note-window') {
+    closingPassRead((argv) => ok(dir(), argv, { env: SESSION }), unit, topic);
     ok(dir(), ['checklist', 'done', 'decided', unit, topic, 'closing-pass'], { env: SESSION });
     return ok(dir(), ['checklist', 'close', 'decided', unit, topic], { env: SESSION });
   }

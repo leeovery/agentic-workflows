@@ -445,15 +445,17 @@ function auditState(dir, label) {
 // took it to the roadmap and it is neither, moved in from where the last
 // live move to a topic the map's unit made of it was made, while that is
 // live, and waiting on the last experiment of the unit not abandoned that
-// names any wording of it while it is open; a row for
+// names any wording of it while it is open, where the talk has it while it
+// is open — the state the last live line stating it on the topic gives, or
+// pending where none does — and decided once answered or merged; a row for
 // each shown question standing on another topic of the map's unit that the
 // unit moved away from the topic by a live move, leading to where it stands
 // now; and a row for each other shown question placed on the topic or with
 // an answer placed there, saying where it stands. A row of a
 // question standing off the topic shows its answers placed on the topic
-// that no question standing there shows; and a row of its own for each
-// shown answer placed on the topic that answers no shown question, saying
-// where it stands where that is another place. Each record shows its maps'
+// that no question standing there shows, and no state; and a row of its
+// own for each shown answer placed on the topic that answers no shown
+// question, saying where it stands where that is another place, decided. Each record shows its maps'
 // answers, with exactly the entries standing elsewhere that were made
 // there, that its entries rely on, its leading merges went into or that
 // answer its questions; its live moves and merges, a merge's duplicate
@@ -734,6 +736,12 @@ function auditLedger(dir, ctx) {
         const elsewhere = record.other_topics.find((/** @type {{id: string}} */ o) => full(o.id) === answer);
         assert.ok(main(record).some((e) => full(e.id) === answer) || elsewhere?.named.map(full).includes(full(row.id)), ctx(`${place}'s record does not show ${answer}, answering ${row.id}`));
       }
+    }
+    /** Where the talk has `id`'s question on the topic: the last live line stating any wording of it there. @param {string} id */
+    const statedOf = (id) => events.filter((e) => e.event === 'stated' && on(e) && inLivePlace(e.id) && firstOf(e.question).id === firstOf(id).id).at(-1)?.state ?? 'pending';
+    for (const row of map.questions) {
+      const talked = { open: () => statedOf(full(row.id)), answered: () => 'decided', merged: () => 'decided', 'question-set-aside': () => 'decided' }[/** @type {string} */ (row.stands)];
+      assert.strictEqual(row.state, talked === undefined ? null : talked(), ctx(`${place}'s map does not show where the talk has ${row.id}`));
     }
     const shownHere = new Set(questionsHere.flatMap((id) => answersOf(id).answers));
     const answersHere = (/** @type {string} */ id) => answersOf(id).answers.filter((a) => !shownHere.has(a) && placed(a).some(on));

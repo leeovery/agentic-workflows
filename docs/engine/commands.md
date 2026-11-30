@@ -649,7 +649,7 @@ Each refusal opens on its command, writing nothing: a topic not in progress, the
 
 ```text
 checklist show <checklist>
-checklist done <checklist> <item>
+checklist done <checklist> <item> [--declined]
 checklist skip <checklist> <item> --reason "<text>"
 checklist close <checklist>
   <checklist>: decided <work-unit> <topic> | ready-to-build <work-unit> | phase-start <work-unit> <N> | phase-close <work-unit> <N> | finish <work-unit> | directive <id>
@@ -659,7 +659,7 @@ The checklist of a closing point: Claude works its items in any order, each done
 
 | Point | Items (the engine's in italics) |
 |---|---|
-| `decided <wu> <topic>` | *`questions-closed`*, `closing-pass`, `decisions-entered`, `conflicts-read`, `findings-rerun`, *`mailbox-empty`*, `product-lines-shown` |
+| `decided <wu> <topic>` | *`questions-closed`*, `closing-pass`, `decisions-entered`, `conflicts-read`, `findings-rerun`, *`mailbox-empty`*, `compliance`, `product-lines-shown` |
 | `ready-to-build <wu>` | *`topics-settled`*, *`sweep-run`*, `replacements-checked`, *`statements-traced`*, *`review-settled`*, *`phases-complete`*, `invariants-checked`, *`sections-drawn`*, *`assets-linked`*, *`environment-recorded`* |
 | `phase-start <wu> <N>` | *`tasks-written`*, `design-settled`, *`relies-on-done`* |
 | `phase-close <wu> <N>` | *`tasks-passed`*, *`phase-review-passed`*, *`scenarios-reported`*, *`notes-consolidated`*, *`stack-merged`* |
@@ -669,7 +669,9 @@ The checklist of a closing point: Claude works its items in any order, each done
 An item applies only where the unit has its step: `sweep-run` with more than one live topic, `review-passed` where there is a review phase, `notes-answered` at a quick-fix with no review asked for, `records-indexed` where the knowledge base is set up.
 
 - **`show`** — `{unit?, checklist, closed, items: [{key, text, by, state, reason?, at?, way?}], skips}`: `state` `done`, `skipped` or `open`; `way`, on an open engine item, what stands in its way and the way on; `skips`, those its gate shows. Takes no lock.
-- **`done`**, **`skip`** — Claude's mark of an item; `skip` needs `--reason`. Answer `{unit?, checklist, item, state, reason?, at, committed}`. Refuse an item the engine checks.
+- **`done`**, **`skip`** — Claude's mark of an item; `skip` needs `--reason`. Answer `{unit?, checklist, item, state, reason?, declined?, at, committed}`. Refuse an item the engine checks. Two of decided's items the engine sees part of, and `done` refuses while it finds them wanting, naming what it found:
+  - `closing-pass` — until a closing pass has reported on the topic; then while the topic has moved on the ledger since the latest pass was dispatched (a question asked or moved, a decision made), a further pass being the person's to take, unless `--declined` says they declined it, recorded as `declined: true`. `--declined` is refused on any other item.
+  - `compliance` — while the state holds a file outside the layout, the unit's folder holds changes left uncommitted (a log, and the files a changed log links, ride along with the next commit), or the topic's log links a spike or asset file no entry of the unit links. A commit made on the state branch by hand is not seen: the doors' commits carry no mark a hand commit lacks, so that part is Claude's to read.
 - **`close`** — records the close, answering `{unit?, checklist, closed, branch?, committed}`. Refused while any item is open, naming each; phase 1's close until the verify setup is recorded; a decided close while an experiment of the topic is still out; ready to build's while `spec.md` holds changes not landed (`spec land {wu}`). A directive's close records the directive as run, so the next boot runs past it. The first close of a phase's start makes the unit's own branch, `feat/{wu}`, where an epic or feature builds two or more phases (`branch`); each later start's close brings the default branch into it. A conflict refuses the close, the merge begun in a worktree it names for the person to settle; close again once settled.
 
 Each write commits the manifest it wrote, a phase's close with its folder's reports and settlement. Refused: a unit, topic or phase the project lacks, and a phase's start before the build has begun (ready to build's yes begins it).

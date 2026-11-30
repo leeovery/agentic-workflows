@@ -860,13 +860,16 @@ function placedChanges({ git, root }) {
     });
 }
 
+/** The files on disk among `changes` that have no place in the layout. @param {PlacedChange[]} changes */
+const straysOf = (changes) => changes.filter(({ at, gone, staging }) => at === null && !gone && !staging).map(({ rel }) => rel);
+
 /**
  * Refuse a state commit, committing nothing, where a file on disk has no
  * place in the layout, naming each and the way on (6.2.5).
  * @param {string} root @param {PlacedChange[]} changes
  */
 function refuseOutsideLayout(root, changes) {
-  const strays = changes.filter(({ at, gone, staging }) => at === null && !gone && !staging).map(({ rel }) => rel);
+  const strays = straysOf(changes);
   if (strays.length === 0) return;
   const it = strays.length === 1 ? 'it' : 'each';
   throw new Error(`the state at ${root} holds ${strays.join(', ')}, outside Ledger's layout — nothing committed; remove ${it}, or move ${it} into the layout`);
@@ -1115,6 +1118,8 @@ module.exports = {
   noRemoteChosen,
   stateRemote,
   openWorktree,
+  placedChanges,
+  straysOf,
   migrationRuns,
   stateBorn,
   inspectState,

@@ -23,7 +23,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const {
-  Sim, sessionLog, continueUnit, startMenu, handoffEntry, enterEntry, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, DECIDED_ITEMS,
+  Sim, sessionLog, continueUnit, startMenu, handoffEntry, enterEntry, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, DECIDED_ITEMS, closingPass,
 } = require('./pipeline-world.cjs');
 
 /**
@@ -184,6 +184,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     labEntry(sim, wu, wu, 'E1');
     for (const step of ['advance', 'approve', 'advance']) sim.run(['experiment', step, wu, wu, 'E1']);
     ledger(['decide', at, '--answers', budget], { by: 'person', who_moved_whom: 'none', text: 'Under a second.', why: 'It feels instant.' });
+    closingPass(sim, wu, wu);
     for (const item of DECIDED_ITEMS) sim.run(['checklist', 'done', 'decided', wu, wu, item]);
     sim.refuses(['checklist', 'close', 'decided', wu, wu], /^checklist close: cold-start's experiment E1 is still out — the topic closes once each has concluded or been abandoned/);
     sim.write(path.relative(sim.dir, path.join(e1.dir, 'report.md')), '# Report — E1\n\nCold launch lands at 0.8 s.\n');

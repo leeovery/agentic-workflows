@@ -68,8 +68,8 @@ describe('the decided screen (9.7.3, 9.S21)', () => {
       '        what removing Fumi takes back.',
       '',
       '  ⚑ Skipped: the closing pass run, and its last re-read changing',
-      '    nothing — its third re-read reworded one line, and nothing',
-      '    else moved',
+      '    nothing or another declined — its third re-read reworded one',
+      '    line, and nothing else moved',
       '',
     ].join('\n'));
     assert.ok(!out.includes('YOUR VERDICT'), 'the person changed no call, so no verdict is asked (16.S34)');
@@ -88,7 +88,7 @@ describe('the decided screen (9.7.3, 9.S21)', () => {
     assert.match(refusedPristine(dir(), shown, { env: SESSION }).error, /^render decided: decided\.note-window is open — its items are worked, then it is closed: checklist close decided fumi note-window$/);
     ok(dir(), ['checklist', 'skip', 'decided', UNIT, 'note-window', 'closing-pass', '--reason', 'one reader ran'], { env: SESSION });
     ok(dir(), ['checklist', 'close', 'decided', UNIT, 'note-window'], { env: SESSION });
-    assert.match(output(dir(), shown, { env: SESSION }), /⚑ Skipped: the closing pass run, and its last re-read changing\n {4}nothing — one reader ran/);
+    assert.match(output(dir(), shown, { env: SESSION }), /⚑ Skipped: the closing pass run, and its last re-read changing\n {4}nothing or another declined — one reader ran/);
   });
 
   it('asks a verdict of each call the person changed on the topic, one at a time, a skip moving on, then the gate (16.S33)', () => {

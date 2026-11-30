@@ -765,11 +765,39 @@ function passGate(sim, rendered, name, key) {
 const gatesAnswered = (sim) => trustLines(sim).map((line) => JSON.parse(line)).filter(({ type }) => type === 'gate').map(({ gate }) => gate);
 
 /** Claude's items of the decided checklist; the engine works out the rest. */
-const DECIDED_ITEMS = Object.freeze(['closing-pass', 'decisions-entered', 'conflicts-read', 'findings-rerun', 'product-lines-shown']);
+const DECIDED_ITEMS = Object.freeze(['closing-pass', 'decisions-entered', 'conflicts-read', 'findings-rerun', 'compliance', 'product-lines-shown']);
+
+/**
+ * A closing pass that reported on `topic`, as its reader leaves one: the
+ * reader dispatched through `run`, an engine call answering its response,
+ * and its report written where the dispatch says. Answers its id.
+ * @param {(argv: string[]) => any} run @param {string} wu @param {string} topic
+ */
+function closingPassRead(run, wu, topic) {
+  const pass = run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'closing-pass']);
+  fs.writeFileSync(pass.file, '# Closing Pass\n');
+  return pass.id;
+}
+
+/**
+ * The closing pass as the prose runs it (9.7): its reader dispatched,
+ * briefed, its report written, scanned and acknowledged clean. Answers its
+ * id.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ */
+function closingPass(sim, wu, topic) {
+  const pass = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'closing-pass']);
+  sim.run(['brief', 'closing-pass-reader', wu, topic, '--agent', pass.id]);
+  sim.write(pass.file, '# Closing Pass\n');
+  sim.run(['agent', 'scan', wu, 'discussion', topic]);
+  sim.run(['agent', 'ack', wu, 'discussion', topic, pass.id, '--clean']);
+  return pass.id;
+}
 
 /**
  * A discussion closed as the prose closes it (9.7): the map drawn, no agent
- * left to wait for, the decided checklist worked and closed, Claude's
+ * left to wait for, a closing pass that changes nothing, the decided
+ * checklist worked and closed, Claude's
  * payload staged on the decided screen, and the person's yes at its gate
  * run — a feature's topic closing into its spec with no gate, its payload
  * staged for ready to build's screen (11.2.1). Answers what the yes, or a
@@ -780,6 +808,7 @@ const DECIDED_ITEMS = Object.freeze(['closing-pass', 'decisions-entered', 'confl
 function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }) {
   assert.match(sim.render(['map', `${wu}.${topic}`], { expect: 'content' }), /^=== DISPLAY: map /m);
   waitAgents(sim, wu, topic);
+  closingPass(sim, wu, topic);
   for (const item of DECIDED_ITEMS) sim.run(['checklist', 'done', 'decided', wu, topic, item]);
   sim.run(['checklist', 'close', 'decided', wu, topic]);
   const file = sim.write(`.ledger/.cache/scratch/decided-${topic}.json`, payload);
@@ -793,8 +822,8 @@ function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }) {
  * A discussion worked from its entry to its close as the prose works it
  * (9.3, 9.7): the entry; the reads — every other decided topic's record and
  * the product record; each waiting message raised as a question and answered
- * off the mailbox; the topic's shape asked and landed as the person's
- * decision, the log written; then the close — an epic's topic's through its
+ * off the mailbox; the topic's shape asked, explored and landed as the
+ * person's decision, the log written; then the close — an epic's topic's through its
  * decided gate's yes, a feature's staged into its spec. Answers what the yes,
  * or the stage, answered.
  * @param {Sim} sim @param {string} wu @param {string} topic
@@ -816,6 +845,7 @@ function discussed(sim, wu, topic, { question = `What does ${topic} cover, and h
     sim.run(['ledger', 'decide', at, '--answers', raised], null, JSON.stringify({ ...person, text: 'Answered.', why: 'The message said so.' }));
   }
   const asked = sim.run(['ledger', 'ask', at], null, JSON.stringify({ ...person, text: question })).id;
+  sim.run(['ledger', 'state', at, `${asked}=exploring`]);
   sim.run(['ledger', 'decide', at, '--answers', asked], null, JSON.stringify({ ...person, text: answer, why: 'The person said so.' }));
   const log = `.ledger/${wu}/topics/${topic}/log.md`;
   if (!fs.existsSync(path.join(sim.dir, log))) sim.write(log, `# ${topic}\n\n${question} ${answer}\n`);
@@ -1884,5 +1914,5 @@ function finished(sim, wu, { closed = false } = {}) {
 module.exports = {
   Sim, worldFrom, worlds, readyForSim, shownRows, SPEC_TO_BUILD_UNIT, CUT_CLOSED_UNIT, sessionLog, handoffEntry, enterEntry, labEntry, specEntry, handoff, answerGate, typeAtGate, gatesAnswered, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, startUnit, mapTopics, roadmapMenu, pullFromRoadmap, decideTopic, discussed, askedOn,
   investigationCache, rootCaused, reported, validated, fixDirected, concluded, investigated, startMenu, startPick, continueUnit, continueInto, startRow, backToStart, startNew, startBare, startWith, arrive, send, mappedEpic, continueEpic, menuEntry, epicMenuAt, arriveAtEpicMenu, epicMenuLooked, epicRow, epicSetAside, epicPick, epicBuildPick, epicKey, literal, sendArgv, presenceRow, carryOn, triagePick, workTheSet, pickRoute, buildEntry, startPhase, writePhaseTasks, writeTasks, specReviewed, passTakenIn, passSurfaced, cutTheSpec, readyToBuild, specToBuild, intoTheBuild, briefOf, scratchCalls, deadReader, laidBeside, placeIn, landed, handoffBy, follow,
-  DECIDED_ITEMS, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
+  DECIDED_ITEMS, closingPassRead, closingPass, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
 };

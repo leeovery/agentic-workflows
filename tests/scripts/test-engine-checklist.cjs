@@ -51,6 +51,7 @@ const {
 } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 const { MADE, ledgerHelpers } = require('./ledger-world.cjs');
+const { closingPassRead } = require('./pipeline-world.cjs');
 
 const UNIT = 'payments';
 const SESSION = Object.freeze({ CLAUDE_CODE_SESSION_ID: 'session-1' });
@@ -94,10 +95,16 @@ function cut(dir, phases) {
   }
 }
 
-/** Claude's items on the checklist still open marked done in `at`, but those named. @param {string[]} named @param {string[]} [but] @param {string} [at] */
+/**
+ * Claude's items on the checklist still open marked done in `at`, but those
+ * named — the closing pass's once a pass has reported.
+ * @param {string[]} named @param {string[]} [but] @param {string} [at]
+ */
 function doneAll(named, but = [], at = dir) {
   for (const item of ok(at, ['checklist', 'show', ...named], { env: SESSION }).items) {
-    if (item.by === 'claude' && item.state === 'open' && !but.includes(item.key)) ok(at, ['checklist', 'done', ...named, item.key], { env: SESSION });
+    if (item.by !== 'claude' || item.state !== 'open' || but.includes(item.key)) continue;
+    if (item.key === 'closing-pass') closingPassRead((argv) => ok(at, argv, { env: SESSION }), named[1], named[2]);
+    ok(at, ['checklist', 'done', ...named, item.key], { env: SESSION });
   }
 }
 
@@ -188,11 +195,12 @@ describe('the points of a unit\'s work, each its exact list (6.4.6–6.4.10, 6.S
     }, {
       decided: [
         'questions-closed engine done: every question of the person\'s closed',
-        'closing-pass claude open: the closing pass run, and its last re-read changing nothing',
+        'closing-pass claude open: the closing pass run, and its last re-read changing nothing or another declined',
         'decisions-entered claude open: every decision in the conversation has an entry',
         'conflicts-read claude open: the read for conflicting answers run within the topic',
         'findings-rerun claude open: each measured finding the topic\'s decisions rest on re-run',
         'mailbox-empty engine done: the topic\'s mailbox empty: every message raised and answered',
+        'compliance claude open: the state as the doors left it: no stray file, nothing uncommitted, no commit made by hand, every file the log links linked from an entry',
         'product-lines-shown claude open: the product-record lines and any candidates written for the screen that shows the close',
       ],
       ready: [
@@ -236,11 +244,14 @@ describe('the points of a unit\'s work, each its exact list (6.4.6–6.4.10, 6.S
       closed: null,
       items: [
         { key: 'questions-closed', text: 'every question of the person\'s closed', by: 'engine', state: 'done' },
-        { key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing', by: 'claude', state: 'open' },
+        { key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing or another declined', by: 'claude', state: 'open' },
         { key: 'decisions-entered', text: 'every decision in the conversation has an entry', by: 'claude', state: 'open' },
         { key: 'conflicts-read', text: 'the read for conflicting answers run within the topic', by: 'claude', state: 'open' },
         { key: 'findings-rerun', text: 'each measured finding the topic\'s decisions rest on re-run', by: 'claude', state: 'open' },
         { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message raised and answered', by: 'engine', state: 'done' },
+        {
+          key: 'compliance', text: 'the state as the doors left it: no stray file, nothing uncommitted, no commit made by hand, every file the log links linked from an entry', by: 'claude', state: 'open',
+        },
         { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close', by: 'claude', state: 'open' },
       ],
       skips: [],
@@ -258,8 +269,8 @@ describe('the points of a unit\'s work, each its exact list (6.4.6–6.4.10, 6.S
   });
 
   it('refuses a point the engine lacks, a unit, topic or phase the project lacks, a unit with no cut, an item the point lacks, and arguments of another shape, writing nothing', () => {
-    const usage = /^Usage: engine checklist show <checklist> \| engine checklist done <checklist> <item> \| .* \| <checklist>: decided <work-unit> <topic> \| /;
-    for (const args of [['show', 'started', UNIT], ['show', 'finish'], ['show', 'decided', UNIT], ['close', 'finish', UNIT, 'extra'], ['done', 'finish'], ['show', 'finish', UNIT, '--force', 'yes'], ['tidy', 'finish', UNIT]]) {
+    const usage = /^Usage: engine checklist show <checklist> \| engine checklist done <checklist> <item> \[--declined\] \| .* \| <checklist>: decided <work-unit> <topic> \| /;
+    for (const args of [['show', 'started', UNIT], ['show', 'finish'], ['show', 'decided', UNIT], ['close', 'finish', UNIT, 'extra'], ['done', 'finish'], ['show', 'finish', UNIT, '--force', 'yes'], ['tidy', 'finish', UNIT], ['skip', 'decided', UNIT, 'cards', 'closing-pass', '--reason', 'Read.', '--declined']]) {
       assert.match(refused(args), usage, args.join(' '));
     }
     assert.deepStrictEqual([
@@ -485,7 +496,7 @@ describe('the engine\'s own items, worked out at each call (6.4.3)', () => {
     checklist(['done', 'decided', UNIT, 'cards', 'findings-rerun']);
     checklist(['close', 'decided', UNIT, 'cards']);
 
-    assert.deepStrictEqual(Object.keys(records().decided.cards.items), ['closing-pass', 'decisions-entered', 'conflicts-read', 'product-lines-shown', 'findings-rerun']);
+    assert.deepStrictEqual(Object.keys(records().decided.cards.items), ['closing-pass', 'decisions-entered', 'conflicts-read', 'compliance', 'product-lines-shown', 'findings-rerun']);
   });
 });
 
@@ -539,11 +550,11 @@ describe('the close, refused while any item is open (6.4.4, 6.S26)', () => {
     const first = checklist(['close', ...named]).closed;
     const reopened = show(...named);
 
-    assert.strictEqual(refused(['close', ...named]), 'checklist close: decided.cards has items open: closing-pass, decisions-entered, conflicts-read, findings-rerun, product-lines-shown');
+    assert.strictEqual(refused(['close', ...named]), 'checklist close: decided.cards has items open: closing-pass, decisions-entered, conflicts-read, findings-rerun, compliance, product-lines-shown');
     doneAll(named);
     const second = checklist(['close', ...named]).closed;
 
-    assert.deepStrictEqual([reopened.closed, reopened.items.filter((/** @type {any} */ item) => item.state === 'open').length, second > first], [first, 5, true]);
+    assert.deepStrictEqual([reopened.closed, reopened.items.filter((/** @type {any} */ item) => item.state === 'open').length, second > first], [first, 6, true]);
     assert.strictEqual(records().decided.cards.closed, second);
   });
 });

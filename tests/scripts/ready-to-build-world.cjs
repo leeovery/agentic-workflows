@@ -39,7 +39,7 @@ const { ok, output, refusedPristine, sectionOf, layout, writeState, commitAll, f
 const { createManifest, useTempFolder } = require('./discovery-test-utils.cjs');
 const { MADE } = require('./ledger-world.cjs');
 const { labelling } = require('./labels.cjs');
-const { DECIDED_ITEMS } = require('./pipeline-world.cjs');
+const { DECIDED_ITEMS, closingPassRead } = require('./pipeline-world.cjs');
 const { validated } = require('./investigation-world.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
@@ -188,6 +188,7 @@ function buildFeature(dir, { departed = false } = {}) {
   made.shown = answered(dir, FEATURE_AT, 'Where is the count shown?', { ...MADE, text: 'In the menu bar.', kind: 'look' });
   if (departed) made.onTopic = reversed(dir, FEATURE_AT, made.shown, 'In the dock.');
   writeState(dir, layout.doc(FEATURE, 'discussion', FEATURE), '# Tally\n\nA tally resets at midnight.\n');
+  closingPassRead((argv) => ok(dir, argv, { env: SESSION }), FEATURE, FEATURE);
   for (const item of DECIDED_ITEMS) ok(dir, ['checklist', 'done', 'decided', FEATURE, FEATURE, item], { env: SESSION });
   ok(dir, ['checklist', 'close', 'decided', FEATURE, FEATURE], { env: SESSION });
   ok(dir, ['decided', 'stage', FEATURE, FEATURE, '--file', writeState(dir, layout.cache('scratch', 'decided-payload.json'), JSON.stringify(featurePayload()))], { env: SESSION });
