@@ -69,7 +69,7 @@ The deciding phase, one conversation per topic. Research, deep dives, spikes and
 _Avoid_: research (as a phase), the discussion document
 
 **closing pass**:
-The final review of a topic's discussion, run on the person's yes to the close Claude offers, on their asking for it, or on the convergence yes: a fresh reader goes over the topic's entries and log against the other topics' records and the product record, and the Claude that was in the conversation checks that every decision made in it has an entry. It looks for a question with no answer, a contradiction with another record, a replacement that does not hold up against what it replaced, and work the decision creates that no topic owns.
+The final review of a topic's discussion, run on the person's yes to the close Claude offers, on their asking for it, or on the convergence yes: a fresh reader goes over the topic's entries and log against the other topics' records and the product record, and the Claude that was in the conversation reads the record against the conversation both ways, that every decision made in it has an entry and that no entry says more than was agreed. It looks for a question with no answer, a contradiction with another record, a replacement that does not hold up against what it replaced, and work the decision creates that no topic owns. The first pass always runs; where what it found moved the topic, Claude offers another, which runs only on the person's yes.
 
 **decided**:
 The authority gate that closes a topic, after its closing pass: the person signs off on what was decided, with the ledger in view, and gives a verdict on each call they changed. A feature's decided shares one screen with its ready to build.
@@ -177,7 +177,7 @@ _Avoid_: the discussion document, the record of the person (another thing)
 A conversation's journey: the options weighed, false paths, reversals and why minds changed, one dated heading per session, appended and never rewritten. It points at entries by short id rather than restating them, and names the conversations that wrote it.
 
 **map**:
-In a discussion, the topic's list of what is being decided and where each stands: the person's questions beside Claude's calls, the calls made since the person last looked first. An epic's map is its list of topics, which the person approves before any topic starts; the epic's discovery shows it as the Discovery Map. When the two could collide, say "the topic's map" or "the epic's map".
+In a discussion, the topic's list of what is being decided and where each stands: the person's questions beside Claude's calls, the calls made since the person last looked first. An open question is pending until the talk takes it up, then exploring, then converging as it narrows to one answer, and decided once answered. An epic's map is its list of topics, which the person approves before any topic starts; the epic's discovery shows it as the Discovery Map. When the two could collide, say "the topic's map" or "the epic's map".
 
 **product record**:
 The entries marked product-wide, read as one view: what the product is, who it is for, what it values, and the standing rules that cut across topics. Every topic's opening reads it; discussion decides it, and the product's own conversation only feeds it.
