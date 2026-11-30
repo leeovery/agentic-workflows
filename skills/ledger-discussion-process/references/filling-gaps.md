@@ -45,11 +45,13 @@ They have agreed with your leans enough times running.
 
 #### Otherwise
 
-→ Proceed to **B. The Next Gap**.
+The person answered it: the next gap waits for a later break, so the calls that reach them come one at a time.
+
+→ Return to caller.
 
 ## B. The Next Gap
 
-#### If another gap is noted and the talk is still at a break
+#### If another gap is noted
 
 → Return to **A. Raise the Next Gap**.
 

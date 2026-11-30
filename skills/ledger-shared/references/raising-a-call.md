@@ -77,7 +77,7 @@ A fact only the person holds, such as a deadline, an outside constraint or an ac
 
 ## C. What the Raise Answers
 
-The answer's `decision` is the engine's. `{id}` is the id it answered as `raise`.
+The answer's `decision` is the engine's, and its `reason` says why, in words the person can be told: one that always reaches them says so. `{id}` is the id it answered as `raise`.
 
 #### If `decision` is `proceed`
 
