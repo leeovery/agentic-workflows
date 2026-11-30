@@ -134,8 +134,12 @@ const carried = () => ledgerHelpers(() => dir).carriedOver(NOTE, ledgerHelpers((
 /** The flags raising the replacement of `decision` for the code built otherwise, the finding the cause. @param {string} decision */
 const builtOtherwise = (decision) => ['--replaces', decision, '--reason', 'new-fact', '--cause', made.screens, '--always', 'built-otherwise'];
 
-/** The argv naming Claude's decision as the one replaced, for `reason`. @param {string} [reason] @param {string[]} [more] */
-const replacing = (reason = 'changed-mind', more = []) => [NOTE, '--replaces', made.opens, '--reason', reason, ...more];
+// Where a raise is drawn on a screen: the unit's specification, which may
+// replace a decision its topics made.
+const SPEC = `${UNIT}.specification`;
+
+/** The argv naming Claude's decision as the one replaced, for `reason`, raised at the note window unless `at` names another place. @param {string} [reason] @param {string[]} [more] @param {string} [at] */
+const replacing = (reason = 'changed-mind', more = [], at = NOTE) => [at, '--replaces', made.opens, '--reason', reason, ...more];
 
 /**
  * A raise on a replacement drawn: its response and its screen.
@@ -207,11 +211,11 @@ const affected = () => ok(dir, ['ledger', 'affected', UNIT]).affected.map((/** @
 
 describe('the draw (16.5.7, 29.19.2)', () => {
   it('draws Claude\'s proposals, the lean recommended, then keep — the decision\'s answer as it stands, numbered after them — and seals the replacement\'s target, reason and cause beside the call, so the answer needs nothing more', async () => {
-    const { res, sections } = await drawn(replacing('new-fact', ['--cause', made.screens, '--relies-on', made.screens]), { env: { LEDGER_GATE_SURFACE: '1' } });
+    const { res, sections } = await drawn(replacing('new-fact', ['--cause', made.screens, '--relies-on', made.screens], SPEC), { env: { LEDGER_GATE_SURFACE: '1' } });
 
     const sealed = /** @type {Record<string, any>} */ (seals())[res.raise];
     assert.deepStrictEqual(sealed, {
-      v: 1, id: res.raise, menu: `raise — ${res.raise}`, place: { unit: UNIT, phase: 'discussion', topic: 'note-window' },
+      v: 1, id: res.raise, menu: `raise — ${res.raise}`, place: { unit: UNIT, phase: 'specification', topic: null },
       answers: null, relies_on: [full(made.screens)],
       replaces: { entry: full(made.opens), reason: 'new-fact', cause: full(made.screens), keep: KEEP },
       call: CALL, fact: false, rows_judged: [], label: null, model: null, blocks_build: false, replaced_by: 'claude', always: null, measured: null, chain: null,
@@ -226,7 +230,7 @@ describe('the draw (16.5.7, 29.19.2)', () => {
   });
 
   it('under --always built-otherwise (21.6.16), asks for the mark whatever the counts, its keep row saying keeping the decision has the build change the code to match', async () => {
-    const { res, sections } = await drawn([NOTE, ...builtOtherwise(carried())], { env: { LEDGER_GATE_SURFACE: '1' } });
+    const { res, sections } = await drawn([SPEC, ...builtOtherwise(carried())], { env: { LEDGER_GATE_SURFACE: '1' } });
 
     const sealed = /** @type {Record<string, any>} */ (seals())[res.raise];
     assert.deepStrictEqual([res.decision, sealed.reason, sealed.always, sealed.replaces.keep], [
@@ -238,12 +242,23 @@ describe('the draw (16.5.7, 29.19.2)', () => {
   });
 
   it('under --always built-otherwise, Claude may lean to keep: the keep row recommended and stated as the lean', async () => {
-    const { res, sections } = await drawn([NOTE, ...builtOtherwise(carried())], { call: KEEP_LEAN, env: { LEDGER_GATE_SURFACE: '1' } });
+    const { res, sections } = await drawn([SPEC, ...builtOtherwise(carried())], { call: KEEP_LEAN, env: { LEDGER_GATE_SURFACE: '1' } });
 
     const gate = /** @type {Record<string, any>} */ (auditGate(sections, 'raise leaning keep'));
     assert.deepStrictEqual(gate.options.map((/** @type {Record<string, any>} */ o) => [o.word ?? o.key, o.recommended]).slice(0, 3), [['1', false], ['2', false], ['3', true]]);
     assert.ok(statementOf(sections).includes(`I lean: ${CARRIED}`), 'the keep is stated as the lean');
     assert.strictEqual(/** @type {Record<string, any>} */ (seals())[res.raise].call.lean, 'keep');
+  });
+
+  it('in a topic\'s discussion, put in the talk: Claude\'s proposals, then keep, numbered as a pick reads them; a lean to keep said as the keep\'s number', async () => {
+    const proposing = (await drawn()).res;
+    const keeping = (await drawn([NOTE, ...builtOtherwise(carried())], { call: KEEP_LEAN })).res;
+
+    assert.deepStrictEqual([proposing.ways, proposing.lean], [
+      [MAIN, LAST, KEEP].map(({ name, text, notice }, i) => ({ pick: String(i + 1), name, text, notice })),
+      '1',
+    ]);
+    assert.deepStrictEqual([keeping.ways.at(-1), keeping.lean], [{ pick: '3', name: 'Keep it as decided', text: CARRIED, notice: 'the build changes the code to match' }, '3']);
   });
 
   it('labels the call from its question and Claude\'s proposals, never the keep row — the decision as it stands — and a keep lands no kind, the raise event carrying the label', async () => {
@@ -473,7 +488,7 @@ describe('each answer, its line, its raise event, who moved whom and the queue (
     assert.strictEqual(ledgerText(), ledger);
     assert.deepStrictEqual(logged(), [raiseEvent(null, { answer: null, didnt_follow: true })]);
     assert.deepStrictEqual(queue(), []);
-    assert.match(output(dir, ['raise', 'show', id], { env: conversation() }), /^\*\*`3`\*\* +→ On the screen the cursor is on$/m);
+    assert.deepStrictEqual(ok(dir, ['raise', 'show', id], { env: conversation() }).ways[2], { pick: '3', name: KEEP.name, text: KEPT, notice: KEEP.notice });
   });
 });
 

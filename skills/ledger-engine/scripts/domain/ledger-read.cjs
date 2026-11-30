@@ -258,9 +258,9 @@ function waitingOn(folded, root, unit) {
 }
 
 /**
- * `ledger map`: a topic's questions, each with where it stands and its
- * current answers, and an open one an experiment measures marked waiting
- * on it.
+ * `ledger map`: a topic's questions, each with where it stands, its current
+ * answers and where it stands in the talk, and an open one an experiment
+ * measures marked waiting on it.
  * @param {Shower} shower @param {Place} place @param {string} root
  */
 function answerMap(shower, { unit, topic }, root) {
@@ -280,6 +280,7 @@ function answerMap(shower, { unit, topic }, root) {
       parts: row.parts.map(shower.short),
       answers: row.answers.map((answer) => rowAnswer(shower, answer)),
       waiting_on: row.stands === 'open' ? waiting.get(factsOf(shower.folded, row.id).root) ?? null : null,
+      state: row.state,
     })),
   };
 }

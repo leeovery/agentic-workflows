@@ -17,7 +17,10 @@
 //   together are the map's rows.
 // - Claude's calls are the map's answers Claude made, those handed over
 //   among them and none carried over (`claudesCall`), each counted once.
-// - An open question its experiment measures is marked waiting on it, still
+// - An open question is drawn where it stands in the talk (9.5.6), pending,
+//   exploring or converging, as the ledger's map reads it (ledger-fold.cjs),
+//   and the map's counts break its open questions down so where any is
+//   taken up. One its experiment measures is marked waiting on it, still
 //   running or reported with its result to write (9.1.11); one moved in
 //   from another topic, as the message it came as.
 // ---------------------------------------------------------------------------
@@ -44,6 +47,7 @@ const { mapScreen } = require('./projections/map.cjs');
  *   id: string, text: string, by: string, given?: string, stands: string,
  *   moved_from: string|null, moved_to: string|null, stands_in: {unit: string, topic: string|null}|null,
  *   part_of: string|null, answers: RowAnswer[], waiting_on: {experiment: string, running: boolean}|null,
+ *   state: 'pending'|'exploring'|'converging'|'decided'|null,
  * }} Row
  */
 
@@ -52,6 +56,9 @@ const DECIDED_STANDS = ['answered', 'merged', 'question-set-aside'];
 
 /** The tag of a row Claude's answer closed as the person handed it over, by how it was given. */
 const HANDED_TAGS = Object.freeze({ 'your-call': 'your call', 'dont-care': 'don\'t care' });
+
+/** The glyph an open row is drawn with, by where it stands in the talk. */
+const TALK_GLYPHS = Object.freeze({ pending: '○', exploring: '◐', converging: '●' });
 
 const CLAUDES_CALL = 'Claude\'s call';
 const CARRIED = 'carried over';
@@ -135,10 +142,13 @@ function mapSections(rows, unit, named) {
   /** @type {{open: DrawnRow[], decided: DrawnRow[], moved: DrawnRow[]}} */
   const drawn = { open: [], decided: [], moved: [] };
   const decided = { yours: 0, carried: 0, claudes: 0 };
+  const talked = { exploring: 0, converging: 0 };
   for (const row of rows) {
     const standing = rowStanding(row);
     if (standing === 'open') {
-      drawn.open.push({ glyph: '○', text: row.text, tag: 'yours', notes: openNotes(row, unit, named) });
+      const state = /** @type {keyof typeof TALK_GLYPHS} */ (row.state);
+      if (state !== 'pending') talked[state] += 1;
+      drawn.open.push({ glyph: TALK_GLYPHS[state], text: row.text, tag: state, notes: openNotes(row, unit, named) });
     } else if (standing === 'moved') {
       drawn.moved.push({ glyph: '→', text: row.text, tag: goneTo(row, unit, named), notes: [] });
     } else {
@@ -147,7 +157,7 @@ function mapSections(rows, unit, named) {
     }
   }
   const calls = claudesCalls(rows).length;
-  const counts = { yours: drawn.open.length + decided.yours + drawn.moved.length, decided: decided.yours, open: drawn.open.length, moved: drawn.moved.length, calls, carried: decided.carried };
+  const counts = { yours: drawn.open.length + decided.yours + drawn.moved.length, decided: decided.yours, open: drawn.open.length, ...talked, moved: drawn.moved.length, calls, carried: decided.carried };
   return { counts, ...drawn };
 }
 

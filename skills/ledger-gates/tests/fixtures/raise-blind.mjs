@@ -3,7 +3,7 @@ export default {
   gate: 'raise — Q3x9mT2bLk7WvP4nRf8Za',
   question: 'When you make a new note, where should its window open?',
   statement: [
-    'Fumi · Note Window',
+    'Fumi',
     'When you make a new note, where should its window open?',
     "WHAT YOU'D NOTICE",
     '- Main: every note opens on the same screen',

@@ -7,7 +7,9 @@
 // question's id — the root of its chain, so every raise of it draws alike,
 // and never a replacement's — asked cold, its rows in the order and the
 // keys its question's id gives them, its screen holding Claude's answer
-// back while the seal keeps it, the draw logged once (16.S52, 16.S65); its
+// back while the seal keeps it — in a topic's discussion put in the talk,
+// its ways in that order and no lean said — the draw logged once (16.S52,
+// 16.S65); its
 // answer revealed beside Claude's, with how often Claude picked as the
 // person did on its kind, its raise event marked blind, and a differing
 // answer a departure waiting on its verdict (16.17.7, 16.S66), and the
@@ -75,6 +77,9 @@ const BLIND = 'I\'m asking you this one cold, keeping my answer back until you\'
 // An epic in its build, in auto, beside the epic in discussion.
 const BUILT = 'mint';
 const BUILD = `${BUILT}.implementation`;
+// Where a raise is drawn on a screen: the unit's specification, which
+// answers the questions its topics asked.
+const SPEC = `${UNIT}.specification`;
 // Task 2.3 of its build, as a round's report names it.
 const TASK = Object.freeze({ unit: BUILT, phase: 2, n: 3 });
 
@@ -203,7 +208,7 @@ function readReveal(sections) {
  * no lean, no row recommended and no reason it asks.
  * @param {string} id @param {{header?: string, technical?: boolean, rows?: readonly {text: string, name: string, notice: string}[]}} [opts]
  */
-function blindScreen(id, { header = 'Fumi · Note Window', technical = false, rows = [MAIN, CURSOR] } = {}) {
+function blindScreen(id, { header = 'Fumi', technical = false, rows = [MAIN, CURSOR] } = {}) {
   return [
     `=== MENU: raise — ${id} (emit verbatim as markdown (not a code block), then STOP for the user's response) ===`,
     '· · · · · · · · · · · ·',
@@ -238,8 +243,8 @@ describe('the draw (16.17.1–16.17.5)', () => {
     quietOn('behaviour');
     const env = conversation({ CLAUDE_STUB_ANSWERS: JSON.stringify({ [`The answer: ${MAIN.text}`]: { rules: ['One rule.'] }, [CALL.question]: labelAnswers('behaviour'), '': 'no-login' }) });
 
-    const { res, sections } = await raised(NOTE, ['--answers', ASKED.note], CALL, env);
-    const again = await raised(NOTE, ['--answers', ASKED.note], CALL, { ...env, LEDGER_GATE_SURFACE: '1' });
+    const { res, sections } = await raised(SPEC, ['--answers', ASKED.note], CALL, env);
+    const again = await raised(SPEC, ['--answers', ASKED.note], CALL, { ...env, LEDGER_GATE_SURFACE: '1' });
     const technical = okSections(dir, ['raise', 'show', res.raise, '--technical'], { env: { ...env, LEDGER_GATE_SURFACE: '1' } }).sections;
 
     assert.deepStrictEqual([res, sections], [{ ok: true, decision: 'blind', reason: BLIND, raise: res.raise, redrawn: false }, blindScreen(res.raise)]);
@@ -252,6 +257,20 @@ describe('the draw (16.17.1–16.17.5)', () => {
     const { call, rows_judged: judged, blind, reason, answered: answer } = seals()?.[res.raise] ?? {};
     assert.deepStrictEqual([call, judged, blind, reason, answer], [MAIN_FIRST, ['1'], true, BLIND, null]);
     assert.deepStrictEqual(loggedOf('blind-draw').map(({ entry, kind }) => [entry, kind]), [[res.raise, 'behaviour']]);
+  });
+
+  it('in a topic\'s discussion, put in the talk cold: its ways in the order its question\'s id gives them, numbered as a pick reads them, no lean said, nothing drawn, the draw logged as any blind draw is', async (t) => {
+    drawingBlind(t);
+    quietOn('behaviour');
+
+    const { res, sections } = await raised(NOTE, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'));
+
+    assert.deepStrictEqual([res, sections], [{
+      ok: true, decision: 'blind', reason: BLIND, raise: res.raise, redrawn: false, question: CALL.question,
+      ways: [MAIN, CURSOR].map(({ name, text, notice }, i) => ({ pick: String(i + 1), name, text, notice })),
+    }, '']);
+    assert.deepStrictEqual(seals()?.[res.raise].call.lean, '2');
+    assert.deepStrictEqual(loggedOf('blind-draw').map(({ entry }) => entry), [res.raise]);
   });
 
   it('16.17.2: a blind question\'s rows are drawn in the order its question\'s id gives them — two questions on which Claude leans to its first row as written each drawing it where its id puts it — and the same question draws them alike every time, a draw sealed again once its seal is gone the same', async (t) => {
@@ -310,7 +329,7 @@ describe('the draw (16.17.1–16.17.5)', () => {
 });
 
 describe('the reveal (16.17.7, 16.10.10)', () => {
-  it('the person\'s pick of Claude\'s answer, revealed as it lands: what they picked, as written, that Claude would have picked the same, and of the kind\'s last 25 answers in the project how many Claude picked as they did — the quiet kind\'s 30 and this one; its raise event marked blind; never said to have come round to Claude\'s answer, which they never saw; answered again, nothing revealed; shown again, the raise holds Claude\'s answer back no longer (16.17.2); the reveal keeps the design system (18.S41)', async (t) => {
+  it('the person\'s pick of Claude\'s answer, revealed as it lands: what they picked, as written, that Claude would have picked the same, and of the kind\'s last 25 answers in the project how many Claude picked as they did — the quiet kind\'s 30 and this one; its raise event marked blind; never said to have come round to Claude\'s answer, which they never saw; answered again, nothing revealed; said again in the talk, the raise holds Claude\'s answer back no longer (16.17.2); the reveal keeps the design system (18.S41)', async (t) => {
     drawingBlind(t);
     quietOn('behaviour');
     const { raise } = (await raised(NOTE, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'))).res;
@@ -318,14 +337,14 @@ describe('the reveal (16.17.7, 16.10.10)', () => {
     const cameRound = refusedPristine(dir, ['raise', 'answer', raise, '--pick', '2'], { env: conversation(), stdin: JSON.stringify({ why: WHY, who_moved_whom: 'claude-moved-person' }) }).error;
     const first = answered(raise, ['--pick', '2']);
     const again = answered(raise, ['--pick', '2']);
-    const shown = okSections(dir, ['raise', 'show', raise], { env: conversation() }).sections.split('\n');
+    const shown = ok(dir, ['raise', 'show', raise], { env: conversation() });
 
     assert.strictEqual(cameRound, 'raise answer: the answer has no field who_moved_whom — it holds why', 'the person never saw the lean, so never came round to it');
     auditGate(first.sections, 'the reveal');
     assert.deepStrictEqual(readReveal(first.sections), [REVEALED, `You picked: On the screen the cursor is on. I'd have picked the same. On behaviour in ${projectName(dir)}, I've picked the same as you 25 of the last 25 times.`]);
     assert.deepStrictEqual([again.res.already, again.sections], [true, '']);
     assert.deepStrictEqual(loggedOf('raise').map(({ sealed, answer, blind }) => [sealed, answer, blind]), [['2', '2', true]]);
-    assert.deepStrictEqual(shown.filter((line) => line.startsWith('I lean:') || line.endsWith('(recommended)')), ['I lean: On the screen the cursor is on', '**`2`**           → On the screen the cursor is on (recommended)']);
+    assert.deepStrictEqual([shown.lean, shown.ways[1].text], ['2', CURSOR.text]);
   });
 
   it('16.17.7: the person\'s own words the reader reads as Claude\'s answer are revealed as said, and as the same as Claude\'s', async (t) => {

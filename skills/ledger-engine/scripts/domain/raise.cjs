@@ -199,6 +199,16 @@
 //   often Claude picked as they did on its kind in the project, of the last
 //   answers (P9, trust-counts.cjs) — but their "don't care" (below).
 // - A raise is no gate (gate.cjs): drawing it clears the gate shown.
+// - In a topic's discussion a raise is put in the talk, drawn on no screen
+//   (`inTheTalk`): one that asks, blind or not, and a fact answer with what
+//   Claude says in its own words — the question, its ways in the order they
+//   are put, numbered as a pick reads them, a blind question's in its
+//   seal's order, and the lean by its number where it is shown
+//   (`talkedRaise`) — and leave the gate shown standing; `raise show` says
+//   it again so. It is sealed, answered and logged in the trust log as any
+//   raise is, the sealed lean, the counts and who moved whom alike: never
+//   pressed, so every answer typed. While the migration runs, its raises
+//   are drawn, a discussion's place among them.
 // - In the build (12.13) — and at a quick-fix's places for a question its
 //   task's builder asks, `--parks` naming the task; one Claude raises in the
 //   quick-fix's conversation, naming none, is drawn as anywhere else,
@@ -397,7 +407,7 @@ const { record, modelOf, projectId } = require('./trust-log.cjs');
 const { careEntries, dropCue } = require('./person.cjs');
 const { projectName } = require('./state-checks.cjs');
 const { RAISE_SHOWN, raiseMenu, clearGateShown, isPressed } = require('./gate.cjs');
-const { drawnRows, drawnNumber, rowDrawn, keepingRow, raiseScreen, revealScreen, leftScreen } = require('./projections/raise.cjs');
+const { drawnRows, drawnNumber, rowDrawn, keepingRow, leanShown, raiseScreen, revealScreen, leftScreen } = require('./projections/raise.cjs');
 const { evidenceOf } = require('./trust-evidence.cjs');
 const { alikeOn } = require('./trust-counts.cjs');
 const decisionPoint = require('./decision-point.cjs');
@@ -1408,16 +1418,56 @@ function drawEvent(entry, label, model) {
   return { type: 'blind-draw', fields: { entry, kind: kindOf(label) }, model };
 }
 
+/**
+ * Whether a raise at `place` is put in the talk, drawn on no screen: one in
+ * a topic's discussion, but while the migration runs, whose raises at its
+ * records directive's end are drawn.
+ * @param {string} cwd @param {Place} place
+ */
+function inTheTalk(cwd, { phase }) {
+  return phase === 'discussion' && !migrationRuns(/** @type {string} */ (findStateRoot(cwd)));
+}
+
+/**
+ * The conversation's gate shown cleared as a raise at `place` is drawn, so
+ * one screen shows at a time; a raise put in the talk draws none, and
+ * leaves it standing.
+ * @param {string} cwd @param {string} session @param {Place} place
+ */
+function screenShown(cwd, session, place) {
+  if (!inTheTalk(cwd, place)) clearGateShown(session);
+}
+
+/**
+ * A raise put in the talk, as Claude says it: what it asks; its ways in the
+ * order they are put, each numbered as `raise answer --pick` reads it — the
+ * screen's order, a blind question's as its seal holds it and a
+ * replacement's keep row last — each with what the person would notice; the
+ * lean by its number, where it is shown (`leanShown`); and the mechanism
+ * where asked for. A row's own key is never said.
+ * @param {Seal} seal @param {{technical?: boolean}} [opts]
+ * @returns {{question: string, ways: {pick: string, name: string, text: string, notice: string}[], lean?: string, mechanism?: string}}
+ */
+function talkedRaise(seal, { technical = false } = {}) {
+  const lean = leanShown(seal);
+  return {
+    question: seal.call.question,
+    ways: drawnRows(seal).map(({ name, text, notice }, i) => ({ pick: String(i + 1), name, text, notice })),
+    ...(lean === null ? {} : { lean: drawnNumber(seal, lean) }),
+    ...(technical ? { mechanism: seal.call.mechanism } : {}),
+  };
+}
+
 /** What a raise drawn from what was sealed answers: asked, or asked blind, and why. @param {{blind: boolean, reason: string}} sealed @returns {{decision: 'ask'|'blind', reason: string}} */
 function askedAs({ blind, reason }) {
   return { decision: blind ? 'blind' : 'ask', reason };
 }
 
 /**
- * A raise asked: sealed, with what it was decided from, and drawn — or the
- * conversation's open seal of its question or replacement, sealed while the
- * draw waited, drawn again; a blind one's draw logged where it is sealed
- * here.
+ * A raise asked: sealed, with what it was decided from, and drawn — or put
+ * in the talk (`inTheTalk`) — or the conversation's open seal of its
+ * question or replacement, sealed while the draw waited, drawn again; a
+ * blind one's draw logged where it is sealed here.
  * @param {string} cwd @param {Raising} raising
  * @param {{call: Call, fact: false} | {call: Fact, fact: true}} what what is asked, and whether it is a fact
  * @param {Asking} asking @param {string[]} warnings
@@ -1433,7 +1483,7 @@ function askedRaise(cwd, raising, what, asking, warnings) {
     ...what, ...asking, ...decidedFrom(raising), at, raised: at, answered: null, didnt_follow: 0, parks: null,
   };
   const drawn = sealDrawn(session, place, target, seal);
-  clearGateShown(session);
+  screenShown(cwd, session, place);
   if (!drawn.redrawn && seal.blind) {
     const { type, fields, model } = drawEvent(id, asking.label, asking.model);
     record(type, fields, { cwd, warnings, model });
@@ -1626,7 +1676,7 @@ async function drawRaise(cwd, args, stdin) {
   if (inBuild) return parkedRaise(cwd, raising, fact ? { call: /** @type {Fact} */ (given), fact: true } : { call: /** @type {Call} */ (given), fact: false }, warnings);
   const open = openSeal(readSeals(session), place, target, null);
   if (open !== null) {
-    clearGateShown(session);
+    screenShown(cwd, session, place);
     return { ...askedAs(open), seal: open, redrawn: true, warnings };
   }
   if (fact) {
@@ -1698,18 +1748,19 @@ function sealNamed(seals, prefix, said) {
 
 /**
  * `raise show <id> [--technical]`: a raise the conversation drew, from its
- * seal alone, the mechanism shown with `--technical`.
- * @param {string[]} args
+ * seal alone, the mechanism shown with `--technical` — or, put in the talk,
+ * said again (`talkedRaise`).
+ * @param {string} cwd @param {string[]} args
  * @returns {{seal: Seal, technical: boolean}}
  */
-function showRaise(args) {
+function showRaise(cwd, args) {
   const [prefix, ...flags] = args;
   if (prefix === undefined || prefix === '' || prefix.startsWith('--') || flags.some((flag) => flag !== '--technical') || flags.length > 1) {
     throw new Error(`Usage: engine ${SHOW_USAGE}`);
   }
   const session = sessionOf('raise show');
   const seal = sealNamed(readSeals(session), prefix, 'raise show');
-  clearGateShown(session);
+  screenShown(cwd, session, seal.place);
   return { seal, technical: flags.length === 1 };
 }
 
@@ -2389,4 +2440,4 @@ function raiseScreenOf(cwd, seal, { technical = false } = {}) {
   return raiseScreen(seal, { technical, topic: topic === null || topic === seal.place.unit ? null : topicTitle(manifest ?? {}, topic), ruled: seal.by === 'rule' ? seal.reason : null });
 }
 
-module.exports = { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, unraised, raiseScreenOf, steppedBackSealed, downChain, sealsAt, sealWaits, investigationPlaces, raisePlaces };
+module.exports = { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, unraised, raiseScreenOf, inTheTalk, talkedRaise, steppedBackSealed, downChain, sealsAt, sealWaits, investigationPlaces, raisePlaces };

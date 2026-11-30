@@ -51,10 +51,10 @@ describe('a topic\'s map (5.8.5)', () => {
     const map = read('map', UNIT, 'note-window');
 
     assert.deepStrictEqual(map.questions, [
-      { id: open, text: 'Does a note snap to the grid?', by: 'claude', at: line(open).at, stands: 'open', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null },
+      { id: open, text: 'Does a note snap to the grid?', by: 'claude', at: line(open).at, stands: 'open', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null, state: 'pending' },
       {
         id: asked, text: 'Is a note a window?', by: 'person', at: line(asked).at, stands: 'answered', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [],
-        answers: [{ id: answer, unit: UNIT, topic: 'note-window', by: 'person', given: 'own', text: 'A panel.' }], waiting_on: null,
+        answers: [{ id: answer, unit: UNIT, topic: 'note-window', by: 'person', given: 'own', text: 'A panel.' }], waiting_on: null, state: 'decided',
       },
     ]);
     assert.deepStrictEqual([map.unit, map.topic, map.live], [UNIT, 'note-window', true]);
@@ -176,7 +176,7 @@ describe('a question moved, as its map shows it now (5.3.3, 5.8.5)', () => {
     ok(dir, ['topic', 'cancel', UNIT, 'discovery', 'space-homing']);
 
     const { id, unit, topic, by, given, text, at } = line(framed);
-    const unjudged = { id, unit, topic, by, given, text, at, stands: 'question-set-aside', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null };
+    const unjudged = { id, unit, topic, by, given, text, at, stands: 'question-set-aside', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null, state: 'decided' };
     assert.deepStrictEqual(read('map', UNIT, 'note-window').questions[1], unjudged);
     ok(dir, ['ledger', 'late-check'], { env: { CLAUDE_CODE_SESSION_ID: 'session-2', CLAUDE_STUB_ANSWERS: JSON.stringify({ '': { rules: ['One rule.'] } }) } });
     const row = { ...unjudged, late_check: 'one' };

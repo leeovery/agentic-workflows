@@ -841,13 +841,13 @@ function staleness(read, id, why, short) {
  * entry not current is refused for a link that must be current, saying why
  * and naming the current one, and an entry the link may not name from where
  * the write is made is refused, saying where it stands — each in the words
- * of `said`, the command asking.
- * @param {string} said @param {Address} at @param {Flag} flag @param {string} prefix @param {Folded} read
+ * of `said`, the command asking, naming the link as `where` does: its flag,
+ * unless given.
+ * @param {string} said @param {Address} at @param {Flag} flag @param {string} prefix @param {Folded} read @param {string} [where]
  * @returns {string}
  */
-function resolveLink(said, at, flag, prefix, read) {
+function resolveLink(said, at, flag, prefix, read, where = `${said} ${flagName(flag)}`) {
   const { facts } = read;
-  const where = `${said} ${flagName(flag)}`;
   const short = (/** @type {string} */ id) => shortId(id, facts.keys());
   let id;
   try {
@@ -1598,5 +1598,5 @@ function landRaised(cwd, raised, warnings) {
 }
 
 module.exports = {
-  LEDGER_USAGE, WRITE_VERBS: Object.keys(WRITES), WRITES, writeLedger, ledgerMessage, verbUsage, writePlaced, landRaised, checkRaised, callLogged, staleness, contentFaults, decisionGiven, saidFaults, unsealedFaults,
+  LEDGER_USAGE, WRITE_VERBS: Object.keys(WRITES), WRITES, A_QUESTION, writeOf, link, addressOf, checkPlaceLive, checkItemHeld, resolveLink, writeLedger, ledgerMessage, verbUsage, writePlaced, landRaised, checkRaised, callLogged, staleness, contentFaults, decisionGiven, saidFaults, unsealedFaults,
 };

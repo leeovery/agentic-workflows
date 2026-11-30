@@ -68,6 +68,7 @@ const { BOOT_STOPS, boot } = require('./domain/boot.cjs');
 const { MIGRATION_OWED, unbootedRefusal, owesMigration } = require('./domain/boot-stamp.cjs');
 const { stateMergeCommand } = require('./domain/state-merge.cjs');
 const { LEDGER_USAGE, WRITE_VERBS, writeLedger } = require('./domain/ledger-write.cjs');
+const { STATE_VERB, STATE_USAGE, stateLedger } = require('./domain/ledger-states.cjs');
 const { LEDGER_READ_USAGE, READ_VERBS, readLedgerVerb } = require('./domain/ledger-read.cjs');
 const { LATE_CHECK_VERB, LATE_CHECK_USAGE, lateCheck } = require('./domain/ledger-late-check.cjs');
 const { ASSET_USAGE, runAssetVerb } = require('./domain/asset.cjs');
@@ -80,7 +81,7 @@ const { TRUST_USAGE, runTrustVerb } = require('./domain/trust-verbs.cjs');
 const { followingLiveness } = require('./domain/ledger-copies.cjs');
 const { answerGithubRule, answerGithubSquash } = require('./domain/github-setup.cjs');
 const { answerGate, recordGateShown } = require('./domain/gate.cjs');
-const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf } = require('./domain/raise.cjs');
+const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf, inTheTalk, talkedRaise } = require('./domain/raise.cjs');
 const { numbered, waitingQuestions, asideQuestions } = require('./domain/questions.cjs');
 const { openGate } = require('./domain/projections/surfaces.cjs');
 const { mapReceipt } = require('./domain/projections/transactions.cjs');
@@ -278,6 +279,7 @@ ${RAISE_USAGE.replace(/^/gm, '  ')}
   manifest list   [--status <s>] [--work-type <t>]
   manifest key-of <dotpath> <field.path> <value>
 ${LEDGER_USAGE.replace(/^/gm, '  ')}
+  ${STATE_USAGE}
 ${LEDGER_READ_USAGE.replace(/^/gm, '  ')}
   ${LATE_CHECK_USAGE}
   ${CARRY_USAGE}
@@ -540,7 +542,9 @@ function runManifest(call, argv) {
 // ledger — the project's stream of questions, findings and decisions. Each
 // write verb (domain/ledger-write.cjs) appends one event and commits the
 // ledger to the state branch: its content as JSON on stdin, its links as
-// flags naming entries by short id. A write holds the writer lock itself,
+// flags naming entries by short id; `state` (domain/ledger-states.cjs)
+// appends a line for each open question it names, where it stands in the
+// talk. A write holds the writer lock itself,
 // never runCli's: around its fold of the ledger, the append and the commit
 // alone, so what its request alone refuses never waits on a peer. Each read
 // verb (domain/ledger-read.cjs) answers a projection of the ledger as JSON,
@@ -559,10 +563,11 @@ function runLedger(call, argv) {
   try {
     if (READ_VERBS.includes(verb)) respond(call, readLedgerVerb(call.cwd, verb, rest));
     else if (WRITE_VERBS.includes(verb)) respond(call, writeLedger(call.cwd, verb, rest, call.stdin));
+    else if (verb === STATE_VERB) respond(call, stateLedger(call.cwd, rest));
     else if (verb === LATE_CHECK_VERB) respond(call, lateCheck(call.cwd, rest));
     else if (verb === CARRY_VERB) respond(call, carryRecord(call.cwd, rest));
     else if (verb === SETTLE_VERB) respond(call, settleRecord(call.cwd, rest, call.stdin));
-    else throw new Error(`Usage: engine ledger <${[...WRITE_VERBS, ...READ_VERBS, LATE_CHECK_VERB, CARRY_VERB, SETTLE_VERB].join('|')}> …\n${LEDGER_USAGE}\n${LEDGER_READ_USAGE}\n${LATE_CHECK_USAGE}\n${CARRY_USAGE}\n${SETTLE_USAGE}`);
+    else throw new Error(`Usage: engine ledger <${[...WRITE_VERBS, STATE_VERB, ...READ_VERBS, LATE_CHECK_VERB, CARRY_VERB, SETTLE_VERB].join('|')}> …\n${LEDGER_USAGE}\n${STATE_USAGE}\n${LEDGER_READ_USAGE}\n${LATE_CHECK_USAGE}\n${CARRY_USAGE}\n${SETTLE_USAGE}`);
   } catch (err) {
     failJson(call, err);
   }
@@ -2019,7 +2024,8 @@ function runGate(call, argv) {
 // raise — a call Claude has a lean on, answering a question or replacing a
 // decision, put through the decision point and, where it asks, sealed in the
 // conversation and drawn (domain/raise.cjs, its screen
-// domain/projections/raise.cjs), or, where it proceeds, landed as Claude's,
+// domain/projections/raise.cjs) — in a topic's discussion put in the talk,
+// its ways answered for Claude to say — or, where it proceeds, landed as Claude's,
 // or, where it checks, nothing drawn —
 // answering once its rows' one-decision checks have; with --fact, a fact
 // only the person holds, always sealed and drawn; in the build, parking its
@@ -2046,8 +2052,13 @@ async function runRaiseDraw(call, argv) {
       return;
     }
     const { decision, reason, seal, redrawn, warnings } = drawn;
+    const said = { decision, reason, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) };
+    if (inTheTalk(call.cwd, seal.place)) {
+      respond(call, { ...said, ...talkedRaise(seal) });
+      return;
+    }
     const screen = raiseScreenOf(call.cwd, seal);
-    respond(call, { decision, reason, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) });
+    respond(call, said);
     respondSections(call, screen);
   } catch (err) {
     failJson(call, err);
@@ -2056,7 +2067,11 @@ async function runRaiseDraw(call, argv) {
 
 /** @param {Call} call @param {string[]} argv */
 function runRaiseShow(call, argv) {
-  const { seal, technical } = showRaise(argv);
+  const { seal, technical } = showRaise(call.cwd, argv);
+  if (inTheTalk(call.cwd, seal.place)) {
+    respond(call, { raise: seal.id, ...talkedRaise(seal, { technical }) });
+    return;
+  }
   const screen = raiseScreenOf(call.cwd, seal, { technical });
   respond(call, { raise: seal.id });
   respondSections(call, screen);

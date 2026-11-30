@@ -144,6 +144,12 @@
 //   Every read takes a line it lists as made here from then on, live while
 //   this place is, however the unit it came from stands, and naming each
 //   such file where it went (ledger-rehomed.cjs). It names no maker and is no entry.
+// - stated: where an open question on a topic's map stands in the talk
+//   (9.5.6): exploring, taken up, or converging, narrowing to one answer.
+//   An open question no line states is pending, and one a decision answers
+//   is decided, whatever was stated of it; the latest live line stating a
+//   question on the topic it stands on says where it stands there now
+//   (ledger-fold.cjs, `mapStateOf`). It names no maker and is no entry.
 //
 // Every entry may cite where it came from (21.6.3, 21.6.4): sections of
 // files — a topic's log, a spec — each by its path from the state root and
@@ -189,6 +195,9 @@ const GIVEN = ['own', 'your-call', 'dont-care', 'carried'];
 // where it was their own, else how it was given.
 const DECIDED_BY = Object.freeze([...PEOPLE, ...GIVEN.filter((given) => given !== 'own')]);
 const KNOWN = ['measured', 'exploratory', 'documented', 'spike', 'read'];
+// Where an open question stands in the talk, as a line states it: pending,
+// the state no line gives, and decided, a decision's, are never stated.
+const MAP_STATES = Object.freeze(['exploring', 'converging']);
 const ASSET_STATUSES = ['canonical', 'reference'];
 
 /** Whether `v` is a path written plain: relative, no part of it empty, `.` or `..`. @param {unknown} v */
@@ -350,7 +359,7 @@ function rehomeHolds({ lines, files }) {
 
 /** @type {Schema} */
 const SCHEMA = {
-  version: 2,
+  version: 3,
   events: {
     asked: event([...made([...PEOPLE, 'review']), ...CONTENT.question]),
     found: event([...made(PEOPLE), ...CONTENT.finding]),
@@ -405,6 +414,7 @@ const SCHEMA = {
     ], 1, parkHolds),
     unparked: event([field('task', TASK), field('parks', listOf(ID))], 1, unparkHolds),
     rehomed: event([field('lines', listOf(ID)), field('files', listOf(MOVED_FILE))], 1, rehomeHolds),
+    stated: event([field('question', ID), field('state', oneOf(...MAP_STATES))], 3),
   },
 };
 
@@ -416,7 +426,7 @@ const ENTRY_EVENTS = Object.freeze({ asked: 'question', found: 'finding', decide
 /**
  * The kind of entry an event is, or null for an event that is no entry: a
  * confirmation, a move, a merge, a check, a keep, an asset, a park, a task
- * taken off its questions or a carry.
+ * taken off its questions, a carry or a question's state.
  * @param {Record<string, unknown>} event
  * @returns {EntryKind|null}
  */
@@ -556,5 +566,5 @@ function parseEntry(line, number, schema = SCHEMA) {
 }
 
 module.exports = {
-  LEDGER, LEDGER_VERSION, SCHEMA, HEADER, CARRIED_SESSION, REASONS, ASKED_BLIND, DECIDED_BY, ROADMAP, PRODUCT, ASSET_STATUSES, ROW_FIELDS, CALL_FIELDS, isPlainPath, LedgerLineError, LedgerNewer, entryKind, decidedBy, claudesCall, roadmapItemOf, eventFields, linkFields, validEvent, parseEntry,
+  LEDGER, LEDGER_VERSION, SCHEMA, HEADER, CARRIED_SESSION, REASONS, MAP_STATES, ASKED_BLIND, DECIDED_BY, ROADMAP, PRODUCT, ASSET_STATUSES, ROW_FIELDS, CALL_FIELDS, isPlainPath, LedgerLineError, LedgerNewer, entryKind, decidedBy, claudesCall, roadmapItemOf, eventFields, linkFields, validEvent, parseEntry,
 };
