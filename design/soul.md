@@ -51,6 +51,10 @@ A loaded skill defines the job. A skill that spends its words on tools makes Cla
 
 Each part of a skill starts from the pre-engine workflows' shape for that moment (`git show e4869c14a^:skills/workflow-{phase}-process/…`): its order, its timing, what the person experiences. What Ledger no longer needs is stripped; Ledger's own mechanisms (raises and the trust matrix, the ledger's entries, map states, mailboxes, experiments, the checklist) are woven into the moment where their July equivalent lived, as if they had always been there, never bolted on as extra steps. A part's shape is never taken from the Ledger skill being replaced. Lee: "throwing away what Ledger has made, considering what Ledger needs, but looking at bringing back the shape of what was there before, stripping out what we don't need, putting in the Ledger parts."
 
+July is the template, not the answer: it had its own problems, which Ledger exists to fix. Its background review was so good it buried the person in findings, batch after batch (twenty, then ten, then twelve), and a later review's message could reopen a closed topic; Ledger's trust matrix lets Claude settle most findings as its own calls. July had heavy gates everywhere; Ledger keeps few, and talks. July's record was markdown Claude wrote however it saw fit; Ledger's is the engine's ledger. Lee: "I want the old feeling… the old flow and the discussion. I want the protection of the Ledger and the trust matrix. I don't necessarily want to reintroduce all of the heavy gates."
+
+**Which source wins.** This document and the latest conversation supersede the earlier Ledger designs (`design/workflows-reshaped.md`, `design/areas.md`) wherever they conflict; those designs still hold where nothing here or since has changed them.
+
 Taste from July comes back; what compensated for older models (CRITICAL markers, heavy warnings) stays out. A skill already rewritten in this programme is built on, never thrown away: "Don't throw out the baby with the bathwater. Let's build on top of what we've got and just keep iterating."
 
 ### July's form is imperative
@@ -73,7 +77,24 @@ The July CONVENTIONS rules are followed wherever they still apply; CONVENTIONS.m
 
 ### Discussion
 
-The session, as agreed:
+The first skill rewritten in this programme (PR #1812). Its first build carried the right content and the wrong structure; it is reshaped, never rewritten from scratch.
+
+**The skill's shape.** SKILL.md is the backbone: a purpose paragraph, the framework load under Instructions, three steps each loading one reference, and the requests at any point.
+
+- **Step 1, Entering** (`entering.md`): enter the topic; read what the opening needs; put the brief's open questions and the obvious points on the map; search earlier work. Nothing that is waiting is dealt with here.
+- **Step 2, The Conversation** (`the-conversation.md`): How You Take Part (the conduct, loaded before anything is said), then the opening, then the session loop between the turns. The loop loads, at their moments, `recording.md` (what settled, the map's states, the log), `filling-gaps.md` (Claude's calls, raised through the shared `raising-a-call.md`), and one file per thing that comes back: `background-review.md`, `deep-dive.md`, `perspectives.md`, `a-message.md`. Its tools in the talk: research, a deep dive, perspectives, a spike (`spikes-and-assets.md`), an experiment (`experiments.md`), a query of earlier work.
+- **Step 3, Closing** (`closing.md`): wait for what is running, the fresh reader, Claude's own reads, what the pass found, the payload, the close; with routes back into the conversation where something needs talk.
+- **At any point:** points that belong to another topic (`sending-a-message.md`, a pivot to an epic), backlogging, postponing, cancelling, moving up, a shared file, a file's status, settling what is left.
+
+**What the reshape does** (from Lee's read of 30 Nov and the review that followed; the full list is in `build/discussion-soul/review-30nov.md`):
+- Every reaction to what the engine returns becomes a conditional block with its route; the shared raise rules are loaded once, at the point of raising, with the place and whether the call is said in the talk.
+- What comes in (mail, a landed report, a decision something changed under, an experiment's result) moves out of the entry and into the loop's natural breaks, Claude choosing what a break carries; the engine stops showing all waiting mail at entry; a review is no longer held while mail waits.
+- A concluded topic re-entered opens with a short recap and goes straight to what brought it back, without asking; one entered only because a decision under it was replaced settles that, then hands back to the epic's menu.
+- The opening moves after the conduct; the first close dispatches the fresh reader, later closes offer it; the close reads the log as well as the record (July's document review); closing can route back into the conversation (open points, late mail, findings that need talk).
+- July moments restored: one point at a time; a blind raise giving nothing of the lean away; a point sent to another topic only on the person's word; a synthesis's tensions one at a time; the knowledge base queried in the talk as well as at entry.
+- "Decide the rest" hands the open points to Claude but never slips the kinds that always reach the person (points from before, danger, care entries, a change to their own decision).
+
+**The session, as agreed:**
 
 1. **The opening.** Enter, read the brief and the product record, put the brief's open questions and the obvious points on the map, search earlier work; no research yet. Say what the brief covers and how the session runs, and suggest where to start, with the reason. A later session opens with where the topic stands and where to pick up.
 2. **Exploring.** Conversation, with almost nothing behind it; map states and the log at natural pauses; no calls of Claude's until the topic's shape is agreed.
@@ -127,6 +148,7 @@ A skill is instructions with no compiler; it is checked before the person reads 
 
 - **Agree, then build.** Each skill's shape is worked out in the conversation, a section at a time, the person reading each; the drafts are kept verbatim; the build follows the full orchestrate routine; the person reads the whole at the pull request.
 - **Check the process before the work.** Before a build, check the review pass looks for the right things; before calling a skill done, check it against July's CONVENTIONS rule by rule and walk it as the person.
+- **Iterate toward the shape; never restart.** A skill built in this programme is edited, aggressively where it needs it, but never deleted and written again: a fresh start brings in what was missing and loses what was there. Lee: "Iterating toward a shape is better. But don't be scared to be aggressive with the refactor."
 - **Never rush the implementation.** A pull request is not ready until its skill is in July's full form and has passed the checks above.
 - **Build knowledge, never re-explain.** Rulings land in this document as they are made, so the work survives a compaction and the person never explains the same thing twice.
 
