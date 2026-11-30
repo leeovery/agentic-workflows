@@ -9,9 +9,9 @@
 // keys its question's id gives them, its screen holding Claude's answer
 // back while the seal keeps it — in a topic's discussion put in the talk,
 // its ways in that order and no lean said — the draw logged once (16.S52,
-// 16.S65); its
-// answer revealed beside Claude's, with how often Claude picked as the
-// person did on its kind, its raise event marked blind, and a differing
+// 16.S65); its answer revealed beside Claude's, with how often Claude
+// picked as the person did on its kind — in the talk as data on the
+// answer, drawn on no screen — its raise event marked blind, and a differing
 // answer a departure waiting on its verdict (16.17.7, 16.S66), and the
 // person's "don't care" the builder's, revealing no pick but naming
 // Claude's answer, weighing nothing though it counts towards a care entry's
@@ -329,28 +329,28 @@ describe('the draw (16.17.1–16.17.5)', () => {
 });
 
 describe('the reveal (16.17.7, 16.10.10)', () => {
-  it('the person\'s pick of Claude\'s answer, revealed as it lands: what they picked, as written, that Claude would have picked the same, and of the kind\'s last 25 answers in the project how many Claude picked as they did — the quiet kind\'s 30 and this one; its raise event marked blind; never said to have come round to Claude\'s answer, which they never saw; answered again, nothing revealed; said again in the talk, the raise holds Claude\'s answer back no longer (16.17.2); the reveal keeps the design system (18.S41)', async (t) => {
+  it('the person\'s pick of Claude\'s answer, revealed as it lands: what they picked, as written, that Claude would have picked the same, and of the kind\'s last 25 answers in the project how many Claude picked as they did — the quiet kind\'s 30 and this one; its raise event marked blind; never said to have come round to Claude\'s answer, which they never saw; answered again, nothing revealed; shown again, the raise holds Claude\'s answer back no longer (16.17.2); the reveal keeps the design system (18.S41)', async (t) => {
     drawingBlind(t);
     quietOn('behaviour');
-    const { raise } = (await raised(NOTE, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'))).res;
+    const { raise } = (await raised(SPEC, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'))).res;
 
     const cameRound = refusedPristine(dir, ['raise', 'answer', raise, '--pick', '2'], { env: conversation(), stdin: JSON.stringify({ why: WHY, who_moved_whom: 'claude-moved-person' }) }).error;
     const first = answered(raise, ['--pick', '2']);
     const again = answered(raise, ['--pick', '2']);
-    const shown = ok(dir, ['raise', 'show', raise], { env: conversation() });
+    const shown = okSections(dir, ['raise', 'show', raise], { env: conversation() }).sections.split('\n');
 
     assert.strictEqual(cameRound, 'raise answer: the answer has no field who_moved_whom — it holds why', 'the person never saw the lean, so never came round to it');
     auditGate(first.sections, 'the reveal');
     assert.deepStrictEqual(readReveal(first.sections), [REVEALED, `You picked: On the screen the cursor is on. I'd have picked the same. On behaviour in ${projectName(dir)}, I've picked the same as you 25 of the last 25 times.`]);
     assert.deepStrictEqual([again.res.already, again.sections], [true, '']);
     assert.deepStrictEqual(loggedOf('raise').map(({ sealed, answer, blind }) => [sealed, answer, blind]), [['2', '2', true]]);
-    assert.deepStrictEqual([shown.lean, shown.ways[1].text], ['2', CURSOR.text]);
+    assert.deepStrictEqual(shown.filter((line) => line.startsWith('I lean:') || line.endsWith('(recommended)')), ['I lean: On the screen the cursor is on', '**`2`**           → On the screen the cursor is on (recommended)']);
   });
 
   it('16.17.7: the person\'s own words the reader reads as Claude\'s answer are revealed as said, and as the same as Claude\'s', async (t) => {
     drawingBlind(t);
     quietOn('behaviour');
-    const { raise } = (await raised(NOTE, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'))).res;
+    const { raise } = (await raised(SPEC, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'))).res;
 
     const { sections } = answered(raise, ['--own'], { text: 'Wherever my cursor is', why: WHY }, readAs('2'));
 
@@ -360,8 +360,8 @@ describe('the reveal (16.17.7, 16.10.10)', () => {
   it('16.17.2, 9.2.16: the person\'s "don\'t care" on a blind question outside the build names Claude\'s answer, which they never saw, as the builder\'s, in the reveal\'s display — no pick named; on a question asked with the lean shown, it shows nothing', async (t) => {
     t.mock.method(decisionPoint, 'decide', (/** @type {any} */ _call, /** @type {any} */ at) => (at.chain === ASKED.note ? { decision: 'blind', reason: BLIND, by: 'counts' } : { decision: 'ask', reason: 'Ask.', by: 'counts' }));
     const env = labelledAs(CALL, 'behaviour');
-    const blind = (await raised(NOTE, ['--answers', ASKED.note], CALL, env)).res.raise;
-    const asked = (await raised(NOTE, ['--answers', ASKED.menu], CALL, env)).res.raise;
+    const blind = (await raised(SPEC, ['--answers', ASKED.note], CALL, env)).res.raise;
+    const asked = (await raised(SPEC, ['--answers', ASKED.menu], CALL, env)).res.raise;
 
     const [left, ordinary] = [leftToMe(blind), leftToMe(asked)];
 
@@ -371,7 +371,7 @@ describe('the reveal (16.17.7, 16.10.10)', () => {
 
   it('16.17.7: the reveal of the first answer the project gives on the kind says it is the first', async (t) => {
     t.mock.method(decisionPoint, 'decide', () => ({ decision: 'blind', reason: BLIND, by: 'counts' }));
-    const { raise } = (await raised(NOTE, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'))).res;
+    const { raise } = (await raised(SPEC, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'))).res;
 
     const { sections } = answered(raise, ['--pick', '1']);
 
@@ -382,8 +382,8 @@ describe('the reveal (16.17.7, 16.10.10)', () => {
     drawingBlind(t);
     quietOn('behaviour');
     const env = labelledAs(CALL, 'behaviour');
-    const picked = (await raised(NOTE, ['--answers', ASKED.note], CALL, env)).res.raise;
-    const said = (await raised(NOTE, ['--answers', ASKED.menu], CALL, env)).res.raise;
+    const picked = (await raised(SPEC, ['--answers', ASKED.note], CALL, env)).res.raise;
+    const said = (await raised(SPEC, ['--answers', ASKED.menu], CALL, env)).res.raise;
 
     const other = answered(picked, ['--pick', '1']);
     const own = answered(said, ['--own'], { text: 'Where I last left one', why: WHY });
@@ -394,6 +394,25 @@ describe('the reveal (16.17.7, 16.10.10)', () => {
       [REVEALED, `You said: Where I last left one. I'd have picked: On the screen the cursor is on. On behaviour in ${project}, I've picked the same as you 23 of the last 25 times.`],
     ]);
     assert.deepStrictEqual(queued(), [other.res.id, own.res.id]);
+  });
+
+  it('in a topic\'s discussion, the reveal comes as data on the answer, drawn on no screen: what the person gave, in their own words or not, Claude\'s lean, whether they took it, and on the kind how often Claude picked as they did; their "don\'t care" names Claude\'s lean left to the builder; said again, the raise gives its lean and why', async (t) => {
+    drawingBlind(t);
+    quietOn('behaviour');
+    const env = labelledAs(CALL, 'behaviour');
+    const picked = (await raised(NOTE, ['--answers', ASKED.note], CALL, env)).res.raise;
+    const said = (await raised(NOTE, ['--answers', ASKED.menu], CALL, env)).res.raise;
+    const left = (await raised(NOTE, ['--answers', write('ask', NOTE, [], { ...MADE, text: 'Does a new note open full screen?' }).id], CALL, env)).res.raise;
+
+    const other = answered(picked, ['--pick', '1']);
+    const own = answered(said, ['--own'], { text: 'Where I last left one', why: WHY });
+    const leftOver = leftToMe(left);
+    const shown = ok(dir, ['raise', 'show', picked], { env: conversation() });
+
+    assert.deepStrictEqual([other.res.reveal, other.sections], [{ gave: MAIN.text, own: false, lean: CURSOR.text, same: false, kind: 'behaviour', alike: 24, of: 25 }, '']);
+    assert.deepStrictEqual([own.res.reveal, own.sections], [{ gave: 'Where I last left one', own: true, lean: CURSOR.text, same: false, kind: 'behaviour', alike: 23, of: 25 }, '']);
+    assert.deepStrictEqual([leftOver.res.reveal, leftOver.sections], [{ lean: CURSOR.text, left_to_builder: true }, '']);
+    assert.deepStrictEqual([shown.lean, shown.why, shown.ways[1].text], ['2', CALL.why, CURSOR.text]);
   });
 });
 

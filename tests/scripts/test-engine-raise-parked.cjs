@@ -615,7 +615,7 @@ describe('raise draw (12.13.10, 12.13.18–12.13.20, 12.S33, 12.S34)', () => {
     assert.deepStrictEqual(sealed, {
       v: 1, id: res.raise, menu: `raise — ${res.raise}`, place: { unit: UNIT, phase: 'implementation', topic: null },
       answers: made.where, relies_on: [made.frameless], replaces: null, call: CALL, fact: false, rows_judged: ['1'], label: null, model: null, blocks_build: true, replaced_by: null, always: null, measured: null, chain: made.where, reason: UNLABELLED, by: 'rule', blind: false,
-      raised: entries().find((e) => e.id === park)?.at, answered: null, didnt_follow: 0, parks: { park, number: 1, tasks: ['2.3'], went_ahead: null },
+      raised: entries().find((e) => e.id === park)?.at, answered: null, didnt_follow: 0, parks: { park, number: 1, tasks: ['2.3'], went_ahead: null }, talk: false,
     });
 
     const afresh = okSections(dir, ['raise', 'draw', UNIT, park.slice(0, 8)], { env: cleared() });

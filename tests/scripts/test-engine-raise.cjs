@@ -13,11 +13,12 @@
 // the question keeping the first seal (P6); a raise that is no gate,
 // clearing the gate shown; and in a topic's discussion, a raise put in the
 // talk: sealed alike, drawn on no screen, its ways answered in the order
-// Claude puts them, the gate shown left standing.
+// Claude puts them, the gate shown left standing, said as its seal was
+// decided however long it waits.
 //
 // Layer: verb. World: the ledger suites' unit with four questions asked —
 // three on one topic, one on another — each drawn on a screen at the unit's
-// specification, and a feature with one, built once
+// specification, and a bugfix with one at its investigation, built once
 // and only read but for one decision, a question moved to the roadmap and
 // one asked in the build: a raise writes the conversation's folder alone.
 // Each test keeps its conversation in a config folder of its own. The
@@ -109,22 +110,22 @@ const config = useTempFolder('raise-config-');
 
 /** @type {string} */
 let dir;
-// A feature, its one topic the feature itself.
-const FEATURE = 'quick-capture';
-const FEATURE_AT = `${FEATURE}.discussion.${FEATURE}`;
+// A bugfix, its one topic the bugfix itself, its investigation drawing raises on a screen.
+const BUGFIX = 'capture-crash';
+const BUGFIX_AT = `${BUGFIX}.investigation.${BUGFIX}`;
 // Where a raise is drawn on a screen: the unit's specification, which
 // answers the questions its topics asked.
 const SPEC = 'fumi.specification';
 
 /**
  * The questions asked, by short id: three on the note window, one on space
- * homing, one in the feature.
+ * homing, one in the bugfix's investigation.
  */
 const asked = { where: '', size: '', title: '', homing: '', capture: '' };
 
 before(() => {
   dir = ledgerWorld('raise-');
-  createManifest(dir, FEATURE, { phases: { discussion: { items: { [FEATURE]: { status: 'in-progress' } } } } });
+  createManifest(dir, BUGFIX, { work_type: 'bugfix', phases: { investigation: { items: { [BUGFIX]: { status: 'in-progress' } } } } });
   const { write } = ledgerHelpers(() => dir);
   /** @param {string} at @param {string} text */
   const ask = (at, text) => write('ask', at, [], { ...MADE, text }, WRITER).id;
@@ -132,7 +133,7 @@ before(() => {
   asked.size = ask(NOTE, 'How big is a new note?');
   asked.title = ask(NOTE, 'What does a new note\'s title default to?');
   asked.homing = ask(SPACE, 'Which Space does a note live on?');
-  asked.capture = ask(FEATURE_AT, 'Which key starts a capture?');
+  asked.capture = ask(BUGFIX_AT, 'Which key starts a capture?');
 });
 
 after(() => cleanupFixture(dir));
@@ -197,10 +198,10 @@ describe('the draw (16.S30, 16.9.2)', () => {
     assert.strictEqual(gate.options[1].head, 'Retry *never*');
   });
 
-  it('a feature\'s raise is headed by the feature alone', async () => {
-    const { sections } = await draw(CALL, { at: `${FEATURE}.specification`, answers: asked.capture });
+  it('a raise at a single-topic unit\'s topic is headed by the unit alone, its topic being the unit', async () => {
+    const { sections } = await draw(CALL, { at: BUGFIX_AT, answers: asked.capture });
 
-    assert.strictEqual(sections.split('\n')[2], 'Quick Capture');
+    assert.strictEqual(sections.split('\n')[2], 'Capture Crash');
   });
 
   it('19.S13: what Claude found stepping back is drawn above its lean, escaped as the rest; the seal keeps it, and raise show draws it again (19.4.21)', async () => {
@@ -263,7 +264,7 @@ describe('the draw (16.S30, 16.9.2)', () => {
 });
 
 describe('the seal (P1, P6)', () => {
-  it('is kept in the conversation\'s folder by the raise\'s id: the call as given, where it was raised, the question and what it relies on by full id, the menu, that it is no fact, the rows the check judged — none, with no login — its label — none, with no login — the reason, when it was shown, no answer, no "I don\'t follow"', async () => {
+  it('is kept in the conversation\'s folder by the raise\'s id: the call as given, where it was raised, the question and what it relies on by full id, the menu, that it is no fact, the rows the check judged — none, with no login — its label — none, with no login — the reason, when it was shown, no answer, no "I don\'t follow", and that it is put in the talk', async () => {
     const { full } = ledgerHelpers(() => dir);
     const { res } = await draw(CALL, { at: NOTE, flags: ['--relies-on', asked.size] });
 
@@ -295,6 +296,7 @@ describe('the seal (P1, P6)', () => {
       answered: null,
       didnt_follow: 0,
       parks: null,
+      talk: true,
     });
   });
 
@@ -503,10 +505,10 @@ describe('in a topic\'s discussion, put in the talk', () => {
     { pick: '2', name: 'Main', text: MAIN.text, notice: MAIN.notice },
   ];
 
-  it('is sealed as any raise is and drawn on no screen: the response says the question, its ways in the order they are put, numbered as a pick reads them, each with what the person would notice, and the lean by its number', async () => {
+  it('is sealed as any raise is and drawn on no screen: the response says the question, its ways in the order they are put, numbered as a pick reads them, each with what the person would notice, and the lean by its number, with Claude\'s why', async () => {
     const { res, sections } = await draw(CALL, { at: NOTE });
 
-    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason: UNLABELLED, raise: res.raise, redrawn: false, question: CALL.question, ways: WAYS, lean: '1' });
+    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason: UNLABELLED, raise: res.raise, redrawn: false, question: CALL.question, ways: WAYS, lean: '1', why: CALL.why });
     assert.strictEqual(sections, '');
     assert.deepStrictEqual(seals()[res.raise].place, { unit: 'fumi', phase: 'discussion', topic: 'note-window' });
   });
@@ -522,8 +524,18 @@ describe('in a topic\'s discussion, put in the talk', () => {
   it('raise show says it again from the seal alone, the mechanism with --technical, drawing nothing', async () => {
     const { res } = await draw(CALL, { at: NOTE });
 
-    assert.deepStrictEqual(show([res.raise], { stdin: JSON.stringify({ ...CALL, lean: 'main' }) }), { res: { ok: true, raise: res.raise, question: CALL.question, ways: WAYS, lean: '1' }, sections: '' });
-    assert.deepStrictEqual(show([res.raise, '--technical']).res, { ok: true, raise: res.raise, question: CALL.question, ways: WAYS, lean: '1', mechanism: CALL.mechanism });
+    assert.deepStrictEqual(show([res.raise], { stdin: JSON.stringify({ ...CALL, lean: 'main' }) }), { res: { ok: true, raise: res.raise, question: CALL.question, ways: WAYS, lean: '1', why: CALL.why }, sections: '' });
+    assert.deepStrictEqual(show([res.raise, '--technical']).res, { ok: true, raise: res.raise, question: CALL.question, ways: WAYS, lean: '1', why: CALL.why, mechanism: CALL.mechanism });
+  });
+
+  it('is said as its seal was decided, never decided again: a seal kept as drawn on a screen, as one sealed while the migration ran is, is shown on a screen though its place is a discussion', async () => {
+    const { res } = await draw(CALL, { at: NOTE });
+    fs.writeFileSync(inFolder('raise-shown.json'), JSON.stringify({ ...seals(), [res.raise]: { ...seals()[res.raise], talk: false } }));
+
+    const shown = show([res.raise]);
+
+    assert.deepStrictEqual(shown.res, { ok: true, raise: res.raise });
+    assert.match(shown.sections, new RegExp(`^=== MENU: raise — ${res.raise} `));
   });
 
   it('holds no gate: the gate shown stands through the draw, the raise again and raise show, and takes its answer after', async () => {

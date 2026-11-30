@@ -81,7 +81,7 @@ const { TRUST_USAGE, runTrustVerb } = require('./domain/trust-verbs.cjs');
 const { followingLiveness } = require('./domain/ledger-copies.cjs');
 const { answerGithubRule, answerGithubSquash } = require('./domain/github-setup.cjs');
 const { answerGate, recordGateShown } = require('./domain/gate.cjs');
-const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf, inTheTalk, talkedRaise } = require('./domain/raise.cjs');
+const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf, talkedRaise } = require('./domain/raise.cjs');
 const { numbered, waitingQuestions, asideQuestions } = require('./domain/questions.cjs');
 const { openGate } = require('./domain/projections/surfaces.cjs');
 const { mapReceipt } = require('./domain/projections/transactions.cjs');
@@ -2053,7 +2053,7 @@ async function runRaiseDraw(call, argv) {
     }
     const { decision, reason, seal, redrawn, warnings } = drawn;
     const said = { decision, reason, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) };
-    if (inTheTalk(call.cwd, seal.place)) {
+    if (seal.talk) {
       respond(call, { ...said, ...talkedRaise(seal) });
       return;
     }
@@ -2067,8 +2067,8 @@ async function runRaiseDraw(call, argv) {
 
 /** @param {Call} call @param {string[]} argv */
 function runRaiseShow(call, argv) {
-  const { seal, technical } = showRaise(call.cwd, argv);
-  if (inTheTalk(call.cwd, seal.place)) {
+  const { seal, technical } = showRaise(argv);
+  if (seal.talk) {
     respond(call, { raise: seal.id, ...talkedRaise(seal, { technical }) });
     return;
   }
@@ -2088,9 +2088,9 @@ function runRaiseDrawParked(call, argv) {
 
 /** @param {Call} call @param {string[]} argv */
 function runRaiseAnswer(call, argv) {
-  const { answered, reveal } = answerRaise(call.cwd, argv, call.stdin);
+  const { answered, screen } = answerRaise(call.cwd, argv, call.stdin);
   respond(call, answered);
-  if (reveal !== null) respondSections(call, reveal);
+  if (screen !== null) respondSections(call, screen);
 }
 
 /** @param {Call} call @param {string[]} argv @returns {void|Promise<void>} */

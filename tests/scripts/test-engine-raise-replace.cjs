@@ -219,7 +219,7 @@ describe('the draw (16.5.7, 29.19.2)', () => {
       answers: null, relies_on: [full(made.screens)],
       replaces: { entry: full(made.opens), reason: 'new-fact', cause: full(made.screens), keep: KEEP },
       call: CALL, fact: false, rows_judged: [], label: null, model: null, blocks_build: false, replaced_by: 'claude', always: null, measured: null, chain: null,
-      reason: UNLABELLED, by: 'rule', blind: false, at: sealed.at, raised: sealed.at, answered: null, didnt_follow: 0, parks: null,
+      reason: UNLABELLED, by: 'rule', blind: false, at: sealed.at, raised: sealed.at, answered: null, didnt_follow: 0, parks: null, talk: false,
     });
     const gate = /** @type {Record<string, any>} */ (auditGate(sections, 'raise --replaces'));
     assert.deepStrictEqual(gate.options.map((/** @type {Record<string, any>} */ o) => [o.word ?? o.key, o.head, o.recommended]).slice(0, 3),

@@ -200,15 +200,18 @@
 //   answers (P9, trust-counts.cjs) — but their "don't care" (below).
 // - A raise is no gate (gate.cjs): drawing it clears the gate shown.
 // - In a topic's discussion a raise is put in the talk, drawn on no screen
-//   (`inTheTalk`): one that asks, blind or not, and a fact answer with what
-//   Claude says in its own words — the question, its ways in the order they
-//   are put, numbered as a pick reads them, a blind question's in its
-//   seal's order, and the lean by its number where it is shown
-//   (`talkedRaise`) — and leave the gate shown standing; `raise show` says
-//   it again so. It is sealed, answered and logged in the trust log as any
-//   raise is, the sealed lean, the counts and who moved whom alike: never
-//   pressed, so every answer typed. While the migration runs, its raises
-//   are drawn, a discussion's place among them.
+//   (`inTheTalk`), decided as it is sealed and kept on its seal (`talk`), so
+//   it is said the same way however long it waits: one that asks, blind or
+//   not, and a fact answer with what Claude says in its own words — the
+//   question, its ways in the order they are put, numbered as a pick reads
+//   them, a blind question's in its seal's order, and the lean by its
+//   number, with Claude's why, where it is shown (`talkedRaise`) — and leave
+//   the gate shown standing; `raise show` says it again so. A blind one's
+//   answer gives its reveal as data, drawn on no screen (`revealedOn`). It
+//   is sealed, answered and logged in the trust log as any raise is, the
+//   sealed lean, the counts and who moved whom alike: never pressed, so
+//   every answer typed. While the migration runs, its raises are drawn, a
+//   discussion's place among them.
 // - In the build (12.13) — and at a quick-fix's places for a question its
 //   task's builder asks, `--parks` naming the task; one Claude raises in the
 //   quick-fix's conversation, naming none, is drawn as anywhere else,
@@ -383,7 +386,7 @@ const path = require('path');
 const { messageOf, stdinObject } = require('../kernel/call.cjs');
 const { LOCK_TIMEOUT_MS, isObject, writeJsonAtomic, withStateLockFile } = require('../kernel/manifest-io.cjs');
 const { handedSession } = require('../kernel/process.cjs');
-const { findStateRoot } = require('../kernel/state-root.cjs');
+const { findStateRoot, stateRoot } = require('../kernel/state-root.cjs');
 const { BUILD_PHASES } = require('../kernel/manifest-schema.cjs');
 const { conversationDir } = require('./conversation.cjs');
 const { newId, shortId } = require('./ledger-ids.cjs');
@@ -477,6 +480,7 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
  * @property {Answered|null} answered
  * @property {number} didnt_follow
  * @property {Parks|null} parks the question waiting in the build it was drawn from, or null
+ * @property {boolean} talk whether it is put in the talk, drawn on no screen, as decided when it was sealed (`inTheTalk`)
  */
 /** A raise of Claude's call, as sealed. @typedef {Sealed & {call: Call, fact: false}} CallSeal */
 /** A raise of a fact, as sealed. @typedef {Sealed & {call: Fact, fact: true}} FactSeal */
@@ -519,6 +523,12 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
  * @typedef {{answer: string|null, via: Via, with_text: boolean, reading: string|null, dont_care: boolean}} Logged
  */
 /** The person's answer as they gave it: the row's answer, or their own words. @typedef {{text: string, own: boolean}} Yours */
+/**
+ * A blind raise's reveal: what the person gave, Claude's lean, whether they
+ * took it, and on the question's kind, none for none, how often Claude
+ * picked as they did, `alike` of the last `of`.
+ * @typedef {{yours: Yours, lean: string, took: boolean, kind: string|null, alike: number, of: number}} Reveal
+ */
 /**
  * The person's answer as it lands: its landing, its line's content, the
  * row's key it answers with — null for the person's own words — what its
@@ -1419,23 +1429,23 @@ function drawEvent(entry, label, model) {
 }
 
 /**
- * Whether a raise at `place` is put in the talk, drawn on no screen: one in
- * a topic's discussion, but while the migration runs, whose raises at its
- * records directive's end are drawn.
- * @param {string} cwd @param {Place} place
+ * Whether a raise at `place`, sealed now, is put in the talk, drawn on no
+ * screen: one in a topic's discussion, but while the migration runs, whose
+ * raises at its records directive's end are drawn.
+ * @param {string} root the state root @param {Place} place
  */
-function inTheTalk(cwd, { phase }) {
-  return phase === 'discussion' && !migrationRuns(/** @type {string} */ (findStateRoot(cwd)));
+function inTheTalk(root, { phase }) {
+  return phase === 'discussion' && !migrationRuns(root);
 }
 
 /**
- * The conversation's gate shown cleared as a raise at `place` is drawn, so
- * one screen shows at a time; a raise put in the talk draws none, and
- * leaves it standing.
- * @param {string} cwd @param {string} session @param {Place} place
+ * The conversation's gate shown cleared as `seal` is drawn, so one screen
+ * shows at a time; a raise put in the talk draws none, and leaves it
+ * standing.
+ * @param {string} session @param {Seal} seal
  */
-function screenShown(cwd, session, place) {
-  if (!inTheTalk(cwd, place)) clearGateShown(session);
+function screenShown(session, seal) {
+  if (!seal.talk) clearGateShown(session);
 }
 
 /**
@@ -1443,17 +1453,17 @@ function screenShown(cwd, session, place) {
  * order they are put, each numbered as `raise answer --pick` reads it — the
  * screen's order, a blind question's as its seal holds it and a
  * replacement's keep row last — each with what the person would notice; the
- * lean by its number, where it is shown (`leanShown`); and the mechanism
- * where asked for. A row's own key is never said.
+ * lean by its number and Claude's why, where it is shown (`leanShown`); and
+ * the mechanism where asked for. A row's own key is never said.
  * @param {Seal} seal @param {{technical?: boolean}} [opts]
- * @returns {{question: string, ways: {pick: string, name: string, text: string, notice: string}[], lean?: string, mechanism?: string}}
+ * @returns {{question: string, ways: {pick: string, name: string, text: string, notice: string}[], lean?: string, why?: string, mechanism?: string}}
  */
 function talkedRaise(seal, { technical = false } = {}) {
   const lean = leanShown(seal);
   return {
     question: seal.call.question,
     ways: drawnRows(seal).map(({ name, text, notice }, i) => ({ pick: String(i + 1), name, text, notice })),
-    ...(lean === null ? {} : { lean: drawnNumber(seal, lean) }),
+    ...(lean === null ? {} : { lean: drawnNumber(seal, lean), why: /** @type {string} */ (seal.call.why) }),
     ...(technical ? { mechanism: seal.call.mechanism } : {}),
   };
 }
@@ -1480,10 +1490,10 @@ function askedRaise(cwd, raising, what, asking, warnings) {
   /** @type {Seal} */
   const seal = {
     v: SEAL_VERSION, id, menu: raiseMenu(id), place, ...target,
-    ...what, ...asking, ...decidedFrom(raising), at, raised: at, answered: null, didnt_follow: 0, parks: null,
+    ...what, ...asking, ...decidedFrom(raising), at, raised: at, answered: null, didnt_follow: 0, parks: null, talk: inTheTalk(stateRoot(cwd), place),
   };
   const drawn = sealDrawn(session, place, target, seal);
-  screenShown(cwd, session, place);
+  screenShown(session, drawn.seal);
   if (!drawn.redrawn && seal.blind) {
     const { type, fields, model } = drawEvent(id, asking.label, asking.model);
     record(type, fields, { cwd, warnings, model });
@@ -1676,7 +1686,7 @@ async function drawRaise(cwd, args, stdin) {
   if (inBuild) return parkedRaise(cwd, raising, fact ? { call: /** @type {Fact} */ (given), fact: true } : { call: /** @type {Call} */ (given), fact: false }, warnings);
   const open = openSeal(readSeals(session), place, target, null);
   if (open !== null) {
-    screenShown(cwd, session, place);
+    screenShown(session, open);
     return { ...askedAs(open), seal: open, redrawn: true, warnings };
   }
   if (fact) {
@@ -1724,7 +1734,7 @@ function drawParked(cwd, args) {
     ...(sort === null ? { call: { ...fact, ...(lean === null ? {} : { lean, why }), question: asks }, fact: true } : { call: { ...line.call, question: asks }, fact: false }),
     rows_judged: line.rows_judged, label: line.label, model: line.model, ...questions.decidedFromIn(line),
     reason: line.why_asking, by: line.asked_by, blind: line.blind, at: new Date().toISOString(), raised: line.at, answered: null, didnt_follow: 0,
-    parks: { park: question.park, number: question.number, tasks: question.tasks, went_ahead: line.went_ahead },
+    parks: { park: question.park, number: question.number, tasks: question.tasks, went_ahead: line.went_ahead }, talk: false,
   };
   const drawn = sealDrawn(session, place, target, seal);
   clearGateShown(session);
@@ -1750,17 +1760,17 @@ function sealNamed(seals, prefix, said) {
  * `raise show <id> [--technical]`: a raise the conversation drew, from its
  * seal alone, the mechanism shown with `--technical` — or, put in the talk,
  * said again (`talkedRaise`).
- * @param {string} cwd @param {string[]} args
+ * @param {string[]} args
  * @returns {{seal: Seal, technical: boolean}}
  */
-function showRaise(cwd, args) {
+function showRaise(args) {
   const [prefix, ...flags] = args;
   if (prefix === undefined || prefix === '' || prefix.startsWith('--') || flags.some((flag) => flag !== '--technical') || flags.length > 1) {
     throw new Error(`Usage: engine ${SHOW_USAGE}`);
   }
   const session = sessionOf('raise show');
   const seal = sealNamed(readSeals(session), prefix, 'raise show');
-  screenShown(cwd, session, seal.place);
+  screenShown(session, seal);
   return { seal, technical: flags.length === 1 };
 }
 
@@ -2318,26 +2328,44 @@ function convergenceCued(cwd, { fact, place: { unit, phase, topic } }, recorded)
  * project how often Claude picked as they did (`alikeOn`), read once the
  * answer has landed.
  * @param {string} cwd @param {CallSeal} seal @param {Answering} answering
- * @returns {string}
+ * @returns {Reveal}
  */
 function revealOf(cwd, seal, { yours, logged }) {
   const { answer, reading } = /** @type {Logged} */ (logged);
   const kind = kindOf(seal.label);
-  const { alike, of } = alikeOn(evidenceOf(/** @type {string} */ (findStateRoot(cwd))).answers, kind);
-  return revealScreen({ yours, lean: leanRow(seal.call).text, took: (answer ?? reading) === seal.call.lean, kind, project: projectName(cwd), alike, of });
+  const { alike, of } = alikeOn(evidenceOf(stateRoot(cwd)).answers, kind);
+  return { yours, lean: leanRow(seal.call).text, took: (answer ?? reading) === seal.call.lean, kind, alike, of };
 }
 
 /**
- * What a blind raise's answer that landed now shows (16.17.2): its reveal;
- * for the person's "don't care", Claude's answer as the builder's outside
- * the build, the receipt naming it in the build. Null for any other.
+ * What a blind raise's answer that landed now reveals (16.17.2): its reveal;
+ * for the person's "don't care", Claude's answer left as the builder's
+ * outside the build, the receipt naming it in the build. Null for any
+ * other.
  * @param {string} cwd @param {Seal} seal @param {'pick'|'own'|'dont-care'} form @param {Answering} given @param {{already?: true}} recorded
- * @returns {string|null}
+ * @returns {{reveal: Reveal}|{left: string}|null}
  */
-function shownOnAnswer(cwd, seal, form, given, recorded) {
+function revealedOn(cwd, seal, form, given, recorded) {
   if (seal.fact || !seal.blind || recorded.already) return null;
-  if (form !== 'dont-care') return revealOf(cwd, seal, given);
-  return seal.parks === null ? leftScreen(leanRow(seal.call).text) : null;
+  if (form !== 'dont-care') return { reveal: revealOf(cwd, seal, given) };
+  return seal.parks === null ? { left: leanRow(seal.call).text } : null;
+}
+
+/**
+ * What a blind raise's answer gives of its reveal: put in the talk, as data
+ * on the answer, for Claude to say — what the person gave and whether they
+ * said it in their own words, Claude's lean, whether they took it, and on
+ * the question's kind how often Claude picked as they did; or, for their
+ * "don't care", Claude's lean left to the builder — else drawn as a display.
+ * @param {string} cwd @param {Seal} seal @param {{reveal: Reveal}|{left: string}|null} revealed
+ * @returns {{said: Record<string, unknown>, screen: string|null}}
+ */
+function revealGiven(cwd, seal, revealed) {
+  if (revealed === null) return { said: {}, screen: null };
+  if ('left' in revealed) return seal.talk ? { said: { reveal: { lean: revealed.left, left_to_builder: true } }, screen: null } : { said: {}, screen: leftScreen(revealed.left) };
+  const { yours, lean, took, kind, alike, of } = revealed.reveal;
+  if (seal.talk) return { said: { reveal: { gave: yours.text, own: yours.own, lean, same: took, kind, alike, of } }, screen: null };
+  return { said: {}, screen: revealScreen({ ...revealed.reveal, project: projectName(cwd) }) };
 }
 
 /**
@@ -2345,24 +2373,24 @@ function shownOnAnswer(cwd, seal, form, given, recorded) {
  * --didnt-follow)`: the person's answer to a raise this conversation drew
  * — a row, by its number or its own key (`keyPicked`), the keep row on a
  * replacement among them, their own words, their "don't care",
- * or that they didn't follow — and what a blind raise's answer shows
- * (`shownOnAnswer`). A "don't care" reads the care entries before anything
+ * or that they didn't follow — and what a blind raise's answer reveals
+ * (`revealGiven`). A "don't care" reads the care entries before anything
  * lands, so care entries that do not read refuse it with nothing
  * written. An answer to Claude's call in a topic's discussion cues the
  * convergence offer where it is due (`convergenceCued`).
  * @param {string} cwd @param {string[]} args @param {() => string} stdin
- * @returns {{answered: Record<string, unknown>, reveal: string|null}}
+ * @returns {{answered: Record<string, unknown>, screen: string|null}}
  */
 function answerRaise(cwd, args, stdin) {
   const { prefix, form, key: pick } = answerArgs(args);
   const session = sessionOf(ANSWER_SAID);
   const seal = sealNamed(readSeals(session), prefix, ANSWER_SAID);
-  if (form === 'didnt-follow') return { answered: didntFollow(cwd, session, seal), reveal: null };
+  if (form === 'didnt-follow') return { answered: didntFollow(cwd, session, seal), screen: null };
   const care = form === 'dont-care' ? careEntries() : null;
   const given = answering(cwd, session, seal, form, pick === null ? null : keyPicked(seal, pick), stdin);
   const recorded = recordAnswer(cwd, session, seal, given);
-  const answered = { ...recorded, ...(care === null ? {} : dropCued(cwd, seal, recorded, care)), ...convergenceCued(cwd, seal, recorded) };
-  return { answered, reveal: shownOnAnswer(cwd, seal, form, given, recorded) };
+  const { said, screen } = revealGiven(cwd, seal, revealedOn(cwd, seal, form, given, recorded));
+  return { answered: { ...recorded, ...(care === null ? {} : dropCued(cwd, seal, recorded, care)), ...convergenceCued(cwd, seal, recorded), ...said }, screen };
 }
 
 /** Whether `raise` with `args` answers later: the draw, which waits on the one-decision check. @param {string[]} args */
@@ -2440,4 +2468,4 @@ function raiseScreenOf(cwd, seal, { technical = false } = {}) {
   return raiseScreen(seal, { technical, topic: topic === null || topic === seal.place.unit ? null : topicTitle(manifest ?? {}, topic), ruled: seal.by === 'rule' ? seal.reason : null });
 }
 
-module.exports = { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, unraised, raiseScreenOf, inTheTalk, talkedRaise, steppedBackSealed, downChain, sealsAt, sealWaits, investigationPlaces, raisePlaces };
+module.exports = { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, unraised, raiseScreenOf, talkedRaise, steppedBackSealed, downChain, sealsAt, sealWaits, investigationPlaces, raisePlaces };
