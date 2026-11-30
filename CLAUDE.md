@@ -4,11 +4,13 @@ Guidance for Claude Code working in this repo.
 
 ## The Principle
 
-**Ledger gets out of Claude's way.** It gives Claude tools where a process makes the work dependable — recording a question, a finding and a decision, the trust arithmetic, the spec, the build — and nothing else.
+**Ledger is a way of building software with care.** The person and Claude build the product together, in a conversation the person wants to be in; Ledger sits quietly beside it and keeps the record. It never leads the work, and nothing mechanical reaches the person as process. Its engine holds what must come out the same every time: the record's doors, the trust arithmetic, the gates, the spec's cut, the build's orchestration.
 
-**A conversation with the person is a field. Claude holds one well untold, so no skill says how to talk, what order to go in, or when to ask.** Guidance belongs only in a corridor: a process whose outcome must be the same every time.
+**A skill defines the session first, then its tools.** What the phase is for, how Claude takes part, the steps of its arc, and the moments that call for each tool: conduct is written as concretely as the tools, since a loaded skill is Claude's definition of the job. A field is a fence with paths Claude follows by default and leaves where the work calls for it; a corridor is prescribed move by move.
 
-**When Ledger feels wrong in use, strip the prescription that causes it. Never add a rule.** CONVENTIONS.md (The Aim, Fields and Corridors) holds the detail.
+**A skill reads as its own flowchart.** Its steps load references that work like functions; each reaction to what the engine returns, or to what the person says, is a conditional block ending on its route; every path ends on a route, a stop or a handoff. The lint holds what is decidable.
+
+**When Ledger feels wrong in use, delete the prose that causes it; never answer it with a counter-rule.** A contract that keeps slipping gets a verb or a check. `design/soul.md` and CONVENTIONS.md (The Aim, Fields and Corridors, Conditional Routing) hold the detail.
 
 ## Project Overview
 

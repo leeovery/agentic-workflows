@@ -211,7 +211,7 @@ The `t/technical` row, which retells a report from the code's side, and on a que
 _Avoid_: lens
 
 **lean**:
-Claude's own answer to a question it puts to the person, sealed before the person answers so it cannot change, and shown beside the question. On a call, an answer that changes Claude's lean is one the person later gives a verdict on; answered "don't care", the lean lands as Claude's call, settling that one question. A fact only the person holds is theirs to answer, whatever Claude leans to.
+Claude's own answer to a question it puts to the person, sealed before the person answers so it cannot change, and put with the question: shown beside it on a screen, said with it in a topic's conversation. On a call, an answer that changes Claude's lean is one the person later gives a verdict on; answered "don't care", the lean lands as Claude's call, settling that one question. A fact only the person holds is theirs to answer, whatever Claude leans to.
 
 **the ask rule**:
 How Ledger decides whether a call reaches the person, as arithmetic over the person's own answers. Every call Claude would make for the person goes through it, the obvious ones included, but the few a phase names as Claude's own to land; a question the code, the record or a run can answer is no call, and Claude checks it instead. Each kind's rate is the pessimistic bound, the high end of a 95% range on how often Claude's answer would have cost the product; a kind asks until its rate falls under the person's threshold, 20% unless they pick another, then goes quiet, and asks again only once its rate rises over a quarter above it, with half each line where a change would be hard to undo. Danger, a kind under a care entry, and replacing an answer the person gave always ask; Claude's calls with one sensible answer go ahead as its own, on a count of their own, until overrules lift their rate over the threshold. A call that goes ahead lands on the ledger as Claude's, and Claude's own confidence never decides.
@@ -227,7 +227,7 @@ What Claude's answer would have cost the product, given for each call where the 
 The verdicts still waiting, reached from the Verdicts row on the start menu or an epic's menu while any wait, and given one at a time, oldest first.
 
 **blind question**:
-Now and then, a call Claude would have made without asking is put to the person cold, Claude's answer held back; once they have answered, it shows what Claude would have picked. It keeps the ask rule honest about calls that have gone quiet, and in the build a task built on Claude's call waits for the answer before it lands.
+Now and then, a call Claude would have made without asking is put to the person cold, Claude's answer held back; once they have answered, Claude says, or the screen shows, what it would have picked. It keeps the ask rule honest about calls that have gone quiet, and in the build a task built on Claude's call waits for the answer before it lands.
 
 **convergence**:
 After eight agreements in a row in a topic, Claude offers to settle the rest: how many points are open, how many it would settle, and which still come to the person by the rule, by kind. On yes its points go on the ledger, the person's come one at a time, and the topic moves to its decided screen.
