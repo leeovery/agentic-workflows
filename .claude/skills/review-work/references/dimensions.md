@@ -23,28 +23,29 @@ shipped silently non-compliant work.
 - Structural conventions — heading hierarchy, reference file headers and
   structure, what the engine owns (the prose names the verb and stops),
   gates entered and left through the engine.
-- Skill file structure — the skeleton, the `## Instructions` load directive
-  pointing at `framework.md`, load directive format, reference file naming,
-  inline or reference by the two weights, references one level deep, a
-  contents list on a reference over 100 lines, standing guidance in
-  SKILL.md.
-- Prescription — a phase skill fences its field (which phase and piece of
-  work, what it is for and where it sits, its tools, what it records, its
-  verbs, its hard edges) and gives its corridors' moves. Outside a
-  corridor, a line telling Claude how to converse, the order a conversation
-  takes, its pacing, what it reads (the entry's DATA names what there is;
-  Claude reads what the work needs) or when it writes the record is a
-  finding, and so is a
-  counter-rule added to fix a behaviour: the fix deletes the prose that
-  caused it.
+- Skill file structure — the skeleton (steps, each a load and its route;
+  requests at any point as H3s under `## At Any Point`), the
+  `## Instructions` load directive pointing at `framework.md`, load
+  directive format, reference file naming and its opening purpose line,
+  lettered or named sections each ending on its route, inline or reference
+  by the two weights, a contents list on a reference over 100 lines.
+- The session first — a phase skill says how its session goes before its
+  tools: what the phase is for, how Claude takes part, the steps of its
+  arc, the loop between turns, and the moments that call for each tool and
+  door. Then it fences its field (which phase and piece of work, what it is
+  for and where it sits, its tools, what it records, its verbs, its hard
+  edges) and gives its corridors' moves. A tool or door gathered in a list
+  rather than at its point of use is a finding, and so is a counter-rule
+  added to fix a behaviour: the fix deletes the prose that caused it.
 - Explanation — a skill explains what Claude cannot know untold: what its
   phase is and where it sits, what each record, tool and door is for and
   who reads it. What Ledger is belongs to the framework's paragraph, never
-  to a skill. A missing explanation is a finding as much as a prescribed
-  method; a method gets no why. Explanation is as terse as clarity allows,
-  and a line Claude could read two ways is a finding: an ambiguity costs
-  thinking on every turn that meets it.
-- Removal — how-to and voice are cut freely. A removed engine instruction,
+  to a skill. A missing explanation is a finding; a method's why is kept
+  only where it changes what Claude does. A line Claude could read two
+  ways is a finding: an ambiguity costs thinking on every turn that meets
+  it.
+- Removal — conduct and voice are kept where they are taste, and cut only
+  where they compensate for an older model. A removed engine instruction,
   route, payload or corridor move is a finding unless every engine feature
   it fed still has a caller, or the cut was brought to the person (the
   removal check). A door line is complete: form, stdin payload, quoting,
