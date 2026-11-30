@@ -33,6 +33,8 @@ A refused brief names the way on, and you take it.
 
 ## A Pass's Report
 
+Before any raise: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+
 Once the pass reports, `agent scan {work_unit} specification {work_unit}` takes its report in; one it lists under `refused` does not read, and another pass goes, its brief carrying the refusal. Read the report, then acknowledge it with every finding it holds, `agent ack {work_unit} specification {work_unit} {dispatch_id} --findings {F1,F2}`, or `--clean` where it found none. Take each finding by its lane:
 - **rewrite** — the writer's, whole: its next brief carries the report, and the writer judges each finding against the records.
 - **gap** — re-derive it from the record; one it holds is a gap (**Gaps**). Once raised, surface it by its label in the report, `{finding}`: `agent surface {work_unit} specification {work_unit} {dispatch_id} {finding}`, adding `--question {question_id}` where it was asked as that question, or `--replaces {decision_id} --reason {reason}` where it was raised as that decision's replacement.

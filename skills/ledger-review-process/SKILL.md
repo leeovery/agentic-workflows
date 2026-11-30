@@ -18,8 +18,6 @@ The third review, once every phase of the build has closed: the whole change hel
 
 Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
 
-Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
-
 ## Done When
 
 The person has said yes at finish: the engine then holds every phase of the build landed, the review's fix phases last, and the work unit completed.
@@ -110,6 +108,8 @@ The report is no gate: enter again.
 Once a round's fix tasks are done, the next round reads again, whole, every area whose code they changed: name them, `review reads {work_unit} {read} …`. An area nothing changed is not read again, and the whole change is never read against the spec once more. Then enter again, and **The Round** reads them.
 
 ## The Person
+
+Before any raise: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 
 Every question for the person goes through `raise`, at the review's place: one asked in plain prose is a slip. One that waits — raised in a round, as one is settled, or for a fix task — is never a gate. Load **[waiting-on-the-person.md](../ledger-implementation-process/references/waiting-on-the-person.md)** and follow its instructions as written.
 

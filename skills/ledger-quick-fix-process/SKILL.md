@@ -18,8 +18,6 @@ Work of any size that takes no deciding beyond a quick call, made in one sitting
 
 Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
 
-Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
-
 ## Done When
 
 The person has said yes at the close: `finish yes` has landed the quick-fix's pull request, and the engine holds the work unit completed. Where they asked for the review there, the review phase reaches that yes instead.
@@ -72,6 +70,8 @@ node .claude/skills/ledger-engine/scripts/engine.cjs quick-fix record {work_unit
 A refusal names the way on.
 
 ### The Person
+
+Before any raise: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 
 Every question for the person goes through `raise`: one asked in plain prose is a slip. One you raise in this conversation is drawn here, and parks nothing. One a fix's builder asks parks its fix, as the task loop says, and waits on the person; the other fixes carry on.
 

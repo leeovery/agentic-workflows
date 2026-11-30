@@ -19,8 +19,6 @@ A bugfix's one topic: the product does something wrong and its cause is not yet 
 
 Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
 
-Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
-
 ## Done When
 
 `investigation stage` has answered: the engine holds the investigation closed into its spec, its recap staged for ready to build, and its `next` hands the work into the spec.
@@ -70,6 +68,8 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render investigation-check-
 ```
 
 ### What Only the Person Can Say
+
+Before any raise: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 
 Each is a question on the map, saying what was tried and why it blocks the trace:
 - a fact only the person holds — whether a behaviour is intended, the environment, a reproduction that fails here — goes to `raise --fact`;
