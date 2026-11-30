@@ -45,7 +45,7 @@ Where it asks, the raise's answer carries what you say: its `question`, and its 
 
 - **`proceed`:** at the next natural break, name what landed since the last one, together and briefly, each as what the product now does, so the person can glance over them. One they challenge is talked through; a change they make is a replacement of theirs (**[recording.md](recording.md)**, A Changed Answer).
 - **`ask`:** put it to the person at a natural break, in the talk. Say the situation as the product's user would meet it, the ways, what you would pick, its `lean`, and why, its `why`, and the strongest case for another way; then ask what they think. One call at a time, never a list of them, and no screen.
-- **`blind`:** the same, its ways in the order given and no lean. Once they have answered, their answer's `reveal` gives your lean and whether they took it: say where you stood.
+- **`blind`:** the same, its ways in the order given and no lean. Once they have answered, their answer's `reveal` gives your lean and whether they took it: say where you stood. Where they said "don't care", the `reveal` carries `dont_care` and your lean: tell them it landed as your decision.
 
 A `proceed`:
 
@@ -61,7 +61,7 @@ An `ask` or a `blind`:
 
 ## D. Their Answer
 
-Their answer is part of the conversation, not the end of it. Weigh it as you would anything said in the talk (**[the-conversation.md](the-conversation.md)**, A. How You Take Part): push back where it has a problem you can see, and record it once it settles. A blind question is the exception to the order: record their first answer straight away, since that is what it measures, then say where you stood, from its `reveal`, and talk it through; a change they make after that is a replacement of theirs.
+Their answer is part of the conversation, not the end of it. Weigh it as you would anything said in the talk (**[the-conversation.md](the-conversation.md)**, A. How You Take Part): push back where it has a problem you can see, and record it once it settles. A blind question is the exception to the order: record their first answer straight away, since that is what it measures, then say where you stood, from its `reveal` (on a "don't care", that your lean landed as your decision), and talk it through; a change they make after that is a replacement of theirs.
 
 Record it as **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)**'s **D. Recording Their Answer** says. Half an answer, or a question back, is a conversation: talk it through, and record the answer once it settles; the question stays open meanwhile.
 

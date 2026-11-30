@@ -1,6 +1,6 @@
 # Raising a Call
 
-*Shared reference. Loaded by a phase at the point it has a call to make.*
+*Shared reference. Loaded where a call is raised, drawn or answered.*
 
 ---
 
@@ -48,7 +48,7 @@ The call is one JSON object on stdin, through a quoted heredoc (`<<'JSON'`), eac
 - **`rows`:** the answers, each one rule; two at least, or one at least on a replacement.
   - `key` is the row's id, never shown: the screen numbers the rows 1, 2, 3 as it draws them. Never use the screen's own `t`, `e`, `technical`, `explain`, `comment` or `keep`, and use a number only where it is the row's place among the rows, from 1.
   - `name` is a word or two naming the answer; `text` the answer as the decision will hold it; `notice` what the person would notice were it built.
-  - On a replacement, the rows are your proposed answers, and the screen adds the person's keep row, drawn last. Where one of your rows already holds the decision's answer as it stands, that row is the keep, in its own place.
+  - On a replacement, the rows are your proposed answers, and the screen adds the person's keep row, drawn last. Never propose the decision's answer as it stands: keeping it is the person's keep row.
 - **`lean`:** the key of the row you would pick. Your lean goes here alone, never in the rows' words, the mechanism or anything else the call holds: the engine may ask blind, holding it back.
 - **`why`:** why you lean so; the decision's reason where the call lands as yours.
 - **`sort`:** `one` where the record (decisions made, sibling work, the brief), a platform or industry convention, or first principles admit exactly one defensible answer; `several` where the answer turns on what the person wants or knows. The engine counts them apart: a `one` goes ahead as yours until the person's overrules of such calls pass their threshold; a `several` is asked until their answers on its kind show your calls match.
@@ -86,14 +86,14 @@ An `ask` or a `blind`:
 
 A raise is not a gate: its answer never goes to `gate`. `{id}` is the id the raise, or its draw, answered as `raise`.
 
-- **One of the ways picked**, the screen's keep row among them → `raise answer {id} --pick {n}`, with `{"why"}` on stdin, the person's reason as they gave it. `{n}` is the number the screen drew the row under, or, for a raise put in the talk, the way's `pick`. Where they first disagreed and then came round to your lean, add `"who_moved_whom": "claude-moved-person"`, never on a blind question or the keep row; every other value is the engine's.
-- **Their own answer**, a Comment that gives it among them → `raise answer {id} --own`, with `{"text", "why"}`, adding `"rules_out": ["{ruled out}"]` for what their words rule out.
-- **"Don't care", or "your call"** → `raise answer {id} --dont-care`, nothing on stdin: your lean lands as your decision, marked as their "don't care", and settles this question alone; it is no evidence of how they would have answered. While a raise is open, this is the only door for it, never the phase's own decision door: the engine counts these answers to suggest dropping a care entry.
+- **One of the ways picked:** the screen's keep row among them, `raise answer {id} --pick {n}`, with `{"why"}` on stdin, the person's reason as they gave it. `{n}` is the number the screen drew the row under, or, for a raise put in the talk, the way's `pick`. Where they first disagreed and then came round to your lean, add `"who_moved_whom": "claude-moved-person"`, never on a blind question or the keep row; every other value is the engine's.
+- **Their own answer:** a Comment that gives it among them, `raise answer {id} --own`, with `{"text", "why"}`, adding `"rules_out": ["{ruled out}"]` for what their words rule out.
+- **"Don't care", or "your call":** `raise answer {id} --dont-care`, nothing on stdin: your lean lands as your decision, marked as their "don't care", and settles this question alone; it is no evidence of how they would have answered. While a raise is open, this is the only door for it, never the phase's own decision door: the engine counts these answers to suggest dropping a care entry.
 
 The person may also:
-- **Not follow it**, at a screen's Explain or in words in the talk → `raise answer {id} --didnt-follow`; explain it again, then, on a screen, `raise show {id}`. The question stays open.
-- **Ask for the technical side**, on a screen or in the talk → `raise show {id} --technical`, which answers the mechanism; on a screen, `raise show {id}` hides it again.
-- **Comment or ask about it** → talk it through, then, on a screen, `raise show {id}`.
+- **Not follow it:** at a screen's Explain or in words in the talk, `raise answer {id} --didnt-follow`; explain it again, then, on a screen, `raise show {id}`. The question stays open.
+- **Ask for the technical side:** on a screen or in the talk, `raise show {id} --technical`, which answers the mechanism; on a screen, `raise show {id}` hides it again.
+- **Comment or ask about it:** talk it through, then, on a screen, `raise show {id}`.
 
 Where the answer carries `care_drop`, propose dropping that care entry, as the framework says.
 

@@ -14,7 +14,7 @@ Then weigh which stands: when the decision was made against when the code last c
 
 Either way it is a raise: load **[raising-a-call.md](raising-a-call.md)** and follow its instructions as written.
 
-- **The code clearly stands, and the call is easy to undo**: it is your call. Raise the decision's replacement with what the code does, citing the finding. The ask rule decides whether it reaches the person, as it does for any call; where it goes ahead, it lands as your call, among those the person sees made without them, and they can replace it.
+- **The code clearly stands, and the call is easy to undo:** it is your call. Raise the decision's replacement with what the code does, citing the finding. The ask rule decides whether it reaches the person, as it does for any call; where it goes ahead, it lands as your call, among those the person sees made without them, and they can replace it.
 - **Otherwise** — either could be right, the decision looks right and the later code wrong, or the call is hard to undo: the person decides, before the code changes. Raise the replacement under `--always built-otherwise`, which always asks, parking in the build the task that would change the code. Your lean is your own read of which should stand: one of the proposals, or `keep`.
 
 The person's keep holds the decision, and the build changes the code to match; the work that changes it replaces the finding with what the code does then.

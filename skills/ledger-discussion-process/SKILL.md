@@ -29,7 +29,7 @@ The topic's `decided` checklist is closed and the person has said yes at its dec
 
 ## Step 1: Entering
 
-These moves run in order, and they are quick: the person should be talking within a minute. Every engine call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb} …`.
+Every engine call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb} …`.
 
 Load **[entering.md](references/entering.md)** and follow its instructions as written.
 
@@ -38,8 +38,6 @@ Load **[entering.md](references/entering.md)** and follow its instructions as wr
 ---
 
 ## Step 2: The Conversation
-
-The conversation is the work. Everything in it holds for every turn, for as long as the topic is open.
 
 Load **[the-conversation.md](references/the-conversation.md)** and follow its instructions as written.
 
@@ -71,7 +69,7 @@ Then send it as a message, the epic's new topic its target. Declined, the point 
 
 ### Settling What Is Left
 
-The person asks to settle what is still open ("decide the rest", "settle what's left").
+The person asks to settle what is still open ("settle what's left"). "Decide the rest" is a handover instead, each point landing as yours (**[recording.md](references/recording.md)**, A Decision).
 
 Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 

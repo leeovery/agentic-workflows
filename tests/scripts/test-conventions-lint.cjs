@@ -1111,10 +1111,13 @@ function checkBackToStartLoads(files, menus = BACK_TO_START_MENUS) {
 // call comes up, never under a skill's `## Instructions`, which holds the
 // framework load alone. Nothing that never raises loads it: no file of a skill
 // that never raises, and no shared reference that does not raise itself. A
-// skill's scripts and content are no prose it loads.
+// skill's scripts and content are no prose it loads. The start skill's
+// migration directive is out of scope: a live migration asks only what its
+// directive draws, so it answers raises with no load of the ask rule.
 // ---------------------------------------------------------------------------
 
 const ASK_RULE_FILE = /\/skills\/ledger-shared\/references\/raising-a-call\.md$/;
+const MIGRATION_DIRECTIVE = /\/skills\/ledger\/references\/migration-directive\.md$/;
 const SHARED_SKILL = 'ledger-shared';
 const RAISE_AFTER = '(?!(?:aside|waiting)\\b)';
 const RAISE_DRAW = new RegExp(`\`raise(?:\`| ${RAISE_AFTER}[^\`]*\`)|engine\\.cjs raise ${RAISE_AFTER}`);
@@ -1150,7 +1153,8 @@ function underInstructions(file, line) {
   return false;
 }
 
-function checkAskRuleLoad(files) {
+function checkAskRuleLoad(corpus) {
+  const files = corpus.filter((file) => !MIGRATION_DIRECTIVE.test(posix(file)));
   const out = [];
   const raisers = files.filter((file) => isSkillProse(file) && !ASK_RULE_FILE.test(posix(file)) && firstRaiseLine(file) > 0);
   const raising = new Set(raisers.filter((file) => skillFolderOf(file) !== SHARED_SKILL).map(skillFolderOf));
@@ -2113,7 +2117,7 @@ test('check 28 (Bash grants carry a wildcard) — catches a bare grant inline or
   });
 });
 
-test('check 40 (raising-a-call.md\'s load) — catches a file that raises with raising-a-call.md loaded neither by itself nor by every file loading it, a caller whose load comes only after its load of the file, a cycle under a caller without it in either order, a file that draws, answers or shows a raise as one that raises, a file whose own load comes after its first raise, a shared reference that raises without its own load, a skill that never raises carrying it, a shared reference that never raises loading it, and a load under Instructions; permits a load at the point of a call in the backbone, a load ahead of the file\'s, a reference loaded only from files that have it, at any depth, a cycle under a caller with it, a file loading it itself, a skill naming only the verbs that queue a raise or set it aside, a shared reference that raises loading it, a migration\'s directive, and fenced content', () => {
+test('check 40 (raising-a-call.md\'s load) — catches a file that raises with raising-a-call.md loaded neither by itself nor by every file loading it, a caller whose load comes only after its load of the file, a cycle under a caller without it in either order, a file that draws, answers or shows a raise as one that raises, a file whose own load comes after its first raise, a shared reference that raises without its own load, a skill that never raises carrying it, a shared reference that never raises loading it, and a load under Instructions; permits the start skill\'s migration directive answering raises with no load, a load at the point of a call in the backbone, a load ahead of the file\'s, a reference loaded only from files that have it, at any depth, a cycle under a caller with it, a file loading it itself, a skill naming only the verbs that queue a raise or set it aside, a shared reference that raises loading it, a migration\'s directive, and fenced content', () => {
   withTemp((dir) => {
     const FRAMEWORK = 'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.';
     const ASK = 'Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.';
@@ -2167,6 +2171,10 @@ test('check 40 (raising-a-call.md\'s load) — catches a file that raises with r
     const drawn = checkAskRuleLoad([answering, drawing, lateLoad]);
     assert.deepStrictEqual(drawn.map((x) => [rel(x.file).split(path.sep).slice(-1)[0], x.line]), [['SKILL.md', 8], ['waiting.md', 4], ['late.md', 5]], `an answer, a draw and a late load are caught at their lines, got ${report(drawn)}`);
     assert.match(drawn[2].message, /^raising-a-call\.md loads after the file's first raise — load it no later than the first raise, draw or answer$/);
+
+    // The start skill's migration directive answers the raises its directive draws with no load of the ask rule, and is passed by.
+    const migrationDirective = write(dir, 'skills/ledger/references/migration-directive.md', '# Migration Directive\n\nIts `e/explain` → `raise answer {id} --didnt-follow`, then `raise show {id}`.\n');
+    assert.deepStrictEqual(checkAskRuleLoad([migrationDirective]), [], 'the migration directive is out of check 40\'s scope');
 
     // A load under Instructions is refused, at its line, however early it holds the file's raises.
     const atHead = write(dir, 'skills/ledger-i-process/SKILL.md', [...backbone(ASK), '## Step 1: Work', '', RAISE, ''].join('\n'));

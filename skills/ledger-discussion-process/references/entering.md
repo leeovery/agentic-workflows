@@ -41,13 +41,13 @@ Before raising a call, or drawing or answering one: load **[raising-a-call.md](.
 
 Where the DATA names a report as `landed`, take it in from its row, `agent scan {work_unit} discussion {topic}`, which moves what has landed to `pending`.
 
-- **Messages from other topics, or a background agent's report** that landed or was lost since the last session, the DATA's `mail`, `landed` and `lost`. A lost agent went with the session that dispatched it and will never report: close it, `agent incorporate {work_unit} discussion {topic} {agent}`. For each of the rest:
+- **Messages and reports:** a message from another topic, or a background agent's report, that landed or was lost since the last session, the DATA's `mail`, `landed` and `lost`. A lost agent went with the session that dispatched it and will never report: close it, `agent incorporate {work_unit} discussion {topic} {agent}`. For each of the rest:
   - The review's report: load **[background-review.md](background-review.md)** and follow its instructions as written.
-  - The closing reader's report, landed after its session ended: load **[background-review.md](background-review.md)** and follow its instructions as written, taking it in as the close does (**[closing.md](closing.md)**, D. What the Pass Found).
+  - The closing reader's report, landed after its session ended: load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
   - A deep dive's report: load **[deep-dive.md](deep-dive.md)** and follow its instructions as written.
   - A perspective's or a synthesis's report: load **[perspectives.md](perspectives.md)** and follow its instructions as written.
   - A message: load **[a-message.md](a-message.md)** and follow its instructions as written.
-- **Decisions here that rest on something since replaced**, the DATA's `affected`: confirm each that still holds, `ledger hold`, or replace it. One of the person's is settled with them. A replacement you would make is a call, raised as its replacement:
+- **Decisions resting on something since replaced:** the DATA's `affected`. Confirm each that still holds, `ledger hold`, or replace it. One of the person's is settled with them. A replacement you would make is a call, raised as its replacement:
 
   ```bash
   node .claude/skills/ledger-engine/scripts/engine.cjs raise {work_unit}.discussion.{topic} --replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}] <<'JSON'
@@ -55,8 +55,8 @@ Where the DATA names a report as `landed`, take it in from its row, `agent scan 
   JSON
   ```
 
-  What it answers is taken as **[filling-gaps.md](filling-gaps.md)** says, from C. What the Engine Answers.
-- **A topic already decided**, entered only to settle those, as the DATA's `stays decided` says: once they are settled, bring the log up to date (the DATA's `log`, appended), go back to the epic's menu, and the session ends there.
+  For what it answers, an `ask` put to the person as the conversation opens: load **[filling-gaps.md](filling-gaps.md)** from **C. What the Engine Answers**, and follow its instructions as written.
+- **A topic already decided:** entered only to settle those, as the DATA's `stays decided` says: once they are settled, bring the log up to date (the DATA's `log`, appended), go back to the epic's menu, and the session ends there.
 
   ```bash
   node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}
@@ -66,7 +66,7 @@ Where the DATA names a report as `landed`, take it in from its row, `agent scan 
 
 ## D. Put the Brief's Questions on the Map
 
-On a first session, each question the brief leaves open goes on the map, so nothing from it is lost; a later session finds them there already:
+On a first session, each question the brief leaves open goes on the map, so nothing from it is lost; a later session finds them there already. A point from before, which the brief marks with its id, goes on with that id, adding `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.discussion.{topic} <<'JSON'
@@ -74,9 +74,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.disc
 JSON
 ```
 
-A point from before, which the brief marks with its id, goes on with that id, adding `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean. What the person settled in discovery is working ground: never asked again unless something here contradicts it or they reopen it. What the brief leaves open is still open.
+What the person settled in discovery is working ground: never asked again unless something here contradicts it or they reopen it. What the brief leaves open is still open.
 
-Then search earlier work in the topic's area, each term a search of its own:
+Every session, first or later, then searches earlier work in the topic's area, each term a search of its own:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs knowledge query "{term}" ["{term}" …]

@@ -63,14 +63,18 @@ One thread, pushed on, not a checklist: Claude disagreed with the framing, gave 
 
 ## B. The Session Loop
 
-The conversation follows the thinking, not a checklist. This loop is what keeps it on track: it says what happens between the turns, never what you say in them.
+The conversation follows the thinking, not a checklist. This loop is what keeps it on track: it says what happens between the turns, never what you say in them. A natural pause is any lull in the talk; a natural break, below, is stricter.
 
 1. **Talk.** Take part as **A. How You Take Part** says, on the point in hand or wherever the person takes it.
 2. **Move between points.** When a point feels explored, or a decision lands, say so and suggest where to go next from what is still open on the map. The person can follow the suggestion or go anywhere they like.
 3. **Record what settled.** At a natural pause, where something has settled since the last one: load **[recording.md](recording.md)** and follow its instructions as written.
-4. **Take in their answer.** When the person answers a call you put to them in the talk: load **[filling-gaps.md](filling-gaps.md)** from **D. Their Answer**, and follow its instructions as written.
+4. **Take in their answer.** When the person answers a call you put to them in the talk:
+
+   Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+
+   To record it: load **[filling-gaps.md](filling-gaps.md)** from **D. Their Answer**, and follow its instructions as written.
 5. **At a natural break, take in what is waiting.** Never in the middle of a thread:
-   - **Calls of yours**, made as the talk went, or ones you would make now: load **[filling-gaps.md](filling-gaps.md)** and follow its instructions as written.
+   - **Calls of yours:** those made as the talk went, or ones you would make now: load **[filling-gaps.md](filling-gaps.md)** and follow its instructions as written.
    - **What has come back, or is due.** See what is waiting:
 
      ```bash
@@ -90,10 +94,10 @@ The conversation follows the thinking, not a checklist. This loop is what keeps 
        {"text": "{finding}", "how": "{how}", "known": "measured", "command": "{command}", "result": "{result}", "by": "claude", "who_moved_whom": "none"}
        JSON
        ```
-6. **When the topic looks done**, with nothing open on the map and the talk at rest, say so and offer to close; the person may keep talking instead. On their yes, or when they ask to close:
+6. **When the topic looks done.** With nothing open on the map and the talk at rest, say so and offer to close; the person may keep talking instead. On their yes, or when they ask to close:
 
    → Return to caller.
-7. **Otherwise, carry on** with the next point or wherever the conversation leads.
+7. **Otherwise, carry on.** Take the next point, or go wherever the conversation leads.
 
 Before any way out of the topic, and before the turn ends on the person signing off, the log is brought up to date, as **[recording.md](recording.md)** says under The Log.
 

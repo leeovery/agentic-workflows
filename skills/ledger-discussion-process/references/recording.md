@@ -36,19 +36,24 @@ Once the person agrees the topic's shape, what it covers and how it broadly work
 
 ## A Decision
 
-When the person makes one, or takes up yours:
+A question with a raise open on it is answered through that raise (**[filling-gaps.md](filling-gaps.md)**, D. Their Answer), never through `ledger decide`, a "your call" or "don't care" said to it among them.
+
+On a point with no raise open:
+- **The person makes one, or takes up yours:** it is theirs, `"by": "person", "given": "own"`.
+- **"Your call", said of one point or of all that are left:** each is handed over and lands as yours, none coming back to them, `"by": "claude", "given": "your-call"`; "don't care" lands as yours too, `"given": "dont-care"`.
+- **The code or a run answers the question:** it is yours, `"by": "claude", "given": "own"`, relying on the finding.
+
+A decision holds one rule.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger decide {work_unit}.discussion.{topic} --answers {id} [--relies-on {entry_id} …] <<'JSON'
-{"text": "{decision}", "why": "{why}", "rules_out": ["{ruled out}"], "by": "person", "given": "own", "who_moved_whom": "none"}
+{"text": "{decision}", "why": "{why}", "rules_out": ["{ruled out}"], "by": "{by:[person|claude]}", "given": "{given:[own|your-call|dont-care]}", "who_moved_whom": "none"}
 JSON
 ```
 
-Where they say "your call" or "don't care" in the talk, it is yours: `"by": "claude"`, `"given": "your-call"` or `"dont-care"`. Where the code or a run answers the question, it is yours too, `"by": "claude", "given": "own"`, relying on the finding. A decision holds one rule.
-
 ## A Finding
 
-What checking the code, a source or a run showed, and how it is known:
+What checking the code, a source or a run showed, and how it is known. `documented` names its source in `how`. `measured`, from an experiment, and `exploratory`, without one, each add `"command"` and `"result"`.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.discussion.{topic} [--relies-on {entry_id} …] <<'JSON'
@@ -56,19 +61,17 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.dis
 JSON
 ```
 
-`documented` names its source in `how`. `measured`, from an experiment, and `exploratory`, without one, each add `"command"` and `"result"`.
-
 ## A Changed Answer
+
+`drops` lists each part of the old answer it no longer holds. The cause is the finding behind a new fact, or the other topic's decision. Where the person changes their own decision, or overrules a call of yours, it is theirs, `"by": "person", "given": "own"`:
+- **A new fact or another topic's decision caused it:** `"who_moved_whom": "none"`.
+- **They changed their mind or found a mistake:** leave `who_moved_whom` out and the engine works it out, unless they came round to your earlier lean, `"claude-moved-person"`, or still stand against it, `"person-moved-claude"`.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger replace {work_unit}.discussion.{topic} --replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}] <<'JSON'
 {…the content of the kind it replaces…, "drops": ["{part}"]}
 JSON
 ```
-
-`drops` lists each part of the old answer it no longer holds. The cause is the finding behind a new fact, or the other topic's decision. Where the person changes their own decision, or overrules a call of yours, it is theirs, `"by": "person", "given": "own"`:
-- **A new fact or another topic's decision caused it:** `"who_moved_whom": "none"`.
-- **They changed their mind or found a mistake:** leave `who_moved_whom` out and the engine works it out, unless they came round to your earlier lean, `"claude-moved-person"`, or still stand against it, `"person-moved-claude"`.
 
 An entry that still holds after a replacement is confirmed:
 
