@@ -24,7 +24,7 @@ Boot also makes two small commits of its own on your code, on whatever branch yo
 
 ## What protects it
 
-The state worktree is locked when it is created, with the reason "Ledger state, do not remove". A hook Ledger installs in the project's Claude Code settings, before every shell command, refuses committing in the state worktree by hand, and writing by shell to a file only the engine writes, such as a manifest or the ledger. Reading any of them passes. A second hook, before every file write, refuses an edit to those files, and any write under `.ledger/` outside the layout. Both hold whether or not Ledger's Claude Code mod runs.
+The state worktree is locked when it is created, with the reason "Ledger state, do not remove". A hook Ledger installs in the project's Claude Code settings, before every shell command, refuses committing in the state worktree by hand, and writing by shell to a file only the engine writes, such as a manifest or the ledger. Reading any of them passes. A second hook, before every file write, refuses an edit to those files, and any write under `.ledger/` outside the layout. Both hold whether or not Ledger's Claude Code mod runs. Every commit Ledger makes on `ledger-state` carries the trailer `Ledger-Door: engine`, so a commit made there by hand all the same is told apart: a topic's close names any made since it was entered, without holding it.
 
 The ledger itself is checked on every read: on disk it must begin, byte for byte, with what the state branch last committed. Anything changed, removed or reordered stops the engine, showing the line it found.
 

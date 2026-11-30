@@ -562,7 +562,9 @@ function takeCameFrom(workUnit) {
 // closed, a topic on the map cancelled or postponed, a spec concluded — nor
 // one whose skill this project lacks. No skill carries a recovery section
 // of its own: the note carries it whole (24.2.6) — the skill and its
-// framework, then the engine calls the place re-reads beside its documents,
+// framework, and the reference of the step the conversation was working in,
+// which the conversation knows and the engine does not track; then the
+// engine calls the place re-reads beside its documents,
 // and the log its conversation keeps, where it keeps one, which is caught
 // up from the conversation's transcript (8.14.9). An epic's menu and the
 // roadmap name their skill alone; the laboratory's, what its entry reads
@@ -905,8 +907,9 @@ function fileLine(file) {
 }
 
 /**
- * The note: the skill and what its Instructions section loads re-read, then the place's engine
- * calls and its documents; what else the phase holds open, a line each; its
+ * The note: the skill, what its Instructions section loads and the reference
+ * of the step the conversation was working in re-read, then the place's
+ * engine calls and its documents; what else the phase holds open, a line each; its
  * log, where it keeps one, caught up (`logLines`); and the conversation
  * carried on.
  * @param {string} where @param {string} skill absolute @param {string[]} calls @param {string[]} files absolute
@@ -915,7 +918,7 @@ function fileLine(file) {
 function wholeNote(where, skill, calls, files, log, sessionId, lines = [], picture = undefined) {
   return [
     `${COMPACTED} This conversation is working in ${where}. Before anything else, re-read these in full, running each engine call:`,
-    `- ${skill} and what its Instructions section loads`,
+    `- ${skill}, what its Instructions section loads, and the reference of the step this conversation was working in`,
     ...calls.map((c) => `- \`${c}\``),
     ...files.map(fileLine),
     ...lines,

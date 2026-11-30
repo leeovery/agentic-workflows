@@ -98,12 +98,17 @@ function conversationState() {
   return { seals: read(inFolder(RAISE_SHOWN)), waiting: read(inFolder(PENDING)), log: logText() };
 }
 
+// Where a raise is drawn on a screen, its rows pressed: the unit's
+// specification, which answers the questions its topics asked.
+const SPEC = `${UNIT}.specification`;
+
 /**
- * A raise of `call` drawn on `question`: its id.
- * @param {string} [question] @param {{call?: Record<string, unknown>, flags?: string[], env?: Record<string, string>}} [opts]
+ * A raise of `call` drawn on `question`, put in the talk at the note
+ * window unless `at` names another place: its id.
+ * @param {string} [question] @param {{call?: Record<string, unknown>, flags?: string[], env?: Record<string, string>, at?: string}} [opts]
  */
-async function draw(question = asked.where, { call = CALL, flags = [], env = {} } = {}) {
-  const { res } = await okSectionsAsync(dir, ['raise', NOTE, '--answers', question, ...flags], { env: conversation(env), stdin: JSON.stringify(call) });
+async function draw(question = asked.where, { call = CALL, flags = [], env = {}, at = NOTE } = {}) {
+  const { res } = await okSectionsAsync(dir, ['raise', at, '--answers', question, ...flags], { env: conversation(env), stdin: JSON.stringify(call) });
   return /** @type {string} */ (res.raise);
 }
 
@@ -218,7 +223,7 @@ describe('the answer recorded (16.S44, 6.1.5)', () => {
   });
 
   it('"I don\'t follow" logs a raise event in the trust log alone — no entry, no answer, no reading — and no ledger line; the seal counts it and the raise stays open, shown again and answered after (F1, 16.9.3)', async () => {
-    const id = await draw();
+    const id = await draw(asked.where, { at: SPEC });
     const [ledger, tip] = [ledgerText(), stateGit(dir, ['rev-parse', 'HEAD'])];
 
     assert.deepStrictEqual(answer(id, ['--didnt-follow'], null), { ok: true, raise: id, open: true });
@@ -375,8 +380,18 @@ describe('who moved whom, the engine\'s alone (5.3.10)', () => {
 });
 
 describe('pressed or typed (6.6.4)', () => {
+  it('a raise put in the talk is answered by the number its ways give each, typed: a pick of the second way lands that row, standing over the lean', async () => {
+    const { res } = await okSectionsAsync(dir, ['raise', NOTE, '--answers', asked.where], { env: conversation(), stdin: JSON.stringify(CALL) });
+    const second = res.ways.find((/** @type {{text: string}} */ way) => way.text === MAIN.text);
+
+    answer(res.raise, ['--pick', second.pick], { why: WHY }, ANNOUNCED);
+
+    assert.deepStrictEqual([second.pick, lastEntry()], ['2', entryOf(res.raise, asked.where, { who_moved_whom: 'person-moved-claude', text: MAIN.text, rules_out: [CURSOR.text, LAST.text] })]);
+    assert.deepStrictEqual(logged(), [raiseEvent(res.raise, { answer: 'main' })]);
+  });
+
   it('a pick is pressed where the mod announced itself and its last press sent this row from this raise\'s menu after the raise was drawn', async () => {
-    const id = await draw();
+    const id = await draw(asked.where, { at: SPEC });
     pressed(`raise — ${id}`, '2');
 
     answer(id, ['--pick', '2'], { why: WHY }, ANNOUNCED);
@@ -385,8 +400,8 @@ describe('pressed or typed (6.6.4)', () => {
   });
 
   it('anything else is typed: a press from another raise\'s menu, a press of another row, a press with the mod not announced, and a press made before the raise was drawn', async () => {
-    const id = await draw();
-    const other = await draw(asked.size);
+    const id = await draw(asked.where, { at: SPEC });
+    const other = await draw(asked.size, { at: SPEC });
     const [after, before] = [1000, -1000].map((by) => new Date(Date.parse(seals()[id].at) + by).toISOString());
     /** @type {[string, string, Record<string, string>, string][]} */
     const presses = [

@@ -25,7 +25,7 @@ const fs = require('fs');
 const path = require('path');
 const { git, stateGit, GUARD_GROUPS } = require('./engine-harness.cjs');
 const {
-  Sim, sessionLog, send, carryOn, handoff, epicMenuAt, arriveAtEpicMenu, epicRow, epicKey, epicPick, startMenu, startNew, enterEntry, decideTopic, discussed,
+  Sim, sessionLog, send, carryOn, handoff, epicMenuAt, arriveAtEpicMenu, epicRow, epicKey, epicPick, startMenu, startNew, enterEntry, decideTopic, discussed, closingPass,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic map', () => {
@@ -137,12 +137,12 @@ describe('pipeline simulation: epic map', () => {
     assert.strictEqual(sim.run(['agent', 'scan', wu, 'discussion', 'beta']).review_arming.reason, 'quiet — 1 of 2 moves since review-002');
     // The closing pass's fresh reader: dispatched with no arming, briefed
     // with the gap review the agent store and the ledger answer.
-    const pass = sim.run(['agent', 'dispatch', wu, 'discussion', 'beta', '--kind', 'closing-pass']);
-    sim.run(['brief', 'closing-pass-reader', wu, 'beta', '--agent', pass.id]);
-    sim.write(pass.file, '# Closing Pass\n');
-    sim.run(['agent', 'scan', wu, 'discussion', 'beta']);
-    sim.run(['agent', 'ack', wu, 'discussion', 'beta', pass.id, '--clean']);
+    closingPass(sim, wu, 'beta');
+    // What the pass found is settled, so the topic moved since it read it:
+    // another pass is the person's to take, never run unasked — here they
+    // take it, and it changes nothing.
     decide('beta', f1, 'Nothing more to settle.');
+    sim.refuses(['checklist', 'done', 'decided', wu, 'beta', 'closing-pass'], /beta has moved since its latest closing pass was dispatched — offer the person another/);
     sim.write(`.ledger/${wu}/topics/beta/log.md`, '# Discussion — Beta\n');
     decideTopic(sim, wu, 'beta');
 
@@ -167,7 +167,10 @@ describe('pipeline simulation: epic map', () => {
     assert.strictEqual(betaRow(), '1 → Continue "Beta" — in progress (recommended)', 'the answered mailbox retires the cue');
     assert.strictEqual(movesSeen(), before + 1, 'the question the message raised is a move');
     decide('beta', escalation, 'The on-call engineer.');
-    decideTopic(sim, wu, 'beta');
+    // The question the message raised moved the topic since its last pass:
+    // another is offered, and the person declines it.
+    decideTopic(sim, wu, 'beta', undefined, { declined: true });
+    assert.strictEqual(sim.manifest(wu).checklists.decided.beta.items['closing-pass'].declined, true, 'the decline is kept on the mark');
 
     enterEntry(sim, wu, 'discussion', 'gamma-prime');
     sim.run(['topic', 'cancel', wu, 'discovery', 'gamma-prime']);

@@ -28,11 +28,13 @@
 // its dispatch (ledger-moves.cjs), and so is an investigation's validation.
 // The background review's back-off arms on the topic's moves since the last
 // review's mark (9.8.14), and a gap review has run since the topic's last
-// decision where a review or a closing pass dispatched after it has
-// reported (9.9.6). A validation has been taken in for an entry where one
-// of its kind dispatched after the entry was made reported and was
-// incorporated (19.4.7): a root cause or a fix replaced since is validated
-// afresh.
+// decision where a review or a closing pass dispatched after it has reported
+// (9.9.6). The decided checklist's closing pass reads how many closing passes
+// reported and the topic's moves since the latest one's mark
+// (`closingPasses`, checklist.cjs). A validation has been taken in for an
+// entry where one of its kind dispatched after the entry was made reported
+// and was incorporated (19.4.7): a root cause or a fix replaced since is
+// validated afresh.
 //
 // A unit's own dispatches — the spec's, which is the unit's — keep their
 // store at the unit's spec, `.cache/{wu}/specification/{wu}/`, the place the
@@ -348,6 +350,21 @@ function gapReviewSince(cwd, workUnit, topic) {
   if (anchor === null) return null;
   const facts = ledgerFacts(cwd);
   return lineOf(facts, anchor.ledger_mark) >= lastDecisionLine(facts, workUnit, topic) ? anchor.id : null;
+}
+
+/**
+ * The closing passes run on a discussion topic: how many reported, and the
+ * topic's moves since the latest one's mark — what its close changed of
+ * what the topic decides after that pass read it — null where none has.
+ * Read without promoting or saving anything, tolerant of the store.
+ * @param {string} cwd @param {string} workUnit @param {string} topic
+ * @returns {{run: number, moves: number|null}}
+ */
+function closingPasses(cwd, workUnit, topic) {
+  const dir = agentDir(cwd, workUnit, 'discussion', topic);
+  const passes = derivationRows(dir).filter((r) => r.kind === 'closing-pass' && reportBacked(r, dir)).sort(byDispatch);
+  const latest = passes.at(-1);
+  return { run: passes.length, moves: latest === undefined ? null : movesSince(ledgerFacts(cwd), workUnit, topic, latest.ledger_mark) };
 }
 
 /**
@@ -1074,6 +1091,7 @@ module.exports = {
   runningAgents,
   inFlightStandings,
   gapReviewSince,
+  closingPasses,
   validationFor,
   dispatchedRows,
   bindQuestion,

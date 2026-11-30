@@ -68,7 +68,7 @@ const { writeJsonAtomic } = require('../kernel/manifest-io.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
 const {
   STATE_BRANCH, BRANCH_REF, FETCH_TIMEOUT_MS, PUSH_TIMEOUT_MS, NETWORK_ENV, trackingRef, noRemoteChosen, openWorktree, inspectState,
-  withStateLock, pushState, pushRefusal, askStateRemote, fetchStateTip, refuseCodeHistory,
+  withStateLock, pushState, pushRefusal, askStateRemote, fetchStateTip, refuseCodeHistory, doorMessage,
 } = require('./state-worktree.cjs');
 const { ruleOf, consolidationOf, isNotice, choiceId } = require('./state-merge-rules.cjs');
 const { sameEntry, changedPaths, entriesOf, writeTree, mergeTrees } = require('./state-merge-paths.cjs');
@@ -357,7 +357,7 @@ function landPlan(state, sides, plan) {
   const remoteTree = state.git.run(['rev-parse', `${sides.remote}^{tree}`]).trim();
   const remoteLedger = listedOnce(state, sides.remote, () => entriesOf(state.git, sides.remote)).get(LEDGER);
   if (tree !== remoteTree && !sameEntry(remoteLedger, plan.target.get(LEDGER))) checkLedgerCommit(state, sides.remote, tree);
-  const target = tree === remoteTree ? sides.remote : state.git.run(['commit-tree', tree, '-p', sides.remote, '-m', MERGE_MESSAGE]).trim();
+  const target = tree === remoteTree ? sides.remote : state.git.run(['commit-tree', tree, '-p', sides.remote, '-m', doorMessage(MERGE_MESSAGE)]).trim();
   /** @type {Landing} */
   const landing = {
     from: sides.local,

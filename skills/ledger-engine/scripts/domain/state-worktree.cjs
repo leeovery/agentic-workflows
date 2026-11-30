@@ -42,7 +42,10 @@
 //   but for the one a migration's conversion lets through. Then the branch
 //   is pushed wherever the project has a remote, never forced; a push that
 //   fails, runs out of time, or finds no remote chosen among several is a
-//   warning, and the commit stands.
+//   warning, and the commit stands. Every commit the engine makes on the
+//   branch, a merge's landing among them, carries the trailer
+//   `Ledger-Door: engine` (`doorMessage`), so one made there by hand, which
+//   lacks it, is told apart (record-kept.cjs).
 // - While the migration runs: the migration checks the state worktree out
 //   on a `ledger-state` with no commit yet, and the migration's commit makes
 //   its first (21.9.3). Until then every commit is held — held to the
@@ -106,6 +109,12 @@ const STATE_GITIGNORE = [
   '/.knowledge/', '/.cache/', `/${WRITER_LOCK}`, `/${WRITER_LOCK}.*`, '.manifest.json.*.tmp', `/${LEDGER}.*.tmp`, '',
 ].join('\n');
 const FIRST_COMMIT_MESSAGE = `chore: begin ${STATE_BRANCH}`;
+
+/** The trailer's key every commit the engine makes on the state branch carries, so one made there by hand is told apart (record-kept.cjs). */
+const DOOR_KEY = 'Ledger-Door';
+
+/** `message` as the engine commits it on the state branch: its trailer added. @param {string} message */
+const doorMessage = (message) => `${message}\n\n${DOOR_KEY}: engine`;
 
 const PRIVATE_INDEX = 'ledger-commit.index';
 const BOOT_LOCK = 'ledger-boot.lock';
@@ -432,7 +441,7 @@ function createState(root, { pushTimeoutMs = PUSH_TIMEOUT_MS } = {}) {
   const blob = (/** @type {string} */ input) => git.run(['hash-object', '-w', '--stdin'], { input }).trim();
   const entries = [['.gitignore', blob(STATE_GITIGNORE)], ['manifest.json', blob(jsonText({ project_id: newId() }))]];
   const tree = git.run(['mktree'], { input: entries.map(([name, oid]) => `100644 blob ${oid}\t${name}\n`).join('') }).trim();
-  const commit = git.run(['commit-tree', tree, '-m', FIRST_COMMIT_MESSAGE]).trim();
+  const commit = git.run(['commit-tree', tree, '-m', doorMessage(FIRST_COMMIT_MESSAGE)]).trim();
   createBranchAt(git, commit);
   addLockedWorktree(git, root);
   return { commit, ...push(git, pushTimeoutMs) };
@@ -836,9 +845,10 @@ function changedAt(git, head, spec, change) {
 
 /**
  * A path whose file in the state worktree differs from HEAD, named from the
- * root: whether it is gone from the working tree, its place in the layout,
- * null where it has none, and whether it is a file place's staging.
- * @typedef {{rel: string, gone: boolean, at: import('./layout.cjs').Place|null, staging: boolean}} PlacedChange
+ * root: whether it is gone from the working tree, and whether git tracks it
+ * at all; its place in the layout, null where it has none, and whether it
+ * is a file place's staging.
+ * @typedef {{rel: string, gone: boolean, untracked: boolean, at: import('./layout.cjs').Place|null, staging: boolean}} PlacedChange
  */
 
 /**
@@ -856,9 +866,12 @@ function placedChanges({ git, root }) {
     .map((entry) => {
       const rel = entry.slice(3);
       const at = layoutPlace(rel, fold);
-      return { rel, gone: entry[1] === 'D' || entry.startsWith('D '), at, staging: at === null && stagedPlace(rel, fold) !== null };
+      return { rel, gone: entry[1] === 'D' || entry.startsWith('D '), untracked: entry.startsWith('??'), at, staging: at === null && stagedPlace(rel, fold) !== null };
     });
 }
+
+/** The files on disk among `changes` that have no place in the layout. @param {PlacedChange[]} changes */
+const straysOf = (changes) => changes.filter(({ at, gone, staging }) => at === null && !gone && !staging).map(({ rel }) => rel);
 
 /**
  * Refuse a state commit, committing nothing, where a file on disk has no
@@ -866,7 +879,7 @@ function placedChanges({ git, root }) {
  * @param {string} root @param {PlacedChange[]} changes
  */
 function refuseOutsideLayout(root, changes) {
-  const strays = changes.filter(({ at, gone, staging }) => at === null && !gone && !staging).map(({ rel }) => rel);
+  const strays = straysOf(changes);
   if (strays.length === 0) return;
   const it = strays.length === 1 ? 'it' : 'each';
   throw new Error(`the state at ${root} holds ${strays.join(', ')}, outside Ledger's layout — nothing committed; remove ${it}, or move ${it} into the layout`);
@@ -917,7 +930,7 @@ function commitPaths(worktree, { commit: head, tree: headTree }, specs, message,
     const tree = git.run(['write-tree'], { env }).trim();
     if (tree === headTree) return null;
     const conversion = checkLedgerCommit(worktree, head, tree);
-    const commit = git.run(['commit-tree', tree, '-p', head, '-m', message]).trim();
+    const commit = git.run(['commit-tree', tree, '-p', head, '-m', doorMessage(message)]).trim();
     git.run(['update-ref', '-m', `commit: ${message.split('\n')[0]}`, BRANCH_REF, commit, head]);
     if (conversion !== null) spendPass(gitDir);
     dropStop(gitDir);
@@ -1081,7 +1094,7 @@ function commitFirst(root, message, { pushTimeoutMs = PUSH_TIMEOUT_MS } = {}) {
     git.run(['read-tree', '--empty'], { env });
     git.run(['add', '--all', '--', '.', ...heldOut], { env });
     const tree = git.run(['write-tree'], { env }).trim();
-    const made = git.run(['commit-tree', tree, '-m', message]).trim();
+    const made = git.run(['commit-tree', tree, '-m', doorMessage(message)]).trim();
     git.run(['update-ref', '-m', `commit: ${message.split('\n')[0]}`, BRANCH_REF, made, '']);
     return made;
   });
@@ -1104,6 +1117,8 @@ function pushState(root, { timeoutMs = PUSH_TIMEOUT_MS } = {}) {
 module.exports = {
   committingAlone,
   STATE_BRANCH,
+  DOOR_KEY,
+  doorMessage,
   SIDECAR_NAME,
   STATE_LOCK_REASON,
   STATE_GITIGNORE,
@@ -1115,6 +1130,8 @@ module.exports = {
   noRemoteChosen,
   stateRemote,
   openWorktree,
+  placedChanges,
+  straysOf,
   migrationRuns,
   stateBorn,
   inspectState,

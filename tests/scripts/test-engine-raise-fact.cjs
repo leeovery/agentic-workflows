@@ -8,7 +8,8 @@
 // blind, its rows none or any number, never judged by the one-decision
 // check, sealed as a fact and drawn with no row recommended, or, where
 // Claude gives its lean and why, the lean drawn and its row recommended as
-// a call's are (16.S75, 16.3.8); its answer, a row or the person's own
+// a call's are (16.S75, 16.3.8) — in a topic's discussion put in the talk,
+// its ways and its lean, where it gives one, said; its answer, a row or the person's own
 // words, landing as the person's decision, sealing no lean and moving no
 // one, and nothing it does reaching the trust log or the verdict queue
 // (16.3.2); the redraw rule holding across a fact and a call; and its
@@ -87,12 +88,17 @@ const { conversation, seals: sealed, logText, answer, lastEntry } = raiseHelpers
 /** The conversation's sealed raises, each test's drawn first. */
 const seals = () => /** @type {Record<string, any>} */ (sealed());
 
+// Where a raise is drawn on a screen: the unit's specification, which
+// answers the questions its topics asked.
+const SPEC = `${UNIT}.specification`;
+
 /**
- * A fact raised: its response and its screen.
- * @param {Record<string, unknown>} [fact] @param {{answers?: string, flags?: string[], env?: Record<string, string|undefined>}} [opts]
+ * A fact raised, put in the talk at the note window unless `at` names
+ * another place: its response and its screen.
+ * @param {Record<string, unknown>} [fact] @param {{answers?: string, flags?: string[], env?: Record<string, string|undefined>, at?: string}} [opts]
  */
-function raiseFact(fact = FACT, { answers = asked.ships, flags = [], env } = {}) {
-  return okSectionsAsync(dir, ['raise', NOTE, '--answers', answers, ...flags, '--fact'], { env: conversation(env), stdin: JSON.stringify(fact) });
+function raiseFact(fact = FACT, { answers = asked.ships, flags = [], env, at = NOTE } = {}) {
+  return okSectionsAsync(dir, ['raise', at, '--answers', answers, ...flags, '--fact'], { env: conversation(env), stdin: JSON.stringify(fact) });
 }
 
 /**
@@ -121,7 +127,7 @@ function screen(id, fact, { technical = false } = {}) {
   return [
     `=== MENU: raise — ${id} (emit verbatim as markdown (not a code block), then STOP for the user's response) ===`,
     '· · · · · · · · · · · ·',
-    'Fumi · Note Window',
+    'Fumi',
     '',
     fact.question,
     '',
@@ -159,8 +165,8 @@ describe('the draw (16.S75, 16.3.8)', () => {
   it('16.S75: a fact with rows and a fact with none are each asked though the decision point would let a call proceed — never consulted — the reason a fact\'s own; the screen draws no lean and recommends no row, what the person would notice only where it has rows', async (t) => {
     const point = t.mock.method(decisionPoint, 'decide', () => ({ decision: 'proceed', reason: 'My calls hold here.', by: 'counts' }));
 
-    const rowed = await raiseFact();
-    const bare = await raiseFact(BARE, { answers: asked.team });
+    const rowed = await raiseFact(FACT, { at: SPEC });
+    const bare = await raiseFact(BARE, { answers: asked.team, at: SPEC });
 
     assert.deepStrictEqual([rowed.res, bare.res], [
       { ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, raise: rowed.res.raise, redrawn: false },
@@ -173,7 +179,7 @@ describe('the draw (16.S75, 16.3.8)', () => {
   it('a single row is a fact\'s as well', async () => {
     const one = { ...FACT, rows: [MONDAY] };
 
-    const { res, sections } = await raiseFact(one);
+    const { res, sections } = await raiseFact(one, { at: SPEC });
 
     assert.strictEqual(sections, screen(res.raise, one));
   });
@@ -181,7 +187,7 @@ describe('the draw (16.S75, 16.3.8)', () => {
   it('a fact giving Claude\'s lean and why is asked all the same, never blind, the decision point never consulted; its lean drawn and its row recommended as a call\'s are, and sealed with the fact as given', async (t) => {
     const point = t.mock.method(decisionPoint, 'decide', () => ({ decision: 'blind', reason: 'Asked blind.', by: 'counts' }));
 
-    const { res, sections } = await raiseFact(LEANING);
+    const { res, sections } = await raiseFact(LEANING, { at: SPEC });
 
     assert.deepStrictEqual([res.decision, res.reason, sections], ['ask', ONLY_YOU_KNOW, screen(res.raise, LEANING)]);
     assert.deepStrictEqual([seals()[res.raise].call, seals()[res.raise].fact, seals()[res.raise].blind], [LEANING, true, false]);
@@ -191,25 +197,41 @@ describe('the draw (16.S75, 16.3.8)', () => {
   });
 
   it('is sealed as a fact beside the call as given, no row judged, its reason its own; raise show draws it again, the mechanism behind its toggle', async () => {
-    const { res } = await raiseFact(FACT, { flags: ['--relies-on', asked.team] });
+    const { res } = await raiseFact(FACT, { flags: ['--relies-on', asked.team], at: SPEC });
 
     const seal = seals()[res.raise];
     assert.deepStrictEqual(seal, {
-      v: 1, id: res.raise, menu: `raise — ${res.raise}`, place: { unit: UNIT, phase: 'discussion', topic: 'note-window' },
+      v: 1, id: res.raise, menu: `raise — ${res.raise}`, place: { unit: UNIT, phase: 'specification', topic: null },
       answers: full(asked.ships), relies_on: [full(asked.team)], replaces: null,
       call: FACT, fact: true, rows_judged: [], label: null, model: null, blocks_build: false, replaced_by: null, always: null, measured: null, chain: full(asked.ships),
-      reason: ONLY_YOU_KNOW, by: 'rule', blind: false, at: seal.at, raised: seal.at, answered: null, didnt_follow: 0, parks: null,
+      reason: ONLY_YOU_KNOW, by: 'rule', blind: false, at: seal.at, raised: seal.at, answered: null, didnt_follow: 0, parks: null, talk: false,
     });
     assert.strictEqual(output(dir, ['raise', 'show', res.raise], { env: conversation() }), `{"ok":true,"raise":"${res.raise}"}\n${screen(res.raise, FACT)}`);
     assert.strictEqual(output(dir, ['raise', 'show', res.raise, '--technical'], { env: conversation() }), `{"ok":true,"raise":"${res.raise}"}\n${screen(res.raise, FACT, { technical: true })}`);
   });
 
   it('the gate audit holds a fact\'s screen to its payload with the mod announced, with rows and with none', async () => {
-    const rowed = await raiseFact(FACT, { env: { LEDGER_GATE_SURFACE: '1' } });
-    const bare = await raiseFact(BARE, { answers: asked.team, env: { LEDGER_GATE_SURFACE: '1' } });
+    const rowed = await raiseFact(FACT, { env: { LEDGER_GATE_SURFACE: '1' }, at: SPEC });
+    const bare = await raiseFact(BARE, { answers: asked.team, env: { LEDGER_GATE_SURFACE: '1' }, at: SPEC });
 
     assert.strictEqual(auditGate(rowed.sections, 'a fact with rows')?.gate, `raise — ${rowed.res.raise}`);
     assert.strictEqual(auditGate(bare.sections, 'a fact with none')?.gate, `raise — ${bare.res.raise}`);
+  });
+
+  it('in a topic\'s discussion, put in the talk: its ways as its rows give them, none where it has none, its lean by its number only where it gives one, nothing drawn', async () => {
+    const ways = FACT.rows.map(({ name, text, notice }, i) => ({ pick: String(i + 1), name, text, notice }));
+
+    const rowed = await raiseFact();
+    const bare = await raiseFact(BARE, { answers: asked.team });
+
+    assert.deepStrictEqual([rowed.res, rowed.sections], [{ ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, raise: rowed.res.raise, redrawn: false, question: FACT.question, ways }, '']);
+    assert.deepStrictEqual([bare.res.ways, bare.sections], [[], '']);
+  });
+
+  it('in a topic\'s discussion, a fact giving Claude\'s lean says it by its number, and raise show says it again so', async () => {
+    const { res } = await raiseFact(LEANING);
+
+    assert.deepStrictEqual([res.lean, ok(dir, ['raise', 'show', res.raise], { env: conversation() }).lean], ['2', '2']);
   });
 
   it('the one-decision check is never called, nor the labeller (16.3.8): a row it would refuse as several rules is drawn, no separate call is made, and the seal holds no label', async () => {

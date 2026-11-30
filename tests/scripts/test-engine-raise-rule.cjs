@@ -62,6 +62,9 @@ mock.method(require(path.join(SCRIPTS, 'domain/task-parks.cjs')), 'checkParkable
 // An epic in its build, in auto, beside the epic in discussion.
 const BUILT = 'mint';
 const BUILD = `${BUILT}.implementation`;
+// Where a raise is drawn on a screen: the unit's specification, which
+// answers the questions its topics asked.
+const SPEC = `${UNIT}.specification`;
 // The stub's labeller, as the label names it.
 const LABELLER = 'claude-sonnet-stub';
 // The model before the newest on its line: one that never reads the newest's answers.
@@ -289,7 +292,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
   it('16.S1: a kind not gone quiet, its bound over the threshold, asks — the session given the decision and the rule\'s reason, in numbers and the names of the kind and the project, and nothing of the trust log\'s, the screen keeping the counts\' reason behind its toggle (16.9.2)', async () => {
     quietOn('behaviour', 12);
 
-    const { res, sections } = await raised(NOTE, ['--answers', made.note], CALL, labelledAs(CALL, 'behaviour'));
+    const { res, sections } = await raised(SPEC, ['--answers', made.note], CALL, labelledAs(CALL, 'behaviour'));
 
     const reason = `It's behaviour, and on behaviour in ${projectName(dir)} my calls still miss more often than you allow: 21%, over your 20%.`;
     assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason, raise: res.raise, redrawn: false });
@@ -310,7 +313,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
     assert.deepStrictEqual(sent.map(({ res, sections }) => [res, sections]), [[check, ''], [check, ''], [check, '']]);
     assert.deepStrictEqual([ledgerText(), logText(), seals(), Object.keys(sentToCheck() ?? {})], [ledger, log, null, [`${full(made.note)} for no task`, `${full(made.size)} for 2.3`, `${full(made.size)} for 2.4`]]);
     const checked = 'Checking couldn\'t settle it, so it comes to you.';
-    const again = await raised(NOTE, ['--answers', made.note], CALL, checkable);
+    const again = await raised(SPEC, ['--answers', made.note], CALL, checkable);
     assert.deepStrictEqual([again.res.decision, again.res.reason, seals()?.[again.res.raise].reason], ['ask', checked, checked]);
     assert.match(again.sections, /^WHY I'M ASKING\n\nChecking couldn't settle it, so it comes to you\.$/m);
     const parked = (await raised(BUILD, ['--answers', made.size, '--parks', '2.3'], CALL, checkable)).res;

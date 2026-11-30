@@ -39,7 +39,9 @@ question its whole account — the engine prints in the chat directly above,
 where it scrolls and wraps as any message does; the gate still carries it as
 plain text, never drawn, so a gate whose explanation changed is another
 gate. For a raised question the band asks the question itself, never a
-short stand-in, and numbers its answers 1, 2, 3 in the order drawn.
+short stand-in, and numbers its answers 1, 2, 3 in the order drawn. A
+raise in a topic's discussion draws no band: the engine states no gate for it,
+and Claude puts the question in the conversation.
 
 The band is never taller than the rows Claude Code gives it, so it never
 scrolls. A gate that fits shows whole: a rule, the question, the rows, the
@@ -209,7 +211,8 @@ message among them — and the mod appends one message last: the engine's
 `conversation position` note. It says the conversation was just compacted and
 where it is working, the work unit named by its work type, then what to do
 before anything else. The note carries the recovery whole, since no skill
-keeps steps of its own for it: the skill and what its Instructions section loads re-read in full,
+keeps steps of its own for it: the skill, what its Instructions section loads
+and the reference of the step the conversation was working in re-read in full,
 then what the place re-reads, each file by its absolute path — in discussion
 the topic's record and its log, the log caught up from the conversation's
 transcript — then carry on from where the conversation was, as if the break

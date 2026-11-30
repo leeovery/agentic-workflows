@@ -21,8 +21,9 @@
 // change nothing current, the asset links giving a file a status or a lift
 // beside it, the closes that took a park's task off it, and on the first
 // entry of a question's chain, the answers to, the parts of (5.3.11), the
-// merges of and the moves of any wording; and where its line sits, so a read
-// shows an entry by reading that one line again.
+// merges of, the moves of and the lines stating where it stands of any
+// wording, a state line's state among its own facts; and where its line
+// sits, so a read shows an entry by reading that one line again.
 // It keeps one thing a read shows that the entry's line never holds: what
 // the late one-decision check last found of a decision that landed
 // unchecked (16.19.8).
@@ -125,6 +126,14 @@
 //   place; so a map shows every current answer placed on its topic, and a
 //   question that stands is never shown open while an answer to any of its
 //   wordings is current.
+//   Each row says where its question stands in the talk (9.5.6): an open
+//   one, as the latest live line stating it on the topic it stands on since
+//   the latest live move that brought it there says, exploring or
+//   converging, else pending — a state stated on another topic, or before
+//   it was moved away and back, counts for nothing there, so a question
+//   moved in starts pending, and a rewording keeps its question's; a
+//   decided one, answered, merged or an answer whose question is set aside,
+//   decided; one gone on, none.
 // - A record: the current entries standing in a unit or a topic, the moves
 //   and merges made there while live, and the current entries standing
 //   elsewhere that were made there, that its entries rely on, that its
@@ -203,6 +212,7 @@ const { PRODUCT, entryKind, decidedBy, claudesCall, roadmapItemOf } = require('.
  *   lifts: boolean,
  *   task: string|null,
  *   number: number|null,
+ *   state: string|null,
  *   replaced_by: readonly string[],
  *   merged_by: readonly string[],
  *   answered_by: readonly string[],
@@ -213,11 +223,12 @@ const { PRODUCT, entryKind, decidedBy, claudesCall, roadmapItemOf } = require('.
  *   kept: readonly string[],
  *   assets: readonly string[],
  *   unparked_by: readonly string[],
+ *   stated: readonly string[],
  *   late_check: 'one'|'several'|null,
  * }} IdFacts
  */
 
-/** A list of the ids linking back to an id. @typedef {'replaced_by'|'merged_by'|'answered_by'|'merges'|'moves'|'parts'|'holds'|'kept'|'assets'|'unparked_by'} BackLinks */
+/** A list of the ids linking back to an id. @typedef {'replaced_by'|'merged_by'|'answered_by'|'merges'|'moves'|'parts'|'holds'|'kept'|'assets'|'unparked_by'|'stated'} BackLinks */
 
 /** Why an entry of a unit and topic is not live, null where it is (ledger-units.cjs). @typedef {(unit: string, topic: string|null) => string|null} Liveness */
 
@@ -314,6 +325,7 @@ const ID_FACTS = {
       lifts: event.event === 'asset' && event.into !== null,
       task: typeof event.task === 'string' ? event.task : null,
       number: event.event === 'parked' ? /** @type {number} */ (event.number) : null,
+      state: event.event === 'stated' ? /** @type {string} */ (event.state) : null,
       replaced_by: NONE,
       merged_by: NONE,
       answered_by: NONE,
@@ -324,6 +336,7 @@ const ID_FACTS = {
       kept: NONE,
       assets: NONE,
       unparked_by: NONE,
+      stated: NONE,
       late_check: null,
     });
     if (kind === 'decision') linkBack(facts, chainRoot(facts, event.answers), 'answered_by', id);
@@ -334,6 +347,7 @@ const ID_FACTS = {
     if (event.event === 'asset') linkBack(facts, event.entry, 'assets', id);
     if (event.event === 'unparked') for (const park of /** @type {string[]} */ (event.parks)) linkBack(facts, park, 'unparked_by', id);
     if (event.event === 'moved') linkBack(facts, chainRoot(facts, event.question), 'moves', id);
+    if (event.event === 'stated') linkBack(facts, chainRoot(facts, event.question), 'stated', id);
     if (event.event === 'merged') {
       linkBack(facts, chainRoot(facts, event.question), 'merges', id);
       if (event.duplicate !== null) linkBack(facts, event.duplicate, 'merged_by', id);
@@ -978,12 +992,50 @@ function showsIn(folded, id) {
  * where; its current answers, its own and those a merge resolves to — on
  * the row of a question standing off the topic, those placed on the topic;
  * and the question it is part of, in its current wording, and the current
- * questions part of any wording of it (5.3.11).
+ * questions part of any wording of it (5.3.11); and where it stands in the
+ * talk, none for one gone on.
  * @typedef {{
  *   id: string, stands: Stands, moved_from: string|null, moved_to: string|null, stands_in: Standing|null,
- *   answers: string[], part_of: string|null, parts: string[],
+ *   answers: string[], part_of: string|null, parts: string[], state: MapState|null,
  * }} MapRow
  */
+
+/** Where a question on a map stands in the talk (9.5.6). @typedef {'pending'|'exploring'|'converging'|'decided'} MapState */
+
+/** Where a decided row stands in the talk, whatever was stated of its question. @type {MapState} */
+const DECIDED_STATE = 'decided';
+
+/**
+ * Where the open question `id`, standing on `topic` of `unit`, stands in the
+ * talk: as the latest live line stating it there since the latest live move
+ * that brought it onto the topic says — a question moved away and back
+ * starts afresh — else pending.
+ * @param {Folded} folded @param {string} id @param {string} unit @param {string} topic
+ * @returns {MapState}
+ */
+function mapStateOf(folded, id, unit, topic) {
+  const { root } = factsOf(folded, id);
+  const arrived = liveMovesBy(folded, root, unit).filter((move) => movedTo(folded, move) === topic).at(-1);
+  const since = arrived === undefined ? 0 : factsOf(folded, arrived).place.number;
+  const statedHere = (/** @type {string} */ line) => {
+    const { unit: on, topic: at, place } = factsOf(folded, line);
+    return isLive(folded, line) && on === unit && at === topic && place.number > since;
+  };
+  const latest = factsOf(folded, root).stated.filter(statedHere).at(-1);
+  return /** @type {MapState} */ (latest === undefined ? 'pending' : factsOf(folded, latest).state);
+}
+
+/**
+ * Where the question `id`, standing on `topic` of `unit` as `stands`, stands
+ * in the talk: an open one's state, decided where it is answered or merged,
+ * none where it is later on the roadmap.
+ * @param {Folded} folded @param {string} id @param {Stands} stands @param {string} unit @param {string} topic
+ * @returns {MapState|null}
+ */
+function talkedAs(folded, id, stands, unit, topic) {
+  if (stands === 'open') return mapStateOf(folded, id, unit, topic);
+  return stands === 'later' ? null : DECIDED_STATE;
+}
 
 /** The topic a move was made from: the topic it was written on. @param {Folded} folded @param {string} move */
 function movedFrom(folded, move) {
@@ -998,11 +1050,11 @@ function wholeOf(folded, whole) {
 /**
  * A current question standing on the map of a topic of `unit`, as its row:
  * moved in from the topic the last live move `unit` made of it was made on,
- * while that topic is live.
- * @param {Folded} folded @param {string} id @param {string} unit
+ * while that topic is live; where it stands in the talk on `topic`.
+ * @param {Folded} folded @param {string} id @param {string} unit @param {string} topic
  * @returns {MapRow}
  */
-function standingRow(folded, id, unit) {
+function standingRow(folded, id, unit, topic) {
   const answers = answersOf(folded, id);
   const lastMove = liveMovesBy(folded, factsOf(folded, id).root, unit).filter((move) => movedTo(folded, move) !== null).at(-1);
   const from = lastMove === undefined ? null : movedFrom(folded, lastMove);
@@ -1017,6 +1069,7 @@ function standingRow(folded, id, unit) {
     answers,
     part_of: wholeOf(folded, factsOf(folded, id).part_of),
     parts,
+    state: talkedAs(folded, id, stands, unit, topic),
   };
 }
 
@@ -1032,7 +1085,7 @@ function standingRow(folded, id, unit) {
  */
 function awayRow(folded, id, map, answers) {
   const standing = standingOf(folded, id);
-  const row = { id, moved_from: null, answers, part_of: wholeOf(folded, factsOf(folded, id).part_of), parts: [] };
+  const row = { id, moved_from: null, answers, part_of: wholeOf(folded, factsOf(folded, id).part_of), parts: [], state: null };
   const topic = /** @type {string} */ (map.topic);
   if (standing.unit === map.unit && liveMovesBy(folded, factsOf(folded, id).root, map.unit).some((m) => movedTo(folded, m) !== null && movedFrom(folded, m) === topic)) {
     return { ...row, stands: 'moved-away', moved_to: standing.topic, stands_in: null };
@@ -1050,7 +1103,7 @@ function awayRow(folded, id, map, answers) {
  */
 function aloneRow(folded, id, map) {
   const standing = standingOf(folded, id);
-  return { id, stands: 'question-set-aside', moved_from: null, moved_to: null, stands_in: samePlace(standing, map) ? null : standing, answers: [], part_of: null, parts: [] };
+  return { id, stands: 'question-set-aside', moved_from: null, moved_to: null, stands_in: samePlace(standing, map) ? null : standing, answers: [], part_of: null, parts: [], state: DECIDED_STATE };
 }
 
 /** Whether `id` stands at `unit` and, given one, `topic`. @param {Folded} folded @param {string} id @param {string} unit @param {string|null} topic */
@@ -1074,7 +1127,7 @@ function mapOf(folded, unit, topic) {
   if (folded.live(unit, topic) !== null) return [];
   const map = { unit, topic };
   const questions = [...folded.facts.keys()].filter((id) => factsOf(folded, id).kind === 'question' && isCurrent(folded, id));
-  const standing = new Map(questions.filter((id) => samePlace(standingOf(folded, id), map)).map((id) => [id, standingRow(folded, id, unit)]));
+  const standing = new Map(questions.filter((id) => samePlace(standingOf(folded, id), map)).map((id) => [id, standingRow(folded, id, unit, topic)]));
   const shown = new Set([...standing.values()].flatMap((row) => row.answers));
   const unshownHere = (/** @type {string} */ id) => !shown.has(id) && placesOf(folded, id).some((place) => samePlace(place, map));
   /** @type {MapRow[]} */

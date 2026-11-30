@@ -68,6 +68,7 @@ const { BOOT_STOPS, boot } = require('./domain/boot.cjs');
 const { MIGRATION_OWED, unbootedRefusal, owesMigration } = require('./domain/boot-stamp.cjs');
 const { stateMergeCommand } = require('./domain/state-merge.cjs');
 const { LEDGER_USAGE, WRITE_VERBS, writeLedger } = require('./domain/ledger-write.cjs');
+const { STATE_VERB, STATE_USAGE, stateLedger } = require('./domain/ledger-states.cjs');
 const { LEDGER_READ_USAGE, READ_VERBS, readLedgerVerb } = require('./domain/ledger-read.cjs');
 const { LATE_CHECK_VERB, LATE_CHECK_USAGE, lateCheck } = require('./domain/ledger-late-check.cjs');
 const { ASSET_USAGE, runAssetVerb } = require('./domain/asset.cjs');
@@ -80,7 +81,7 @@ const { TRUST_USAGE, runTrustVerb } = require('./domain/trust-verbs.cjs');
 const { followingLiveness } = require('./domain/ledger-copies.cjs');
 const { answerGithubRule, answerGithubSquash } = require('./domain/github-setup.cjs');
 const { answerGate, recordGateShown } = require('./domain/gate.cjs');
-const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf } = require('./domain/raise.cjs');
+const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf, talkedRaise } = require('./domain/raise.cjs');
 const { numbered, waitingQuestions, asideQuestions } = require('./domain/questions.cjs');
 const { openGate } = require('./domain/projections/surfaces.cjs');
 const { mapReceipt } = require('./domain/projections/transactions.cjs');
@@ -91,7 +92,7 @@ const { MIGRATING_USAGE, cutMigrating } = require('./domain/cut-migrating.cjs');
 const { SPEC_USAGE, landSpec } = require('./domain/spec-land.cjs');
 const { MARKS_USAGE, storeMarks } = require('./domain/spec-review.cjs');
 const { PAGE_USAGE, PUBLISHED_USAGE, PUSH_USAGE, buildPage, recordPublished, pushPage } = require('./domain/spec-page.cjs');
-const { CHECKLIST_USAGE, runChecklistVerb } = require('./domain/checklist.cjs');
+const { CHECKLIST_USAGE, CHECKLIST_BOOLEANS, runChecklistVerb } = require('./domain/checklist.cjs');
 const { DECIDED_USAGE, runDecidedVerb } = require('./domain/decided.cjs');
 const { runStartThisWorkVerb } = require('./domain/start-this-work.cjs');
 const { APPROVE_MAP_USAGE, runApproveMapVerb } = require('./domain/approve-map.cjs');
@@ -278,6 +279,7 @@ ${RAISE_USAGE.replace(/^/gm, '  ')}
   manifest list   [--status <s>] [--work-type <t>]
   manifest key-of <dotpath> <field.path> <value>
 ${LEDGER_USAGE.replace(/^/gm, '  ')}
+  ${STATE_USAGE}
 ${LEDGER_READ_USAGE.replace(/^/gm, '  ')}
   ${LATE_CHECK_USAGE}
   ${CARRY_USAGE}
@@ -540,17 +542,19 @@ function runManifest(call, argv) {
 // ledger — the project's stream of questions, findings and decisions. Each
 // write verb (domain/ledger-write.cjs) appends one event and commits the
 // ledger to the state branch: its content as JSON on stdin, its links as
-// flags naming entries by short id. A write holds the writer lock itself,
-// never runCli's: around its fold of the ledger, the append and the commit
-// alone, so what its request alone refuses never waits on a peer. Each read
-// verb (domain/ledger-read.cjs) answers a projection of the ledger as JSON,
-// holding no lock but `shown`, which holds the last-looked mark's, in the
-// cache. The late one-decision check (domain/ledger-late-check.cjs) is
-// boot's detached job, taking the lock for each result it records. `carry`
-// (domain/ledger-carry.cjs) is the migration's, a topic's whole record
-// appended in one write under the lock it takes itself; so is `settle`
-// (domain/ledger-settle.cjs), the session passing a record a late verifier
-// round still finds against, which writes beside the record alone.
+// flags naming entries by short id; `state` (domain/ledger-states.cjs)
+// appends a line for each open question it names, where it stands in the
+// talk. A write holds the writer lock itself, never runCli's: around its fold
+// of the ledger, the append and the commit alone, so what its request alone
+// refuses never waits on a peer. Each read verb (domain/ledger-read.cjs)
+// answers a projection of the ledger as JSON, holding no lock but `shown`,
+// which holds the last-looked mark's, in the cache. The late one-decision
+// check (domain/ledger-late-check.cjs) is boot's detached job, taking the
+// lock for each result it records. `carry` (domain/ledger-carry.cjs) is the
+// migration's, a topic's whole record appended in one write under the lock it
+// takes itself; so is `settle` (domain/ledger-settle.cjs), the session
+// passing a record a late verifier round still finds against, which writes
+// beside the record alone.
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */
@@ -559,10 +563,11 @@ function runLedger(call, argv) {
   try {
     if (READ_VERBS.includes(verb)) respond(call, readLedgerVerb(call.cwd, verb, rest));
     else if (WRITE_VERBS.includes(verb)) respond(call, writeLedger(call.cwd, verb, rest, call.stdin));
+    else if (verb === STATE_VERB) respond(call, stateLedger(call.cwd, rest));
     else if (verb === LATE_CHECK_VERB) respond(call, lateCheck(call.cwd, rest));
     else if (verb === CARRY_VERB) respond(call, carryRecord(call.cwd, rest));
     else if (verb === SETTLE_VERB) respond(call, settleRecord(call.cwd, rest, call.stdin));
-    else throw new Error(`Usage: engine ledger <${[...WRITE_VERBS, ...READ_VERBS, LATE_CHECK_VERB, CARRY_VERB, SETTLE_VERB].join('|')}> …\n${LEDGER_USAGE}\n${LEDGER_READ_USAGE}\n${LATE_CHECK_USAGE}\n${CARRY_USAGE}\n${SETTLE_USAGE}`);
+    else throw new Error(`Usage: engine ledger <${[...WRITE_VERBS, STATE_VERB, ...READ_VERBS, LATE_CHECK_VERB, CARRY_VERB, SETTLE_VERB].join('|')}> …\n${LEDGER_USAGE}\n${STATE_USAGE}\n${LEDGER_READ_USAGE}\n${LATE_CHECK_USAGE}\n${CARRY_USAGE}\n${SETTLE_USAGE}`);
   } catch (err) {
     failJson(call, err);
   }
@@ -1411,9 +1416,9 @@ function runSpec(call, argv) {
 /** @param {Call} call @param {string[]} argv */
 function runChecklist(call, argv) {
   const [verb, ...rest] = argv;
-  const { opts, positional } = parseArgs(rest);
+  const { opts, flags, positional } = parseArgs(rest, CHECKLIST_BOOLEANS);
   try {
-    respond(call, runChecklistVerb(call.cwd, verb, positional, opts));
+    respond(call, runChecklistVerb(call.cwd, verb, positional, opts, flags));
   } catch (err) {
     failJson(call, err);
   }
@@ -2019,14 +2024,15 @@ function runGate(call, argv) {
 // raise — a call Claude has a lean on, answering a question or replacing a
 // decision, put through the decision point and, where it asks, sealed in the
 // conversation and drawn (domain/raise.cjs, its screen
-// domain/projections/raise.cjs), or, where it proceeds, landed as Claude's,
-// or, where it checks, nothing drawn —
-// answering once its rows' one-decision checks have; with --fact, a fact
-// only the person holds, always sealed and drawn; in the build, parking its
-// task where it asks; `show` draws a sealed raise again; `answer` records
-// the person's answer to it, a keep of the decision among them; `draw`
-// raises a question waiting in the build, `aside` sets questions aside and
-// `waiting` lists a unit's (domain/questions.cjs).
+// domain/projections/raise.cjs) — in a topic's discussion put in the talk,
+// its ways answered for Claude to say — or, where it proceeds, landed as
+// Claude's, or, where it checks, nothing drawn — answering once its rows'
+// one-decision checks have; with --fact, a fact only the person holds, always
+// sealed and drawn; in the build, parking its task where it asks; `show`
+// draws a sealed raise again; `answer` records the person's answer to it, a
+// keep of the decision among them; `draw` raises a question waiting in the
+// build, `aside` sets questions aside and `waiting` lists a unit's
+// (domain/questions.cjs).
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */
@@ -2046,8 +2052,13 @@ async function runRaiseDraw(call, argv) {
       return;
     }
     const { decision, reason, seal, redrawn, warnings } = drawn;
+    const said = { decision, reason, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) };
+    if (seal.talk) {
+      respond(call, { ...said, ...talkedRaise(seal) });
+      return;
+    }
     const screen = raiseScreenOf(call.cwd, seal);
-    respond(call, { decision, reason, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) });
+    respond(call, said);
     respondSections(call, screen);
   } catch (err) {
     failJson(call, err);
@@ -2057,6 +2068,10 @@ async function runRaiseDraw(call, argv) {
 /** @param {Call} call @param {string[]} argv */
 function runRaiseShow(call, argv) {
   const { seal, technical } = showRaise(argv);
+  if (seal.talk) {
+    respond(call, { raise: seal.id, ...talkedRaise(seal, { technical }) });
+    return;
+  }
   const screen = raiseScreenOf(call.cwd, seal, { technical });
   respond(call, { raise: seal.id });
   respondSections(call, screen);
@@ -2073,9 +2088,9 @@ function runRaiseDrawParked(call, argv) {
 
 /** @param {Call} call @param {string[]} argv */
 function runRaiseAnswer(call, argv) {
-  const { answered, reveal } = answerRaise(call.cwd, argv, call.stdin);
+  const { answered, screen } = answerRaise(call.cwd, argv, call.stdin);
   respond(call, answered);
-  if (reveal !== null) respondSections(call, reveal);
+  if (screen !== null) respondSections(call, screen);
 }
 
 /** @param {Call} call @param {string[]} argv @returns {void|Promise<void>} */

@@ -258,9 +258,9 @@ function waitingOn(folded, root, unit) {
 }
 
 /**
- * `ledger map`: a topic's questions, each with where it stands and its
- * current answers, and an open one an experiment measures marked waiting
- * on it.
+ * `ledger map`: a topic's questions, each with where it stands, its current
+ * answers and where it stands in the talk, and an open one an experiment
+ * measures marked waiting on it.
  * @param {Shower} shower @param {Place} place @param {string} root
  */
 function answerMap(shower, { unit, topic }, root) {
@@ -280,6 +280,7 @@ function answerMap(shower, { unit, topic }, root) {
       parts: row.parts.map(shower.short),
       answers: row.answers.map((answer) => rowAnswer(shower, answer)),
       waiting_on: row.stands === 'open' ? waiting.get(factsOf(shower.folded, row.id).root) ?? null : null,
+      state: row.state,
     })),
   };
 }
@@ -372,19 +373,31 @@ function readShownOnce(root, warnings, answer) {
 const holdingShown = (root, shower, fn) => holding(root, shower.folded.facts, shower.entryAt, fn);
 
 /**
- * The files the unit's current entries link as canonical (9.10.5), each
- * once, as its record lists the entries linking them; what a landing the
- * read's check finished said pushed to `warnings`.
- * @param {string} root @param {string} unit @param {string[]} warnings
+ * The files the unit's current entries link whose status `wanted` takes,
+ * each once, as its record lists the entries linking them; what a landing
+ * the read's check finished said pushed to `warnings`.
+ * @param {string} root @param {string} unit @param {string[]} warnings @param {(status: string|null) => boolean} wanted
  * @returns {string[]}
  */
-function canonicalAssets(root, unit, warnings) {
+function unitAssets(root, unit, warnings, wanted) {
   return readShown(root, warnings, (shower) => {
     const { questions, findings, decisions } = recordOf(shower.folded, unit, null);
     const linked = [...questions, ...findings, ...decisions].flatMap((id) => shower.assets(id));
-    return [...new Set(linked.filter(({ status }) => status === 'canonical').map(({ path }) => path))];
+    return [...new Set(linked.filter(({ status }) => wanted(status)).map(({ path }) => path))];
   });
 }
+
+/**
+ * The files the unit's current entries link as canonical (9.10.5).
+ * @param {string} root @param {string} unit @param {string[]} warnings
+ */
+const canonicalAssets = (root, unit, warnings) => unitAssets(root, unit, warnings, (status) => status === 'canonical');
+
+/**
+ * The files the unit's current entries link, whatever their status.
+ * @param {string} root @param {string} unit @param {string[]} warnings
+ */
+const linkedAssets = (root, unit, warnings) => unitAssets(root, unit, warnings, () => true);
 
 /**
  * `ledger <record|map|product|affected|since|shown|earlier>`: the projection read,
@@ -406,4 +419,4 @@ function readLedgerVerb(cwd, verb, args) {
   }
 }
 
-module.exports = { LEDGER_READ_USAGE, READ_VERBS: Object.keys(READS), readLedgerVerb, readShown, readShownOnce, holdingShown, answerMap, canonicalAssets };
+module.exports = { LEDGER_READ_USAGE, READ_VERBS: Object.keys(READS), readLedgerVerb, readShown, readShownOnce, holdingShown, answerMap, canonicalAssets, linkedAssets };
