@@ -8,7 +8,7 @@ A skill not yet rewritten to this file keeps its shape until its rewrite.
 
 A skill defines the session first: what the work is, how Claude takes part, the steps its arc follows and the moments that call for each tool; then the tools, each at its moment. A loaded skill becomes Claude's definition of the job, so what it spends its words on is what Claude reaches for: conduct is written as concretely as the tools, with named moves and examples, and loads before them.
 
-Explain clearly, in plain words, and unambiguously: an ambiguity costs Claude thinking on every turn that meets it, so it is removed, never left for Claude to resolve. The house style (The Skeleton, Headings) puts Claude in a frame it follows dependably, and keeps a skill easy to tune. Ledger is used when a project deserves care, and its opinions skew toward care. A line is judged by whether it serves the work, never by its length.
+Explain clearly, in plain words, and unambiguously: an ambiguity costs Claude thinking on every turn that meets it, so it is removed, never left for Claude to resolve. The house style (The Skeleton, Headings, Routes, Conditional Routing) puts Claude in a frame it follows dependably, and keeps a skill easy to tune. Ledger is used when a project deserves care, and its opinions skew toward care. A line is judged by whether it serves the work, never by its length.
 
 ## Who Holds What
 
@@ -143,7 +143,12 @@ Load **[{step}.md](references/{step}.md)** and follow its instructions as writte
 Load **[{request}.md](references/{request}.md)** and follow its instructions as written.
 ````
 
-SKILL.md is the session's backbone: its steps follow the phase's arc — entering, the work, closing — and each is the load of its reference and its route. The work of each step is in its reference: what Claude does, how it takes part, the moves at each moment, and the tools and doors it uses there. The last step has no route. A request taken in a line or two needs no reference: its section holds it whole. A section the phase has nothing for is left out. `## Instructions` is there only in a skill a conversation opens on (The Framework Load).
+SKILL.md is the session's backbone, always loaded, and reads like a table of contents: its steps follow the phase's arc — entering, the work, closing — and each is the load of its reference and its route. The load takes no arrow: it is the step's content, not a routing instruction. Its `→ Proceed to` follows it, separated by a blank line. The last step has no route: it is terminal. The work of each step is in its reference: what Claude does, how it takes part, the moves at each moment, and the tools and doors it uses there.
+
+- **Stays inline:** frontmatter, the sections that frame the skill, a line or two a whole step needs, and simple routing conditionals of a few lines.
+- **Gets extracted:** user interaction sequences, a tool's use, the parsing of an entry's DATA, analysis logic, and routing logic with significant conditional content.
+
+A request taken in a line or two needs no reference: its section holds it whole. A section the phase has nothing for is left out. `## Instructions` is there only in a skill a conversation opens on (The Framework Load). `ledger-discussion-process` is the worked example of this shape.
 
 ## What the Engine Owns
 
@@ -171,12 +176,13 @@ When Ledger moves to a new model, the model pass is a session entering each phas
 
 ## Prose
 
-Skill and reference files are loaded into Claude's context. Conduct and voice are written with the same care as a door line: kept where they are taste, cut only where they compensate for an older model. An engine instruction, a route, a payload or a corridor's move is cut only after the removal check.
+Skill and reference files are loaded into Claude's context. Write the exact amount of words to describe the task perfectly — not the most, not the least. The bar is "can Claude execute this flawlessly?", never "is it short?". Conduct and voice are written with the same care as a door line: kept where they are taste, cut only where they compensate for an older model. An engine instruction, a route, a payload or a corridor's move is cut only after the removal check.
+- **Not minimalism.** Keep every instruction, value, path and distinction Claude needs to act correctly. Cutting a needed instruction is as wrong as over-explaining.
 - **The removal check.** Before a line goes, list every engine feature it fed — a verb, a flag, a payload field, a field of an answer it used or said, a line of the DATA it read — and confirm each still has a caller in the skill or its references. One left with none keeps its line, or is brought to the person as a cut.
 - **Lean.** What a thing is for is explanation (Where a Rule Goes); a method's why is kept only where it changes what Claude does. No backstory, and no line about the file itself beyond its purpose line and, where it has one, its already-loaded line. A sentence for a case the work never hits, or a feature no consumer uses, is deleted.
 - **One action, one form.** An action takes the same form wherever a skill and its references name it. Two doors for one trigger get a line that decides between them.
 - **The clean path.** No retry branch for a tool or agent that fails, no guard for a state only a crash produces, no workaround for the harness. Interruption and resume stay first-class: they are the entry's job.
-- **Written fresh.** Each file reads as though authored now: no "formerly", no "(new)", no note of what a change replaced.
+- **Written fresh.** Each file is a clean set of instructions, not a record of how it was built, and reads as though authored now: no "formerly", "used to" or "now changed to", no previous-implementation notes, no migration backstory. A feature added to an existing file leaves it reading as though the feature was always there — no "(new)" markers, no justification bolted onto the old shape, no dangling references to what it replaced.
 - **Plain words.** Name things as an engineer would, over coined terms. A compressed claim must be literally true.
 - **Context.** A phase loads no reference it does not use, and what it loads before its first question is counted.
 - **Decisions before commands.** Anything a command depends on — a flag, a derived value — is stated before the fenced command, never after it.
@@ -230,7 +236,7 @@ Nothing hands off inside a build, a quick-fix or a topic. An experiment's spawn 
 
 **Content the person approves as the thing itself** — a change, spec prose — is shown verbatim in the form it will take, never framed in drawn borders, with a label or a line saying what it is.
 
-**The stop markers.** Where a skill's own step ends the turn on a question that is not a gate, the step ends on one line, `**STOP.** Wait for the person's answer.` It is rare, and the only stop on a question a skill writes: a gate's stop is the engine's. A handoff or an invoke ends the work here by itself and takes no marker. Where a path meets a terminal condition with no handoff, the skill's work ending there, it ends on `**STOP.** Do not proceed — terminal condition.`
+**The stop markers.** Where a skill's own step ends the turn on a question that is not a gate, the step ends on one line, `**STOP.** Wait for the person's answer.` It is rare, and the only stop on a question a skill writes: a gate's stop is the engine's. A handoff or an invoke ends the work here by itself and takes no marker. Where a path meets a terminal condition with no handoff, the skill's work ending there, it ends on `**STOP.** Do not proceed — terminal condition.` `**STOP.**` (bold, period) is the only pattern for these boundaries: never `Stop here.`, `Command ends.` or any other variation (lint check 41).
 
 ### Engine Sections
 
@@ -264,18 +270,106 @@ The keep skill (`ledger-keep`) keeps what is said, in any conversation, through 
 
 ### Headings
 
-One H1 per file, its title — except the skills that only hand the work on, the start skill and the menus of the epic and the roadmap, which open on their frontmatter alone (lint check 8); discovery, a phase that talks, takes one. H2 for sections, H3 within them.
+One H1 per file, its title, at the top — except the skills that only hand the work on, the start skill and the menus of the epic and the roadmap, which open on their frontmatter alone (lint check 8); discovery, a phase that talks, takes one. H2 for steps and sections, H3 within them, and H4 for conditional routing only (Conditional Routing); never H5 or H6 (lint check 43).
 
-A phase skill's work is in top-level steps, `## Step N: {Name}`, numbered from 1 and set apart by `---`; there are no decimal sub-steps: drilling in happens in references. A reference's sections are lettered, `## A. {Name}`, when they run in order, and named for what they cover when they are a set of cases. Within a step or a section, headings mark flow only: guidance inside it takes bold labels, never a heading of its own. The sections that frame a skill — Arguments, Instructions, Done When, `## At Any Point` and its H3 requests — and a reference's named cases are headings as they stand.
+A phase skill's work is in top-level steps, `## Step N: {Name}`, numbered from 1 and set apart by `---`; there are no decimal sub-steps: drilling in happens in references. Each step completes fully before the next begins. A reference's sections are lettered, `## A. {Name}`, when they run in order, and named for what they cover when they are a set of cases. Within a step or a section, headings mark flow only: guidance inside it takes bold labels, never a heading of its own. The sections that frame a skill — Arguments, Instructions, Done When, `## At Any Point` and its H3 requests — and a reference's named cases are headings as they stand.
 
-A bold label takes one of three shapes: a bold sentence ending on its period, opening a paragraph or a list item, `**Challenge, don't interrogate.**`; a label with its colon inside the bold, opening a list item, `**Research:**`; or a term and its gloss, opening a list item, `**Term** — {what it is}`. A bold phrase that is a sentence's own subject is emphasis, not a label.
+A bold label takes one of three shapes: a bold sentence ending on its period, opening a paragraph or a list item, `**Challenge, don't interrogate.**`; a label with its colon inside the bold, opening a list item, `**Research:**`; or a term and its gloss, opening a list item, `**Term** — {what it is}`. A bold phrase that is a sentence's own subject is emphasis, not a label. A bold conditional, `**If {condition}:**` on a line of its own, is flow, not a label (Conditional Routing).
+
+### Routes
+
+Skill files form a call stack. SKILL.md loads references, and a reference may load others. Two verbs control all movement through this stack:
+- `→ Proceed to` — forward movement: the next step, the next section.
+- `→ Return to` — backward or upward movement: back to the caller, back to an earlier section, up to SKILL.md.
+
+No other verbs — never `→ Go to`, `→ Jump to`, `→ Skip to`, `→ Continue to`, `→ Enter` — and no adverbs: `→ Proceed to`, never `→ Proceed directly to` (lint check 5).
 
 Each step, and each section of a reference, ends on its route:
 - `→ Proceed to **{target}**.` — on to the next step, `**Step 2**`, or the next section of the reference, `**B. {Name}**`.
-- `→ Return to caller.` — back to where the work was when the reference was loaded.
+- `→ Return to **{A. Name}**.` — back to an earlier section of the same reference.
+- `→ Return to caller.` — back to where the work was when the reference was loaded, the caller's next line taking over.
+- `→ Return to caller for **{B. Name}**.` — back to a specific section of the caller.
+- `→ Return to **[the skill](../SKILL.md)**.` — past the caller, up to SKILL.md, where the work was when it loaded the first reference.
 - `→ Return to **[the skill](../SKILL.md)** for **Step N**.` — to a step of SKILL.md, whichever file loaded the reference, where a path lands somewhere other than where the work was.
 
-What every section of a reference needs may follow its purpose line: in a reference whose sections run in order it ends on `→ Proceed to **A. {Name}**.`; in a set of cases it ends on no route. A section with more than one way out ends each on its own route. A loop's section ends on its exits, inside the loop, where each is taken. A reference that is a set of cases read whole ends once, after its last; one whose cases are each entered alone ends each on its route. A route proceeds or returns, never another verb (lint check 5), and its target is a heading of its file, or, for the route to the skill, of SKILL.md (lint check 6). A target is bold; only the route to the skill is a link.
+**`→ Return to caller.`** is the default exit. It works identically whether the caller is SKILL.md or another reference — you never need to check who loaded you. The caller's next routing instruction handles onward sequencing.
+
+**The route to the skill** is for two scenarios:
+1. **Short-circuiting the call stack** — a reference loaded by another reference needs to skip past its caller and land on SKILL.md directly. Like an exception bubbling up past intermediate frames.
+2. **Directing to a specific step** — different conditional paths within a file need to route to different steps of SKILL.md (one path to Step 2, another to Step 3). The caller's single `→ Proceed to` line can only go one place, so the file overrides it. This applies whether the caller is SKILL.md or another reference.
+
+How a reference exits:
+
+| Reference | Its exit |
+|---|---|
+| Single exit | `→ Return to caller.` |
+| Several exits, all resuming at the caller | Each path ends with `→ Return to caller.` |
+| Several exits needing different steps of SKILL.md | Each path ends with `→ Return to **[the skill](../SKILL.md)** for **Step N**.` |
+| Terminal: hands off, invokes a skill, or meets a terminal condition | No route |
+
+What every section of a reference needs may follow its purpose line: in a reference whose sections run in order it ends on `→ Proceed to **A. {Name}**.`; in a set of cases it ends on no route. A section with more than one way out ends each on its own route. A loop's section ends on its exits, inside the loop, where each is taken. A reference that is a set of cases read whole ends once, after its last; one whose cases are each entered alone ends each on its route. A route's target is a heading of its file, or, for the route to the skill, of SKILL.md (lint check 6). A target is bold; only the route to the skill is a link: internal routing, forward and backward, and `→ Return to caller.` carry none.
+
+### Conditional Routing
+
+The engine returns data and Claude reacts to it. Each reaction — to what an entry's DATA or a verb's answer holds, to a refusal, to what the person said — is a branch, written as a conditional, never folded into one dense paragraph. A condition tests what the engine returned or what the conversation holds (Who Holds What).
+
+Use H4 headings for if/else branches within a step or a section:
+
+```markdown
+#### If `horizons` is non-empty
+
+{content}
+
+→ Proceed to **B. The Pick**.
+
+#### Otherwise
+
+{content}
+
+→ Proceed to **C. Ask for One**.
+```
+
+**Nested conditionals** — use bold text for conditionals inside an H4 block:
+
+```markdown
+#### If the words name a horizon
+
+{shared content}
+
+**If the horizon is in `horizons`:**
+
+{branch content}
+
+→ Proceed to **C. Park**.
+
+**Otherwise:**
+
+{branch content}
+
+→ Proceed to **B. The Horizon**.
+```
+
+**Avoid double-nesting** — if a bold conditional would contain further bold conditionals, flatten by combining conditions:
+
+```markdown
+**If the words name a horizon and it is in `horizons`:**
+...
+**If the words name a horizon and it is new:**
+...
+```
+
+**Prelude and post-STOP exception** — in a reference's prelude (above its first section heading) and immediately after a `**STOP.** Wait for the person's answer.`, bold `**If …:**` is acceptable for top-level conditionals. H4 in these positions visually competes with the section headings that follow, and disrupts the prelude flow. Inside a section's body, top-level conditionals stay H4.
+
+Rules:
+- Never use else-if chains — each condition gets its own `#### If` heading.
+- Lowercase after "If" (`#### If the call was refused`).
+- Use `#### Otherwise` for the else branch, `**Otherwise:**` for a nested one.
+- Use backticks around specific values, variables and statuses in a condition (`` #### If `horizons` is non-empty ``, `` #### If DATA reads `handoff: mod` ``). Natural-language conditions stay plain text (`#### If the call was refused`).
+- Use "and" between conditions, not commas.
+- Drop implied conditions: where a section is reached only when the entry's DATA names a report, its branches never repeat it.
+- H4 for top-level conditionals in a step or a section, bold text for nested ones or for the prelude and post-STOP positions — never H5 or H6 for conditional nesting (lint checks 43, 44).
+- If double-nesting would occur, flatten by combining the parent and child conditions into a single bold conditional.
+- Every conditional branch must include its own routing instruction (`→ Proceed to` or `→ Return to`). Never place routing outside a conditional expecting it to apply to all branches — each branch is self-contained. Even if multiple branches route to the same destination, each states it explicitly. A branch that hands off, invokes a skill or meets a terminal condition ends there, with no route (lint check 45).
 
 ### The Framework Load
 
@@ -317,8 +411,8 @@ A reference is:
   ---
   ```
 
-  A shared reference, under `skills/ledger-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for.
-- **Loaded** by one line, never mid-sentence, the link bold and resolving (lint checks 7, 7b), in one of three forms. A load that needs no moment named stands alone: `Load **[name.md](references/name.md)** and follow its instructions as written.` A load at a moment opens on the moment and a colon: `{moment}: load **[name.md](references/name.md)** and follow its instructions as written.` A load that enters a file part-way names its section: `… load **[name.md](references/name.md)** from **{section}**, and follow its instructions as written.` What it needs from the caller is named in the load line — ``… with topic = `{topic}`, and follow its instructions as written.`` — and is already in context. One load names one file: where cases call for different files, each case is a load line of its own, such as a list item each, never one load naming several files or a list of bare links.
+  The title matches the step concept, not the filename. A shared reference, under `skills/ledger-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for.
+- **Loaded** by one line, never mid-sentence, the link bold and resolving (lint checks 7, 7b), in one of three forms. A load that needs no moment named stands alone: `Load **[name.md](references/name.md)** and follow its instructions as written.` A load at a moment opens on the moment and a colon: `{moment}: load **[name.md](references/name.md)** and follow its instructions as written.` A load that enters a file part-way names its section: `… load **[name.md](references/name.md)** from **{section}**, and follow its instructions as written.` Within a reference, a load that routes to another reference takes `→` before it: in that context it is a routing instruction. What it needs from the caller is named in the load line, `with` followed by named assignments — ``… with topic = `{topic}`, kind = `idea`, and follow its instructions as written.`` — and is already in context. String literals and variable values are both backtick-wrapped; variables use curly-brace placeholders. One load names one file: where cases call for different files, each case is a load line of its own, such as a list item each, never one load naming several files or a list of bare links.
 - **Nested where needed.** A reference may load another at the point it is needed, at any depth. Its link is written from where it sits: `name.md` for one beside it, `../../ledger-shared/references/name.md` for a shared reference from a skill's reference, and `name.md` again from one shared reference to another.
 - **Named by the engine** where its instructions apply only where state says so: it has no load line, the engine names it in the entry's DATA, with what it covers and when it applies, and its header reads `*Shared reference. Loaded where an entry's DATA names it.*`
 - **Deferring to the owner.** A single call of another skill's mechanic is a door line, written inline. A part that needs more of it invokes that skill or loads its reference at the point it is needed, carrying only what the caller knows. What is never restated is the owner's procedure, paths, naming and format. Where two files say the same thing, delete one rather than keep them aligned.

@@ -20,8 +20,8 @@ shipped silently non-compliant work.
 - Display conventions — who draws what, the engine's sections and their
   markers, and the design system: glyphs, chrome, forms, menus, lists,
   callouts and blockers.
-- Structural conventions — heading hierarchy, reference file headers and
-  structure, what the engine owns (the prose names the verb and stops),
+- Structural conventions — heading hierarchy, routes, conditional routing,
+  reference file headers and structure, what the engine owns (the prose names the verb and stops),
   gates entered and left through the engine.
 - Skill file structure — the skeleton (steps, each a load and its route;
   requests at any point as H3s under `## At Any Point`), the

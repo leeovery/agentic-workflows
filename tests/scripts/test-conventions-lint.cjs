@@ -204,9 +204,9 @@ function checkBannedNav(files) {
 // Check 6 — Routing-target existence. A route, "→ Proceed to **X**." or
 // "→ Return to **X**.", names a heading of its own file: "Step N" matches a
 // step's heading by its number, any other target a heading word for word.
-// The route to the skill, "→ Return to **[the skill](../SKILL.md)** for
-// **Step N**.", names a step, a heading of the file its link resolves to, its
-// anchor aside; one naming no step is refused. Skips caller returns,
+// The route to a step of the skill, "→ Return to **[the skill](../SKILL.md)**
+// for **Step N**.", names a heading of the file its link resolves to, its
+// anchor aside; the bare route to the skill names none. Skips caller returns,
 // parameterised ({…}) targets, and a link that resolves to no file, which is
 // check 7's finding.
 // ---------------------------------------------------------------------------
@@ -245,10 +245,7 @@ function checkRouting(files) {
         const link = /^\[.*\]\((.*)\)$/.exec(tgt);
         if (link) {
           const linkPath = link[1].split('#')[0];
-          if (!onward) {
-            out.push({ file, line: i + 1, message: `a route to ${linkPath} names no step — "→ Return to **[the skill](../SKILL.md)** for **Step N**."` });
-            continue;
-          }
+          if (!onward) continue; // up to SKILL.md, where the work was
           const linked = path.resolve(path.dirname(file), linkPath);
           if (onward.includes('{') || linkPath.includes('{') || !fs.existsSync(linked) || !fs.statSync(linked).isFile()) continue;
           if (!namesHeading(onward, headingsOf(readLines(linked)))) {
@@ -1267,6 +1264,150 @@ function checkOrderedSections(files) {
 }
 
 // ---------------------------------------------------------------------------
+// Checks 43–45 — conditional routing (CONVENTIONS' Conditional Routing). A
+// top-level branch is an H4, `#### If {condition}` or `#### Otherwise`; a
+// nested one a bold line of its own, `**If {condition}:**` or
+// `**Otherwise:**`, which also opens a top-level branch in a file's prelude
+// or right after a `**STOP.**`. Each branch ends on its own route — or on a
+// handoff, an invoke or the terminal stop — before the next heading, and a
+// bold branch before the next bold conditional too: one opening while the
+// bold branch above has met no route is nested in it. Fenced content is out
+// of scope.
+// ---------------------------------------------------------------------------
+
+const HEADING = /^(#{1,6})\s+(.+?)\s*$/;
+const H4_BRANCH = /^If\s+\S|^Otherwise$/;
+const BOLD_BRANCH = /^\*\*(If\s.+|Otherwise)(?::\*\*|\*\*:)$/;
+const ELSE_IF = /^(?:Else\b|Otherwise,?\s+if\b|Or if\b)/i;
+const BOLD_LINE = /^\*\*(.+?)(?::\*\*|\*\*:)$/;
+// A capitalised function word after "If" is sentence case; a name such as
+// Claude or DATA stays as it is written.
+const CAPITALISED_IF = /^(?:#{4}\s+|\*\*)If\s+(?:The|A|An|This|That|These|Those|There|It|Its|Any|No|All|Each|Every|Some)\b/;
+const ROUTE_LINE = /^(?:[-*]\s+|\d+\.\s+)?→ /;
+const TERMINAL_STOP = /\*\*STOP\.\*\* Do not proceed — terminal condition\.$/;
+const INVOKE = /\bInvoke `\/[^`]+`/;
+
+/**
+ * A file's headings and bold conditionals, outside fences, in order.
+ * @param {string[]} lines
+ * @param {boolean[]} inFence
+ * @returns {{i: number, level: number, text: string}[]} level 0 for a bold conditional
+ */
+function flowMarks(lines, inFence) {
+  const marks = [];
+  lines.forEach((line, i) => {
+    if (inFence[i]) return;
+    const hm = HEADING.exec(line);
+    if (hm) marks.push({ i, level: hm[1].length, text: hm[2] });
+    else if (BOLD_BRANCH.test(line.trimEnd())) marks.push({ i, level: 0, text: line.trimEnd() });
+  });
+  return marks;
+}
+
+/** Whether a mark opens a branch: an H4 conditional or a bold one. @param {{level: number, text: string}} mark */
+function isBranch(mark) {
+  return mark.level === 0 || (mark.level === 4 && H4_BRANCH.test(mark.text));
+}
+
+/** The last line of lines[from..to) that is neither blank nor a rule, or -1. */
+function lastContentLine(lines, from, to) {
+  for (let i = to - 1; i >= from; i--) {
+    const t = lines[i].trim();
+    if (t !== '' && t !== '---') return i;
+  }
+  return -1;
+}
+
+/** Whether lines[from..to) holds a route line outside fences. */
+function holdsRoute(lines, inFence, from, to) {
+  for (let i = from; i < to; i++) if (!inFence[i] && ROUTE_LINE.test(lines[i].trim())) return true;
+  return false;
+}
+
+/** Whether a branch's last line ends it: a route, the terminal stop, a handoff's fence or an invoke. */
+function endsTheBranch(line, i, blocks) {
+  const t = line.trim();
+  if (ROUTE_LINE.test(t) || TERMINAL_STOP.test(t) || INVOKE.test(t)) return true;
+  const block = blocks.find((b) => b.close === i);
+  return Boolean(block && block.lines.some(({ text }) => /engine\.cjs handoff\b/.test(text)));
+}
+
+function checkConditionalHeadings(files) {
+  const out = [];
+  for (const file of files) {
+    const lines = readLines(file);
+    const { inFence } = parseFences(lines);
+    lines.forEach((line, i) => {
+      if (inFence[i]) return;
+      const hm = HEADING.exec(line);
+      const bold = BOLD_LINE.exec(line.trimEnd());
+      if ((hm && hm[1].length >= 4 && ELSE_IF.test(hm[2])) || (bold && ELSE_IF.test(bold[1]))) {
+        out.push({ file, line: i + 1, message: 'an else-if chain — each condition gets its own `#### If` heading, the else branch `#### Otherwise`' });
+      } else if (hm && hm[1].length > 4) {
+        out.push({ file, line: i + 1, message: 'an H5 or H6 heading — headings stop at H4, and a conditional nested in an H4 is bold, `**If {condition}:**`' });
+      } else if (hm && hm[1].length === 4 && !H4_BRANCH.test(hm[2])) {
+        out.push({ file, line: i + 1, message: 'an H4 heading that is no conditional — H4 is `#### If {condition}` or `#### Otherwise` only' });
+      } else if (CAPITALISED_IF.test(line) && (hm || BOLD_BRANCH.test(line.trimEnd()))) {
+        out.push({ file, line: i + 1, message: 'a capital after "If" — lowercase after "If"' });
+      }
+    });
+  }
+  return out;
+}
+
+function checkBoldConditionalPlacement(files) {
+  const out = [];
+  for (const file of files) {
+    const lines = readLines(file);
+    const { inFence } = parseFences(lines);
+    const marks = flowMarks(lines, inFence);
+    let heading = null; // the nearest heading above, or null in the prelude
+    let sawSection = false;
+    let afterStop = false; // a run of bold branches opened right after a stop
+    let openBold = null; // the bold branch above in this section
+    for (const mark of marks) {
+      if (mark.level > 0) {
+        heading = mark;
+        if (mark.level >= 2) sawSection = true;
+        afterStop = false;
+        openBold = null;
+        continue;
+      }
+      const prev = lastContentLine(lines, heading ? heading.i + 1 : 0, mark.i);
+      if (prev !== -1 && !inFence[prev] && /\*\*STOP\.\*\*/.test(lines[prev])) afterStop = true;
+      if (openBold && !holdsRoute(lines, inFence, openBold.i + 1, mark.i)) {
+        out.push({ file, line: mark.i + 1, message: 'a bold conditional nested in the bold branch above, which has met no route — flatten it by combining the conditions, and end each branch on its own route' });
+      } else if (sawSection && !afterStop && !(heading && heading.level === 4 && isBranch(heading))) {
+        out.push({ file, line: mark.i + 1, message: 'a top-level conditional in a step or section takes an H4 — bold `**If {condition}:**` is for a branch nested in an H4, the prelude, or right after a `**STOP.**`' });
+      }
+      openBold = mark;
+    }
+  }
+  return out;
+}
+
+function checkBranchesRoute(files) {
+  const out = [];
+  for (const file of files) {
+    const lines = readLines(file);
+    const { blocks, inFence } = parseFences(lines);
+    const marks = flowMarks(lines, inFence);
+    marks.forEach((mark, k) => {
+      if (!isBranch(mark)) return;
+      const next = marks.slice(k + 1).find((m) => m.level > 0 || mark.level === 0);
+      const end = next ? next.i : lines.length;
+      // A bold branch with no route before a bold conditional holds it nested: check 44's finding.
+      if (mark.level === 0 && next && next.level === 0 && !holdsRoute(lines, inFence, mark.i + 1, end)) return;
+      const last = lastContentLine(lines, mark.i + 1, end);
+      if (last === -1 || !endsTheBranch(lines[last], last, blocks)) {
+        out.push({ file, line: mark.i + 1, message: 'a branch that ends on no route — each branch ends on its own `→ Proceed to` or `→ Return to`, or on a handoff, an invoke or the terminal stop' });
+      }
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Registry + reporting
 // ---------------------------------------------------------------------------
 
@@ -1298,6 +1439,9 @@ const CHECKS = [
   ['40: every file that raises has raising-a-call.md loaded, and nothing that never raises loads it', checkAskRuleLoad],
   ['41: the stop markers take their two forms', checkStopMarkers],
   ['42: steps and lettered sections run in order', checkOrderedSections],
+  ['43: H4 is for conditionals alone, never H5 or H6, never an else-if', checkConditionalHeadings],
+  ['44: a bold conditional is nested in an H4, or opens the prelude or a stop\'s answer, never nested in another', checkBoldConditionalPlacement],
+  ['45: each conditional branch ends on its own route', checkBranchesRoute],
 ];
 
 function report(violations) {
@@ -1426,7 +1570,7 @@ test('check 5 (banned nav) — catches banned verbs, permits Proceed/Return', ()
   });
 });
 
-test('check 6 (routing) — catches dangling step, lettered and named targets, and a route to the skill naming a step it lacks or none; skips caller returns, parameterised targets and a link resolving to no file', () => {
+test('check 6 (routing) — catches dangling step, lettered and named targets, and a route to the skill naming a step it lacks; skips caller returns, the bare route to the skill, parameterised targets and a link resolving to no file', () => {
   withTemp((dir) => {
     const badStep = write(dir, 'skills/x/a.md', '## Step 1: Start\n\n→ Proceed to **Step 9**.\n');
     assert.strictEqual(checkRouting([badStep]).length, 1, 'dangling Step target must be caught');
@@ -1443,9 +1587,8 @@ test('check 6 (routing) — catches dangling step, lettered and named targets, a
     write(dir, 'skills/y/SKILL.md', '# Y\n\n## Step 1: Entering\n\n## Step 3: Closing\n');
     const toSkill = write(dir, 'skills/y/references/talk.md', '## A. Talk\n\n→ Return to **[the skill](../SKILL.md)** for **Step 3**.\n→ Return to **[the skill](../SKILL.md)** for **Step 2**.\n→ Return to **[the skill](../SKILL.md#step-3-closing)** for **Step 3**.\n→ Return to **[the skill](../SKILL.md)**.\n');
     const v = checkRouting([toSkill]);
-    assert.deepStrictEqual(v.map(({ line }) => line), [4, 6], `a route to the skill naming a step it lacks or no step at all is caught, an anchored link read without its anchor, got ${report(v)}`);
+    assert.deepStrictEqual(v.map(({ line }) => line), [4], `a route to the skill naming a step it lacks is caught, an anchored link read without its anchor, the bare route to the skill passed, got ${report(v)}`);
     assert.match(v[0].message, /^routing target \*\*Step 2\*\* has no matching heading in \.\.\/SKILL\.md$/);
-    assert.match(v[1].message, /^a route to \.\.\/SKILL\.md names no step/);
 
     const good = write(
       dir,
@@ -2231,6 +2374,70 @@ test('check 42 (ordered sections) — catches a step out of order, a decimal ste
     const letters = write(dir, 'skills/ledger-x/references/work.md', ['# Work', '', '## A. First', '', '## B. Second', '', '## A Case', '', '## D. Fourth', ''].join('\n'));
     const v = checkOrderedSections([skill, decimal, letters]);
     assert.deepStrictEqual(v.map((x) => [path.basename(x.file), x.line]), [['SKILL.md', 13], ['old.md', 5], ['work.md', 9]], `each out-of-order heading is caught at its line, got ${report(v)}`);
+  });
+});
+
+test('check 43 (conditional headings) — catches an H4 that is no conditional, an H5 or H6, an else-if as a heading or a bold line, and a capital after If; permits `#### If`, `#### Otherwise`, a bold `**Otherwise:**`, a name after If, a bold label and fenced content', () => {
+  withTemp((dir) => {
+    const file = write(dir, 'skills/ledger-x/references/work.md', [
+      '# Work', '', '## A. First', '',
+      '#### If the call was refused', '', '#### If DATA reads `handoff: mod`', '', '#### If Claude made the call', '', '#### Otherwise', '',
+      '**Otherwise:**', '', '**Else nothing changes.** A bold label.', '',
+      '#### Notes', '', '##### If deeper', '', '###### Deepest', '',
+      '#### Else if the answer is no', '', '#### Otherwise if it is new', '', '**Else if `inbox`:**', '',
+      '#### If The answer is yes', '', '**If A file is named:**', '',
+      '```markdown', '#### Notes', '##### If deeper', '```', '',
+    ].join('\n'));
+    const v = checkConditionalHeadings([file]);
+    assert.deepStrictEqual(v.map((x) => x.line), [17, 19, 21, 23, 25, 27, 29, 31], `each fault is caught at its line, got ${report(v)}`);
+    assert.match(v[0].message, /^an H4 heading that is no conditional/);
+    assert.match(v[1].message, /^an H5 or H6 heading/);
+    assert.match(v[3].message, /^an else-if chain/);
+    assert.match(v[6].message, /^a capital after "If"/);
+  });
+});
+
+test('check 44 (bold conditional placement) — catches a top-level bold conditional in a step or section and one nested in a bold branch that has met no route; permits one nested in an H4, in the prelude, and a run right after a stop', () => {
+  withTemp((dir) => {
+    const file = write(dir, 'skills/ledger-x/references/work.md', [
+      '# Work', '', '*Reference for **[ledger-x](../SKILL.md)***', '', '---', '',
+      '**If the prelude branches:**', '', '→ Proceed to **A. First**.', '',
+      '## A. First', '',
+      '#### If the words name a horizon', '', '**If `roadmap`:**', '', '→ Proceed to **B. Second**.', '', '**Otherwise:**', '', '→ Proceed to **B. Second**.', '',
+      '## B. Second', '',
+      '**If the section branches in bold:**', '', '→ Return to caller.', '',
+      'Ask which.', '', "**STOP.** Wait for the person's answer.", '',
+      '**If they name one:**', '', '→ Return to caller.', '', '**Otherwise:**', '', '→ Return to caller.', '',
+      '## C. Third', '',
+      '#### If nested', '', '**If the outer holds:**', '', 'Shared content.', '', '**If the inner holds:**', '', '→ Return to caller.', '',
+    ].join('\n'));
+    const v = checkBoldConditionalPlacement([file]);
+    assert.deepStrictEqual(v.map((x) => x.line), [25, 49], `the bold top-level branch and the nested bold branch are caught, got ${report(v)}`);
+    assert.match(v[0].message, /^a top-level conditional in a step or section takes an H4/);
+    assert.match(v[1].message, /^a bold conditional nested in the bold branch above/);
+  });
+});
+
+test('check 45 (branches route) — catches an H4 or bold branch ending on no route, or with content after its route; permits each route form, a load as a route, the terminal stop, a handoff, an invoke, an H4 whose last bold branch routes, and leaves a nested bold branch to check 44', () => {
+  withTemp((dir) => {
+    const file = write(dir, 'skills/ledger-x/references/work.md', [
+      '# Work', '', '## A. First', '',
+      '#### If it proceeds', '', '→ Proceed to **B. Second**.', '',
+      '#### If it returns', '', '→ Return to caller.', '',
+      '#### If it loads', '', '→ Load **[other.md](other.md)** with names = `{name}`.', '',
+      '#### If it ends', '', '**STOP.** Do not proceed — terminal condition.', '',
+      '#### If it hands off', '', '```bash', 'node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}', '```', '',
+      '#### If it invokes', '', 'Invoke `/ledger-x {work_unit}`.', '',
+      '#### If it branches in bold', '', '**If `roadmap`:**', '', '→ Proceed to **B. Second**.', '', '**Otherwise:**', '', '→ Proceed to **B. Second**.', '', '---', '',
+      '## B. Second', '',
+      '#### If it trails off', '', 'Says what to do.', '',
+      '#### If more follows its route', '', '→ Return to caller.', '', 'Then more.', '',
+      '#### If its bold branch trails off', '', '**If `inbox`:**', '', 'Says what to do.', '',
+      '#### Otherwise', '', '**If the outer holds:**', '', 'Shared.', '', '**If the inner holds:**', '', '→ Return to caller.', '',
+    ].join('\n'));
+    const v = checkBranchesRoute([file]);
+    assert.deepStrictEqual(v.map((x) => x.line), [45, 49, 55, 57], `each branch ending on no route is caught at its conditional, an H4 and its bold branch each, got ${report(v)}`);
+    assert.match(v[0].message, /^a branch that ends on no route/);
   });
 });
 
