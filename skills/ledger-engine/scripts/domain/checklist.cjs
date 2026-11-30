@@ -154,7 +154,7 @@ const unitBranch = require('./unit-branch.cjs');
  * }} Named
  */
 
-/** A mark of Claude's as given, or as kept: done or skipped, and whether the person declined a further pass. @typedef {{state: Mark['state'], declined: boolean}} Marking */
+/** A mark of Claude's as given, or as kept and asked again at the close (`kept`): done or skipped, and whether the person declined a further pass. @typedef {{state: Mark['state'], declined: boolean, kept?: boolean}} Marking */
 
 /**
  * An item of a point: its key and text; how the engine checks it, where it
@@ -250,14 +250,16 @@ function experimentsOut({ unit, manifest, topic }) {
  * Why a mark of the closing pass is refused: no pass has reported on the
  * topic, the first being owed whatever the mark; or, done, the topic moved
  * since the latest pass was dispatched — by what it found or by Claude's own
- * reads — and the person has not declined another, or it has not moved, so
- * there is no further pass to decline.
+ * reads — and the person has not declined another; or, given, it has not
+ * moved, so there is no further pass to decline. A decline kept holds once
+ * the topic stands still: a pass run after it changed nothing.
  * @param {Named} named @param {Marking} marking
  */
-function passRefusal({ cwd, unit, topic }, { state, declined }) {
+function passRefusal({ cwd, unit, topic }, { state, declined, kept = false }) {
   const { run, moves } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic));
   if (run === 0) return `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
-  if (state === 'skipped' || (/** @type {number} */ (moves) > 0) === declined) return null;
+  const moved = /** @type {number} */ (moves) > 0;
+  if (state === 'skipped' || moved === declined || (declined && kept)) return null;
   return declined
     ? `${topic} has not moved since its latest closing pass was dispatched, so there is no further pass to decline — mark it done without --declined`
     : `${topic} has moved since its latest closing pass was dispatched — offer the person another: mark it once a pass changes nothing, or with --declined where they decline one`;
@@ -713,7 +715,7 @@ function refuseClose(checklist) {
   if (open.length > 0) throw new Error(`${nameOf(checklist)} has items open: ${open.join(', ')}`);
   for (const item of itemsOf(checklist)) {
     const marked = states.find((each) => each.key === item.key);
-    const stale = marked === undefined || marked.by !== 'claude' ? null : item.refuses?.(checklist, { state: /** @type {Mark['state']} */ (marked.state), declined: marked.declined === true }) ?? null;
+    const stale = marked === undefined || marked.by !== 'claude' ? null : item.refuses?.(checklist, { state: /** @type {Mark['state']} */ (marked.state), declined: marked.declined === true, kept: true }) ?? null;
     if (stale !== null) throw new Error(`${nameOf(checklist)}'s ${item.key} no longer holds as marked: ${stale} — it is marked again once it does`);
   }
   const refused = POINTS[checklist.point].refuses?.(checklist) ?? null;

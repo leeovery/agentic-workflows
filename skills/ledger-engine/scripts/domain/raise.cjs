@@ -2362,7 +2362,7 @@ function revealedOn(cwd, seal, form, given, recorded) {
  */
 function revealGiven(cwd, seal, revealed) {
   if (revealed === null) return { said: {}, screen: null };
-  if ('left' in revealed) return seal.talk ? { said: { reveal: { lean: revealed.left, left_to_builder: true } }, screen: null } : { said: {}, screen: leftScreen(revealed.left) };
+  if ('left' in revealed) return seal.talk ? { said: { reveal: { lean: revealed.left, dont_care: true } }, screen: null } : { said: {}, screen: leftScreen(revealed.left) };
   const { yours, lean, took, kind, alike, of } = revealed.reveal;
   if (seal.talk) return { said: { reveal: { gave: yours.text, own: yours.own, lean, same: took, kind, alike, of } }, screen: null };
   return { said: {}, screen: revealScreen({ ...revealed.reveal, project: projectName(cwd) }) };

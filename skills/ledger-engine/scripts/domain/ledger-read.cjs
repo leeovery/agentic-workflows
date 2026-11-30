@@ -373,31 +373,34 @@ function readShownOnce(root, warnings, answer) {
 const holdingShown = (root, shower, fn) => holding(root, shower.folded.facts, shower.entryAt, fn);
 
 /**
- * The files the unit's current entries link whose status `wanted` takes,
- * each once, as its record lists the entries linking them; what a landing
- * the read's check finished said pushed to `warnings`.
- * @param {string} root @param {string} unit @param {string[]} warnings @param {(status: string|null) => boolean} wanted
+ * The files the unit's current entries link as canonical (9.10.5), each
+ * once, as its record lists the entries linking them; what a landing the
+ * read's check finished said pushed to `warnings`.
+ * @param {string} root @param {string} unit @param {string[]} warnings
  * @returns {string[]}
  */
-function unitAssets(root, unit, warnings, wanted) {
+function canonicalAssets(root, unit, warnings) {
   return readShown(root, warnings, (shower) => {
     const { questions, findings, decisions } = recordOf(shower.folded, unit, null);
     const linked = [...questions, ...findings, ...decisions].flatMap((id) => shower.assets(id));
-    return [...new Set(linked.filter(({ status }) => wanted(status)).map(({ path }) => path))];
+    return [...new Set(linked.filter(({ status }) => status === 'canonical').map(({ path }) => path))];
   });
 }
 
 /**
- * The files the unit's current entries link as canonical (9.10.5).
+ * The files any entry made in the unit links, whatever its status, each
+ * once — one replaced or merged since among them, whose link the ledger
+ * keeps; what a landing the read's check finished said pushed to
+ * `warnings`.
  * @param {string} root @param {string} unit @param {string[]} warnings
+ * @returns {string[]}
  */
-const canonicalAssets = (root, unit, warnings) => unitAssets(root, unit, warnings, (status) => status === 'canonical');
-
-/**
- * The files the unit's current entries link, whatever their status.
- * @param {string} root @param {string} unit @param {string[]} warnings
- */
-const linkedAssets = (root, unit, warnings) => unitAssets(root, unit, warnings, () => true);
+function everLinkedAssets(root, unit, warnings) {
+  return readShown(root, warnings, (shower) => {
+    const made = [...shower.folded.facts].filter(([, { kind, unit: madeIn }]) => kind !== null && madeIn === unit).map(([id]) => id);
+    return [...new Set(made.flatMap((id) => shower.assets(id)).map(({ path }) => path))];
+  });
+}
 
 /**
  * `ledger <record|map|product|affected|since|shown|earlier>`: the projection read,
@@ -419,4 +422,4 @@ function readLedgerVerb(cwd, verb, args) {
   }
 }
 
-module.exports = { LEDGER_READ_USAGE, READ_VERBS: Object.keys(READS), readLedgerVerb, readShown, readShownOnce, holdingShown, answerMap, canonicalAssets, linkedAssets };
+module.exports = { LEDGER_READ_USAGE, READ_VERBS: Object.keys(READS), readLedgerVerb, readShown, readShownOnce, holdingShown, answerMap, canonicalAssets, everLinkedAssets };

@@ -14,22 +14,27 @@
 // - The topic's record left uncommitted: a file in the topic's folder that
 //   differs from the branch — changed, added or gone — but a log, and what
 //   rides along: the files a changed log links, with the next commit
-//   (log-links.cjs), and the files a current entry of the unit links, with
-//   the ledger's next commit (ledger.cjs). Each is named with the door that
-//   commits it and nothing of the unit's beyond: the topic's experiments
-//   their own, its mail the discussion's, an engine file the unit's engine
-//   files', and what a move set aside, which no scoped door takes, the
-//   unit's. The unit's other files are no part of it: an asset or a spike's
-//   file nothing links is kept off the branch on purpose until a link names
-//   it (asset.cjs), and one the topic's log links is the next fault's.
+//   (log-links.cjs), and the files any entry of the unit links, with the
+//   ledger's next commit (ledger.cjs). Each is named with the door that
+//   commits it: the topic's experiments their own, its mail the
+//   discussion's, an engine file the unit's engine files' — each taking
+//   nothing of the unit's beyond — and what a move set aside, which no
+//   scoped door takes, the unit's whole door, which takes the unit's loose
+//   assets and spikes with it; that is rare, as a move commits what it sets
+//   aside itself. The unit's other files are no part of it: an asset or a
+//   spike's file nothing links is kept off the branch on purpose until a
+//   link names it (asset.cjs), and one the topic's log links is the next
+//   fault's.
 // - A file the topic's log links, in one of the unit's spikes or its assets,
-//   that no current entry of the unit links: what the log tells of is linked
-//   from the entry it informs once the topic is decided (9.10.11). A link to
+//   that no entry made in the unit links — a replaced or merged one's link
+//   counting, as the ledger keeps it: what the log tells of is linked from
+//   the entry it informs once the topic is decided (9.10.11). A link to
 //   another unit's file, which no entry of this one can link (asset.cjs,
 //   `homeOf`), is passed over.
 //
 // A commit on the state branch made by hand since the topic was first entered
-// (place-entry.cjs), or since its last close where that is later, is a
+// (place-entry.cjs) — or last, where the entry kept no first — or since its
+// last close where that is later, is a
 // warning, never a fault: it is made, and holding the close undoes nothing,
 // so it is named for Claude to tell the person and to weigh in its own
 // `compliance` read. It is one that lacks the trailer every engine commit
@@ -42,10 +47,10 @@
 
 const { stateRoot } = require('../kernel/state-root.cjs');
 const { openWorktree, placedChanges, straysOf, BRANCH_REF, DOOR_KEY } = require('./state-worktree.cjs');
-const { linkedAssets } = require('./ledger-read.cjs');
+const { everLinkedAssets } = require('./ledger-read.cjs');
 const { logLinks } = require('./log-links.cjs');
 const { homeOf } = require('./asset.cjs');
-const { firstEnteredAt } = require('./place-entry.cjs');
+const { enteredAt, firstEnteredAt } = require('./place-entry.cjs');
 
 /** @typedef {import('./state-worktree.cjs').PlacedChange} PlacedChange */
 /** @typedef {import('./state-worktree.cjs').OpenWorktree} OpenWorktree */
@@ -112,8 +117,8 @@ function handCommitsSince({ git }, since) {
 /**
  * What stands between the topic's record and its being kept as the doors
  * keep it, each with its way on; none where nothing does. The commits made
- * by hand since the topic was first entered, or since `closed`, its last
- * close, where that is later, are pushed to `warnings`.
+ * by hand since the topic was first entered (else last), or since `closed`,
+ * its last close, where that is later, are pushed to `warnings`.
  * @param {string} cwd @param {string} unit @param {string} topic @param {string|undefined} closed @param {string[]} warnings
  * @returns {string[]}
  */
@@ -123,9 +128,10 @@ function recordFaults(cwd, unit, topic, closed, warnings) {
   if (!worktree.opened) return [`git cannot open the state worktree at ${root}: ${worktree.why}`];
   const changes = placedChanges(worktree);
   const told = logLinks(root, [topicLog(unit, topic)]).filter((file) => homeOf(unit, file) !== null);
-  const linked = linkedAssets(root, unit, warnings);
-  const first = firstEnteredAt(cwd, { unit, phase: 'discussion', topic });
-  const since = first === null || closed === undefined || first > closed ? first : closed;
+  const linked = everLinkedAssets(root, unit, warnings);
+  const place = { unit, phase: 'discussion', topic };
+  const opened = [firstEnteredAt(cwd, place) ?? enteredAt(cwd, place), closed ?? null].filter((at) => at !== null).sort();
+  const since = opened.at(-1) ?? null;
   /** @type {[string[], (files: string, it: string) => string][]} */
   const found = [
     [straysOf(changes), (files, it) => `the state holds ${files}, outside Ledger's layout — remove ${it}, or move ${it} into the layout`],
