@@ -51,7 +51,7 @@ The person meets this phase at approve the map after the sweep, at a gap the mat
 
 ## Doors
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+A gap raised, its flags as its door below gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.specification`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
 
 - An agent → `brief sweep|spec-writer|phase-cut {work_unit}`, the writer with the wording the person agreed `--wording {file}`; a review pass → `agent dispatch {work_unit} specification {work_unit} --kind spec-review`, then `brief spec-reviewer {work_unit} --agent {dispatch_id}`, the id the dispatch answers; then the Agent call with the agent and the pointer `brief` answers. A pass's report → `agent scan|ack|surface|incorporate {work_unit} specification {work_unit}`.
 - The sweep's report → `sweep take {work_unit}`; its candidates → `render approve-map {work_unit} [--sweep]`, `approve-map strike|unstrike {work_unit} {n}`; the map changed at Keep shaping → discovery's `topic` verbs; a message to a started topic → `topic send {work_unit} {topic} --from {work_unit}.specification`, then `render send-report`.

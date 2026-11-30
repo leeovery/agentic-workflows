@@ -46,7 +46,7 @@ Each ends by entering again, whose DATA says what comes next.
 
 ## The Round
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+A question for the person, its flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.review`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
 
 Each move once the one before it holds:
 1. **The readers.** For each area `reads` names, its pair: `brief review-area {work_unit} --area {n} --base {base} --letter {letter:[a|b]}`, once for each letter; and where it names the test surface, its one reader: `brief test-surface {work_unit} --base {base}`. `{n}` is the area's number, `{base}` the entry's `base`. A report the entry names `report in` is in already, and its reader is not briefed again. Make the Agent call with the agent and the pointer each brief answers. The round waits for every report.

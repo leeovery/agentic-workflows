@@ -14,7 +14,7 @@ Where the entry's DATA names `person`, read it: it shapes your pick on any call 
 
 ## Proposing to It
 
-A proposal is drawn for the person as a gate, and lands only on their yes. The preference, the why and each example are one line apiece, with one example or more.
+A proposal waits for a natural pause in the talk, never breaking a thread. It is drawn for the person as a gate, and lands only on their yes. The preference, the why and each example are one line apiece, with one example or more.
 - **A preference** they state outright, or one their answers keep showing → `person propose`, `{"preference", "why", "examples": ["{example}"]}` on stdin.
 - **A kind** they want always to come to them in this project → `person propose`, `{"care": "{kind:[contract|scope|behaviour|look|words|process|internals]}", "why", "examples": ["{example}"]}`.
 - **A raise's answer carrying `care_drop`** → `person propose --drop`, `{"care": "{kind}", "why", "examples": ["{example}"]}`, its examples the questions answered "don't care".

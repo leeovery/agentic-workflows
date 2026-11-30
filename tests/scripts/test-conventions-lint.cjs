@@ -1142,7 +1142,9 @@ function checkBackToStartLoads(files, menus = BACK_TO_START_MENUS) {
 // Check 40 — raising-a-call.md loads where a call comes up (CONVENTIONS' The
 // Framework Load), file by file. A file raises where it names `raise` in a
 // code span or an engine call: alone, with its place or a flag, or drawing,
-// answering or showing one — never the verbs that queue one or set it aside.
+// answering or showing one — never the verbs that queue one or set it aside;
+// and where it loads raising-a-call.md with its parameters or into one of its
+// sections, the load being the raise it makes there.
 // Each file of a skill's prose that raises loads raising-a-call.md itself, its
 // load no later than its first raise, or is loaded only from files that have
 // it loaded ahead of their load of the file, or through their own callers; a
@@ -1160,6 +1162,7 @@ const MIGRATION_DIRECTIVE = /\/skills\/ledger\/references\/migration-directive\.
 const SHARED_SKILL = 'ledger-shared';
 const RAISE_AFTER = '(?!(?:aside|waiting)\\b)';
 const RAISE_DRAW = new RegExp(`\`raise(?:\`| ${RAISE_AFTER}[^\`]*\`)|engine\\.cjs raise ${RAISE_AFTER}`);
+const RAISING_LOAD = /raising-a-call\.md\)\*\*\s+(?:with\s|from\s\*\*)/;
 
 /** Whether a file is prose a skill loads: its backbone, or one of its references. @param {string} file */
 function isSkillProse(file) {
@@ -1168,7 +1171,7 @@ function isSkillProse(file) {
 
 /** The line of a file's first raise draw, or 0 where it draws none. @param {string} file */
 function firstRaiseLine(file) {
-  return readLines(file).findIndex((line) => RAISE_DRAW.test(line)) + 1;
+  return readLines(file).findIndex((line) => RAISE_DRAW.test(line) || RAISING_LOAD.test(line)) + 1;
 }
 
 /**
@@ -2333,7 +2336,7 @@ test('check 28 (Bash grants carry a wildcard) — catches a bare grant inline or
   });
 });
 
-test('check 40 (raising-a-call.md\'s load) — catches a file that raises with raising-a-call.md loaded neither by itself nor by every file loading it, a caller whose load comes only after its load of the file, a cycle under a caller without it in either order, a file that draws, answers or shows a raise as one that raises, a file whose own load comes after its first raise, a shared reference that raises without its own load, a skill that never raises carrying it, a shared reference that never raises loading it, and a load under Instructions; permits the start skill\'s migration directive answering raises with no load, a load at the point of a call in the backbone, a load ahead of the file\'s, a reference loaded only from files that have it, at any depth, a cycle under a caller with it, a file loading it itself, a skill naming only the verbs that queue a raise or set it aside, a shared reference that raises loading it, a migration\'s directive, and fenced content', () => {
+test('check 40 (raising-a-call.md\'s load) — catches a file that raises with raising-a-call.md loaded neither by itself nor by every file loading it, a caller whose load comes only after its load of the file, a cycle under a caller without it in either order, a file that draws, answers or shows a raise as one that raises, a file whose own load comes after its first raise, a shared reference that raises without its own load, a skill that never raises carrying it, a shared reference that never raises loading it, and a load under Instructions; permits the start skill\'s migration directive answering raises with no load, a load at the point of a call in the backbone, a load ahead of the file\'s, a reference loaded only from files that have it, at any depth, a cycle under a caller with it, a file loading it itself, a skill naming only the verbs that queue a raise or set it aside, a shared reference that raises loading it, one whose raise is its load of it with its parameters, a migration\'s directive, and fenced content', () => {
   withTemp((dir) => {
     const FRAMEWORK = 'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.';
     const ASK = 'Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.';
@@ -2356,8 +2359,9 @@ test('check 40 (raising-a-call.md\'s load) — catches a file that raises with r
     const shared = write(dir, 'skills/ledger-shared/references/decisions-from-before.md', `# Decisions\n\n- Before either raise: ${SHARED_ASK.replace('Load', 'load')}\n- Your call → \`raise {place} --replaces {decision}\`.\n`);
     const directive = write(dir, 'skills/ledger-migrate/SKILL.md', '# Migrate\n');
     const records = write(dir, 'skills/ledger-migrate/scripts/migrations/079-records.md', 'Raise each with `raise`.\n');
-    const ok = checkAskRuleLoad([atCall, gaps, deeper, byStep, talk, filling, settling, answers, shared, directive, records]);
-    assert.strictEqual(ok.length, 0, `a load at the point of a call and its references at any depth, a reference's own load and one loaded from it, the queueing verbs, a raising shared reference's load, a directive and fenced content are clean, got ${report(ok)}`);
+    const byLoad = write(dir, 'skills/ledger-shared/references/built-otherwise.md', `# Built Otherwise\n\n${SHARED_ASK.replace(' and follow', ' with place = `{place}`, flags = `--replaces {decision}`, and follow')}\n`);
+    const ok = checkAskRuleLoad([atCall, gaps, deeper, byStep, talk, filling, settling, answers, shared, byLoad, directive, records]);
+    assert.strictEqual(ok.length, 0, `a load at the point of a call and its references at any depth, a reference's own load and one loaded from it, the queueing verbs, a raising shared reference's load, one whose raise is its load with its parameters, a directive and fenced content are clean, got ${report(ok)}`);
 
     const none = write(dir, 'skills/ledger-c-process/SKILL.md', [...backbone(), RAISE, ''].join('\n'));
     const open = write(dir, 'skills/ledger-d-process/SKILL.md', backbone('## Step 1: Talk', '', 'Load **[talk.md](references/talk.md)** and follow its instructions as written.', '', 'Load **[gaps.md](references/gaps.md)** and follow its instructions as written.').join('\n'));

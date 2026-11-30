@@ -39,7 +39,7 @@ Then open the conversation; never stop in silence once you have read. The openin
 
 ## The Hunt
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+A call, or a fact only the person holds, its place and flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
 
 The rigour holds — the symptoms, then the code, and the root cause settled before any fix is set out. Within it the work is yours to order.
 

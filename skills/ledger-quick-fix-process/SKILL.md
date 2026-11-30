@@ -71,7 +71,7 @@ A refusal names the way on.
 
 ### The Person
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+A call, or a question for the person, its flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
 
 Every question for the person goes through `raise`: one asked in plain prose is a slip. One you raise in this conversation is drawn here, and parks nothing. One a fix's builder asks parks its fix, as the task loop says, and waits on the person; the other fixes carry on.
 

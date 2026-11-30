@@ -6,7 +6,7 @@
 
 Each task goes from ready to done: started, built by its builder in a worktree of its own, reviewed whole by the reviewers you chose for it until a round passes, its nits fixed by you, its account taken, then landed into its phase's stack. The loop takes on as many tasks as can run, and runs until every task of phase {N} is done or closed. A quick-fix's tasks differ where **A Quick-Fix's Tasks** says. Its calls and questions land at `{work_unit}.{place}`, the place the caller names: the build's, `implementation`, or the review phase's for its fix tasks.
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+A call, or a question for the person, met in a task, its flags as **[outside-the-plan.md](outside-the-plan.md)** gives them: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
 
 ## Taking Tasks
 

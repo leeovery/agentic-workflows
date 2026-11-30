@@ -1,14 +1,26 @@
 # Raising a Call
 
-*Shared reference. Loaded where a call is raised, drawn or answered.*
+*Shared reference. Loaded by the discussion, the investigation, the specification, the build, a quick-fix's and the review phase, at the point each raises a call.*
 
 ---
 
-How a call you would make for the person is raised: the engine seals your answer first, then decides whether it reaches them.
+One call you would make for the person, raised: the engine seals your answer, then decides whether it reaches them; where it does, their answer is recorded against it.
 
-Where this conversation has loaded this file already, with no compaction since, carry on from that load.
+Where this conversation has read this file already, with no compaction since, follow it from that reading.
 
-A call is a choice you would make for the person: what the product is and does, and equally a data model, a contract, the code's insides or the process. What the person settles themselves in a conversation, in their own words or by agreeing a view you put to them, is their decision and no call. Every call goes through a raise, the obvious ones included, however sure you are. A raise seals your answer, your lean, before the person sees anything, so their answer shows how well your calls match theirs. The ask rule, the engine's arithmetic over those answers, decides whether a call reaches them; your confidence never does. A call that goes ahead lands as yours, for them to review and replace.
+It takes, from its caller's load:
+
+- `place` — where the raise lands, `{work_unit}.{phase}` or `{work_unit}.{phase}.{topic}`.
+- `flags` — the raise's flags for this call, as the caller's door gives them: `--answers {id}`, or `--replaces {id} --reason {reason}` with any `--cause`; and any `--fact`, `--parks` or `--always`.
+- `put` — `talk` where a call that reaches the person is said in the conversation; `screen` where it is drawn.
+- `handed` — `yes` where the person has handed the point to you; left out otherwise.
+
+After return, the caller reads:
+
+- `result` — `fact` where checking or the record settled it and nothing was raised; `landed` where the call landed as your decision; `waiting` where it waits its turn; `open` where the person turned to something else and the raise stays open; `answered` where their answer is recorded.
+- `convergence` — present where their answer carried it.
+
+A call is a choice you would make for the person: what the product is and does, and equally a data model, a contract, the code's insides or the process. What the person settles themselves in a conversation, in their own words or by agreeing a view you put to them, is their decision and no call. Every call goes through a raise, the obvious ones included, however sure you are. A raise seals your answer, your lean, before the person sees anything, so their answer shows how well your calls match theirs. The ask rule decides whether a call reaches them; your confidence never does. A call that goes ahead lands as yours, for them to review and replace.
 
 Some calls always reach the person, whatever the counts: one that replaces their own decision, a point from before, danger (an answer that could destroy, overwrite or expose data or secrets, or weaken permissions or security), and a kind under one of their care entries. The engine can tell these only at a raise, so a call landed without one skips them.
 
@@ -18,83 +30,183 @@ Where the phase's skill names a call as yours to land yourself, one to work thro
 
 ## A. Is It a Fact?
 
-A question the code, the record or a run can answer is a fact: check it, never ask it and never raise it. Where the phase records findings, what checking shows lands as one, for a call to rely on.
+A question the code, the record or a run can answer is a fact: check it, never ask it and never raise it.
 
-Find out before you lean. Where a call has more than one way and evidence can tell them apart (a spike, research, the source read, how open-source products do it), get the evidence first, then raise.
+Find out before you lean. Where a call has more than one way and evidence can tell them apart (a spike, research, the source read, how open-source products do it), get the evidence first.
 
 The record settles a question one of two ways:
 - **The record states the answer:** a current decision, the spec or the brief says it. That is a fact: work from it, and decide nothing again.
 - **The record leaves one answer:** nothing states it, and what is decided admits no other. That is a call, raised with `sort` `one`.
 
-A fact, once checked or read from the record:
+#### If it is a fact
+
+Check it, or read it from the record. Where the phase records findings, what checking shows lands as one, for a call to rely on. `result` is `fact`.
 
 → Return to caller.
 
-A call:
+#### Otherwise
 
 → Proceed to **B. The Call**.
 
 ## B. The Call
 
-The phase's skill gives a raise's place and flags. Add `--relies-on {entry_id}` for each entry the call rests on, a finding or an earlier decision: the decision the raise lands carries those links, and a later replacement of one flags it.
+Add `--relies-on {entry_id}` for each entry the call rests on, a finding or an earlier decision: the decision the raise lands carries those links, and a later replacement of one flags it.
 
-The call is one JSON object on stdin, through a quoted heredoc (`<<'JSON'`), each text field one line except `mechanism`:
+The call is one JSON object on stdin, through a quoted heredoc, each text field one line except `mechanism`:
 
-```json
-{"question", "rows": [{"key", "name", "text", "notice"}], "lean", "why", "sort": "one|several", "mechanism", "product_wide"}
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs raise {place} {flags} [--relies-on {entry_id} …] <<'JSON'
+{"question": "{question}", "rows": [{"key": "{key}", "name": "{name}", "text": "{text}", "notice": "{notice}"}], "lean": "{key}", "why": "{why}", "sort": "{sort:[one|several]}", "mechanism": "{mechanism}", "product_wide": {product_wide:[true|false]}}
+JSON
 ```
 
 - **`question`:** what is being decided, product first and read cold: the person pictures the behaviour with no code in front of them.
 - **`rows`:** the answers, each one rule; two at least, or one at least on a replacement.
   - `key` is the row's id, never shown: the screen numbers the rows 1, 2, 3 as it draws them. Never use the screen's own `t`, `e`, `technical`, `explain`, `comment` or `keep`, and use a number only where it is the row's place among the rows, from 1.
   - `name` is a word or two naming the answer; `text` the answer as the decision will hold it; `notice` what the person would notice were it built.
-  - On a replacement, the rows are your proposed answers, and the screen adds the person's keep row, drawn last. Never propose the decision's answer as it stands: keeping it is the person's keep row.
+  - On a replacement, the rows are your proposed answers, and the person's keep row is added, last. Never propose the decision's answer as it stands: keeping it is the person's keep row.
 - **`lean`:** the key of the row you would pick. Your lean goes here alone, never in the rows' words, the mechanism or anything else the call holds: the engine may ask blind, holding it back.
 - **`why`:** why you lean so; the decision's reason where the call lands as yours.
 - **`sort`:** `one` where the record (decisions made, sibling work, the brief), a platform or industry convention, or first principles admit exactly one defensible answer; `several` where the answer turns on what the person wants or knows. The engine counts them apart: a `one` goes ahead as yours until the person's overrules of such calls pass their threshold; a `several` is asked until their answers on its kind show your calls match.
 - **`mechanism`:** how it works beneath, in the code's terms, shown only when the person asks for it.
 - **`product_wide`:** `true` where the answer is a rule for the whole product, `false` where it holds for this work alone.
 
-A fact only the person holds, such as a deadline, an outside constraint or an account you cannot reach, is raised with `--fact` where the phase's skill gives that door. Its payload is `{"question", "rows", "mechanism", "product_wide"}`: no `lean`, `why` or `sort`, and `rows` `[]` unless the answers are few and known. It is always asked, and counts for nothing in what the engine learns.
+A fact only the person holds, such as a deadline, an outside constraint or an account you cannot reach, is raised with `--fact` where the caller's door gives it. Its payload is `{"question", "rows", "mechanism", "product_wide"}`: no `lean`, `why` or `sort`, and `rows` `[]` unless the answers are few and known. It is always asked, and counts for nothing in what the engine learns.
 
 → Proceed to **C. What the Raise Answers**.
 
 ## C. What the Raise Answers
 
-The answer's `decision` is the engine's:
+The answer's `decision` is the engine's. `{id}` is the id it answered as `raise`.
 
-- **`ask`:** the person is asked, with your lean: drawn on a screen, or, where the phase's skill puts raises in the talk, said in your own words.
-- **`blind`:** the same, with your lean held back. Say nothing of it until they have answered.
-- **`proceed`:** nothing is asked: the call landed as your decision. Carry on from it.
-- **`check`:** nothing is asked or landed: the engine reads it as a fact you can find out. Check it, and raise it again only where checking cannot settle it; raised again, it asks.
+#### If `decision` is `proceed`
 
-Where the phase's skill says a raise waits its turn, as the build's do, an `ask` or a `blind` does what that skill says.
-
-A `proceed`, or an `ask` or a `blind` that waits its turn:
+Nothing is asked: the call landed as your decision. Carry on from it. `result` is `landed`.
 
 → Return to caller.
 
-A `check`:
+#### If `decision` is `check`
 
-→ Proceed to **A. Is It a Fact?**.
+Nothing is asked or landed: the engine reads it as a fact you can find out. Check it; raised again because checking cannot settle it, it asks.
 
-An `ask` or a `blind`:
+→ Return to **A. Is It a Fact?**.
 
-→ Proceed to **D. Recording Their Answer**.
+#### If the answer carries `parked`
 
-## D. Recording Their Answer
+The question waits its turn, as the build's do, and the caller says what waits on it. `result` is `waiting`.
 
-A raise is not a gate: its answer never goes to `gate`. `{id}` is the id the raise, or its draw, answered as `raise`.
+→ Return to caller.
 
-- **One of the ways picked:** the screen's keep row among them, `raise answer {id} --pick {n}`, with `{"why"}` on stdin, the person's reason as they gave it. `{n}` is the number the screen drew the row under, or, for a raise put in the talk, the way's `pick`. Where they first disagreed and then came round to your lean, add `"who_moved_whom": "claude-moved-person"`, never on a blind question or the keep row; every other value is the engine's.
-- **Their own answer:** a Comment that gives it among them, `raise answer {id} --own`, with `{"text", "why"}`, adding `"rules_out": ["{ruled out}"]` for what their words rule out.
-- **"Don't care", or "your call":** `raise answer {id} --dont-care`, nothing on stdin: your lean lands as your decision, marked as their "don't care", and settles this question alone; it is no evidence of how they would have answered. While a raise is open, this is the only door for it, never the phase's own decision door: the engine counts these answers to suggest dropping a care entry.
+#### If `handed` is `yes` and the call is not one that always reaches the person
 
-The person may also:
-- **Not follow it:** at a screen's Explain or in words in the talk, `raise answer {id} --didnt-follow`; explain it again, then, on a screen, `raise show {id}`. The question stays open.
-- **Ask for the technical side:** on a screen or in the talk, `raise show {id} --technical`, which answers the mechanism; on a screen, `raise show {id}` hides it again.
-- **Comment or ask about it:** talk it through, then, on a screen, `raise show {id}`.
+The person handed it to you, so it lands as yours, marked as their "don't care":
 
-Where the answer carries `care_drop`, propose dropping that care entry, as the framework says.
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care
+```
+
+`result` is `landed`.
+
+→ Return to caller.
+
+#### If `put` is `screen`
+
+The raise is drawn: emit its sections per their markers. The turn ends on it.
+
+→ Proceed to **D. Their Answer**.
+
+#### Otherwise
+
+Put it to the person in the talk, in your own words, as the caller's skill says, from what the answer carries: its `question`, and its `ways` in the order given, each with what the person would notice. On an `ask`, your `lean`, the `pick` of the way you lean to, and its `why`; on a `blind`, nothing of your lean until they have answered. A fact gives `lean` and `why` only where you gave them.
+
+→ Proceed to **D. Their Answer**.
+
+## D. Their Answer
+
+**STOP.** Wait for the person's answer.
+
+**If they answer it:**
+
+→ Proceed to **E. Recording It**.
+
+**If they did not follow it:**
+
+Record that, `raise answer {id} --didnt-follow`, nothing on stdin. Explain it again, plainer; on a screen, draw it again, `raise show {id}`.
+
+→ Return to **D. Their Answer**.
+
+**If they ask for the technical side:**
+
+`raise show {id} --technical` answers the mechanism: in the talk, say it; on a screen, it is drawn with it, and `raise show {id}` hides it again.
+
+→ Return to **D. Their Answer**.
+
+**If they comment on it, ask about it, or give half an answer:**
+
+Talk it through; the question stays open meanwhile. On a screen, draw it again once it is talked through, `raise show {id}`.
+
+→ Return to **D. Their Answer**.
+
+**If they turn to something else:**
+
+The raise stays open, and the question with it: carry on with what they turned to. `result` is `open`.
+
+→ Return to caller.
+
+## E. Recording It
+
+A raise is not a gate: its answer never goes to `gate`.
+
+#### If `put` is `talk` and their answer has a problem you can see and the call was not asked blind
+
+Say so, with the reason, as you would of anything said in the talk; the question stays open until it settles. A blind question's first answer is recorded as given, since that is what it measures.
+
+→ Return to **D. Their Answer**.
+
+#### If they picked one of the ways
+
+`{n}` is the number the screen drew the row under, the keep row's among them, or, in the talk, the way's `pick`. On stdin, `{"why"}`, the person's reason as they gave it. Where they first disagreed and then came round to your lean, add `"who_moved_whom": "claude-moved-person"`, never on a blind question or the keep row; every other value is the engine's.
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --pick {n} <<'JSON'
+{"why": "{why}"}
+JSON
+```
+
+→ Proceed to **F. After Their Answer**.
+
+#### If they gave an answer of their own
+
+On a screen, a Comment that gives it. On stdin, `{"text", "why"}`, adding `"rules_out": ["{ruled out}"]` for what their words rule out:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --own <<'JSON'
+{"text": "{their answer}", "why": "{why}"}
+JSON
+```
+
+→ Proceed to **F. After Their Answer**.
+
+#### If they said "don't care" or "your call"
+
+Your lean lands as your decision, marked as their "don't care", and settles this question alone; it is no evidence of how they would have answered. While a raise is open, this is the only door for it, never the phase's own decision door: the engine counts these answers to suggest dropping a care entry.
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care
+```
+
+→ Proceed to **F. After Their Answer**.
+
+## F. After Their Answer
+
+`result` is `answered`, with the answer's `convergence` where it carries one.
+
+#### If the answer carries `reveal`
+
+Say where you stood: your lean, and whether they took it. Where it carries `dont_care`, say that your lean landed as your decision. Talk it through where they want to; a change they make now is a replacement of theirs, through the caller's door.
+
+→ Return to caller.
+
+#### Otherwise
 
 → Return to caller.

@@ -6,7 +6,7 @@
 
 A question is asked as it comes to wait, or when the person turns to the questions waiting on them: one, several in the order they queued them, or all of them, oldest first. The questions waiting, each with the tasks it parks, are `raise waiting {work_unit}`. The other tasks carry on while you talk.
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+The person's answer to each question drawn below: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** from **D. Their Answer**, with put = `screen`, and follow its instructions as written.
 
 Take the questions one at a time. For each, say first what it is about, in full and product first, from the work as it stands now, then draw it from its park:
 

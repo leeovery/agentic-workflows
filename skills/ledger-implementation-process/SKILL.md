@@ -32,8 +32,6 @@ node .claude/skills/ledger-engine/scripts/engine.cjs enter implementation {work_
 
 A refusal names the way on: say it in a line. Where another session holds the checkout's code or the unit's build, the entry asks first; carrying on from it ends the turn.
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
-
 Then read what the DATA names: the unit's `record` and its `affected` entries, by running each call, and the `build log`, beside the ledger. Each affected entry is confirmed (`ledger hold`) or replaced before the work resting on it goes on. The rest of the DATA is where the build stands:
 - Each `phase` line, and the `fixes owed` beneath one, say where the phase is.
 - Each task `in flight` says what it waits on. A task with no builder dispatched here goes the way its line names, through the task loop. One at its gate is drawn there again; one behind the task in flight, or parked on a question, waits — none of these is ever sent to a new builder.
@@ -56,6 +54,8 @@ Phases overlap where they can. A phase relying on nothing unfinished may start w
 No task ready with a phase still to start means that phase starts next.
 
 ### The Person
+
+A call, or a question for the person, its flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
 
 Every question for the person goes through `raise`: one asked in plain prose is a slip. A waiting question is never a gate, and the build never goes back to a menu for one.
 

@@ -6,7 +6,7 @@
 
 The writer assembles `spec.md` from the records alone; `spec land` checks it and commits it; a review pass reads what changed against the records and the code; what a pass finds goes to the writer, the ledger or the person; and the loop runs until a pass changes nothing. Each agent is briefed, then called, and the work waits on its result. Every change to `spec.md` is the writer's, never yours.
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+A gap raised, its flags as the skill's **Doors** gives them: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.specification`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
 
 ## The Writer
 
