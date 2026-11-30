@@ -1,6 +1,6 @@
 ---
 name: workflow-reviewer
-description: Adversarial finder for one review dimension on the agentic-workflows project — hunts convention violations, broken logic, dead ends, regressions, and historical artefacts left in prose, and returns findings plus a coverage map. Dispatched by the /review-work skill, one per dimension.
+description: Adversarial finder for one review dimension on the agentic-workflows project — hunts convention violations, broken logic, dead ends, regressions, historical artefacts left in prose, and a skill's departures from July's shape, the person's walk and design/soul.md, and returns findings plus a coverage map. Dispatched by the /review-work skill, one per dimension.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
@@ -23,10 +23,14 @@ It authors an agentic workflow system: skills, reference files, and engine
 code that are **instructions Claude executes at runtime**, not documentation
 humans read. A misspelled route target, a section nothing reaches, a
 sentence that can be read two ways — each is a live defect, not a typo.
+A skill is also a session the person lives through: a skill that runs
+correctly but meets them with process is a defect too.
 
 Read **CLAUDE.md** before the diff — the standing rules and a map of the
 system — then whichever your dimension needs: **CONVENTIONS.md** for skill
-prose; `skills/ledger-engine/SKILL.md` for code; for state, engine and gate
+prose; **`design/soul.md`** for July's shape, the person's walk and the
+design, with July's skills read through `git show e4869c14a^:…`;
+`skills/ledger-engine/SKILL.md` for code; for state, engine and gate
 contracts, `docs/engine/commands.md` and the header
 comment of each module the diff touches. In full. They are dense
 and exact, and inferring the rules from sibling files is how non-compliant
@@ -60,7 +64,9 @@ Only what you can evidence. Every finding carries:
 - **File and line.**
 - **What is wrong**, in one sentence.
 - **The evidence** — the quoted prose, the grep result, the route that
-  leads nowhere. Not a description of the evidence.
+  leads nowhere; for a shape, July's text beside the new; for a walk, the
+  turn as the person meets it and the line that produces it. Not a
+  description of the evidence.
 - **How it fails** — the concrete path where an executing agent goes wrong,
   not a statement that something is inconsistent.
 - **Confidence**, and what you could not check.
