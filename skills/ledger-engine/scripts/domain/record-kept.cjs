@@ -4,7 +4,8 @@
 // Domain ring: whether a topic's record is kept as the doors keep it, as its
 // close is checked (6.4.6) — the engine's `record-kept` item of decided's
 // checklist (checklist.cjs), worked out at every call and never kept, as
-// `assets-linked` is. Each fault names what it found and its way on:
+// `assets-linked` is. Each fault names what it found and its way on, and
+// any of them holds the item open:
 //
 // - A file in the state the layout has no place for, whatever folder it is
 //   in: no door writes one, the layout hook refuses Claude's own write of
@@ -22,11 +23,13 @@
 //   from the entry it informs once the topic is decided (9.10.11). A link to
 //   another unit's file, which no entry of this one can link (asset.cjs,
 //   `homeOf`), is passed over.
-// - A commit on the state branch made by hand, since the topic was last
-//   entered (place-entry.cjs): one that lacks the trailer every engine
-//   commit carries (state-worktree, `doorMessage`), once one carrying it is
-//   on the branch — the history from before the trailer is never judged.
-//   It stands as found until the topic is entered again.
+//
+// A commit on the state branch made by hand since the topic was last entered
+// (place-entry.cjs) is a warning, never a fault: it is made, and holding the
+// close undoes nothing, so it is named for Claude to tell the person and to
+// weigh in its own `compliance` read. It is one that lacks the trailer every
+// engine commit carries (state-worktree, `doorMessage`), once one carrying it
+// is on the branch — the history from before the trailer is never judged.
 // ---------------------------------------------------------------------------
 
 const { stateRoot } = require('../kernel/state-root.cjs');
@@ -83,7 +86,8 @@ function handCommitsSince({ git }, since) {
 
 /**
  * What stands between the topic's record and its being kept as the doors
- * keep it, each with its way on; none where nothing does.
+ * keep it, each with its way on; none where nothing does. The commits made
+ * by hand since the topic was entered are pushed to `warnings`.
  * @param {string} cwd @param {string} unit @param {string} topic @param {string[]} warnings
  * @returns {string[]}
  */
@@ -100,8 +104,11 @@ function recordFaults(cwd, unit, topic, warnings) {
     [straysOf(changes), (files, it) => `the state holds ${files}, outside Ledger's layout — remove ${it}, or move ${it} into the layout`],
     [uncommittedOf(root, unit, topic, changes, told, linked), (files) => `${files} left uncommitted — commit the unit: engine commit ${unit} -m "<message>"`],
     [told.filter((file) => !coveredBy(linked, file)), (files, it) => `${topic}'s log links ${files}, which no entry links — link ${it} from the entry it informs: asset add ${unit} <path> --entry <id> --status <canonical|reference>`],
-    [since === null ? [] : handCommitsSince(worktree, since), (files, it) => `${files} committed on the state branch by hand since ${topic} was entered, not through a door — check what ${it} changed went through the door that writes it`],
   ];
+  const hand = since === null ? [] : handCommitsSince(worktree, since);
+  if (hand.length > 0) {
+    warnings.push(`${hand.join(', ')} committed on the state branch by hand since ${topic} was entered, not through a door — tell the person, and check in compliance that what ${hand.length === 1 ? 'it' : 'each'} changed went through the door that writes it`);
+  }
   return found.filter(([files]) => files.length > 0).map(([files, say]) => say(files.join(', '), files.length === 1 ? 'it' : 'each'));
 }
 

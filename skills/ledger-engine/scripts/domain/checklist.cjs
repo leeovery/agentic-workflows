@@ -50,37 +50,38 @@
 // the person, no item the build's log claims resolved left live in the
 // inbox, and the unit's records indexed (finish-checks.cjs); a directive's
 // check passing (directives.cjs); and a topic's record kept as the doors keep
-// it (record-kept.cjs) — what the engine cannot see of that, a call made
-// without a raise or a file written by hand where a door writes it, left to
-// Claude's own `compliance` item. One of Claude's items the engine sees part
-// of, and refuses its mark while it finds it wanting: decided's closing pass,
-// done or skipped only once a pass has reported on the topic; done while the
-// topic has not moved since the latest pass's mark (agent-state.cjs,
-// `closingPasses`), or where it moved and the person declined another, the
-// mark recording `declined`, a decline refused while there is nothing to
-// decline; and the close asks it again of the mark, so one gone stale since
-// is marked again. What a call reads for them is read once (`reads`). Whether
-// every engine item of a checklist holds is read beside the verbs too, as the
-// build's stop asks it of a phase's start (`engineItemsHold`). An open engine
-// item may name its way on: the phase review's, what stands in the way of it,
-// its settlement among them (phase-settlement.cjs). Phase 1's close is
-// refused beyond its items until the verify setup is recorded (12.3.3). The
-// first phase start's close of a build decides whether the unit has a branch
-// of its own and makes it, once nothing refuses the close and before it
-// records itself, recording it as `build.branch` beside its close and
-// answering it as `branch`; each later one brings the default branch into
-// that branch, readied first where this clone lacks it (unit-branch.cjs,
-// 6.4.13, 7.2.36) — a refusal of either writing nothing, a conflict's leaving
-// the merge begun in a worktree it names. A phase's close commits, beside the
-// manifest, every record its folder holds — the reports its items read, its
-// consolidation report, its settlement (round-report.cjs, `phaseRecords`) —
-// so a second clone reads the phase as this one did.
-// An item applies only where the unit has its step: the sweep between
-// topics where it has more than one live topic; the review passed where it
-// has a review phase; the records indexed where the checkout's knowledge
-// base is set up. No phase starts before
-// ready to build's yes begins the build (11.8.3), so a phase's start has no
-// checklist until then.
+// it (record-kept.cjs), a commit made by hand since the topic was entered
+// named as a warning — what the engine cannot see of that, a call made
+// without a raise or a file written by hand where a door writes it, and what
+// a hand commit changed, left to Claude's own `compliance` item. One of
+// Claude's items the engine sees part of, and refuses its mark while it finds
+// it wanting: decided's closing pass, done or skipped only once a pass has
+// reported on the topic; done while the topic has not moved since the latest
+// pass's mark (agent-state.cjs, `closingPasses`), or where it moved and the
+// person declined another, the mark recording `declined`, a decline refused
+// while there is nothing to decline; and the close asks it again of the mark,
+// so one gone stale since is marked again. What a call reads for them is read
+// once (`reads`). Whether every engine item of a checklist holds is read
+// beside the verbs too, as the build's stop asks it of a phase's start
+// (`engineItemsHold`). An open engine item may name its way on: the phase
+// review's, what stands in the way of it, its settlement among them
+// (phase-settlement.cjs). Phase 1's close is refused beyond its items until
+// the verify setup is recorded (12.3.3). The first phase start's close of a
+// build decides whether the unit has a branch of its own and makes it, once
+// nothing refuses the close and before it records itself, recording it as
+// `build.branch` beside its close and answering it as `branch`; each later
+// one brings the default branch into that branch, readied first where this
+// clone lacks it (unit-branch.cjs, 6.4.13, 7.2.36) — a refusal of either
+// writing nothing, a conflict's leaving the merge begun in a worktree it
+// names. A phase's close commits, beside the manifest, every record its
+// folder holds — the reports its items read, its consolidation report, its
+// settlement (round-report.cjs, `phaseRecords`) — so a second clone reads the
+// phase as this one did.
+// An item applies only where the unit has its step: the sweep between topics
+// where it has more than one live topic; the review passed where it has a
+// review phase; the records indexed where the checkout's knowledge base is
+// set up. No phase starts before ready to build's yes begins the build
+// (11.8.3), so a phase's start has no checklist until then.
 //
 // A mark counts only once made after the record's last close, so a point
 // closed again — a decided topic a message set back in progress (10.2.7,
@@ -420,11 +421,11 @@ const POINTS = Object.freeze({
       { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message raised and answered', check: mailboxEmpty },
       {
         key: 'record-kept',
-        text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry, no commit made by hand since it was entered',
+        text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry',
         check: (named) => recordFaultsOf(named).length === 0,
         way: (named) => recordFaultsOf(named).join('; '),
       },
-      { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door writes it' },
+      { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written or committed by hand where a door does it' },
       { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close' },
     ],
     shows: ownSkips,
