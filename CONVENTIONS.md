@@ -12,9 +12,9 @@ Explain clearly, in plain words, and unambiguously: an ambiguity costs Claude th
 
 ## Who Holds What
 
-Ledger is mostly field, with a few corridors (Fields and Corridors). The engine holds the structure, the same every time: the state, the verbs that are the only way to change it, their refusals, and the screens and gates the person sees. The person holds the product and the calls put to them. Claude works everything else by its own judgment.
+Ledger is mostly field, with a few corridors (Fields and Corridors). The engine holds the structure, the same every time: the state, the verbs that are the only way to change it, their refusals, and the screens and gates the person sees. The person holds the product and the calls put to them. Claude works everything else: by the paths its skill describes, followed by default, and by its own judgment where the work calls for leaving them.
 
-Control flow lives in the engine, never in prose. A skill never branches on a status it read or on the person's answer at a gate: it does what the engine's verbs return.
+Where the work goes on a status, a position or a gate's answer is the engine's. A skill never branches on a status it read or on the person's answer at a gate: it does what the engine's verbs return. Its routes order its own steps and sections, nothing more.
 
 ## Where a Rule Goes
 
@@ -23,7 +23,7 @@ Every rule a skill would carry is one of three kinds, and each kind has one home
 | Kind | What it covers | Its home | What the prose keeps |
 |---|---|---|---|
 | Contract | where something lands, the shape it takes, what gets recorded, which door a change goes through, what the person sees | a verb that is the only door — it picks the path, writes the shape, records the event and refuses what is wrong — with the hooks and checks behind it | one line naming the verb |
-| Required procedure | steps that must all happen before a point, in any order: a topic's close, a phase's start and close, finish | an item on the engine's checklist for that point | the checklist's name |
+| Required procedure | actions that must all happen before a point, in any order: a topic's close, a phase's start and close, finish | an item on the engine's checklist for that point | the checklist's name |
 | How-to | everything else: conduct and method, how Claude takes part and how the work is done | the phase skill, at the step or reference where it applies | kept where it is taste, how a senior engineer would do the work; cut where it compensates for an older model |
 
 Ask of each rule, in this order:
@@ -42,13 +42,13 @@ A behaviour Ledger gets wrong is fixed by deleting the prose that causes it, nev
 
 ## The Phase Skill
 
-A phase skill says how its session goes first: what the phase is for, how Claude takes part, the steps of its arc, the loop between turns, and the moments that call for each tool and door. Then it fences its field and gives its corridors' moves (Fields and Corridors), with each tool and each door at its point of use, never gathered in a list. Its fence:
+A phase skill says how its session goes first: what the phase is for, how Claude takes part, the steps of its arc, the loop between turns, and the moments that call for each tool and door. Then it fences its field and gives its corridors' moves (Fields and Corridors), with each tool and each door at its point of use, never gathered in a list: no inventory cut off from its moments, such as a section of doors or of tools. A list of moments, each opening on its moment and naming the tool it calls for, is not such a list. Its fence:
 - **Which phase and which piece of work this is** — its arguments, as the engine's handoff table declares them.
 - **Its goal** — what the phase is for, and where it sits: what feeds it, and what reads what it leaves.
 - **Its done-condition** — what is true when the phase can be left, stated as what the engine holds.
 - **What it leaves in the record** — the content it writes, in the places the layout keeps for it.
-- **Its tools** — what it holds for Claude to reach for, such as research or a background agent, each introduced by the moment that calls for it, with a line saying what it is for.
-- **The verbs it names** — one line for each door that keeps the record or moves state, at the point it is used, saying what it is for. A door line is complete: the call's form, its stdin payload, its quoting, and any field of its answer the skill must use or say. The rest of each verb's contract is in `docs/engine/commands.md`, which no skill loads. A refusal is the framework's to take; a door line adds to it only where the way on is not the one the refusal names. A raise's door line gives where the phase raises — its place and its flags; the call's payload, what the raise answers and how the person's answer is recorded are the ask rule's (The Framework Load).
+- **Its tools** — what it holds for Claude to reach for, such as research or a background agent, each introduced by the moment that calls for it, with a line saying what it is for; never in an inventory of their own.
+- **The verbs it names** — one line for each door that keeps the record or moves state, at the point it is used, saying what it is for. A door line is complete: the call's form, its stdin payload, its quoting, and any field of its answer the skill must use or say. The rest of each verb's contract is in `docs/engine/commands.md`, which no skill loads. A refusal is the framework's to take; a door line adds to it only where the way on is not the one the refusal names. A raise's door line gives where the phase raises — its place and its flags; the call's payload, what the raise answers and how the person's answer is recorded are the ask rule's (The Framework Load). Where a phase puts its raises in the talk, its skill says how an `ask` or a `blind` is put to the person, and restates nothing of the ask rule's.
 - **Its checklists** — each closing point it works towards, by name, where it has any: discussion's decided, at a topic's close; specification's ready to build; the build's phase start and phase close, for each phase of its cut; and the review phase's finish. Discovery, experiment and investigation have none. A feature's discussion closes into its spec with no gate, and specification works decided and ready to build together, on one screen; a quick-fix's finish runs at the close of its own session, and it reaches the review phase only when the person asks.
 - **Its hard edges** — what the engine can't enforce, a line each, where it has any.
 
@@ -68,7 +68,7 @@ A **field** is where Claude works by its own judgment: where a conversation goes
 
 A field's size is how far Claude goes on its own, and it grows toward delivery:
 - **Discussion and discovery** — the smallest. The conversation ranges freely, but it is collaborative: the person is there to talk, and Claude explores with them, never off on its own. The paths matter most here.
-- **The build** — the widest. Claude builds the product, not the task list: it explores, challenges the plan, and brings a decision back into conversation where the code shows the plan wrong, rather than following the tasks blindly. Its corridors are few — marking work off, the commit door, the gates, the orchestration of its agents — and everything between them is Claude's.
+- **The build** — the widest. Claude builds the product, not the task list: it explores, challenges the plan, and brings a decision back to the person through a raise where the code shows the plan wrong, rather than following the tasks blindly. Its corridors are few — answering its gates, writing a phase's tasks and plan, marking work off, the orchestration of its agents — and everything between them is Claude's.
 
 In the build, nothing Claude does in the field leaves it except through a verb or a gate: what reaches the person, what gets recorded and every question to the person; the layout hook, the commit door and the checklists refuse the rest. In a phase that talks, the conversation reaches the person in plain prose; what gets recorded still goes through a verb, or into a log the layout keeps.
 
@@ -173,14 +173,14 @@ When Ledger moves to a new model, the model pass is a session entering each phas
 
 Skill and reference files are loaded into Claude's context. Conduct and voice are written with the same care as a door line: kept where they are taste, cut only where they compensate for an older model. An engine instruction, a route, a payload or a corridor's move is cut only after the removal check.
 - **The removal check.** Before a line goes, list every engine feature it fed — a verb, a flag, a payload field, a field of an answer it used or said, a line of the DATA it read — and confirm each still has a caller in the skill or its references. One left with none keeps its line, or is brought to the person as a cut.
-- **Lean.** What a thing is for is explanation (Where a Rule Goes); a method's why is kept only where it changes what Claude does. No backstory, and no line about the file itself. A sentence for a case the work never hits, or a feature no consumer uses, is deleted.
+- **Lean.** What a thing is for is explanation (Where a Rule Goes); a method's why is kept only where it changes what Claude does. No backstory, and no line about the file itself beyond its purpose line. A sentence for a case the work never hits, or a feature no consumer uses, is deleted.
 - **One action, one form.** An action takes the same form wherever a skill and its references name it. Two doors for one trigger get a line that decides between them.
 - **The clean path.** No retry branch for a tool or agent that fails, no guard for a state only a crash produces, no workaround for the harness. Interruption and resume stay first-class: they are the entry's job.
 - **Written fresh.** Each file reads as though authored now: no "formerly", no "(new)", no note of what a change replaced.
 - **Plain words.** Name things as an engineer would, over coined terms. A compressed claim must be literally true.
 - **Context.** A phase loads no reference it does not use, and what it loads before its first question is counted.
 - **Decisions before commands.** Anything a command depends on — a flag, a derived value — is stated before the fenced command, never after it.
-- **Emphasis.** A bold label and a colon, `**IMPORTANT**:`, and rarely: a rule is obeyed for being explicit, never for being loud.
+- **Emphasis.** Rarely, and in a bold label's form (Headings): a rule is obeyed for being explicit, never for being loud.
 
 **Placeholders** mark what varies in a command, a payload Claude composes, and a line Claude says whose wording is fixed:
 
@@ -217,7 +217,7 @@ Nothing hands off inside a build, a quick-fix or a topic. An experiment's spawn 
 
 **Invoking** a skill is a Skill tool call: it adds the skill's instructions to the running context and clears nothing. Show the literal command — ``Invoke `/{skill} {args}`.`` — outside any fence; inside one it is printed, not run (lint check 14). **Loading** a reference reads it into the running context, nothing more.
 
-**Recovery.** After a compaction, a crash or a new session, the engine's note names what to re-read — the skill, the loads of its `## Instructions`, the reference of the step the conversation was in, and the place's documents — and the conversation carries on where it was. A skill carries no section of its own on resuming (lint check 38); a document its work needs re-read is named by the engine's note, never by prose. What the verbs record outlasts a compaction. A log may lag the conversation, and after a compaction it is caught up from the transcript of the conversation that wrote it: a topic's log names the conversations that wrote it, and in discovery the note names the log's transcript. A new conversation is caught up by its entry: `catch up` names the transcript of each conversation at the place before it that no entry has named since, and the framework says what is done with it, inside the phase's own opening.
+**Recovery.** After a compaction, a crash or a new session, the engine's note names what to re-read — the skill, the loads of its `## Instructions`, and the place's documents — and asks Claude to re-read the reference of the step it was working in, which Claude knows from the conversation: the engine tracks no step. Then the conversation carries on where it was. A skill carries no section of its own on resuming (lint check 38); a document its work needs re-read is named by the engine's note, never by prose. What the verbs record outlasts a compaction. A log may lag the conversation, and after a compaction it is caught up from the transcript of the conversation that wrote it: a topic's log names the conversations that wrote it, and in discovery the note names the log's transcript. A new conversation is caught up by its entry: `catch up` names the transcript of each conversation at the place before it that no entry has named since, and the framework says what is done with it, inside the phase's own opening.
 
 ## Display
 
@@ -226,11 +226,11 @@ Nothing hands off inside a build, a quick-fix or a topic. An experiment's spawn 
 - **A line or a payload Claude writes for a report**, which the engine draws.
 - **A code block Claude writes itself** — a diagram, a sample — which names its language on the fence, `text` for plain.
 
-**The engine's** is everything with a fixed shape or read from state: menus, gates, raises, lists, trees, a marker naming anything that varies, blockers. A skill authors no display block: anything that varies is the engine's, and a fixed line is Claude's, said inline. Judgment content inside an engine display reaches it as a payload file; a fact only the session holds, as a flag.
+**The engine's** is everything with a fixed shape or read from state: menus, gates, raises drawn on a screen, lists, trees, a marker naming anything that varies, blockers. A skill authors no display block: anything that varies is the engine's, and a fixed line is Claude's, said inline. Judgment content inside an engine display reaches it as a payload file; a fact only the session holds, as a flag. A raise a phase puts in the talk is Claude's own words, as that phase's skill says (The Phase Skill).
 
 **Content the person approves as the thing itself** — a change, spec prose — is shown verbatim in the form it will take, never framed in drawn borders, with a label or a line saying what it is.
 
-**The stop marker.** Where a skill's own step ends the turn on a question that is not a gate, the step ends on one line, `**STOP.** Wait for the person's answer.` It is rare, and the only stop a skill writes: a gate's stop is the engine's.
+**The stop markers.** Where a skill's own step ends the turn on a question that is not a gate, the step ends on one line, `**STOP.** Wait for the person's answer.` It is rare, and the only stop on a question a skill writes: a gate's stop is the engine's. Where a path ends the skill's work with nothing further to do, it ends on `**STOP.** Do not proceed — terminal condition.`
 
 ### Engine Sections
 
@@ -266,14 +266,16 @@ The keep skill (`ledger-keep`) keeps what is said, in any conversation, through 
 
 One H1 per file, its title — except the skills that only hand the work on, the start skill and the menus of the epic and the roadmap, which open on their frontmatter alone (lint check 8); discovery, a phase that talks, takes one. H2 for sections, H3 within them.
 
-SKILL.md's work is in top-level steps, `## Step N: {Name}`, numbered from 1 and set apart by `---`; there are no decimal sub-steps: drilling in happens in references. A reference's sections are lettered, `## A. {Name}`, when they run in order, and named for what they cover when they are a set of cases. Headings mark flow only; guidance within a section takes bold labels, `**Natural breaks.**`.
+A phase skill's work is in top-level steps, `## Step N: {Name}`, numbered from 1 and set apart by `---`; there are no decimal sub-steps: drilling in happens in references. A reference's sections are lettered, `## A. {Name}`, when they run in order, and named for what they cover when they are a set of cases. Within a step or a section, headings mark flow only: guidance inside it takes bold labels, never a heading of its own. The sections that frame a skill — Arguments, Instructions, Done When — and a reference's named cases are headings as they stand.
+
+A bold label takes one of two forms: a bold sentence opening a paragraph, ending on its period, `**Challenge, don't interrogate.**`; or a label before a colon opening a list item, `**Research:**`.
 
 Each step, and each section of a reference, ends on its route:
 - `→ Proceed to **{target}**.` — on to the next step, `**Step 2**`, or the next section of the reference, `**B. {Name}**`.
-- `→ Return to caller.` — back to whatever loaded the reference, whose next line takes over.
-- `→ Return to **[the skill](../SKILL.md)** for **Step N**.` — past the caller, to a step of SKILL.md, where a path lands somewhere the caller's next line does not.
+- `→ Return to caller.` — back to where the work was when the reference was loaded.
+- `→ Return to **[the skill](../SKILL.md)** for **Step N**.` — past the caller, to a step of SKILL.md, where a path lands somewhere other than where the work was.
 
-A section with more than one way out ends each on its own route. A route proceeds or returns, never another verb (lint check 5), and its target exists (lint check 6). A target is bold; only the route to the skill is a link.
+What every section of a reference needs may follow its purpose line, ending on `→ Proceed to **A. {Name}**.` A section with more than one way out ends each on its own route. A loop's section ends on its exits, inside the loop, where each is taken. A reference that is a set of cases read whole ends once, after its last; one whose cases are each entered alone ends each on its route. A route proceeds or returns, never another verb (lint check 5), and its target is a heading of its file, or, for the route to the skill, of SKILL.md (lint check 6). A target is bold; only the route to the skill is a link.
 
 ### The Framework Load
 
@@ -283,13 +285,13 @@ The framework loads once per conversation, at the head of the skill the conversa
 Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
 ```
 
-The section holds nothing else. A phase that raises a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — loads `raising-a-call.md` at the point a call comes up, in the step or reference where it raises, and nothing that never raises loads it (lint check 40):
+The section holds nothing else. A phase that raises a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — loads `raising-a-call.md` at the point a call comes up. Each file that raises loads it itself, or is loaded only from files that have it loaded; a shared reference that raises loads it itself; and nothing that never raises loads it (lint check 40):
 
 ```markdown
 Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 ```
 
-`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the call's payload field by field, what the raise answers, and how the person's answer is recorded. A phase skill keeps its own door lines for where it raises, and restates nothing it says. Discovery raises nothing, and never loads it.
+`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the call's payload field by field, what the raise answers, and how the person's answer is recorded. A phase skill keeps its own door lines for where it raises, and, where it puts raises in the talk, how an `ask` or a `blind` is put to the person; it restates nothing the ask rule says. A load met again is no repeated cost: the file opens on its own line saying that where the conversation has loaded it already, with no compaction since, Claude carries on from that load. Discovery raises nothing, and never loads it.
 
 An opening skill met later in a conversation — without the mod, a handoff invokes the next skill in the same one — carries on from the load already made. A skill only ever opened in place carries neither the section nor the load (lint check 27).
 
@@ -297,12 +299,14 @@ The framework holds what is true in every conversation, conduct first: what Ledg
 
 ### References
 
-A step's guidance lives in the reference its step loads, what holds across the step's turns among it: after a compaction, the engine's note names the reference of the step the conversation was in (Handoffs and Recovery). Within a step, a part goes inline or into a reference of its own by two weights: how often and how early its trigger comes, against its size and what its signpost must say.
+A step's guidance lives in the reference its step loads, what holds across the step's turns among it: after a compaction, the engine's note asks Claude to re-read the reference of the step it was working in (Handoffs and Recovery). Within a step, a part goes inline or into a reference of its own by two weights: how often and how early its trigger comes, against its size and what its signpost must say.
 - **Inline** — what every turn of the step needs. A part of a line or two is inline wherever its trigger comes: it costs less than its signpost.
-- **A reference** — a part needed only at a rare or late moment — a tool reached for, a request at any point, a once-a-project step, a corridor's move — loaded then and only then, even where the signpost and the file come to more words than the part would inline: until its moment, it stays out of the context.
+- **A reference** — a part needed only at a rare or late moment — a tool reached for, a request at any point, a once-a-project piece of work, a corridor's move — loaded then and only then, even where the signpost and the file come to more words than the part would inline: until its moment, it stays out of the context.
+
+Conduct some phases share and others do not lives in a shared reference those phases load.
 
 A reference is:
-- **Named** for what it covers, in kebab-case: `closing-pass.md`, `sending-a-message.md`.
+- **Named** for what it covers, in kebab-case: `closing.md`, `sending-a-message.md`.
 - **Headed** with its title, an attribution line, and a rule (lint check 10):
 
   ```markdown
@@ -313,7 +317,8 @@ A reference is:
   ---
   ```
 
-  A shared reference, under `skills/ledger-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for; a reference over 100 lines lists its sections after it.
-- **Loaded** by one line, never mid-sentence, the link bold and resolving (lint checks 7, 7b): `Load **[name.md](references/name.md)** and follow its instructions as written.` What it needs from the caller is named in the load line — ``… with topic = `{topic}`.`` — and is already in context. A reference whose instructions apply only where state says so has no Load line: the engine names it in the entry's DATA, with what it covers and when it applies, and its header reads `*Shared reference. Loaded where an entry's DATA names it.*`
-- **Nested where needed.** A reference may load another at the point it is needed, at any depth.
+  A shared reference, under `skills/ledger-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for.
+- **Loaded** by one line, never mid-sentence, the link bold and resolving (lint checks 7, 7b), in one of two forms. A load that needs no moment named stands alone: `Load **[name.md](references/name.md)** and follow its instructions as written.` A load at a moment opens on the moment and a colon: `{moment}: load **[name.md](references/name.md)** and follow its instructions as written.` What it needs from the caller is named in the load line — ``… with topic = `{topic}`, and follow its instructions as written.`` — and is already in context. One load names one file: where cases call for different files, each case is a load line of its own, such as a list item each, never one line naming several or a list of bare links.
+- **Nested where needed.** A reference may load another at the point it is needed, at any depth. Its link is written from where it sits: `name.md` for one beside it, `../../ledger-shared/references/name.md` for a shared reference from a skill's reference, and `name.md` again from one shared reference to another.
+- **Named by the engine** where its instructions apply only where state says so: it has no load line, the engine names it in the entry's DATA, with what it covers and when it applies, and its header reads `*Shared reference. Loaded where an entry's DATA names it.*`
 - **Deferring to the owner.** A single call of another skill's mechanic is a door line, written inline. A part that needs more of it invokes that skill or loads its reference at the point it is needed, carrying only what the caller knows. What is never restated is the owner's procedure, paths, naming and format. Where two files say the same thing, delete one rather than keep them aligned.

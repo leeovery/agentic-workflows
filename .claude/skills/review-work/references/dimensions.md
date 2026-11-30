@@ -26,17 +26,22 @@ shipped silently non-compliant work.
 - Skill file structure — the skeleton (steps, each a load and its route;
   requests at any point as H3s under `## At Any Point`), the
   `## Instructions` load directive pointing at `framework.md`, load
-  directive format, reference file naming and its opening purpose line,
+  directive format (a load at a moment opens on the moment and a colon; one
+  load names one file), reference file naming and its opening purpose line,
   lettered or named sections each ending on its route, inline or reference
-  by the two weights, a contents list on a reference over 100 lines.
+  by the two weights, `raising-a-call.md` loaded by each file that raises
+  or by every file that loads it.
 - The session first — a phase skill says how its session goes before its
   tools: what the phase is for, how Claude takes part, the steps of its
   arc, the loop between turns, and the moments that call for each tool and
   door. Then it fences its field (which phase and piece of work, what it is
   for and where it sits, its tools, what it records, its verbs, its hard
-  edges) and gives its corridors' moves. A tool or door gathered in a list
-  rather than at its point of use is a finding, and so is a counter-rule
-  added to fix a behaviour: the fix deletes the prose that caused it.
+  edges) and gives its corridors' moves, each corridor opening on its one
+  line that its moves run in order, none skipped. An inventory of tools or
+  doors cut off from their moments, such as a doors or tools section, is a
+  finding; a list of moments, each opening on its moment and naming its
+  tool, is not. A counter-rule added to fix a behaviour is a finding too:
+  the fix deletes the prose that caused it.
 - Explanation — a skill explains what Claude cannot know untold: what its
   phase is and where it sits, what each record, tool and door is for and
   who reads it. What Ledger is belongs to the framework's paragraph, never
@@ -90,8 +95,8 @@ now, with the current behaviour the only behaviour it has ever had.
 Walk the prose as a graph and prove every path terminates somewhere real.
 
 - Every `Proceed to`, `Return to`, and load target exists and is spelled as
-  the destination writes itself, and so does every SKILL.md section a
-  reference names as the one that loads another's procedure.
+  the destination writes itself, the step a route to the skill names among
+  them.
 - Every section has at least one inbound edge. Unreachable prose is a
   finding regardless of how correct it reads.
 - Every branch set covers its cases, first-match-wins ordering intact, no

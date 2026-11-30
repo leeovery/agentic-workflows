@@ -201,45 +201,59 @@ function checkBannedNav(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 6 — Internal routing-target existence. For "→ Proceed to **X**." and
-// "→ Return to **X**." where X is "Step N" or a lettered section ("B. Name"),
-// the same file must contain the matching heading. Skips caller returns,
-// backbone-escape links, and parameterised ({…}) targets.
+// Check 6 — Routing-target existence. A route, "→ Proceed to **X**." or
+// "→ Return to **X**.", names a heading of its own file: "Step N" matches a
+// step's heading by its number, any other target a heading word for word.
+// The route to the skill, "→ Return to **[the skill](../SKILL.md)** for
+// **Step N**.", names a heading of the file its link resolves to. Skips
+// caller returns, parameterised ({…}) targets, and a link that resolves
+// nowhere, which is check 7's finding.
 // ---------------------------------------------------------------------------
+
+/** Each heading's text in a file's lines. @param {string[]} lines */
+function headingsOf(lines) {
+  return lines.flatMap((line) => {
+    const hm = line.match(/^#{1,6}\s+(.+?)\s*$/);
+    return hm ? [hm[1]] : [];
+  });
+}
+
+/** Whether a route's target names one of the headings. @param {string} target @param {string[]} headings */
+function namesHeading(target, headings) {
+  const step = /^Step\s+(\S+)$/.exec(target.trim());
+  if (!step) return headings.includes(target);
+  const nre = new RegExp('^Step ' + step[1].replace(/\./g, '\\.') + '(?=[:\\s]|$)');
+  return headings.some((h) => nre.test(h));
+}
 
 function checkRouting(files) {
   const out = [];
-  const routeRe = /→\s*(?:Proceed to|On return, proceed to|Return to)\s+\*\*([^*]+)\*\*/g;
+  const routeRe = /→\s*(?:Proceed to|On return, proceed to|Return to)\s+\*\*([^*]+)\*\*(?:\s+for\s+\*\*([^*]+)\*\*)?/g;
   for (const file of files) {
     const lines = readLines(file);
     // Headings are collected from every line (not fence-filtered): a heading
     // shown inside a fenced example could only ever mask a broken route (a
     // harmless false negative), whereas fence-parity parsing is fragile and
     // could produce false positives — which this linter must never do.
-    const headings = [];
-    lines.forEach((line) => {
-      const hm = line.match(/^#{1,6}\s+(.+?)\s*$/);
-      if (hm) headings.push(hm[1]);
-    });
+    const headings = headingsOf(lines);
     lines.forEach((line, i) => {
       routeRe.lastIndex = 0;
       let m;
       while ((m = routeRe.exec(line))) {
-        const tgt = m[1];
-        if (tgt.includes('{')) continue; // parameterised
-        if (/^\[.*\]\(.*\)$/.test(tgt)) continue; // backbone-escape link
-        if (/^Step \d/.test(tgt)) {
-          const n = tgt.replace(/^Step\s+/, '').trim();
-          const nre = new RegExp('^Step ' + n.replace(/\./g, '\\.') + '(?=[:\\s]|$)');
-          if (!headings.some((h) => nre.test(h))) {
-            out.push({ file, line: i + 1, message: `routing target **${tgt}** has no matching heading in file` });
+        const [, tgt, onward] = m;
+        const link = /^\[.*\]\((.*)\)$/.exec(tgt);
+        if (link) {
+          const linked = path.resolve(path.dirname(file), link[1]);
+          if (!onward || onward.includes('{') || link[1].includes('{') || !fs.existsSync(linked)) continue;
+          if (!namesHeading(onward, headingsOf(readLines(linked)))) {
+            out.push({ file, line: i + 1, message: `routing target **${onward}** has no matching heading in ${link[1]}` });
           }
-        } else if (/^[A-Z]\.\s/.test(tgt)) {
-          if (!headings.some((h) => h === tgt)) {
-            out.push({ file, line: i + 1, message: `routing target **${tgt}** has no matching heading in file` });
-          }
+          continue;
         }
-        // else: not a Step/lettered target (e.g. "Invoke the Agent") — skip
+        if (tgt.includes('{')) continue; // parameterised
+        if (!namesHeading(tgt, headings)) {
+          out.push({ file, line: i + 1, message: `routing target **${tgt}** has no matching heading in file` });
+        }
       }
     });
   }
@@ -344,10 +358,11 @@ function checkLinks(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 7b — a load is its own line (CONVENTIONS: The Reference File, loaded
-// by one line): a `Load **[…](…)**` directive opens its line — bare, after an
-// arrow or a list marker — or follows a sentence's end on it, never carried
-// mid-sentence ("…, else Load …"). Loads inside fences are exempt.
+// Check 7b — a load is its own line (CONVENTIONS: References, loaded by one
+// line): a load directive, `Load **[…](…)**` or `load **[…](…)**`, opens its
+// line — bare, after an arrow or a list marker — or follows a sentence's end
+// or its moment's colon on it, never carried mid-sentence ("…, else load …").
+// Loads inside fences are exempt.
 // ---------------------------------------------------------------------------
 
 /** What may stand before a load on its line: nothing, an arrow or a list marker, or a sentence's end. */
@@ -360,7 +375,7 @@ function checkLoadLines(files) {
     const { inFence } = parseFences(lines);
     lines.forEach((line, i) => {
       if (inFence[i]) return;
-      for (const at of [...line.matchAll(/Load \*\*\[/g)].map(({ index }) => index)) {
+      for (const at of [...line.matchAll(/load \*\*\[/gi)].map(({ index }) => index)) {
         if (!LOAD_OPENS.test(line.slice(0, at))) out.push({ file, line: i + 1, message: 'a load carried mid-sentence — end the sentence and give the load its own line' });
       }
     });
@@ -1079,14 +1094,16 @@ function checkBackToStartLoads(files, menus = BACK_TO_START_MENUS) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 40 — the ask rule loads only where a call can come up (CONVENTIONS'
-// The Framework Load). A file raises where it names the raise's draw: `raise`
-// alone or with its place or a flag, in a code span or an engine call — never
-// the verbs that answer, show or queue one. A skill raises where its backbone
-// or one of its references does, and it loads raising-a-call.md from one of
-// them, wherever its call comes up. Nothing else loads it: no skill that never
-// raises, and no shared reference that does not raise itself. A skill's
-// scripts and content are no prose it loads.
+// Check 40 — the ask rule loads where a call comes up (CONVENTIONS' The
+// Framework Load), file by file. A file raises where it names the raise's
+// draw: `raise` alone or with its place or a flag, in a code span or an engine
+// call — never the verbs that answer, show or queue one. Each file of a
+// skill's prose that raises loads raising-a-call.md itself, or is loaded only
+// from files that have it loaded, directly or through their own callers; a
+// shared reference that raises loads it itself. Nothing that never raises
+// loads it: no file of a skill that never raises, and no shared reference
+// that does not raise itself. A skill's scripts and content are no prose it
+// loads.
 // ---------------------------------------------------------------------------
 
 const ASK_RULE_FILE = /\/skills\/ledger-shared\/references\/raising-a-call\.md$/;
@@ -1099,9 +1116,9 @@ function isSkillProse(file) {
   return /\/skills\/[^/]+\/(?:SKILL\.md|references\/.+\.md)$/.test(posix(file));
 }
 
-/** Whether a file names a raise's draw. @param {string} file */
-function drawsRaise(file) {
-  return readLines(file).some((line) => RAISE_DRAW.test(line));
+/** The line of a file's first raise draw, or 0 where it draws none. @param {string} file */
+function firstRaiseLine(file) {
+  return readLines(file).findIndex((line) => RAISE_DRAW.test(line)) + 1;
 }
 
 /**
@@ -1112,25 +1129,49 @@ function drawsRaise(file) {
 function mayLoadAskRule(file, raising) {
   if (!isSkillProse(file)) return false;
   const skill = skillFolderOf(file);
-  return skill === SHARED_SKILL ? drawsRaise(file) : raising.has(skill);
+  return skill === SHARED_SKILL ? firstRaiseLine(file) > 0 : raising.has(skill);
 }
 
 function checkAskRuleLoad(files) {
   const out = [];
-  const raising = new Set(files.filter((file) => isSkillProse(file) && skillFolderOf(file) !== SHARED_SKILL && drawsRaise(file)).map(skillFolderOf));
+  const raisers = files.filter((file) => isSkillProse(file) && !ASK_RULE_FILE.test(posix(file)) && firstRaiseLine(file) > 0);
+  const raising = new Set(raisers.filter((file) => skillFolderOf(file) !== SHARED_SKILL).map(skillFolderOf));
   /** @type {Set<string>} */
-  const loading = new Set();
+  const loadsAsk = new Set();
+  /** @type {Map<string, string[]>} each loaded file, and the files that load it */
+  const loaders = new Map();
   for (const file of files) {
     for (const { target, line } of loadsOf(file)) {
-      if (!ASK_RULE_FILE.test(posix(target))) continue;
-      if (mayLoadAskRule(file, raising)) loading.add(skillFolderOf(file));
-      else out.push({ file, line, message: 'raising-a-call.md loads only where a call comes up — in a skill that raises, or a shared reference that raises' });
+      if (!ASK_RULE_FILE.test(posix(target))) {
+        loaders.set(target, [...(loaders.get(target) ?? []), file]);
+      } else if (mayLoadAskRule(file, raising)) {
+        loadsAsk.add(file);
+      } else {
+        out.push({ file, line, message: 'raising-a-call.md loads only where a call comes up — in a skill that raises, or a shared reference that raises' });
+      }
     }
   }
-  for (const file of files) {
-    const name = skillNameOf(file);
-    if (!name || !isOurs(name) || !raising.has(name) || loading.has(name)) continue;
-    out.push({ file, line: firstContentIndex(readLines(file)) + 1, message: `${name} raises — it loads raising-a-call.md where its call comes up` });
+  /** @type {Map<string, boolean>} */
+  const held = new Map();
+  // A file has the ask rule loaded by its own load, or by every file that
+  // loads it having it. A file met again on a cycle counts as holding it, so
+  // a cycle never reads as a missing load.
+  /** @param {string} file @returns {boolean} */
+  const holds = (file) => {
+    if (loadsAsk.has(file)) return true;
+    if (held.has(file)) return held.get(file);
+    held.set(file, true);
+    const callers = loaders.get(file) ?? [];
+    const result = callers.length > 0 && callers.every(holds);
+    held.set(file, result);
+    return result;
+  };
+  for (const file of raisers) {
+    const shared = skillFolderOf(file) === SHARED_SKILL;
+    if (shared ? loadsAsk.has(file) : holds(file)) continue;
+    out.push({ file, line: firstRaiseLine(file), message: shared
+      ? 'a shared reference that raises loads raising-a-call.md itself'
+      : 'raises with raising-a-call.md not loaded — load it here, or be loaded only from files that have it loaded' });
   }
   return out;
 }
@@ -1164,7 +1205,7 @@ const CHECKS = [
   ['36: a skill drawing a menu whose back is the start menu loads start-menu.md', checkBackToStartLoads],
   ['37: the start skill\'s description opens with its trigger, and every other skill a handoff lands on says it is reached only through one', checkDescriptions],
   ['38: no skill keeps a section of its own on resuming', checkNoResumeSections],
-  ['40: the ask rule loads in every skill that raises, and from nothing that never raises', checkAskRuleLoad],
+  ['40: every file that raises has the ask rule loaded, and nothing that never raises loads it', checkAskRuleLoad],
 ];
 
 function report(violations) {
@@ -1293,7 +1334,7 @@ test('check 5 (banned nav) — catches banned verbs, permits Proceed/Return', ()
   });
 });
 
-test('check 6 (routing) — catches dangling targets, skips exempt shapes', () => {
+test('check 6 (routing) — catches dangling step, lettered and named targets, and a route to the skill naming a step it lacks; skips caller returns, parameterised targets and a link resolving nowhere', () => {
   withTemp((dir) => {
     const badStep = write(dir, 'skills/x/a.md', '## Step 1: Start\n\n→ Proceed to **Step 9**.\n');
     assert.strictEqual(checkRouting([badStep]).length, 1, 'dangling Step target must be caught');
@@ -1304,12 +1345,21 @@ test('check 6 (routing) — catches dangling targets, skips exempt shapes', () =
     const badLettered = write(dir, 'skills/x/b.md', '## A. First\n\n→ Proceed to **Z. Missing**.\n');
     assert.strictEqual(checkRouting([badLettered]).length, 1, 'dangling lettered target must be caught');
 
+    const badNamed = write(dir, 'skills/x/n.md', '## The Log\n\n→ Proceed to **The Lgo**.\n');
+    assert.strictEqual(checkRouting([badNamed]).length, 1, 'dangling named target must be caught');
+
+    write(dir, 'skills/y/SKILL.md', '# Y\n\n## Step 1: Entering\n\n## Step 3: Closing\n');
+    const toSkill = write(dir, 'skills/y/references/talk.md', '## A. Talk\n\n→ Return to **[the skill](../SKILL.md)** for **Step 3**.\n→ Return to **[the skill](../SKILL.md)** for **Step 2**.\n');
+    const v = checkRouting([toSkill]);
+    assert.deepStrictEqual(v.map(({ line }) => line), [4], `a route to the skill naming a step it lacks is caught, got ${report(v)}`);
+    assert.match(v[0].message, /^routing target \*\*Step 2\*\* has no matching heading in \.\.\/SKILL\.md$/);
+
     const good = write(
       dir,
       'skills/x/c.md',
-      '## Step 1: Start\n→ Proceed to **Step 2**.\n\n## Step 2: Next\n\n## B. Second Section\n→ Return to **B. Second Section**.\n→ Return to caller.\n→ Return to **[the skill](../SKILL.md)** for **Step 7**.\n→ Proceed to **{next_section}**.\n'
+      '## Step 1: Start\n→ Proceed to **Step 2**.\n\n## Step 2: Next\n\n## B. Second Section\n→ Return to **B. Second Section**.\n\n## The Log\n→ Proceed to **The Log**.\n→ Return to caller.\n→ Return to **[the skill](../NONE.md)** for **Step 7**.\n→ Return to **[the skill](../SKILL.md)**.\n→ Proceed to **{next_section}**.\n'
     );
-    assert.strictEqual(checkRouting([good]).length, 0, 'resolvable / caller / escape / param targets must pass');
+    assert.strictEqual(checkRouting([good]).length, 0, 'resolvable / named / caller / unresolved-link / bare escape / param targets must pass');
   });
 });
 
@@ -1362,13 +1412,14 @@ test('check 7 (links) — catches broken links, skips fenced/external/placeholde
   });
 });
 
-test('check 7b (load lines) — catches a load carried mid-sentence, permits one opening its line, after an arrow or a list marker, or after a sentence\'s end, and skips fences', () => {
+test('check 7b (load lines) — catches a load carried mid-sentence, in either case, permits one opening its line, after an arrow or a list marker, or after a sentence\'s end or its moment\'s colon, and skips fences', () => {
   withTemp((dir) => {
     const load = 'Load **[choosing-a-horizon.md](choosing-a-horizon.md)** with names = `{name}` and follow its instructions as written.';
-    const bad = write(dir, 'skills/x/a.md', `The horizon is the one they named, else ${load}\nFor each they gave none, ${load}\n`);
-    assert.deepStrictEqual(checkLoadLines([bad]).map(({ line }) => line), [1, 2]);
+    const lower = load.replace('Load', 'load');
+    const bad = write(dir, 'skills/x/a.md', `The horizon is the one they named, else ${load}\nFor each they gave none, ${load}\nThe horizon is the one they named, else ${lower}\n`);
+    assert.deepStrictEqual(checkLoadLines([bad]).map(({ line }) => line), [1, 2, 3]);
 
-    const good = write(dir, 'skills/x/b.md', `${load}\n→ ${load}\n- ${load}\n2. ${load}\nThe person shares a file. ${load}\nOnce it is drawn: ${load}\n**If the answer is yes.** ${load}\n\`\`\`\nsay so, then ${load}\n\`\`\`\n`);
+    const good = write(dir, 'skills/x/b.md', `${load}\n→ ${load}\n- ${load}\n2. ${load}\nThe person shares a file. ${load}\nOnce it is drawn: ${load}\nWhere they named none: ${lower}\n- **A report**: ${lower}\n**If the answer is yes.** ${load}\n\`\`\`\nsay so, then ${load}\n\`\`\`\n`);
     assert.strictEqual(checkLoadLines([good]).length, 0, 'a load opening its line, after an arrow, a list marker or a sentence\'s end, or in a fence, must pass');
   });
 });
@@ -1973,39 +2024,52 @@ test('check 28 (Bash grants carry a wildcard) — catches a bare grant inline or
   });
 });
 
-test('check 40 (the ask rule\'s load) — catches a skill that raises with no load in any of its files, a skill that never raises carrying it, and a shared reference that never raises loading it; permits the load at Instructions, in a step, or in a reference at any depth, a skill naming only the verbs that answer or show a raise, a shared reference that raises loading it, a migration\'s directive, and fenced content', () => {
+test('check 40 (the ask rule\'s load) — catches a file that raises with the ask rule loaded neither by itself nor by every file loading it, a shared reference that raises without its own load, a skill that never raises carrying it, and a shared reference that never raises loading it; permits the load at Instructions, a reference loaded only from files that have it, at any depth, a file loading it itself, a skill naming only the verbs that answer or show a raise, a shared reference that raises loading it, a migration\'s directive, and fenced content', () => {
   withTemp((dir) => {
     const FRAMEWORK = 'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.';
     const ASK = 'Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.';
     const DEEP_ASK = ASK.replace('../ledger-shared', '../../ledger-shared');
     const SHARED_ASK = ASK.replace('../ledger-shared/references/', '');
+    const loadOf = (name) => `Load **[${name}](${name})** and follow its instructions as written.`;
     const backbone = (...body) => ['# Phase', '', '## Instructions', '', FRAMEWORK, '', ...body, ''];
-    write(dir, 'skills/ledger-shared/references/raising-a-call.md', '# Raising a Call\n');
-    const atInstructions = write(dir, 'skills/ledger-a-process/SKILL.md', [...backbone(ASK), '- A call → `raise {place} --answers {id}`.', ''].join('\n'));
-    const inStep = write(dir, 'skills/ledger-b-process/SKILL.md', backbone('## Step 1: Work', '', 'A call comes up.', '', ASK).join('\n'));
-    const raisesDeep = write(dir, 'skills/ledger-b-process/references/gaps.md', '# Gaps\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs raise {place} --replaces {id} --reason {reason}\n```\n');
-    const byReference = write(dir, 'skills/ledger-e-process/SKILL.md', backbone('## Step 1: Talk', '', 'Load **[talk.md](references/talk.md)** and follow its instructions as written.').join('\n'));
-    const nested = write(dir, 'skills/ledger-e-process/references/filling.md', `# Filling\n\n${DEEP_ASK}\n\nRaise it, \`raise {place} --answers {id}\`.\n`);
+    const RAISE = 'Raise it, `raise {place} --answers {id}`.';
+    write(dir, 'skills/ledger-shared/references/raising-a-call.md', '# Raising a Call\n\nA call → `raise {place}`.\n');
+    // The load at Instructions holds the backbone and the references loaded from it, at any depth.
+    const atInstructions = write(dir, 'skills/ledger-a-process/SKILL.md', [...backbone(ASK), '## Step 1: Work', '', RAISE, '', `Load **[gaps.md](references/gaps.md)** and follow its instructions as written.`, ''].join('\n'));
+    const gaps = write(dir, 'skills/ledger-a-process/references/gaps.md', `# Gaps\n\n${loadOf('deeper.md')}\n\n\`\`\`bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs raise {place} --replaces {id}\n\`\`\`\n`);
+    const deeper = write(dir, 'skills/ledger-a-process/references/deeper.md', `# Deeper\n\n${RAISE}\n`);
+    // A reference loading it itself, and one loaded only from it.
+    const byStep = write(dir, 'skills/ledger-b-process/SKILL.md', backbone('## Step 1: Talk', '', 'Load **[talk.md](references/talk.md)** and follow its instructions as written.').join('\n'));
+    const talk = write(dir, 'skills/ledger-b-process/references/talk.md', `# Talk\n\nAt a call: ${loadOf('filling.md')}\n`);
+    const filling = write(dir, 'skills/ledger-b-process/references/filling.md', `# Filling\n\n${DEEP_ASK}\n\n${loadOf('settling.md')}\n\n${RAISE}\n`);
+    const settling = write(dir, 'skills/ledger-b-process/references/settling.md', `# Settling\n\n${RAISE}\n`);
     const answers = write(dir, 'skills/ledger/SKILL.md', [...backbone(), 'Its answer → `raise answer {id} --pick {key}`, then `raise show {id}`; the queue → `raise waiting|draw|aside {work_unit} …`.', '', '```markdown', ASK, '```', ''].join('\n'));
-    const shared = write(dir, 'skills/ledger-shared/references/decisions-from-before.md', `# Decisions\n\n${SHARED_ASK}\n\n- Your call → \`raise {place} --replaces {decision}\`.\n`);
+    const shared = write(dir, 'skills/ledger-shared/references/decisions-from-before.md', `# Decisions\n\n- Before either raise: ${SHARED_ASK.replace('Load', 'load')}\n- Your call → \`raise {place} --replaces {decision}\`.\n`);
     const directive = write(dir, 'skills/ledger-migrate/SKILL.md', '# Migrate\n');
     const records = write(dir, 'skills/ledger-migrate/scripts/migrations/079-records.md', 'Raise each with `raise`.\n');
-    const ok = checkAskRuleLoad([atInstructions, inStep, raisesDeep, byReference, nested, answers, shared, directive, records]);
-    assert.strictEqual(ok.length, 0, `the load at Instructions, in a step and in a nested reference, the answering verbs, a raising shared reference's load, a directive and fenced content are clean, got ${report(ok)}`);
+    const ok = checkAskRuleLoad([atInstructions, gaps, deeper, byStep, talk, filling, settling, answers, shared, directive, records]);
+    assert.strictEqual(ok.length, 0, `the load at Instructions and its references at any depth, a reference's own load and one loaded from it, the answering verbs, a raising shared reference's load, a directive and fenced content are clean, got ${report(ok)}`);
 
-    const none = write(dir, 'skills/ledger-c-process/SKILL.md', [...backbone(), 'A call goes to `raise`.', ''].join('\n'));
+    const none = write(dir, 'skills/ledger-c-process/SKILL.md', [...backbone(), RAISE, ''].join('\n'));
+    const open = write(dir, 'skills/ledger-d-process/SKILL.md', backbone('## Step 1: Talk', '', 'Load **[talk.md](references/talk.md)** and follow its instructions as written.', '', 'Load **[gaps.md](references/gaps.md)** and follow its instructions as written.').join('\n'));
+    const openTalk = write(dir, 'skills/ledger-d-process/references/talk.md', `# Talk\n\n${DEEP_ASK}\n\n${loadOf('gaps.md')}\n`);
+    const openGaps = write(dir, 'skills/ledger-d-process/references/gaps.md', `# Gaps\n\n${RAISE}\n`);
+    const quietShared = write(dir, 'skills/ledger-shared/references/old-calls.md', `# Old Calls\n\n${RAISE}\n`);
     const never = write(dir, 'skills/ledger-discovery/SKILL.md', backbone(ASK).join('\n'));
     const neverRef = write(dir, 'skills/ledger-discovery/references/talk.md', `# Talk\n\n${DEEP_ASK}\n`);
-    const quiet = write(dir, 'skills/ledger-shared/references/framework.md', `# Framework\n\n${SHARED_ASK}\n`);
-    const v = checkAskRuleLoad([atInstructions, none, never, neverRef, quiet]);
+    const framework = write(dir, 'skills/ledger-shared/references/framework.md', `# Framework\n\n${SHARED_ASK}\n`);
+    const v = checkAskRuleLoad([none, open, openTalk, openGaps, quietShared, never, neverRef, framework]);
     assert.deepStrictEqual(v.map((x) => [rel(x.file).split(path.sep).slice(-2).join('/'), x.line]), [
       ['ledger-discovery/SKILL.md', 7],
       ['references/talk.md', 3],
       ['references/framework.md', 3],
-      ['ledger-c-process/SKILL.md', 1],
+      ['ledger-c-process/SKILL.md', 8],
+      ['references/gaps.md', 3],
+      ['references/old-calls.md', 3],
     ], `each missing and stray load is caught at its line, got ${report(v)}`);
     assert.match(v[0].message, /^raising-a-call\.md loads only where a call comes up — in a skill that raises, or a shared reference that raises$/);
-    assert.match(v[3].message, /^ledger-c-process raises — it loads raising-a-call\.md where its call comes up$/);
+    assert.match(v[3].message, /^raises with raising-a-call\.md not loaded — load it here, or be loaded only from files that have it loaded$/);
+    assert.match(v[5].message, /^a shared reference that raises loads raising-a-call\.md itself$/);
   });
 });
 

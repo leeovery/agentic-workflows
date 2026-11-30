@@ -32,7 +32,7 @@ Every engine call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb
 node .claude/skills/ledger-engine/scripts/engine.cjs enter specification {work_unit}
 ```
 
-A refusal names the way on: say it in a line. Otherwise read what the DATA names. Close each `lost` agent with `agent incorporate`; each `landed` report is a review pass's: load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**. A `running` pass is one this conversation sent, still reviewing: its report lands in the unit's store, and once it does, load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**. An `approve the map` call is the sweep's candidates waiting on the person: load **[the-sweep.md](references/the-sweep.md)** and follow its instructions as written, from **Approve the Map**.
+A refusal names the way on: say it in a line. Otherwise read what the DATA names. Close each `lost` agent with `agent incorporate`; each `landed` report is a review pass's: load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**. A `running` pass is one this conversation sent, still reviewing: its report lands in the unit's store. Once it does: load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**. An `approve the map` call is the sweep's candidates waiting on the person: load **[the-sweep.md](references/the-sweep.md)** and follow its instructions as written, from **Approve the Map**.
 
 Then fetch `checklist show ready-to-build {work_unit}`: its open items say where the spec stands, and **The Spec** takes it on from there. In your own words, say in a line what comes first.
 
@@ -72,7 +72,7 @@ While `environment-recorded` is open:
 
 Load **[environment-setup.md](../ledger-shared/references/environment-setup.md)** and follow its instructions as written, with from = `ready to build`.
 
-Close the checklist, `checklist close ready-to-build {work_unit}`, then load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written.
+Close the checklist, `checklist close ready-to-build {work_unit}`. Once it is closed: load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written.
 
 ## Backlogging
 

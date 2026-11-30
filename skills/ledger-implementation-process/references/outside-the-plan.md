@@ -28,7 +28,7 @@ Something the plan never held has turned up: a bug the person reports, something
   node .claude/skills/ledger-engine/scripts/engine.cjs render send-report {unit}.{topic} --sent {path}
   ```
 
-- **The inbox or the roadmap** — load **[backlogging.md](../../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `{place}`.
+- **The inbox or the roadmap**: load **[backlogging.md](../../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `{place}`, and follow its instructions as written.
 
 ## A Task's File
 

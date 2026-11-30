@@ -95,7 +95,7 @@ The talk turns to an epic whose map is still open, or from an epic out to the pr
 
 ## The Product's Conversation
 
-Where the entry's `research owed` is `yes`, load **[researching-the-code.md](references/researching-the-code.md)** and follow its instructions as written.
+Where the entry's `research owed` is `yes`: load **[researching-the-code.md](references/researching-the-code.md)** and follow its instructions as written.
 
 ### The Type Call
 
