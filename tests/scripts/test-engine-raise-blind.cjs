@@ -411,7 +411,7 @@ describe('the reveal (16.17.7, 16.10.10)', () => {
 
     assert.deepStrictEqual([other.res.reveal, other.sections], [{ gave: MAIN.text, own: false, lean: CURSOR.text, same: false, kind: 'behaviour', alike: 24, of: 25 }, '']);
     assert.deepStrictEqual([own.res.reveal, own.sections], [{ gave: 'Where I last left one', own: true, lean: CURSOR.text, same: false, kind: 'behaviour', alike: 23, of: 25 }, '']);
-    assert.deepStrictEqual([leftOver.res.reveal, leftOver.sections], [{ lean: CURSOR.text, left_to_builder: true }, '']);
+    assert.deepStrictEqual([leftOver.res.reveal, leftOver.sections], [{ lean: CURSOR.text, dont_care: true }, '']);
     assert.deepStrictEqual([shown.lean, shown.why, shown.ways[1].text], ['2', CALL.why, CURSOR.text]);
   });
 });

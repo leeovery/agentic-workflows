@@ -9,7 +9,8 @@
 //   the latest pass was dispatched, or where it moved and the person
 //   declined another, the mark recording `declined`; a decline refused
 //   where there is nothing to decline, and on any other item; and asked
-//   again at the close, so a mark gone stale since is marked again;
+//   again at the close, so a mark gone stale since is marked again, a
+//   decline kept holding once a later pass changed nothing;
 // - `record-kept`, the engine's, worked out at every call and naming each
 //   fault with its way on (domain/record-kept.cjs): a file outside the
 //   layout; the topic's folder, or a file its log links, left uncommitted —
@@ -165,6 +166,16 @@ describe('the closing pass: offered again, never run unasked', () => {
     assert.strictEqual(typeof run(['checklist', 'close', 'decided', UNIT, TOPIC]).closed, 'string');
   });
 
+  it('a decline kept holds at the close once a pass run after it changed nothing, the topic standing still since', () => {
+    closingPassRead(dir, UNIT, TOPIC, SESSION);
+    ownCall('Does a note snap to the grid?');
+    mark('closing-pass', ['--declined']);
+    markTheRest();
+    closingPassRead(dir, UNIT, TOPIC, SESSION);
+
+    assert.strictEqual(typeof run(['checklist', 'close', 'decided', UNIT, TOPIC]).closed, 'string');
+  });
+
   it('a decline is the closing pass\'s alone: on any other item it is refused', () => {
     assert.strictEqual(refused('decisions-entered', ['--declined']), 'checklist done: decisions-entered takes no --declined — only a pass the person may decline does');
   });
@@ -232,6 +243,15 @@ describe('record-kept: the record as the doors keep it', () => {
     assert.strictEqual(recordKept().state, 'done');
   });
 
+  it('counts a link from an entry replaced since: the log linking a file the replaced decision linked finds nothing', () => {
+    writeState(dir, layout.assets(UNIT, 'sketch.md'), '# Sketch\n');
+    run(['asset', 'add', UNIT, layout.assets(UNIT, 'sketch.md'), '--entry', made.opens, '--status', 'reference']);
+    logged('See [the sketch](../../assets/sketch.md).');
+    write('replace', NOTE, ['--replaces', made.opens, '--reason', 'changed-mind'], { by: 'person', who_moved_whom: 'person-moved-claude', drops: ['Under the cursor.'], text: 'At the pointer.', why: 'The person wants it so.' });
+
+    assert.strictEqual(recordKept().state, 'done');
+  });
+
   it('finds nothing of what is not the topic\'s: an asset nothing links, kept off the branch on purpose; a peer topic\'s log linking a spike no entry links; and the topic\'s log linking another unit\'s file, which no entry here can link', () => {
     writeState(dir, layout.assets(UNIT, 'loose.md'), '# Loose\n');
     writeState(dir, layout.spike(UNIT, '002-dock', 'dock.md'), '# Dock\n');
@@ -281,6 +301,23 @@ describe('record-kept: the record as the doors keep it', () => {
     assert.deepStrictEqual(shownWarnings().map((warning) => warning.replace(/^[0-9a-f]+ /, '')), [
       '"by hand, after the close" committed on the state branch by hand since note-window was entered, not through a door — tell the person, and check in compliance that what it changed went through the door that writes it',
     ]);
+  });
+
+  it('where the entry keeps no first, the window opens at its last entry, and an entry keeps that as its first; with no entry at all, at the topic\'s last close', () => {
+    ownCall('Does a note keep its colour?');
+    writeState(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json'), JSON.stringify({ at: '2000-01-01T00:00:00.000Z' }));
+    withEnv({ GIT_COMMITTER_DATE: '2010-01-01T00:00:00Z' }, () => stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand']));
+    assert.match(shownWarnings()[0], /^[0-9a-f]+ "by hand" committed on the state branch by hand since note-window was entered/);
+    run(['enter', 'discussion', UNIT, TOPIC]);
+    assert.strictEqual(entry().first, '2000-01-01T00:00:00.000Z');
+
+    fs.rmSync(statePath(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json')));
+    closingPassRead(dir, UNIT, TOPIC, SESSION);
+    mark('closing-pass');
+    markTheRest();
+    run(['checklist', 'close', 'decided', UNIT, TOPIC]);
+    stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand after the close']);
+    assert.deepStrictEqual(shownWarnings().map((warning) => warning.replace(/^[0-9a-f]+ /, '').split(' committed')[0]), ['"by hand after the close"']);
   });
 
   it('judges no commit made before the topic was entered, nor any before the first carrying the engine\'s trailer: the history from before it is never read as made by hand, and one made by hand after it is', () => {

@@ -50,15 +50,16 @@ function entryOf(cwd, place) {
 
 /**
  * Stamp the place `unit`/`phase`/`topic` entered now, keeping when it was
- * first entered.
+ * first entered — the last entry kept, where a stamp holds no first.
  * @param {string} cwd @param {string} unit @param {string} phase @param {string} topic
  */
 function recordEntry(cwd, unit, phase, topic) {
   const file = entryFile(cwd, unit, phase, topic);
   const at = new Date().toISOString();
-  const { first } = entryOf(cwd, { unit, phase, topic });
+  const kept = entryOf(cwd, { unit, phase, topic });
+  const first = [kept.first, kept.at, at].find((each) => typeof each === 'string');
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  writeJsonAtomic(file, { at, first: typeof first === 'string' ? first : at });
+  writeJsonAtomic(file, { at, first });
 }
 
 /**
