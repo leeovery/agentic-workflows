@@ -28,19 +28,21 @@ shipped silently non-compliant work.
   `## Instructions` load directive pointing at `framework.md`, load
   directive format (a load at a moment opens on the moment and a colon; one
   load names one file), reference file naming and its opening purpose line,
-  lettered or named sections each ending on its route, inline or reference
-  by the two weights, `raising-a-call.md` loaded by each file that raises
-  or by every file that loads it.
+  lettered or named sections each ending on its route (a set of cases read
+  whole ending once, after its last), inline or reference by the two
+  weights, `raising-a-call.md` loaded by each file that raises or by every
+  file that loads that file.
 - The session first — a phase skill says how its session goes before its
   tools: what the phase is for, how Claude takes part, the steps of its
   arc, the loop between turns, and the moments that call for each tool and
   door. Then it fences its field (which phase and piece of work, what it is
   for and where it sits, its tools, what it records, its verbs, its hard
   edges) and gives its corridors' moves, each corridor opening on its one
-  line that its moves run in order, none skipped. An inventory of tools or
-  doors cut off from their moments, such as a doors or tools section, is a
-  finding; a list of moments, each opening on its moment and naming its
-  tool, is not. A counter-rule added to fix a behaviour is a finding too:
+  line that its moves run in order, none skipped. An inventory set apart
+  from the moments that call for its tools or doors, such as a section up
+  front of what is available, is a finding; a list inside the step where
+  those moments come, each entry giving its tool with the moment that calls
+  for it, is not. A counter-rule added to fix a behaviour is a finding too:
   the fix deletes the prose that caused it.
 - Explanation — a skill explains what Claude cannot know untold: what its
   phase is and where it sits, what each record, tool and door is for and
