@@ -81,6 +81,14 @@ describe('the one screen (3.S5, 9.S23, 11.S14)', () => {
       ['each measured finding the topic\'s decisions rest on re-run', 'every invariant names a check or says none can']);
   });
 
+  it('stands on decided\'s close made with the record kept, whatever the state comes to after it: the topic\'s log linking a spike no entry links draws the screen all the same', () => {
+    writeState(dir(), layout.spike(FEATURE, '001-clock', 'clock.md'), '# Clock\n');
+    writeState(dir(), layout.doc(FEATURE, 'discussion', FEATURE), '# Tally\n\nSee [the clock](../../spikes/001-clock/clock.md).\n');
+    assert.strictEqual(ok(dir(), ['checklist', 'show', 'decided', FEATURE, FEATURE], { env: SESSION }).items.find((/** @type {{key: string}} */ item) => item.key === 'record-kept').state, 'open', 'the record is no longer kept as the close found it');
+
+    assert.match(screen(), /MENU: ready to build/);
+  });
+
   it('refuses to draw a staged line whose decision was changed at the spec since, naming the restage, and draws again once the line is staged afresh (9.7.6)', () => {
     const now = write(dir(), 'replace', `${FEATURE}.specification`, ['--replaces', made.resets, '--reason', 'changed-mind'], { by: 'person', who_moved_whom: 'none', drops: ['At midnight.'], text: 'At four in the morning.', why: 'A comment at ready to build.' });
     written(dir(), ['# Tally', '', '## 1. Counting', '', '### 1.1 The reset', '', `1.1.1 A tally resets at four in the morning. [${now}]`, '', `1.1.2 A reset is not logged. [${made.logged}]`, '',

@@ -43,7 +43,7 @@ function asset(name) {
 }
 
 describe('committing state', () => {
-  it('commits exactly the paths given, on ledger-state, whatever else is changed or staged', () => {
+  it('commits exactly the paths given, on ledger-state, whatever else is changed or staged, the commit carrying the door\'s trailer', () => {
     const { root } = codeProject(world(), { state: true });
     createFile(root, layout.manifest('pay'), '{}\n');
     createFile(root, layout.unit('unit', 'spec.md'), '# spec\n');
@@ -54,6 +54,7 @@ describe('committing state', () => {
 
     assert.strictEqual(tip(root, STATE_BRANCH), out.commit);
     assert.strictEqual(git(root, ['log', '-1', '--format=%s', STATE_BRANCH]).trim(), 'state: the manifest');
+    assert.strictEqual(git(root, ['log', '-1', '--format=%(trailers:key=Ledger-Door,valueonly)', STATE_BRANCH]).trim(), 'engine');
     assert.deepStrictEqual(touched(root, out.commit), [`A\t${layout.manifest('pay')}`]);
     assert.strictEqual(git(root, ['status', '--porcelain', '--untracked-files=all']), 'A  unit/topics/a/brief.md\n?? unit/spec.md\n');
   });

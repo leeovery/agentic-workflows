@@ -11,25 +11,33 @@
 //   in: no door writes one, the layout hook refuses Claude's own write of
 //   one, and every state commit refuses while one is there (state-worktree,
 //   `straysOf`).
-// - The topic's record left uncommitted: a file in the topic's folder, or one
-//   of the unit's the topic's log links, that differs from the branch —
-//   changed, added or gone — but a log, and what rides along with the next
-//   commit: the files a changed log links (log-links.cjs), and the files a
-//   current entry of the unit links (ledger.cjs). The unit's other files are
-//   no part of it: an asset or a spike's file nothing links is kept off the
-//   branch on purpose until a link names it (asset.cjs).
+// - The topic's record left uncommitted: a file in the topic's folder that
+//   differs from the branch — changed, added or gone — but a log, and what
+//   rides along: the files a changed log links, with the next commit
+//   (log-links.cjs), and the files a current entry of the unit links, with
+//   the ledger's next commit (ledger.cjs). Each is named with the door that
+//   commits it and nothing of the unit's beyond: the topic's experiments
+//   their own, its mail the discussion's, an engine file the unit's engine
+//   files', and what a move set aside, which no scoped door takes, the
+//   unit's. The unit's other files are no part of it: an asset or a spike's
+//   file nothing links is kept off the branch on purpose until a link names
+//   it (asset.cjs), and one the topic's log links is the next fault's.
 // - A file the topic's log links, in one of the unit's spikes or its assets,
 //   that no current entry of the unit links: what the log tells of is linked
 //   from the entry it informs once the topic is decided (9.10.11). A link to
 //   another unit's file, which no entry of this one can link (asset.cjs,
 //   `homeOf`), is passed over.
 //
-// A commit on the state branch made by hand since the topic was last entered
-// (place-entry.cjs) is a warning, never a fault: it is made, and holding the
-// close undoes nothing, so it is named for Claude to tell the person and to
-// weigh in its own `compliance` read. It is one that lacks the trailer every
-// engine commit carries (state-worktree, `doorMessage`), once one carrying it
-// is on the branch — the history from before the trailer is never judged.
+// A commit on the state branch made by hand since the topic was first entered
+// (place-entry.cjs), or since its last close where that is later, is a
+// warning, never a fault: it is made, and holding the close undoes nothing,
+// so it is named for Claude to tell the person and to weigh in its own
+// `compliance` read. It is one that lacks the trailer every engine commit
+// carries (state-worktree, `doorMessage`), once one carrying it is on the
+// branch — the history from before the trailer is never judged.
+//
+// The item is asked at the close alone: what changes in the state after it,
+// anywhere, never takes back a close made clean (checklist.cjs, `atClose`).
 // ---------------------------------------------------------------------------
 
 const { stateRoot } = require('../kernel/state-root.cjs');
@@ -37,7 +45,7 @@ const { openWorktree, placedChanges, straysOf, BRANCH_REF, DOOR_KEY } = require(
 const { linkedAssets } = require('./ledger-read.cjs');
 const { logLinks } = require('./log-links.cjs');
 const { homeOf } = require('./asset.cjs');
-const { enteredAt } = require('./place-entry.cjs');
+const { firstEnteredAt } = require('./place-entry.cjs');
 
 /** @typedef {import('./state-worktree.cjs').PlacedChange} PlacedChange */
 /** @typedef {import('./state-worktree.cjs').OpenWorktree} OpenWorktree */
@@ -52,17 +60,34 @@ const coveredBy = (links, file) => links.some((linked) => covers(linked, file));
 const topicLog = (unit, topic) => `${unit}/topics/${topic}/log.md`;
 
 /**
- * The topic's record left uncommitted: each change in the topic's folder or
- * to a file its log links, but a log's and what the next commit takes along.
- * @param {string} root @param {string} unit @param {string} topic @param {PlacedChange[]} changes @param {string[]} told @param {string[]} linked
+ * The door that commits `change`, a file of the topic's, and nothing of the
+ * unit's beyond what rides along with every commit.
+ * @param {string} unit @param {string} topic @param {PlacedChange} change
  */
-function uncommittedOf(root, unit, topic, changes, told, linked) {
-  const folder = `${unit}/topics/${topic}/`;
+function doorOf(unit, topic, { rel, at }) {
+  if (rel.startsWith(`${unit}/topics/${topic}/experiments/`)) return `engine commit ${unit} --topic experiment/${topic}`;
+  if (at?.kind === 'engine') return `engine commit ${unit} --state`;
+  if (rel.startsWith(`${unit}/topics/${topic}/earlier/`)) return `engine commit ${unit}`;
+  return `engine commit ${unit} --topic discussion/${topic}`;
+}
+
+/**
+ * The topic's record left uncommitted, by the door that commits it: each
+ * change in the topic's folder but a log's and what rides along.
+ * @param {string} root @param {string} unit @param {string} topic @param {PlacedChange[]} changes @param {string[]} linked
+ * @returns {Map<string, string[]>}
+ */
+function uncommittedOf(root, unit, topic, changes, linked) {
   const changedLogs = changes.filter(({ at }) => at?.kind === 'log').map(({ rel }) => rel);
   const riding = [...logLinks(root, changedLogs), ...linked];
-  return changes
-    .filter(({ rel, at }) => at !== null && at.kind !== 'log' && (rel.startsWith(folder) || coveredBy(told, rel)) && !coveredBy(riding, rel))
-    .map(({ rel }) => rel);
+  /** @type {Map<string, string[]>} */
+  const byDoor = new Map();
+  for (const change of changes) {
+    if (change.at === null || change.at.kind === 'log' || !change.rel.startsWith(`${unit}/topics/${topic}/`) || coveredBy(riding, change.rel)) continue;
+    const door = doorOf(unit, topic, change);
+    byDoor.set(door, [...(byDoor.get(door) ?? []), change.rel]);
+  }
+  return byDoor;
 }
 
 /**
@@ -87,22 +112,26 @@ function handCommitsSince({ git }, since) {
 /**
  * What stands between the topic's record and its being kept as the doors
  * keep it, each with its way on; none where nothing does. The commits made
- * by hand since the topic was entered are pushed to `warnings`.
- * @param {string} cwd @param {string} unit @param {string} topic @param {string[]} warnings
+ * by hand since the topic was first entered, or since `closed`, its last
+ * close, where that is later, are pushed to `warnings`.
+ * @param {string} cwd @param {string} unit @param {string} topic @param {string|undefined} closed @param {string[]} warnings
  * @returns {string[]}
  */
-function recordFaults(cwd, unit, topic, warnings) {
+function recordFaults(cwd, unit, topic, closed, warnings) {
   const root = stateRoot(cwd);
   const worktree = openWorktree(root);
   if (!worktree.opened) return [`git cannot open the state worktree at ${root}: ${worktree.why}`];
   const changes = placedChanges(worktree);
   const told = logLinks(root, [topicLog(unit, topic)]).filter((file) => homeOf(unit, file) !== null);
   const linked = linkedAssets(root, unit, warnings);
-  const since = enteredAt(cwd, { unit, phase: 'discussion', topic });
+  const first = firstEnteredAt(cwd, { unit, phase: 'discussion', topic });
+  const since = first === null || closed === undefined || first > closed ? first : closed;
   /** @type {[string[], (files: string, it: string) => string][]} */
   const found = [
     [straysOf(changes), (files, it) => `the state holds ${files}, outside Ledger's layout — remove ${it}, or move ${it} into the layout`],
-    [uncommittedOf(root, unit, topic, changes, told, linked), (files) => `${files} left uncommitted — commit the unit: engine commit ${unit} -m "<message>"`],
+    ...[...uncommittedOf(root, unit, topic, changes, linked)].map(([door, files]) => /** @type {[string[], (files: string, it: string) => string]} */ ([
+      files, (named, it) => `${named} left uncommitted — commit ${it === 'it' ? 'it' : 'them'}: ${door} -m "<message>"`,
+    ])),
     [told.filter((file) => !coveredBy(linked, file)), (files, it) => `${topic}'s log links ${files}, which no entry links — link ${it} from the entry it informs: asset add ${unit} <path> --entry <id> --status <canonical|reference>`],
   ];
   const hand = since === null ? [] : handCommitsSince(worktree, since);

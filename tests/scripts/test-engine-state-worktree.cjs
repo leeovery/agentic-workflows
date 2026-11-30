@@ -83,6 +83,7 @@ describe('the main checkout', () => {
       assert.strictEqual(mainCheckout(cwd), main, cwd);
       assert.strictEqual(stateRoot(cwd), root, cwd);
     }
+    assert.strictEqual(git(main, ['log', '-1', '--format=%(trailers:key=Ledger-Door,valueonly)', 'ledger-state']).trim(), 'engine', 'the state branch\'s first commit carries the door\'s trailer');
   });
 
   it('refuses a bare repository, from its folder and from a worktree of it', () => {

@@ -40,7 +40,7 @@ function mergeDrivers(dir) {
 }
 
 describe('the merge, both sides moved (4.S14)', () => {
-  it('unions the ledgers, the remote\'s lines first, in one commit on the remote\'s tip, pushed with a lease', () => {
+  it('unions the ledgers, the remote\'s lines first, in one commit on the remote\'s tip carrying the door\'s trailer, pushed with a lease', () => {
     const { here, there, bare } = machinesSharing({ [layout.ledger]: ledger('base') });
     const mine = [commitUnpushed(here, { [layout.ledger]: ledger('base', 'a1') }), commitUnpushed(here, { [layout.ledger]: ledger('base', 'a1', 'a2') })];
     const theirs = commitOnState(there.root, { [layout.ledger]: ledger('base', 'b1') }).commit;
@@ -53,6 +53,7 @@ describe('the merge, both sides moved (4.S14)', () => {
     assert.strictEqual(readFile(here.root, layout.ledger), ledger('base', 'b1', 'a1', 'a2'));
     assert.ok(readFile(here.root, layout.ledger).startsWith(remoteLedger));
     assert.deepStrictEqual(parents(here.main, merged), [theirs]);
+    assert.strictEqual(git(here.main, ['log', '-1', '--format=%(trailers:key=Ledger-Door,valueonly)', merged]).trim(), 'engine');
     assert.strictEqual(remoteTip(bare), merged);
     for (const sha of mine) {
       assert.notStrictEqual(spawnSync('git', ['merge-base', '--is-ancestor', sha, merged], { cwd: here.main }).status, 0, 'an unpushed commit survived the merge');

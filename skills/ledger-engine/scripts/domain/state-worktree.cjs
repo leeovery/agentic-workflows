@@ -845,10 +845,9 @@ function changedAt(git, head, spec, change) {
 
 /**
  * A path whose file in the state worktree differs from HEAD, named from the
- * root: whether it is gone from the working tree, and whether git tracks it
- * at all; its place in the layout, null where it has none, and whether it
- * is a file place's staging.
- * @typedef {{rel: string, gone: boolean, untracked: boolean, at: import('./layout.cjs').Place|null, staging: boolean}} PlacedChange
+ * root: whether it is gone from the working tree, its place in the layout,
+ * null where it has none, and whether it is a file place's staging.
+ * @typedef {{rel: string, gone: boolean, at: import('./layout.cjs').Place|null, staging: boolean}} PlacedChange
  */
 
 /**
@@ -866,7 +865,7 @@ function placedChanges({ git, root }) {
     .map((entry) => {
       const rel = entry.slice(3);
       const at = layoutPlace(rel, fold);
-      return { rel, gone: entry[1] === 'D' || entry.startsWith('D '), untracked: entry.startsWith('??'), at, staging: at === null && stagedPlace(rel, fold) !== null };
+      return { rel, gone: entry[1] === 'D' || entry.startsWith('D '), at, staging: at === null && stagedPlace(rel, fold) !== null };
     });
 }
 

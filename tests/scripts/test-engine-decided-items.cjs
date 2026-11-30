@@ -36,7 +36,7 @@ const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const {
-  ok, refusedPristine, writeState, readManifest, statePath, stateGit, layout, commitOnState, fixtureFrom, cleanupFixture, closingPassRead,
+  ok, refusedPristine, writeState, readManifest, statePath, stateGit, layout, commitOnState, fixtureFrom, cleanupFixture, closingPassRead, withEnv,
 } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 const { UNIT, SESSION, MADE, NOTE, SPACE, PHASES, ledgerHelpers } = require('./ledger-world.cjs');
@@ -101,8 +101,14 @@ function markTheRest() {
 /** The engine's `record-kept` as `checklist show` answers it. */
 const recordKept = () => run(['checklist', 'show', 'decided', UNIT, TOPIC]).items.find((/** @type {{key: string}} */ item) => item.key === 'record-kept');
 
-/** The topic entered at `at`, as `enter` stamps it. @param {string} at */
-const enteredAt = (at) => writeState(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json'), JSON.stringify({ at }));
+/** The topic first entered at `first`, and last at `at`, as `enter` stamps it. @param {string} first @param {string} [at] */
+const enteredAt = (first, at = first) => writeState(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json'), JSON.stringify({ at, first }));
+
+/** The topic's entry stamp as kept. */
+const entry = () => JSON.parse(fs.readFileSync(statePath(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json')), 'utf8'));
+
+/** The warnings `checklist show` answers. */
+const shownWarnings = () => run(['checklist', 'show', 'decided', UNIT, TOPIC]).warnings;
 
 /** The topic's log, written. @param {string} text */
 const logged = (text) => writeState(dir, layout.doc(UNIT, 'discussion', TOPIC), `# Note window\n\n${text}\n`);
@@ -188,7 +194,7 @@ describe('record-kept: the record as the doors keep it', () => {
       state: 'open',
       way: [
         'the state holds notes.md, outside Ledger\'s layout — remove it, or move it into the layout',
-        `${layout.assets(UNIT, 'sketch.md')}, ${layout.brief(UNIT, TOPIC)} left uncommitted — commit the unit: engine commit ${UNIT} -m "<message>"`,
+        `${layout.brief(UNIT, TOPIC)} left uncommitted — commit it: engine commit ${UNIT} --state -m "<message>"`,
         `${TOPIC}'s log links ${layout.assets(UNIT, 'sketch.md')}, which no entry links — link it from the entry it informs: asset add ${UNIT} <path> --entry <id> --status <canonical|reference>`,
       ].join('; '),
     });
@@ -196,6 +202,23 @@ describe('record-kept: the record as the doors keep it', () => {
     mark('closing-pass');
     markTheRest();
     assert.strictEqual(refusedPristine(dir, ['checklist', 'close', 'decided', UNIT, TOPIC], { env: SESSION }).error, 'checklist close: decided.note-window has items open: record-kept');
+  });
+
+  it('names each uncommitted file of the topic\'s with the door that commits it and nothing of the unit\'s beyond: following the way on leaves an asset and a spike nothing links, and a peer topic\'s mail, as they were', () => {
+    const mail = `${UNIT}/topics/${TOPIC}/mail/001-hello.md`;
+    const report = `${UNIT}/topics/${TOPIC}/experiments/E1-timing/report.md`;
+    const peer = `${UNIT}/topics/space-homing/mail/001-hi.md`;
+    for (const file of [mail, report, peer, layout.assets(UNIT, 'loose.md'), layout.spike(UNIT, '007-dock', 'dock.md')]) writeState(dir, file, '# A file\n');
+
+    assert.strictEqual(recordKept().way, [
+      `${report} left uncommitted — commit it: engine commit ${UNIT} --topic experiment/${TOPIC} -m "<message>"`,
+      `${mail} left uncommitted — commit it: engine commit ${UNIT} --topic discussion/${TOPIC} -m "<message>"`,
+    ].join('; '));
+    run(['commit', UNIT, '--topic', `discussion/${TOPIC}`, '-m', 'the mail']);
+    run(['commit', UNIT, '--topic', `experiment/${TOPIC}`, '-m', 'the experiment']);
+    assert.strictEqual(recordKept().state, 'done');
+    assert.deepStrictEqual(stateGit(dir, ['status', '--porcelain', '--untracked-files=all']).trim().split('\n').map((line) => line.slice(3)).sort(),
+      [layout.assets(UNIT, 'loose.md'), peer, layout.spike(UNIT, '007-dock', 'dock.md')].sort());
   });
 
   it('a changed log linking an uncommitted spike, which rides along with the next commit, finds only that no entry links it; linked from the entry it informs, and edited since, it rides along with the entry\'s next commit, and nothing is found', () => {
@@ -218,7 +241,7 @@ describe('record-kept: the record as the doors keep it', () => {
     assert.strictEqual(recordKept().state, 'done');
   });
 
-  it('a commit made by hand since the topic was entered warns, naming each, where the check and the close report what they found — never holding the item or the close', () => {
+  it('a commit made by hand since the topic was first entered warns, naming each, where the check and the close report what they found — never holding the item or the close', () => {
     ownCall('Does a note keep its colour?');
     enteredAt(stateGit(dir, ['log', '-1', '--format=%cI']).trim());
     stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand']);
@@ -234,19 +257,46 @@ describe('record-kept: the record as the doors keep it', () => {
     assert.deepStrictEqual(run(['checklist', 'close', 'decided', UNIT, TOPIC]).warnings, [warning]);
   });
 
+  it('the window opens at the topic\'s first entry, kept as each entry stamps the last: a hand commit made before a second session enters still warns', () => {
+    run(['enter', 'discussion', UNIT, TOPIC]);
+    const firstEntry = entry();
+    ownCall('Does a note keep its colour?');
+    stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand']);
+    run(['enter', 'discussion', UNIT, TOPIC, '--take']);
+
+    assert.deepStrictEqual([entry().first, entry().at > firstEntry.at], [firstEntry.at, true]);
+    enteredAt(firstEntry.at, new Date(Date.now() + 60_000).toISOString());
+    assert.match(shownWarnings()[0], /^[0-9a-f]+ "by hand" committed on the state branch by hand since note-window was entered/);
+  });
+
+  it('the window opens at the topic\'s last close where that is later than its first entry: a hand commit the close already reported is not named again', () => {
+    enteredAt('2000-01-01T00:00:00.000Z');
+    withEnv({ GIT_COMMITTER_DATE: '2020-01-01T00:00:00Z' }, () => stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand, before the close']));
+    closingPassRead(dir, UNIT, TOPIC, SESSION);
+    mark('closing-pass');
+    markTheRest();
+    run(['checklist', 'close', 'decided', UNIT, TOPIC]);
+    stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand, after the close']);
+
+    assert.deepStrictEqual(shownWarnings().map((warning) => warning.replace(/^[0-9a-f]+ /, '')), [
+      '"by hand, after the close" committed on the state branch by hand since note-window was entered, not through a door — tell the person, and check in compliance that what it changed went through the door that writes it',
+    ]);
+  });
+
   it('judges no commit made before the topic was entered, nor any before the first carrying the engine\'s trailer: the history from before it is never read as made by hand, and one made by hand after it is', () => {
     stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'before the entry']);
     enteredAt(new Date(Date.now() + 5000).toISOString());
-    assert.strictEqual(run(['checklist', 'show', 'decided', UNIT, TOPIC]).warnings, undefined);
+    assert.strictEqual(shownWarnings(), undefined);
 
     const tree = stateGit(dir, ['rev-parse', 'HEAD^{tree}']).trim();
     const old = stateGit(dir, ['commit-tree', tree, '-m', 'from before the trailer']).trim();
     stateGit(dir, ['update-ref', 'refs/heads/ledger-state', stateGit(dir, ['commit-tree', tree, '-p', old, '-m', 'by hand, before the trailer']).trim()]);
     enteredAt('2000-01-01T00:00:00.000Z');
-    assert.strictEqual(run(['checklist', 'show', 'decided', UNIT, TOPIC]).warnings, undefined);
+    assert.strictEqual(shownWarnings(), undefined);
 
     ownCall('Does a note keep its colour?');
     stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand, after it']);
-    assert.match(run(['checklist', 'show', 'decided', UNIT, TOPIC]).warnings[0], /^[0-9a-f]+ "by hand, after it" committed on the state branch by hand since note-window was entered/);
+    assert.match(shownWarnings()[0], /^[0-9a-f]+ "by hand, after it" committed on the state branch by hand since note-window was entered/);
   });
+
 });

@@ -158,12 +158,13 @@ const unitBranch = require('./unit-branch.cjs');
 
 /**
  * An item of a point: its key and text; how the engine checks it, where it
- * does, and the way on it names while open, where it names one; where it
+ * does, the way on it names while open, where it names one, and whether it
+ * is asked at the close alone, a close made never taken back by it; where it
  * applies, where not everywhere; and of Claude's, why the engine refuses a
  * mark of it, where it sees part of it, and whether a mark may say the
  * person declined a further pass.
  * @typedef {{
- *   key: string, text: string, check?: (named: Named) => boolean, way?: (named: Named) => string, applies?: (named: Named) => boolean,
+ *   key: string, text: string, check?: (named: Named) => boolean, way?: (named: Named) => string, atClose?: true, applies?: (named: Named) => boolean,
  *   refuses?: (named: Named, marking: Marking) => string|null, declinable?: true,
  * }} Item
  */
@@ -268,9 +269,10 @@ function passRefusal({ cwd, unit, topic }, { state, declined }) {
  * @param {Named} named
  * @returns {string[]}
  */
-function recordFaultsOf({ cwd, unit, topic, warnings, reads }) {
+function recordFaultsOf({ cwd, unit, topic, manifest, warnings, reads }) {
   const key = `record-kept ${unit} ${topic}`;
-  if (!reads.has(key)) reads.set(key, recordFaults(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), warnings));
+  const closed = recordAt(manifest, ['decided', /** @type {string} */ (topic)])?.closed;
+  if (!reads.has(key)) reads.set(key, recordFaults(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), closed, warnings));
   return reads.get(key);
 }
 
@@ -424,6 +426,7 @@ const POINTS = Object.freeze({
         text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry',
         check: (named) => recordFaultsOf(named).length === 0,
         way: (named) => recordFaultsOf(named).join('; '),
+        atClose: true,
       },
       { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written or committed by hand where a door does it' },
       { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close' },
@@ -841,14 +844,15 @@ function finishClose(cwd, unit, reads) {
 
 /**
  * A close standing as its gate shows it: refused while an item the engine
- * checks fails now; else the close and the skips marked before it.
+ * checks fails now, but one asked at the close alone; else the close and the
+ * skips marked before it.
  * @param {Named} checklist @param {Checklist} record @param {string} closedAt
  * @returns {{closed: string, skips: Skip[], warnings: string[]}}
  */
 function standingClose(checklist, record, closedAt) {
   const name = nameOf(checklist);
   const items = itemsOf(checklist);
-  const failing = items.filter((item) => item.check !== undefined && !item.check(checklist)).map((item) => item.key);
+  const failing = items.filter((item) => item.check !== undefined && item.atClose !== true && !item.check(checklist)).map((item) => item.key);
   if (failing.length > 0) throw new Error(`${name} has items open since its close: ${failing.join(', ')} — they are worked, and it is closed again`);
   const skips = items.flatMap((item) => {
     const made = record.items[item.key];
