@@ -4,9 +4,9 @@
 
 ---
 
-This closes the topic: a last read of everything it decided, by a fresh reader and by you; what that read finds, put right and told to the person; then the close they say yes to. Nothing new is decided here unless the read turns up something that needs it, and then the conversation takes it up as it would anywhere.
+This closes the topic: a last read of everything it decided, by a fresh reader and by you; what that read finds, put right and told to the person once; then the close they say yes to. Nothing new is decided here unless the read turns up something that needs it; what needs talking through goes back into the conversation.
 
-Each question still open on the map is closed first: answered in the talk, settled as your call (**[filling-gaps.md](filling-gaps.md)**), moved to another topic with its message, or put on the roadmap. Nothing waits half-decided.
+Every question on the map is closed before the close, as the conversation settles them: the engine holds the close while one is open.
 
 The close has a checklist. See its items:
 
@@ -26,17 +26,34 @@ A background agent still running may hold something the read needs. Wait for any
 node .claude/skills/ledger-engine/scripts/engine.cjs render wait-agents {work_unit}.{topic}
 ```
 
-It draws nothing where none runs. Take in each report that lands from its row, `agent scan {work_unit} discussion {topic}`, by its kind:
+It draws nothing where none runs. Then see what has landed, `agent scan {work_unit} discussion {topic}`, which moves it to `pending`.
 
-- The review's report: load **[background-review.md](background-review.md)** and follow its instructions as written.
-- A deep dive's report: load **[deep-dive.md](deep-dive.md)** and follow its instructions as written.
-- A perspective's or a synthesis's report: load **[perspectives.md](perspectives.md)** and follow its instructions as written.
+#### If a report is pending
 
-→ Proceed to **B. The Fresh Reader**.
+Take each in by its kind:
 
-## B. The Fresh Reader
+- The review's report: load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
+- A deep dive's report: load **[deep-dive.md](deep-dive.md)** from **When It Comes Back**, and follow its instructions as written.
+- A perspective pair, both reported: load **[perspectives.md](perspectives.md)** from **When Both Have Reported**, and follow its instructions as written.
+- A synthesis: load **[perspectives.md](perspectives.md)** from **When the Synthesis Comes Back**, and follow its instructions as written.
 
-The closing pass has two readers: a fresh agent, unanchored by the conversation, and you, who were in it. The fresh reader reads the log, so bring it up to date first (**[recording.md](recording.md)**, The Log). Then dispatch it and brief it, `{agent}` being the `id` the dispatch answered, and make the Agent call, its `subagent_type` the agent `brief` names and its prompt the pointer alone:
+→ On return, proceed to **A. Wait for What Is Running**.
+
+#### Otherwise
+
+→ Proceed to **B. The Closing Reader**.
+
+## B. The Closing Reader
+
+The closing pass has two readers: a fresh agent, unanchored by the conversation, and you, who were in it. The fresh reader reads the log: bring it up to date first.
+
+Load **[recording.md](recording.md)** and follow its instructions as written.
+
+The rows `agent scan` answered show whether a closing pass has reported on the topic before.
+
+#### If no `closing-pass` row has a report, or the person took another pass
+
+Dispatch the reader and brief it, `{agent}` being the `id` the dispatch answered, then make the Agent call, its `subagent_type` the agent `brief` names and its prompt the pointer alone:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent dispatch {work_unit} discussion {topic} --kind closing-pass
@@ -47,46 +64,112 @@ Do your own reads while it works.
 
 → Proceed to **C. Your Own Reads**.
 
+#### Otherwise
+
+A pass has read the topic at an earlier close: another is offered once your own reads are done, over what changed since.
+
+→ Proceed to **C. Your Own Reads**.
+
 ## C. Your Own Reads
 
-Each is an item of the checklist.
+Each is an item of the checklist. Read the topic fresh: its record, `ledger record {work_unit} {topic}`, and its log, both whole. What a read puts right that is yours alone lands now; what needs the person is noted for **F. What Still Needs Them**.
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+- **`decisions-entered`:** the record against the conversation, both ways, as only someone who was in it can. Every thread the talk followed has its entry or its line in the log, a false path among them, and every answer the person gave landed. Then the other way: nothing in the record says more than was said. Look for a decision worded beyond what was agreed, a detail no one discussed, a pushback of the person's softened, and a lean of theirs, or a suggestion of yours they never took up, recorded as their decision. A missing decision of the person's is written as theirs. A missing call of yours goes through a raise, never `ledger decide`; so does an overstated decision of yours, as its replacement, `--reason was-wrong`. An overstated one of the person's, and one recorded as theirs that was only a lean, are noted for them. Read the brief against the record too: an open question of the brief's that never reached the map goes on it, as does a point it marks as from before, asked with its id from before.
+- **`conflicts-read`:** no two current answers on the topic contradict each other. A pair that does is noted for them, to talk through.
+- **`findings-rerun`:** each measured or exploratory finding a decision rests on is run again by its command. A value that has changed is replaced, `--reason was-wrong`, with the new result; each decision relying on it then stands, `ledger hold`, or is raised as its replacement.
+- **`compliance`:** the record kept the way Ledger keeps it, where the engine cannot see: a call you made in the talk without a raise, and anything written or committed by hand where a door does it. A call made without a raise is noted for them, as calls that went ahead are named. Put what was written by hand through its door. Mark the item once the read is done.
 
-- **`decisions-entered`:** the record against the conversation, both ways. Every decision made in the talk has its entry, and every answer the person gave landed. Then the other way: nothing in the record says more than was said. Look for a decision worded beyond what was agreed, a detail no one discussed, and a lean of the person's, or a suggestion of yours they never took up, recorded as their decision. A missing decision of the person's is written as theirs; a missing call of yours goes through a raise (**[filling-gaps.md](filling-gaps.md)**), never `ledger decide`. An overstated decision of yours is replaced, `--reason was-wrong`; an overstated one of the person's is raised as its replacement, which always comes to them. One recorded as the person's that was only a lean is put to them now, in the talk, and their answer replaces or confirms it. Read the brief against the record too: an open question of the brief's that never reached the map goes on it, as does a point it marks as from before, asked with its id from before.
-- **`conflicts-read`:** no two current answers on the topic contradict each other. A pair that does is talked through, and one of them replaced.
-- **`findings-rerun`:** each measured or exploratory finding a decision rests on is run again by its command. A value that has changed is replaced, `--reason was-wrong`, with the new result; each decision relying on it is then confirmed (`ledger hold`) or raised as its replacement (`raise --replaces`).
-- **`compliance`:** the record kept the way Ledger keeps it, where the engine cannot see: a call you made in the talk without a raise, and anything written or committed by hand where a door does it. A call you made without a raise is named to the person now, in the talk, as calls that went ahead are; a change they make is a replacement of theirs (**[recording.md](recording.md)**, A Changed Answer). Put what was written by hand through its door. Mark the item once the read is done.
+The writes go through their doors: a decision, a finding or a question through recording.md, and a call or a replacement of yours through a raise. To record: load **[recording.md](recording.md)** and follow its instructions as written.
 
-The engine reads the rest itself, as its own item, `record-kept`: where `checklist show`, or the close, names a fault under it, put it right as its way says. A commit to the state branch made by hand since the topic was first entered, or since its last close where that is later, is named in the answer's `warnings`, never as a fault, and holds nothing: tell the person of each in a line.
+For a call or a replacement of yours, its flags as above: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `{flags}`, put = `talk`, and follow its instructions as written.
 
-→ Proceed to **D. What the Pass Found**.
+The engine reads the rest itself, as its own item, `record-kept`: where `checklist show`, or the close, names a fault under it, put it right as its way says. Where the state's history was committed by hand since the topic was first entered, or since its last close, the answer's `warnings` name each such commit, and it holds nothing: it is told in **E. Telling Them**, in a line, as what it means for the record.
 
-## D. What the Pass Found
+→ Proceed to **D. What the Reader Found**.
 
-The fresh reader's findings are taken in as the review's are. A `product` finding is a line for the close's payload (**E**), written nowhere before the person's yes.
+## D. What the Reader Found
 
-When the fresh reader's report lands, move it to pending, `agent scan {work_unit} discussion {topic}`.
+Wait for the reader, as **A. Wait for What Is Running** waits, then move its report to pending, `agent scan {work_unit} discussion {topic}`.
 
-Once it is pending: load **[background-review.md](background-review.md)** and follow its instructions as written.
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs render wait-agents {work_unit}.{topic}
+```
 
-Then tell the person what the closing pass found, in plain words: what was missing from the record and is in it now, what changed and why, and what still needs them, one at a time. Where it found nothing, say so in a line.
+#### If the closing reader's report is pending
 
-Where the topic has moved since the reader was dispatched, by its findings or your own reads, with a question opened or a decision made on it, a replaced answer among them, offer another pass over what changed, once the talk has closed what the first opened. Once a pass leaves the topic as it found it, `closing-pass` is done. Where the person declines another, mark it done with the decline:
+Its findings are taken in as the review's are, a `product` finding a line for the close's payload (**H. The Payload**).
+
+Load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
+
+→ On return, proceed to **E. Telling Them**.
+
+#### Otherwise
+
+No reader went out at this close.
+
+→ Proceed to **E. Telling Them**.
+
+## E. Telling Them
+
+Tell the person what the closing pass found, once and in plain words: what was missing from the record and is in it now, what changed and why, and what a hand commit means for the record, in a line. Where it found nothing, say so in a line. What still needs them follows, one at a time.
+
+→ Proceed to **F. What Still Needs Them**.
+
+## F. What Still Needs Them
+
+#### If a point needs talking through
+
+A contradiction, a finding that opens ground, or anything more than one answer can settle goes back into the conversation; the close comes round again once the talk has settled it.
+
+→ Return to **[the skill](../SKILL.md)** for **Step 2**.
+
+#### If a point is a call or a change to put to them
+
+A lean recorded as their decision, an overstated decision of theirs, or a call made without a raise: put it to them as its raise, its flags `--replaces {id} --reason was-wrong` for a decision of theirs.
+
+Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `{flags}`, put = `talk`, and follow its instructions as written.
+
+→ On return, proceed to **F. What Still Needs Them**.
+
+#### Otherwise
+
+→ Proceed to **G. Another Pass**.
+
+## G. Another Pass
+
+Mark the pass:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs checklist done decided {work_unit} {topic} closing-pass
+```
+
+#### If the mark is refused because the topic has moved since the latest pass was dispatched
+
+Its findings or your own reads opened a question or made a decision, a replaced answer among them. Offer another pass over what changed, in a line.
+
+**STOP.** Wait for the person's answer.
+
+**If they take it:**
+
+The person took another pass.
+
+→ Return to **B. The Closing Reader**.
+
+**Otherwise:**
+
+Mark it with their decline:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs checklist done decided {work_unit} {topic} closing-pass --declined
 ```
 
-Where they take another pass:
+→ Proceed to **H. The Payload**.
 
-→ Proceed to **B. The Fresh Reader**.
+#### Otherwise
 
-Otherwise:
+→ Proceed to **H. The Payload**.
 
-→ Proceed to **E. The Payload**.
-
-## E. The Payload
+## H. The Payload
 
 `product-lines-shown`: the product-record lines and any candidates, for the screen that shows the close: an epic's decided screen, a feature's ready to build. Write them to `.ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json`, as `{"lines": [{"text", "why", "widens"}], "withdraws": [{"line", "why"}], "candidates": [...]}`:
 
@@ -98,9 +181,9 @@ Otherwise:
 
 Once it is written, mark the item done.
 
-→ Proceed to **F. The Close**.
+→ Proceed to **I. The Close**.
 
-## F. The Close
+## I. The Close
 
 Close the checklist:
 
@@ -108,11 +191,25 @@ Close the checklist:
 node .claude/skills/ledger-engine/scripts/engine.cjs checklist close decided {work_unit} {topic}
 ```
 
-Then stage the payload. An epic's topic draws the decided screen:
+#### If the close is refused for a message waiting
 
-```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs render decided {work_unit}.{topic} --file .ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json
-```
+A message came in while the topic was closing: the conversation takes it in, and the close comes round again.
+
+→ Return to **[the skill](../SKILL.md)** for **Step 2**.
+
+#### If the close is refused for anything else
+
+Put right what it names, as its way says.
+
+→ Return to **I. The Close**.
+
+#### Otherwise
+
+→ Proceed to **J. The Screen**.
+
+## J. The Screen
+
+#### If the work type is `feature`
 
 A feature's topic closes into its spec with no gate, what it decided shown with ready to build. Stage it:
 
@@ -120,9 +217,48 @@ A feature's topic closes into its spec with no gate, what it decided shown with 
 node .claude/skills/ledger-engine/scripts/engine.cjs decided stage {work_unit} {topic} --file .ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json
 ```
 
-- **A line widening a decision the product record already widens** is refused, naming that entry: leave the line out of the payload, stage it again, and say in a line that it is in the record already.
-- **A yes refused for a product-record line resting on a decision replaced since:** where its rule still holds, stage a line widening the replacement, in the same words; where it should go, withdraw the line. Then draw the screen again.
+**If a line is refused for widening a decision the product record already widens:**
 
-An epic's screen asks a verdict of each call the person changed, one at a time; after each, draw `render decided {work_unit}.{topic} --alone`. A comment that changes a product-record line changes the payload, staged again with `--file`. One keeping a struck candidate after all undoes its strike, `decided unstrike {work_unit} {topic} {n}`. Once what a refused yes names is fixed, draw the screen again.
+Leave the line out of the payload, and say in a line that it is in the record already.
+
+→ Return to **J. The Screen**.
+
+**Otherwise:**
+
+Its answer's `next` carries the work into the spec.
+
+→ Return to caller.
+
+#### Otherwise
+
+An epic's topic draws the decided screen:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs render decided {work_unit}.{topic} --file .ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json
+```
+
+The screen asks a verdict of each call the person changed, one at a time; after each, draw `render decided {work_unit}.{topic} --alone`. A comment that changes a product-record line changes the payload, staged again with `--file`. One keeping a struck candidate after all undoes its strike, `decided unstrike {work_unit} {topic} {n}`.
+
+**If the screen is refused because something came to the topic since its close:**
+
+The topic moved after its checklist closed: the close runs again.
+
+→ Return to **A. Wait for What Is Running**.
+
+**If a line is refused for widening a decision the product record already widens:**
+
+Leave the line out of the payload, and say in a line that it is in the record already.
+
+→ Return to **J. The Screen**.
+
+**If the yes is refused for a product-record line resting on a decision replaced since:**
+
+Where its rule still holds, put a line widening the replacement in the payload, in the same words; where it should go, withdraw the line.
+
+→ Return to **J. The Screen**.
+
+**Otherwise:**
+
+Its yes's `next` carries the work on.
 
 → Return to caller.

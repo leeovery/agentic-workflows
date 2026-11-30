@@ -9,7 +9,7 @@ allowed-tools: Bash(node .claude/skills/ledger-engine/scripts/engine.cjs *)
 
 This is where one topic of the product is designed. You and the person talk it through as two senior engineers would: exploring it, pushing on each other's ideas, weighing approaches, following false paths and finding the edges the product's user will meet, until what the product does here is clear and decided. It is a conversation first. Ledger sits beside it and keeps the record: the steps below write down what the conversation settles, at the points where it settles, so the person never has to manage it. Nothing here plans or builds; code comes in as evidence.
 
-What it starts from: the topic's brief, written when the work was shaped, with discovery's logs and the seeds the work came from; the records of the topics already decided; the product record, the person's views of the product and the directions they dropped; the messages other topics send; and earlier work's decisions in this area. A view of the person's that bears on this topic, and that no decision yet holds, is your position here, and is decided here. What reads what it leaves: the spec is written from the topic's decided record; every later topic reads that record; and the next session on the topic, the background reviewer and the closing reader read its log.
+It starts from the topic's brief, the product record and the topics already decided, with the messages other topics send it. What it settles is the topic's record, which the spec is written from and every later topic reads; its log is read by the next session on the topic and by the reviewers.
 
 ## Arguments
 
@@ -33,7 +33,7 @@ Every engine call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb
 
 Load **[entering.md](references/entering.md)** and follow its instructions as written.
 
-→ Proceed to **Step 2**.
+→ On return, proceed to **Step 2**.
 
 ---
 
@@ -41,7 +41,7 @@ Load **[entering.md](references/entering.md)** and follow its instructions as wr
 
 Load **[the-conversation.md](references/the-conversation.md)** and follow its instructions as written.
 
-→ Proceed to **Step 3**.
+→ On return, proceed to **Step 3**.
 
 ---
 
@@ -57,23 +57,15 @@ These can come up anywhere in the conversation. Each is taken when it comes; the
 
 ### Points That Belong Elsewhere
 
-A detail that informs a decision here stays here: token refresh in an auth topic. A point whose home is another topic, such as the caching strategy that comes up because tokens need caching, is that topic's, and a decision another topic owns changes only through its mailbox. Say so in the talk.
+A point comes up whose home is another topic, the epic or the product, or work no topic owns.
 
-To send it: load **[sending-a-message.md](references/sending-a-message.md)** and follow its instructions as written.
-
-Work no topic owns is no message. Where the person puts it off, it is backlogged (**Backlogging**); otherwise it becomes a candidate at the close. In a single-topic unit, a point that needs decisions of its own is offered the pivot to an epic in a line, and moved only on the person's yes.
-
-On their yes: load **[pivot-to-epic.md](../ledger-shared/references/pivot-to-epic.md)** with work_unit = `{work_unit}`, and follow its instructions as written.
-
-Then send it as a message, the epic's new topic its target. Declined, the point is work no topic owns.
+Load **[sending-a-message.md](references/sending-a-message.md)** and follow its instructions as written.
 
 ### Settling What Is Left
 
-The person asks to settle what is still open ("settle what's left"). "Decide the rest" is a handover instead, each point landing as yours (**[recording.md](references/recording.md)**, A Decision).
+The person asks to settle what is still open ("settle what's left"): load **[filling-gaps.md](references/filling-gaps.md)** from **C. The Offer**, with asked = `yes`, and follow its instructions as written.
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
-
-Load **[filling-gaps.md](references/filling-gaps.md)** from **E. Settling the Rest**, with `--asked`, and follow its instructions as written.
+The person hands every open point to you ("decide the rest", "your call on the rest"): load **[filling-gaps.md](references/filling-gaps.md)** from **D. The Handover**, and follow its instructions as written.
 
 ### Backlogging
 
@@ -103,9 +95,7 @@ Load **[moving-up.md](references/moving-up.md)** and follow its instructions as 
 
 The person shares a file, a path or an image.
 
-Load **[importing-shared-files.md](../ledger-shared/references/importing-shared-files.md)** with home = `{work_unit}`, phase = `discussion`, topic = `{topic}`, and follow its instructions as written.
-
-Link each path it answered from the entry it informs, `asset add {work_unit} {path} --entry {id} --status {status:[canonical|reference]}`: canonical from a decision the spec carries, reference otherwise.
+Load **[sharing-a-file.md](references/sharing-a-file.md)** and follow its instructions as written.
 
 ### A File's Status
 

@@ -4,9 +4,9 @@
 
 ---
 
-A background agent sent after a question neither of you can answer here and the next turn doesn't need, and what to do with what it brings back. Find what applies below, then return.
+A background agent sent after a question neither of you can answer here and the next turn doesn't need, and what to do with what it brings back.
 
-Every call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb} …`. `{agent}` is the `id` a dispatch answered; for an agent an earlier session left, it is the id the entry's DATA gives, or the one its row shows in `agent scan`.
+`{agent}` is the `id` a dispatch answered; for an agent an earlier session left, the one its row shows in `agent scan`.
 
 ## Dispatching It
 
@@ -17,6 +17,8 @@ On the person's yes, with the question it answers on the map, pick its kind:
 - `feasibility`: whether the platform can do it;
 - `landscape`: what exists, what it costs, where the gaps are;
 - `verify`: a claim held against sources.
+
+`{slug}` is a kebab-case label for what it looks into, which its row and its report's name carry.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent dispatch {work_unit} discussion {topic} --kind deep-dive --label {slug}
@@ -29,6 +31,6 @@ Then make the Agent call, its `subagent_type` the agent `brief` names and its pr
 
 ## When It Comes Back
 
-Read the report in full, then `agent ack {work_unit} discussion {topic} {agent} --clean`. What it learnt is recorded as findings, each saying how it is known as the report does (**[recording.md](recording.md)**, A Finding), and the log keeps what came back. Tell the person what was asked, what came back and what it opened. Weigh each line under its Opened: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
+Read the report in full, then `agent ack {work_unit} discussion {topic} {agent} --clean`. What it learnt is recorded as findings, each saying how it is known as the report does, at the next pause; the log keeps what came back. Tell the person what was asked, what came back and what it opened. Weigh each line under its Opened: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
 
 → Return to caller.

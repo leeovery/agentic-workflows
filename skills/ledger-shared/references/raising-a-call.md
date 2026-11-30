@@ -13,7 +13,7 @@ It takes, from its caller's load:
 - `place` — where the raise lands, `{work_unit}.{phase}` or `{work_unit}.{phase}.{topic}`.
 - `flags` — the raise's flags for this call, as the caller's door gives them: `--answers {id}`, or `--replaces {id} --reason {reason}` with any `--cause`; and any `--fact`, `--parks` or `--always`.
 - `put` — `talk` where a call that reaches the person is said in the conversation; `screen` where it is drawn.
-- `handed` — `yes` where the person has handed the point to you; left out otherwise.
+- `handed` — `yes` where the person has handed the point to you; `no`, or left out, otherwise.
 
 After return, the caller reads:
 
@@ -40,7 +40,7 @@ The record settles a question one of two ways:
 
 #### If it is a fact
 
-Check it, or read it from the record. Where the phase records findings, what checking shows lands as one, for a call to rely on. `result` is `fact`.
+Check it, or read it from the record. `result` is `fact`: where the caller's phase records findings, it records what checking showed, for a call to rely on.
 
 → Return to caller.
 

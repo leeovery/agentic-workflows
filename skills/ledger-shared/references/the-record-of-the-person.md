@@ -4,13 +4,11 @@
 
 ---
 
-The record of the person holds their preferences across projects, each with its why and examples, and their care entries, the kinds that always come to them in a project.
+The record of the person holds their preferences across projects, each with its why and examples, and their care entries, the kinds that always come to them in a project. Do what applies below, then return.
 
 ## Reading It
 
 Where the entry's DATA names `person`, read it: it shapes your pick on any call you make or raise for them, never whether you raise it.
-
-→ Return to caller.
 
 ## Proposing to It
 

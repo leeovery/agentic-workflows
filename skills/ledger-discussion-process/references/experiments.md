@@ -4,34 +4,57 @@
 
 ---
 
-Handing a measurement to the laboratory, which measures what a decision rests on. This conversation states the problem and hands it over: the question's refinement, the prediction, the decision rule and the method are the laboratory's.
+Handing a measurement to the laboratory, which measures what a decision rests on, and taking in what it reports. This conversation states the problem and hands it over: the question's refinement, the prediction, the decision rule and the method are the laboratory's.
 
-→ Proceed to **A. State the Problem**.
+## Handing It Over
 
-## A. State the Problem
+The question it measures, `{id}`, is on the map, asked first where it is not.
 
-The question it measures, `{id}`, is on the map, asked first where it is not. Write the problem statement to `.ledger/.cache/{work_unit}/discussion/{topic}/problem.md`: the problem in plain terms (what needs picking or learning, the space around it, what is hoped), closing on where it was born, `Spawned from the "{topic}" discussion, at {the point, in a few words}, on {today}.` No design content: no hypothesis, prediction, decision rule or setup.
+1. **State the problem.** Write it to `.ledger/.cache/{work_unit}/discussion/{topic}/problem.md`: the problem in plain terms (what needs picking or learning, the space around it, what is hoped), closing on where it was born, `Spawned from the "{topic}" discussion, at {the point, in a few words}, on {today}.` No design content: no hypothesis, prediction, decision rule or setup.
+2. **Record it**, under a kebab-case slug drawn from the problem. Its answer's `id` is the experiment, `{experiment}`:
 
-→ Proceed to **B. Record It**.
+   ```bash
+   node .claude/skills/ledger-engine/scripts/engine.cjs experiment create {work_unit} {topic} --slug {slug} --from discussion --problem .ledger/.cache/{work_unit}/discussion/{topic}/problem.md --question {id}
+   ```
 
-## B. Record It
+3. **The spawn gate.** Fetch it; its "now" leaves the topic for the laboratory:
 
-Record it under a kebab-case slug drawn from the problem:
+   ```bash
+   node .claude/skills/ledger-engine/scripts/engine.cjs render experiment-spawn-gate {work_unit}.discussion.{topic} --id {experiment}
+   ```
+
+→ Return to caller.
+
+## When It Reports
+
+An experiment the topic had out is no longer `live` on `ledger map {work_unit} {topic}`.
+
+#### If it concluded with a report
+
+Read its `report.md`, in its folder under `.ledger/{work_unit}/topics/{topic}/experiments/`. Unless a finding from that experiment is already recorded, take its result in once, as a `measured` finding with its command and result:
 
 ```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs experiment create {work_unit} {topic} --slug {slug} --from discussion --problem .ledger/.cache/{work_unit}/discussion/{topic}/problem.md --question {id}
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.discussion.{topic} <<'JSON'
+{"text": "{finding}", "how": "{how}", "known": "measured", "command": "{command}", "result": "{result}", "by": "claude", "who_moved_whom": "none"}
+JSON
 ```
 
-Its answer's `id` is the experiment, `{experiment}`.
+Tell the person what it measured and what it found, in the product's terms, and take up the question it was measuring.
 
-→ Proceed to **C. The Spawn Gate**.
+→ Return to caller.
 
-## C. The Spawn Gate
+#### Otherwise
 
-Fetch the gate, whose "now" leaves the topic for the laboratory:
+It was abandoned: the question it held is open again. Say so in a line.
+
+→ Return to caller.
+
+## One No One Will Run
+
+An experiment no one will run is abandoned, its question open again:
 
 ```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs render experiment-spawn-gate {work_unit}.discussion.{topic} --id {experiment}
+node .claude/skills/ledger-engine/scripts/engine.cjs experiment abandon {work_unit} {topic} {experiment} --reason "{reason}"
 ```
 
 → Return to caller.

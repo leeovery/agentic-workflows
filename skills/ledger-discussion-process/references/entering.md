@@ -4,7 +4,7 @@
 
 ---
 
-This takes the session from the handoff to the first thing said to the person: enter the topic, read what the opening needs, deal with anything waiting, put the brief's open questions on the map, and open the conversation. It is quick: the person should be talking within a minute.
+This takes the session from the handoff to the moment the conversation opens: enter the topic, read what the opening needs, put what is open on the map, and search earlier work. Nothing that is waiting is dealt with here: the conversation takes it in at its natural breaks. It is quick: the person is talking soon after.
 
 → Proceed to **A. Enter the Topic**.
 
@@ -14,7 +14,21 @@ This takes the session from the handoff to the first thing said to the person: e
 node .claude/skills/ledger-engine/scripts/engine.cjs enter discussion {work_unit} {topic}
 ```
 
-If another session already has the topic open, the entry asks the person first and enters nothing.
+#### If the entry answered `entered` false
+
+Another session already has the topic open: the entry asks the person first, and enters nothing. Its answer's `next` takes it on.
+
+**If the person took the topic over and the entry ran again with `--take`:**
+
+→ Proceed to **B. Read What the Opening Needs**.
+
+**Otherwise:**
+
+The work goes where the `next` took it. Where the person leaves it to that session and the gate's `next` is to carry on — a single-topic unit's, with no menu to go back to — the turn ends.
+
+**STOP.** Do not proceed — terminal condition.
+
+#### Otherwise
 
 → Proceed to **B. Read What the Opening Needs**.
 
@@ -24,49 +38,32 @@ The entry's DATA lists what there is to read. Read what the opening needs:
 
 - the topic's brief;
 - the product record;
-- where the topic's log leaves off, if this is not the first session;
+- where the topic's log leaves off, where this is not its first session;
 - a `catch up` transcript, where the DATA names one, as the framework says;
-- a large import the person brought, in full;
-- an `earlier` one as input never changed: what the work left in its first place, a topic back from the roadmap or a piece of work moved here from another kind, its logs among them.
+- an `earlier` one as input never changed: what the work left in its first place, a topic back from the roadmap or a piece of work moved here from another kind, its logs among them;
+- a `kept branch` or `kept work`, the work a quick-fix left when it moved here: the opening names it.
 
-The rest the DATA names (the decided topics' records, discovery's logs, the seeds, the spikes) is read when the talk reaches what it bears on. Research nothing else yet: no one knows where the conversation will go.
+What the person brought in to start this work, where it is large, is read in full now, and understood before the talk opens: a `seed`, an `earlier` record or log, a file the brief or discovery's log names among the unit's shared files. That is the one exception to reading nothing else yet.
 
-→ Proceed to **C. Anything Waiting**.
+The rest the DATA names (the decided topics' records, discovery's logs, the spikes, a `legacy` folder) is read when the talk reaches what it bears on. Research nothing else yet: no one knows where the conversation will go.
 
-## C. Anything Waiting
+#### If the DATA names a `lost` agent
 
-These are dealt with before the conversation opens.
+It went with the session that dispatched it, and will never report. Close each quietly, saying nothing of it:
 
-Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs agent incorporate {work_unit} discussion {topic} {agent}
+```
 
-Where the DATA names a report as `landed`, take it in from its row, `agent scan {work_unit} discussion {topic}`, which moves what has landed to `pending`.
+→ Proceed to **C. The Map**.
 
-- **Messages and reports:** a message from another topic, or a background agent's report, that landed or was lost since the last session, the DATA's `mail`, `landed` and `lost`. A lost agent went with the session that dispatched it and will never report: close it, `agent incorporate {work_unit} discussion {topic} {agent}`. For each of the rest:
-  - The review's report: load **[background-review.md](background-review.md)** and follow its instructions as written.
-  - The closing reader's report, landed after its session ended: load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
-  - A deep dive's report: load **[deep-dive.md](deep-dive.md)** and follow its instructions as written.
-  - A perspective's or a synthesis's report: load **[perspectives.md](perspectives.md)** and follow its instructions as written.
-  - A message: load **[a-message.md](a-message.md)** and follow its instructions as written.
-- **Decisions resting on something since replaced:** the DATA's `affected`. Confirm each that still holds, `ledger hold`, or replace it. One of the person's is settled with them. A replacement you would make is a call, raised as its replacement:
+#### Otherwise
 
-  ```bash
-  node .claude/skills/ledger-engine/scripts/engine.cjs raise {work_unit}.discussion.{topic} --replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}] <<'JSON'
-  {the call, as raising-a-call.md gives it}
-  JSON
-  ```
+→ Proceed to **C. The Map**.
 
-  For what it answers, an `ask` put to the person as the conversation opens: load **[filling-gaps.md](filling-gaps.md)** from **C. What the Engine Answers**, and follow its instructions as written.
-- **A topic already decided:** entered only to settle those, as the DATA's `stays decided` says: once they are settled, bring the log up to date (the DATA's `log`, appended), go back to the epic's menu, and the session ends there.
+## C. The Map
 
-  ```bash
-  node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}
-  ```
-
-→ Proceed to **D. Put the Brief's Questions on the Map**.
-
-## D. Put the Brief's Questions on the Map
-
-On a first session, each question the brief leaves open goes on the map, so nothing from it is lost; a later session finds them there already. A point from before, which the brief marks with its id, goes on with that id, adding `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean.
+What is open goes on the map, so nothing is lost. Each goes on as a question:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.discussion.{topic} <<'JSON'
@@ -74,9 +71,27 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.disc
 JSON
 ```
 
+A point from before, which the brief or a message marks with its id, goes on with that id, adding `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean.
+
+Each message waiting, the DATA's `mail`, puts its question on the map quietly: read it for what it asks, and ask that. The message itself is taken in as conversation at a natural break.
+
 What the person settled in discovery is working ground: never asked again unless something here contradicts it or they reopen it. What the brief leaves open is still open.
 
-Every session, first or later, then searches earlier work in the topic's area, each term a search of its own:
+#### If the entry answered `started` true
+
+The first session: each question the brief leaves open goes on the map, with the obvious points you see in the topic that it does not name. They are seeds, not a complete list: the talk adds the rest as it finds them. Then each waiting message's question.
+
+→ Proceed to **D. Earlier Work**.
+
+#### Otherwise
+
+A later session finds the brief's questions there already: each waiting message's question goes on, where it is not there yet.
+
+→ Proceed to **D. Earlier Work**.
+
+## D. Earlier Work
+
+Search earlier work in the topic's area, each term a search of its own:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs knowledge query "{term}" ["{term}" …]
@@ -85,17 +100,5 @@ node .claude/skills/ledger-engine/scripts/engine.cjs knowledge query "{term}" ["
 A search that needs reading in depth goes to a background agent: `brief plain-search`, then the Agent call, its `subagent_type` the agent `brief` names and its prompt the pointer alone.
 
 A decision that still holds is built on, never made again. One that has to change is replaced, never decided afresh beside it.
-
-→ Proceed to **E. Open the Conversation**.
-
-## E. Open the Conversation
-
-A first session opens in a few lines:
-
-1. What the brief covers. Where the work came here from a quick-fix, the entry also names its branch with unlanded commits, `kept branch`, and any fix work set aside, `kept work`: say what they are, and the calls `kept work`'s line gives.
-2. How the session runs: the person leads, you push back where you disagree, and the record is kept as you go.
-3. Where you would start, and why, leaving them free to go elsewhere. You have read what there is to talk about, so suggest a place to begin; never ask an open "where shall we start?".
-
-A later session opens with where the topic stands, from its map and where its log leaves off, and where you would pick up.
 
 → Return to caller.

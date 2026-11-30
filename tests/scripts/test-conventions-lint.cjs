@@ -1474,8 +1474,6 @@ const NOT_YET_REWRITTEN = [
   ['skills/ledger-shared/references/environment-setup.md', '20'],
   ['skills/ledger-shared/references/glossary.md', '20'],
   ['skills/ledger-shared/references/handing-off.md', '20'],
-  ['skills/ledger-shared/references/importing-shared-files.md', '20'],
-  ['skills/ledger-shared/references/pivot-to-epic.md', '20'],
   ['skills/ledger-specification-process/references/phase-cut.md', '20'],
   ['skills/ledger-specification-process/references/ready-to-build.md', '20'],
   ['skills/ledger-specification-process/references/review-page.md', '20'],

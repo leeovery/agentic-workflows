@@ -107,9 +107,7 @@ A reply that changes what happens next — a pick with a condition on it, a Comm
 
 ## The Person's Preferences
 
-Where the entry's DATA names `person`: load **[the-record-of-the-person.md](the-record-of-the-person.md)** from **Reading It**, and follow its instructions as written.
-
-Where the person states a preference or a kind they want always to come to them, or their answers keep showing one, or where a raise's answer carries `care_drop`: load **[the-record-of-the-person.md](the-record-of-the-person.md)** from **Proposing to It**, and follow its instructions as written.
+Where the entry's DATA names `person`, where the person states a preference or a kind they want always to come to them, or their answers keep showing one, or where a raise's answer carries `care_drop`: load **[the-record-of-the-person.md](the-record-of-the-person.md)** and follow its instructions as written.
 
 ## Corrections
 
