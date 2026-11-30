@@ -782,8 +782,8 @@ function closingPass(sim, wu, topic) {
 }
 
 /**
- * A discussion closed as the prose closes it (9.7): the map drawn, no agent
- * left to wait for, a closing pass that changes nothing — or, `declined`,
+ * A discussion closed as the prose closes it (9.7): the map drawn, the
+ * checklist seen, no agent left to wait for, a closing pass that changes nothing — or, `declined`,
  * the further pass the person declined, the topic having moved since the
  * last — the decided checklist worked and closed, Claude's payload staged
  * on the decided screen, and the person's yes at its gate run — a feature's
@@ -795,6 +795,7 @@ function closingPass(sim, wu, topic) {
  */
 function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }, { declined = false } = {}) {
   assert.match(sim.render(['map', `${wu}.${topic}`], { expect: 'content' }), /^=== DISPLAY: map /m);
+  sim.read(['checklist', 'show', 'decided', wu, topic]);
   waitAgents(sim, wu, topic);
   if (!declined) closingPass(sim, wu, topic);
   for (const item of DECIDED_ITEMS) sim.run(['checklist', 'done', 'decided', wu, topic, item, ...(declined && item === 'closing-pass' ? ['--declined'] : [])]);
