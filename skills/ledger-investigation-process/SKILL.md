@@ -39,6 +39,8 @@ Then open the conversation; never stop in silence once you have read. The openin
 
 ## The Hunt
 
+Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+
 The rigour holds — the symptoms, then the code, and the root cause settled before any fix is set out. Within it the work is yours to order.
 
 ### Symptoms
@@ -68,8 +70,6 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render investigation-check-
 ```
 
 ### What Only the Person Can Say
-
-Before any raise: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 
 Each is a question on the map, saying what was tried and why it blocks the trace:
 - a fact only the person holds — whether a behaviour is intended, the environment, a reproduction that fails here — goes to `raise --fact`;

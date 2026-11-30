@@ -8,9 +8,9 @@ How a call you would make for the person is raised: the engine seals your answer
 
 Where this conversation has loaded this file already, with no compaction since, carry on from that load.
 
-A call is a choice you would make for the person: what the product is and does, and equally a data model, a contract, the code's insides or the process. Every call goes through a raise, the obvious ones included, however sure you are. A raise seals your answer, your lean, before the person sees anything, so their answer shows how well your calls match theirs. The ask rule, the engine's arithmetic over those answers, decides whether a call reaches them; your confidence never does. A call that goes ahead lands as yours, for them to review and replace.
+A call is a choice you would make for the person: what the product is and does, and equally a data model, a contract, the code's insides or the process. What the person settles themselves in a conversation, in their own words or by agreeing a view you put to them, is their decision and no call. Every call goes through a raise, the obvious ones included, however sure you are. A raise seals your answer, your lean, before the person sees anything, so their answer shows how well your calls match theirs. The ask rule, the engine's arithmetic over those answers, decides whether a call reaches them; your confidence never does. A call that goes ahead lands as yours, for them to review and replace.
 
-Some calls always reach the person, whatever the counts: one that replaces their own decision, a point from before Ledger, danger (an answer that could destroy, overwrite or expose data or secrets, or weaken permissions or security), and a kind under one of their care entries. The engine can tell these only at a raise, so a call landed without one skips them.
+Some calls always reach the person, whatever the counts: one that replaces their own decision, a point from before, danger (an answer that could destroy, overwrite or expose data or secrets, or weaken permissions or security), and a kind under one of their care entries. The engine can tell these only at a raise, so a call landed without one skips them.
 
 Where the phase's skill names a call as yours to land yourself, one to work through with the person first, or one that always comes to them, its rule stands.
 
@@ -26,6 +26,12 @@ The record settles a question one of two ways:
 - **The record states the answer:** a current decision, the spec or the brief says it. That is a fact: work from it, and decide nothing again.
 - **The record leaves one answer:** nothing states it, and what is decided admits no other. That is a call, raised with `sort` `one`.
 
+A fact, once checked or read from the record:
+
+→ Return to caller.
+
+A call:
+
 → Proceed to **B. The Call**.
 
 ## B. The Call
@@ -40,12 +46,12 @@ The call is one JSON object on stdin, through a quoted heredoc (`<<'JSON'`), eac
 
 - **`question`:** what is being decided, product first and read cold: the person pictures the behaviour with no code in front of them.
 - **`rows`:** the answers, each one rule; two at least, or one at least on a replacement.
-  - `key` is the row's id, never shown. Never use the screen's own `t`, `e`, `technical`, `explain`, `comment` or `keep`, and use a number only where it is the row's place among the rows, from 1.
+  - `key` is the row's id, never shown: the screen numbers the rows 1, 2, 3 as it draws them. Never use the screen's own `t`, `e`, `technical`, `explain`, `comment` or `keep`, and use a number only where it is the row's place among the rows, from 1.
   - `name` is a word or two naming the answer; `text` the answer as the decision will hold it; `notice` what the person would notice were it built.
   - On a replacement, the rows are your proposed answers, and the screen adds the person's keep row, drawn last. Where one of your rows already holds the decision's answer as it stands, that row is the keep, in its own place.
 - **`lean`:** the key of the row you would pick. Your lean goes here alone, never in the rows' words, the mechanism or anything else the call holds: the engine may ask blind, holding it back.
 - **`why`:** why you lean so; the decision's reason where the call lands as yours.
-- **`sort`:** `one` where the record, a platform or industry convention, or first principles admit exactly one defensible answer; `several` where the answer turns on what the person wants or knows. The engine counts them apart: a `one` goes ahead as yours until the person's overrules of such calls pass their threshold; a `several` is asked until their answers on its kind show your calls match.
+- **`sort`:** `one` where the record (decisions made, sibling work, the brief), a platform or industry convention, or first principles admit exactly one defensible answer; `several` where the answer turns on what the person wants or knows. The engine counts them apart: a `one` goes ahead as yours until the person's overrules of such calls pass their threshold; a `several` is asked until their answers on its kind show your calls match.
 - **`mechanism`:** how it works beneath, in the code's terms, shown only when the person asks for it.
 - **`product_wide`:** `true` where the answer is a rule for the whole product, `false` where it holds for this work alone.
 
@@ -64,14 +70,24 @@ The answer's `decision` is the engine's:
 
 Where the phase's skill says a raise waits its turn, as the build's do, an `ask` or a `blind` does what that skill says.
 
+A `proceed`, or an `ask` or a `blind` that waits its turn:
+
+→ Return to caller.
+
+A `check`:
+
+→ Proceed to **A. Is It a Fact?**.
+
+An `ask` or a `blind`:
+
 → Proceed to **D. Recording Their Answer**.
 
 ## D. Recording Their Answer
 
-A raise is not a gate: its answer never goes to `gate`. `{id}` is the id the raise answered.
+A raise is not a gate: its answer never goes to `gate`. `{id}` is the id the raise, or its draw, answered as `raise`.
 
 - **One of the ways picked**, the screen's keep row among them → `raise answer {id} --pick {n}`, with `{"why"}` on stdin, the person's reason as they gave it. `{n}` is the number the screen drew the row under, or, for a raise put in the talk, its place in the order the raise's answer lists the ways. Where they first disagreed and then came round to your lean, add `"who_moved_whom": "claude-moved-person"`, never on a blind question or the keep row; every other value is the engine's.
-- **Their own answer** → `raise answer {id} --own`, with `{"text", "why"}`, adding `"rules_out": ["{ruled out}"]` for what their words rule out.
+- **Their own answer**, a Comment that gives it among them → `raise answer {id} --own`, with `{"text", "why"}`, adding `"rules_out": ["{ruled out}"]` for what their words rule out.
 - **"Don't care", or "your call"** → `raise answer {id} --dont-care`, nothing on stdin: your lean lands as your decision, marked as their "don't care", and settles this question alone; it is no evidence of how they would have answered. While a raise is open, this is the only door for it, never the phase's own decision door: the engine counts these answers to suggest dropping a care entry.
 
 On a screen, the person may also ask:

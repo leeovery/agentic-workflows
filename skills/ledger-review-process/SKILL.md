@@ -46,6 +46,8 @@ Each ends by entering again, whose DATA says what comes next.
 
 ## The Round
 
+Before raising a call, or drawing or answering one: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+
 Each move once the one before it holds:
 1. **The readers.** For each area `reads` names, its pair: `brief review-area {work_unit} --area {n} --base {base} --letter {letter:[a|b]}`, once for each letter; and where it names the test surface, its one reader: `brief test-surface {work_unit} --base {base}`. `{n}` is the area's number, `{base}` the entry's `base`. A report the entry names `report in` is in already, and its reader is not briefed again. Make the Agent call with the agent and the pointer each brief answers. The round waits for every report.
 2. **The findings.** Each report is whole in its file; the agent's final message holds only its nits, its notes for later and its verdict. Every item of every report is answered by exactly one finding, and each finding lands somewhere:
@@ -108,8 +110,6 @@ The report is no gate: enter again.
 Once a round's fix tasks are done, the next round reads again, whole, every area whose code they changed: name them, `review reads {work_unit} {read} …`. An area nothing changed is not read again, and the whole change is never read against the spec once more. Then enter again, and **The Round** reads them.
 
 ## The Person
-
-Before any raise: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 
 Every question for the person goes through `raise`, at the review's place: one asked in plain prose is a slip. One that waits — raised in a round, as one is settled, or for a fix task — is never a gate. Load **[waiting-on-the-person.md](../ledger-implementation-process/references/waiting-on-the-person.md)** and follow its instructions as written.
 

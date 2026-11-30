@@ -6,6 +6,8 @@
 
 The writer assembles `spec.md` from the records alone; `spec land` checks it and commits it; a review pass reads what changed against the records and the code; what a pass finds goes to the writer, the ledger or the person; and the loop runs until a pass changes nothing. Each agent is briefed, then called, and the work waits on its result. Every change to `spec.md` is the writer's, never yours.
 
+Before raising a call, or drawing or answering one: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+
 ## The Writer
 
 ```bash
@@ -32,8 +34,6 @@ node .claude/skills/ledger-engine/scripts/engine.cjs brief spec-reviewer {work_u
 A refused brief names the way on, and you take it.
 
 ## A Pass's Report
-
-Before any raise: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
 
 Once the pass reports, `agent scan {work_unit} specification {work_unit}` takes its report in; one it lists under `refused` does not read, and another pass goes, its brief carrying the refusal. Read the report, then acknowledge it with every finding it holds, `agent ack {work_unit} specification {work_unit} {dispatch_id} --findings {F1,F2}`, or `--clean` where it found none. Take each finding by its lane:
 - **rewrite** — the writer's, whole: its next brief carries the report, and the writer judges each finding against the records.
