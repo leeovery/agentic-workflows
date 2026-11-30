@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // Domain ring: where a topic's open questions stand in the talk (9.5.6) —
-// `ledger state <unit>.<phase>.<topic> <id>=<state> …`, which states
+// `ledger state <unit>.discussion.<topic> <id>=<state> …`, which states
 // several at once, at a natural pause: each question taken up, exploring,
 // or narrowing to one answer, converging. One `stated` line a question
 // (ledger-events.cjs), appended together and committed as one, so a read
@@ -10,9 +10,10 @@
 // decided, where a decision answers it, are never stated: the map works
 // them out (ledger-fold.cjs, `mapStateOf`).
 //
-// - Where: a topic, as a ledger write names its place (ledger-write.cjs,
-//   `addressOf`) — live, before the spec, its item held — never the unit's
-//   own level, which has no map.
+// - Where: a discussion topic, as a ledger write names its place
+//   (ledger-write.cjs, `addressOf`) — live, before the spec, its item held —
+//   the one place a question is talked through on a map: never the unit's
+//   own level, nor another phase.
 // - What: each question by a prefix of its id, a current question of the
 //   unit standing on the topic, as `ledger decide --answers` names one, and
 //   open: an answered question is decided, whatever is stated of it. Each
@@ -35,7 +36,7 @@ const { A_QUESTION, writeOf, link, addressOf, checkPlaceLive, checkItemHeld, res
 
 const STATE_VERB = 'state';
 const SAID = `ledger ${STATE_VERB}`;
-const STATE_USAGE = `${SAID} <work-unit>.<phase>.<topic> <id>=<${MAP_STATES.join('|')}> [<id>=<state> …]`;
+const STATE_USAGE = `${SAID} <work-unit>.discussion.<topic> <id>=<${MAP_STATES.join('|')}> [<id>=<state> …]`;
 const USAGE = `Usage: engine ${STATE_USAGE}`;
 
 /** A pair as given, its question's prefix and its state. @typedef {{pair: string, prefix: string, state: string}} Pair */
@@ -103,7 +104,7 @@ function stateLedger(cwd, args) {
   const warnings = [];
   try {
     const at = addressOf(cwd, SAID, dotpath, STATED);
-    if (at.topic === null) throw new Error(`${SAID}: a question's state is on its topic's map — name the topic: ${at.unit}.${at.phase}.<topic>`);
+    if (at.phase !== 'discussion' || at.topic === null) throw new Error(`${SAID}: a question's state is on a discussion topic's map — name the topic: ${at.unit}.discussion.<topic>`);
     const session = handedSession();
     if (session === null) throw new Error(`${SAID}: no session to tag the lines with — CLAUDE_CODE_SESSION_ID is not set`);
     const { states, outcome } = withStateLock(at.root, () => {

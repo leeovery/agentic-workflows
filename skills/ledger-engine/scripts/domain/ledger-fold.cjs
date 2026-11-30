@@ -23,8 +23,7 @@
 // entry of a question's chain, the answers to, the parts of (5.3.11), the
 // merges of, the moves of and the lines stating where it stands of any
 // wording, a state line's state among its own facts; and where its line
-// sits, so a read
-// shows an entry by reading that one line again.
+// sits, so a read shows an entry by reading that one line again.
 // It keeps one thing a read shows that the entry's line never holds: what
 // the late one-decision check last found of a decision that landed
 // unchecked (16.19.8).
@@ -128,11 +127,13 @@
 //   question that stands is never shown open while an answer to any of its
 //   wordings is current.
 //   Each row says where its question stands in the talk (9.5.6): an open
-//   one, as the latest live line stating it on the topic it stands on says,
-//   exploring or converging, else pending — a state stated on another topic
-//   counts for nothing there, so a question moved in starts pending, and a
-//   rewording keeps its question's; a decided one, answered, merged or an
-//   answer whose question is set aside, decided; one gone on, none.
+//   one, as the latest live line stating it on the topic it stands on since
+//   the latest live move that brought it there says, exploring or
+//   converging, else pending — a state stated on another topic, or before
+//   it was moved away and back, counts for nothing there, so a question
+//   moved in starts pending, and a rewording keeps its question's; a
+//   decided one, answered, merged or an answer whose question is set aside,
+//   decided; one gone on, none.
 // - A record: the current entries standing in a unit or a topic, the moves
 //   and merges made there while live, and the current entries standing
 //   elsewhere that were made there, that its entries rely on, that its
@@ -1006,13 +1007,21 @@ const DECIDED_STATE = 'decided';
 
 /**
  * Where the open question `id`, standing on `topic` of `unit`, stands in the
- * talk: as the latest live line stating it there says, else pending.
+ * talk: as the latest live line stating it there since the latest live move
+ * that brought it onto the topic says — a question moved away and back
+ * starts afresh — else pending.
  * @param {Folded} folded @param {string} id @param {string} unit @param {string} topic
  * @returns {MapState}
  */
 function mapStateOf(folded, id, unit, topic) {
-  const statedHere = (/** @type {string} */ line) => isLive(folded, line) && factsOf(folded, line).unit === unit && factsOf(folded, line).topic === topic;
-  const latest = factsOf(folded, factsOf(folded, id).root).stated.filter(statedHere).at(-1);
+  const { root } = factsOf(folded, id);
+  const arrived = liveMovesBy(folded, root, unit).filter((move) => movedTo(folded, move) === topic).at(-1);
+  const since = arrived === undefined ? 0 : factsOf(folded, arrived).place.number;
+  const statedHere = (/** @type {string} */ line) => {
+    const { unit: on, topic: at, place } = factsOf(folded, line);
+    return isLive(folded, line) && on === unit && at === topic && place.number > since;
+  };
+  const latest = factsOf(folded, root).stated.filter(statedHere).at(-1);
   return /** @type {MapState} */ (latest === undefined ? 'pending' : factsOf(folded, latest).state);
 }
 

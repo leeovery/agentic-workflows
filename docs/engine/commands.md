@@ -179,7 +179,7 @@ ledger replace <work-unit>.<phase>[.<topic>] --replaces <id> --reason <new-fact|
 ledger hold <work-unit>.<phase>[.<topic>] --entry <id> --after <id>   (content as JSON on stdin)
 ledger move <work-unit>.<phase>.<topic> --question <id> --to <topic|roadmap:<item>>   (content as JSON on stdin)
 ledger merge <work-unit>.<phase>[.<topic>] --question <id> --into <id> [--duplicate <id>]   (content as JSON on stdin)
-ledger state <work-unit>.<phase>.<topic> <id>=<exploring|converging> [<id>=<state> …]
+ledger state <work-unit>.discussion.<topic> <id>=<exploring|converging> [<id>=<state> …]
 ledger record <work-unit> [<topic>]
 ledger map <work-unit> <topic>
 ledger product [<work-unit> [<topic>]]
@@ -214,7 +214,7 @@ The project's stream of questions, findings and decisions, `.ledger/.ledger.json
 - **`move`** — a question to another topic of its unit, or to the roadmap as later (`--to roadmap:{item}`).
 - **`merge`** — a question into a current decision that already answers it.
 
-**`state`** sets where open questions of a topic stand in the talk, several at once: each `<id>=<state>` names a current, open question of the unit standing on the topic, `exploring` (taken up) or `converging` (narrowing to one answer). One `stated` line a question, appended together and committed as one; answers `{states: [{id, state}], committed}`, with `note` and `warnings` as a write's. A question no line states is pending, and one a decision answers is decided, whatever was stated of it; a state counts on the topic it was stated on alone. Refused, nothing written: no pair, a pair of another shape, a state but those two, a place with no topic, no session id, a question named twice, an entry that is no question or is not current, a question standing on another topic, and a question that is not open.
+**`state`** sets where open questions of a discussion topic stand in the talk, several at once: each `<id>=<state>` names a current, open question of the unit standing on the topic, `exploring` (taken up) or `converging` (narrowing to one answer). One `stated` line a question, appended together and committed as one; answers `{states: [{id, state}], committed}`, with `note` and `warnings` as a write's. A question no line states is pending, and one a decision answers is decided, whatever was stated of it; a state counts on the topic it was stated on alone, and only since the question last came onto it, so one moved away and back is pending again. Refused, nothing written: no pair, a pair of another shape, a state but those two, a place that is no discussion topic, no session id, a question named twice, an entry that is no question or is not current, a question standing on another topic, and a question that is not open.
 
 Refused for every write: a place not live; a topic past the unit's spec (settle it at `{wu}.specification`); a question onto a decided topic (send it as a message, `topic send`); a question waiting in the build (`raise draw <wu> Q{n}`); Claude closing a question an experiment still measures; and Claude closing a point from before with a call of its own — its decision of the question, or its merge into a decision standing as Claude's call — naming the raise to make instead.
 
