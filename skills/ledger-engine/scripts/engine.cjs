@@ -544,17 +544,17 @@ function runManifest(call, argv) {
 // ledger to the state branch: its content as JSON on stdin, its links as
 // flags naming entries by short id; `state` (domain/ledger-states.cjs)
 // appends a line for each open question it names, where it stands in the
-// talk. A write holds the writer lock itself,
-// never runCli's: around its fold of the ledger, the append and the commit
-// alone, so what its request alone refuses never waits on a peer. Each read
-// verb (domain/ledger-read.cjs) answers a projection of the ledger as JSON,
-// holding no lock but `shown`, which holds the last-looked mark's, in the
-// cache. The late one-decision check (domain/ledger-late-check.cjs) is
-// boot's detached job, taking the lock for each result it records. `carry`
-// (domain/ledger-carry.cjs) is the migration's, a topic's whole record
-// appended in one write under the lock it takes itself; so is `settle`
-// (domain/ledger-settle.cjs), the session passing a record a late verifier
-// round still finds against, which writes beside the record alone.
+// talk. A write holds the writer lock itself, never runCli's: around its fold
+// of the ledger, the append and the commit alone, so what its request alone
+// refuses never waits on a peer. Each read verb (domain/ledger-read.cjs)
+// answers a projection of the ledger as JSON, holding no lock but `shown`,
+// which holds the last-looked mark's, in the cache. The late one-decision
+// check (domain/ledger-late-check.cjs) is boot's detached job, taking the
+// lock for each result it records. `carry` (domain/ledger-carry.cjs) is the
+// migration's, a topic's whole record appended in one write under the lock it
+// takes itself; so is `settle` (domain/ledger-settle.cjs), the session
+// passing a record a late verifier round still finds against, which writes
+// beside the record alone.
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */
@@ -2025,14 +2025,14 @@ function runGate(call, argv) {
 // decision, put through the decision point and, where it asks, sealed in the
 // conversation and drawn (domain/raise.cjs, its screen
 // domain/projections/raise.cjs) — in a topic's discussion put in the talk,
-// its ways answered for Claude to say — or, where it proceeds, landed as Claude's,
-// or, where it checks, nothing drawn —
-// answering once its rows' one-decision checks have; with --fact, a fact
-// only the person holds, always sealed and drawn; in the build, parking its
-// task where it asks; `show` draws a sealed raise again; `answer` records
-// the person's answer to it, a keep of the decision among them; `draw`
-// raises a question waiting in the build, `aside` sets questions aside and
-// `waiting` lists a unit's (domain/questions.cjs).
+// its ways answered for Claude to say — or, where it proceeds, landed as
+// Claude's, or, where it checks, nothing drawn — answering once its rows'
+// one-decision checks have; with --fact, a fact only the person holds, always
+// sealed and drawn; in the build, parking its task where it asks; `show`
+// draws a sealed raise again; `answer` records the person's answer to it, a
+// keep of the decision among them; `draw` raises a question waiting in the
+// build, `aside` sets questions aside and `waiting` lists a unit's
+// (domain/questions.cjs).
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */

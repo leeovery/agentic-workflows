@@ -47,11 +47,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const {
-  ok, refusedPristine, statePath, layout, writeState, readManifest, commitAll, fixtureFrom, cleanupFixture, lockAttempts, holdLock, failingStateCommits, retried,
+  ok, refusedPristine, statePath, layout, writeState, readManifest, commitAll, fixtureFrom, cleanupFixture, lockAttempts, holdLock, failingStateCommits, retried, closingPassRead,
 } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 const { MADE, ledgerHelpers } = require('./ledger-world.cjs');
-const { closingPassRead } = require('./pipeline-world.cjs');
 
 const UNIT = 'payments';
 const SESSION = Object.freeze({ CLAUDE_CODE_SESSION_ID: 'session-1' });
@@ -103,7 +102,7 @@ function cut(dir, phases) {
 function doneAll(named, but = [], at = dir) {
   for (const item of ok(at, ['checklist', 'show', ...named], { env: SESSION }).items) {
     if (item.by !== 'claude' || item.state !== 'open' || but.includes(item.key)) continue;
-    if (item.key === 'closing-pass') closingPassRead((argv) => ok(at, argv, { env: SESSION }), named[1], named[2]);
+    if (item.key === 'closing-pass') closingPassRead(at, named[1], named[2], SESSION);
     ok(at, ['checklist', 'done', ...named, item.key], { env: SESSION });
   }
 }
@@ -200,7 +199,8 @@ describe('the points of a unit\'s work, each its exact list (6.4.6–6.4.10, 6.S
         'conflicts-read claude open: the read for conflicting answers run within the topic',
         'findings-rerun claude open: each measured finding the topic\'s decisions rest on re-run',
         'mailbox-empty engine done: the topic\'s mailbox empty: every message raised and answered',
-        'compliance claude open: the state as the doors left it: no stray file, nothing uncommitted, no commit made by hand, every file the log links linked from an entry',
+        'record-kept engine done: the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry, no commit made by hand since it was entered',
+        'compliance claude open: what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door writes it',
         'product-lines-shown claude open: the product-record lines and any candidates written for the screen that shows the close',
       ],
       ready: [
@@ -249,9 +249,8 @@ describe('the points of a unit\'s work, each its exact list (6.4.6–6.4.10, 6.S
         { key: 'conflicts-read', text: 'the read for conflicting answers run within the topic', by: 'claude', state: 'open' },
         { key: 'findings-rerun', text: 'each measured finding the topic\'s decisions rest on re-run', by: 'claude', state: 'open' },
         { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message raised and answered', by: 'engine', state: 'done' },
-        {
-          key: 'compliance', text: 'the state as the doors left it: no stray file, nothing uncommitted, no commit made by hand, every file the log links linked from an entry', by: 'claude', state: 'open',
-        },
+        { key: 'record-kept', text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry, no commit made by hand since it was entered', by: 'engine', state: 'done' },
+        { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door writes it', by: 'claude', state: 'open' },
         { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close', by: 'claude', state: 'open' },
       ],
       skips: [],
@@ -503,11 +502,11 @@ describe('the engine\'s own items, worked out at each call (6.4.3)', () => {
 describe('the close, refused while any item is open (6.4.4, 6.S26)', () => {
   eachOn(marked);
 
-  it('refuses decided\'s close while mail waits, naming it, and closes once the mailbox is empty', () => {
+  it('refuses decided\'s close while mail waits, naming it — a message written by hand, uncommitted, holding the record kept too — and closes once the mailbox is empty', () => {
     checklist(['done', 'decided', UNIT, 'cards', 'findings-rerun']);
     writeState(dir, mailFor('cards'), '# A message\n');
 
-    assert.strictEqual(refused(['close', 'decided', UNIT, 'cards']), 'checklist close: decided.cards has items open: mailbox-empty');
+    assert.strictEqual(refused(['close', 'decided', UNIT, 'cards']), 'checklist close: decided.cards has items open: mailbox-empty, record-kept');
     fs.rmSync(statePath(dir, mailFor('cards')));
     assert.strictEqual(checklist(['close', 'decided', UNIT, 'cards']).checklist, 'decided.cards');
   });

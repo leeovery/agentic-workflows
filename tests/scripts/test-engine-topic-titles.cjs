@@ -26,11 +26,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { ok, okSections, output, refusedPristine, fixtureFrom, cleanupFixture } = require('./engine-harness.cjs');
+const { ok, okSections, output, refusedPristine, fixtureFrom, cleanupFixture, closingPassRead } = require('./engine-harness.cjs');
 const { createManifest, readManifest, writeState, statePath, layout } = require('./discovery-test-utils.cjs');
 const { SESSION, MADE, row } = require('./ledger-world.cjs');
 const { markAllButTheClosingPass } = require('./decided-world.cjs');
-const { closingPassRead } = require('./pipeline-world.cjs');
 const { renderSurface } = require('./render-surfaces-world.cjs');
 
 const SKILLS = path.join(__dirname, '../../skills');
@@ -94,7 +93,7 @@ const world = fixtureFrom('topic-titles-', (dir) => {
   write(dir, 'move', 'space-homing', ['--question', corner, '--to', KEY], MADE);
   write(dir, 'decide', KEY, ['--answers', corner], { ...MADE, text: 'Top left.', why: 'Where the eye lands.' });
   markAllButTheClosingPass(dir, UNIT, KEY);
-  closingPassRead((argv) => ok(dir, argv, { env: SESSION }), UNIT, KEY);
+  closingPassRead(dir, UNIT, KEY, SESSION);
   ok(dir, ['checklist', 'done', 'decided', UNIT, KEY, 'closing-pass'], { env: SESSION });
   ok(dir, ['checklist', 'close', 'decided', UNIT, KEY], { env: SESSION });
   ok(dir, ['topic', 'rename', UNIT, KEY, NAME]);

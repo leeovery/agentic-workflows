@@ -20,9 +20,9 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { cleanupFixture, commitAll, ok: engine, refusedPristine, lastMessage, statePath, layout, withFrozenClock, fixtureFrom } = require('./engine-harness.cjs');
+const { cleanupFixture, commitAll, ok: engine, refusedPristine, lastMessage, statePath, layout, withFrozenClock, fixtureFrom, closingPassRead } = require('./engine-harness.cjs');
 const { writeManifest, readManifest, setup, problemScratch, SESSION, MADE, walkTo } = require('./experiment-world.cjs');
-const { DECIDED_ITEMS, closingPassRead } = require('./pipeline-world.cjs');
+const { DECIDED_ITEMS } = require('./pipeline-world.cjs');
 
 /** The lab with nothing asked, built once. */
 const plainWorld = fixtureFrom('engine-exp-plain-', setup);
@@ -195,7 +195,7 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     const placement = ask('Where does a new window open?');
     measure(placement);
     personDecides(placement);
-    closingPassRead((argv) => engine(dir, argv, { env: SESSION }), 'lab', 'timing');
+    closingPassRead(dir, 'lab', 'timing', SESSION);
     for (const item of DECIDED_ITEMS) engine(dir, ['checklist', 'done', 'decided', 'lab', 'timing', item], { env: SESSION });
     const close = ['checklist', 'close', 'decided', 'lab', 'timing'];
     assert.strictEqual(refusedPristine(dir, close, { env: SESSION }).error,

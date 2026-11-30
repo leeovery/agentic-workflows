@@ -48,33 +48,33 @@
 // landed, its scenarios proven or reported, its notes consolidated and its
 // stack merged; finish's, the review phase over, no question waiting on
 // the person, no item the build's log claims resolved left live in the
-// inbox, and the unit's records indexed (finish-checks.cjs); and a
-// directive's check passing (directives.cjs). Some of Claude's items the
-// engine sees part of, and refuses their mark while it finds them wanting:
-// decided's closing pass, until a pass has reported on the topic and either
-// the topic has not moved since its mark (agent-state.cjs, `closingPasses`)
-// or the person declined another, the mark recording `declined`; and its
-// compliance, while the state holds a file outside the layout, the unit's
-// state uncommitted or a file the topic's log links no entry links
-// (topic-compliance.cjs) — a commit made by hand left to Claude's read.
-// What a call reads for them is read once (`reads`). Whether every engine
-// item of a checklist holds
-// is read beside the verbs too, as the build's stop asks it of a phase's
-// start (`engineItemsHold`). An open engine item may name
-// its way on: the phase review's, what stands in the way of it, its
-// settlement among them (phase-settlement.cjs). Phase 1's close is refused
-// beyond its items until the verify setup is recorded (12.3.3). The first
-// phase start's close of a build decides whether the unit has a branch of
-// its own and makes it, once nothing refuses the close and before it
+// inbox, and the unit's records indexed (finish-checks.cjs); a directive's
+// check passing (directives.cjs); and a topic's record kept as the doors keep
+// it (record-kept.cjs) — what the engine cannot see of that, a call made
+// without a raise or a file written by hand where a door writes it, left to
+// Claude's own `compliance` item. One of Claude's items the engine sees part
+// of, and refuses its mark while it finds it wanting: decided's closing pass,
+// done or skipped only once a pass has reported on the topic; done while the
+// topic has not moved since the latest pass's mark (agent-state.cjs,
+// `closingPasses`), or where it moved and the person declined another, the
+// mark recording `declined`, a decline refused while there is nothing to
+// decline; and the close asks it again of the mark, so one gone stale since
+// is marked again. What a call reads for them is read once (`reads`). Whether
+// every engine item of a checklist holds is read beside the verbs too, as the
+// build's stop asks it of a phase's start (`engineItemsHold`). An open engine
+// item may name its way on: the phase review's, what stands in the way of it,
+// its settlement among them (phase-settlement.cjs). Phase 1's close is
+// refused beyond its items until the verify setup is recorded (12.3.3). The
+// first phase start's close of a build decides whether the unit has a branch
+// of its own and makes it, once nothing refuses the close and before it
 // records itself, recording it as `build.branch` beside its close and
 // answering it as `branch`; each later one brings the default branch into
 // that branch, readied first where this clone lacks it (unit-branch.cjs,
-// 6.4.13, 7.2.36) — a refusal of either writing nothing, a conflict's
-// leaving the merge begun in a worktree it names. A phase's
-// close commits, beside the manifest, every record its folder holds — the
-// reports its items read, its consolidation report, its settlement
-// (round-report.cjs, `phaseRecords`) — so a second clone reads
-// the phase as this one did.
+// 6.4.13, 7.2.36) — a refusal of either writing nothing, a conflict's leaving
+// the merge begun in a worktree it names. A phase's close commits, beside the
+// manifest, every record its folder holds — the reports its items read, its
+// consolidation report, its settlement (round-report.cjs, `phaseRecords`) —
+// so a second clone reads the phase as this one did.
 // An item applies only where the unit has its step: the sweep between
 // topics where it has more than one live topic; the review passed where it
 // has a review phase; the records indexed where the checkout's knowledge
@@ -131,7 +131,7 @@ const { logLinks } = require('./log-links.cjs');
 const { directiveOf, checkDirective, recordDirective } = require('./directives.cjs');
 const { confirmedAt } = require('./environment.cjs');
 const { closingPasses } = require('./agent-state.cjs');
-const { complianceFaults } = require('./topic-compliance.cjs');
+const { recordFaults } = require('./record-kept.cjs');
 const { commitStateTail, noteCommitOutcome, PROJECT_MANIFEST_SPEC } = require('./commit.cjs');
 const { messageOf } = require('../kernel/call.cjs');
 const { fingerprint } = require('../kernel/fingerprint.cjs');
@@ -153,15 +153,17 @@ const unitBranch = require('./unit-branch.cjs');
  * }} Named
  */
 
+/** A mark of Claude's as given, or as kept: done or skipped, and whether the person declined a further pass. @typedef {{state: Mark['state'], declined: boolean}} Marking */
+
 /**
  * An item of a point: its key and text; how the engine checks it, where it
  * does, and the way on it names while open, where it names one; where it
- * applies, where not everywhere; and of Claude's, why the engine refuses its
- * mark done, given whether the person declined a further pass, where it
- * sees part of it, and whether that mark may say they declined.
+ * applies, where not everywhere; and of Claude's, why the engine refuses a
+ * mark of it, where it sees part of it, and whether a mark may say the
+ * person declined a further pass.
  * @typedef {{
  *   key: string, text: string, check?: (named: Named) => boolean, way?: (named: Named) => string, applies?: (named: Named) => boolean,
- *   refusesDone?: (named: Named, declined: boolean) => string|null, declinable?: true,
+ *   refuses?: (named: Named, marking: Marking) => string|null, declinable?: true,
  * }} Item
  */
 
@@ -243,22 +245,32 @@ function experimentsOut({ unit, manifest, topic }) {
 }
 
 /**
- * Why the closing pass's mark is refused: no pass has reported on the
- * topic; or the topic moved since the latest one read it, so another is
- * offered the person, and they have not declined it.
- * @param {Named} named @param {boolean} declined
+ * Why a mark of the closing pass is refused: no pass has reported on the
+ * topic, the first being owed whatever the mark; or, done, the topic moved
+ * since the latest pass was dispatched — by what it found or by Claude's own
+ * reads — and the person has not declined another, or it has not moved, so
+ * there is no further pass to decline.
+ * @param {Named} named @param {Marking} marking
  */
-function passRefusal({ cwd, unit, topic }, declined) {
+function passRefusal({ cwd, unit, topic }, { state, declined }) {
   const { run, moves } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic));
-  if (run === 0) return `no closing pass has reported on ${topic} — dispatch the closing-pass reader, and mark it once its report is read`;
-  if (moves === 0 || declined) return null;
-  return `${topic} has moved since its latest closing pass read it — offer the person another: mark it once a pass changes nothing, or with --declined where they decline one`;
+  if (run === 0) return `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
+  if (state === 'skipped' || (/** @type {number} */ (moves) > 0) === declined) return null;
+  return declined
+    ? `${topic} has not moved since its latest closing pass was dispatched, so there is no further pass to decline — mark it done without --declined`
+    : `${topic} has moved since its latest closing pass was dispatched — offer the person another: mark it once a pass changes nothing, or with --declined where they decline one`;
 }
 
-/** Why the compliance item's mark is refused: what the engine finds wrong with the state. @param {Named} named */
-function stateRefusal({ cwd, unit, topic, warnings }) {
-  const faults = complianceFaults(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), warnings);
-  return faults.length === 0 ? null : faults.join('; ');
+/**
+ * What stands between the topic's record and its being kept as the doors
+ * keep it, as record-kept.cjs finds it, read once a call.
+ * @param {Named} named
+ * @returns {string[]}
+ */
+function recordFaultsOf({ cwd, unit, topic, warnings, reads }) {
+  const key = `record-kept ${unit} ${topic}`;
+  if (!reads.has(key)) reads.set(key, recordFaults(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), warnings));
+  return reads.get(key);
 }
 
 /** No message waiting in the topic's mail (10.2.7). @param {Named} named */
@@ -400,15 +412,19 @@ const POINTS = Object.freeze({
     items: [
       { key: 'questions-closed', text: 'every question of the person\'s closed', check: questionsClosed },
       {
-        key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing or another declined', refusesDone: passRefusal, declinable: true,
+        key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing or another declined', refuses: passRefusal, declinable: true,
       },
       { key: 'decisions-entered', text: 'every decision in the conversation has an entry' },
       { key: 'conflicts-read', text: 'the read for conflicting answers run within the topic' },
       { key: 'findings-rerun', text: 'each measured finding the topic\'s decisions rest on re-run' },
       { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message raised and answered', check: mailboxEmpty },
       {
-        key: 'compliance', text: 'the state as the doors left it: no stray file, nothing uncommitted, no commit made by hand, every file the log links linked from an entry', refusesDone: stateRefusal,
+        key: 'record-kept',
+        text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry, no commit made by hand since it was entered',
+        check: (named) => recordFaultsOf(named).length === 0,
+        way: (named) => recordFaultsOf(named).join('; '),
       },
+      { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door writes it' },
       { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close' },
     ],
     shows: ownSkips,
@@ -529,7 +545,7 @@ const itemsOf = (named) => POINTS[named.point].items.filter((item) => item.appli
  * them now, an open one with the way on it names, and Claude's by the marks
  * made since the last close.
  * @param {Named} named
- * @returns {Array<{key: string, text: string, by: 'engine'|'claude', state: 'done'|'skipped'|'open', reason?: string, at?: string, way?: string}>}
+ * @returns {Array<{key: string, text: string, by: 'engine'|'claude', state: 'done'|'skipped'|'open', reason?: string, declined?: true, at?: string, way?: string}>}
  */
 function itemStates(named) {
   const record = recordAt(named.manifest, named.path);
@@ -664,7 +680,7 @@ function show(checklist) {
  * Claude's mark of an item: done, saying where it may that the person
  * declined a further pass, or skipped with its reason. Refuses an item the
  * checklist lacks, one the engine checks, a decline on one that takes none,
- * and a done the engine refuses for what it sees of the item.
+ * and a mark the engine refuses for what it sees of the item.
  * @param {Named} checklist @param {string} key @param {Mark['state']} state @param {{reason?: string, declined?: boolean}} [given]
  */
 function mark(checklist, key, state, { reason, declined = false } = {}) {
@@ -673,8 +689,8 @@ function mark(checklist, key, state, { reason, declined = false } = {}) {
   if (item === undefined) throw new Error(`${nameOf(checklist)} has no item "${key}" — its items are ${items.map((each) => each.key).join(', ')}`);
   if (item.check !== undefined) throw new Error(`${key} is the engine's to check, never marked — it reads done once it holds`);
   if (declined && item.declinable !== true) throw new Error(`${key} takes no --declined — only a pass the person may decline does`);
-  const refused = state === 'done' ? item.refusesDone?.(checklist, declined) ?? null : null;
-  if (refused !== null) throw new Error(`${key} is not done: ${refused}`);
+  const refused = item.refuses?.(checklist, { state, declined }) ?? null;
+  if (refused !== null) throw new Error(`${key} is not ${state}: ${refused}`);
   const at = new Date().toISOString();
   /** @type {Mark} */
   const made = state === 'done' ? { state, ...(declined ? { declined: true } : {}), at } : { state, reason: /** @type {string} */ (reason), at };
@@ -682,13 +698,20 @@ function mark(checklist, key, state, { reason, declined = false } = {}) {
 }
 
 /**
- * Refuse a checklist's close while any item is open (6.4.4), then as its
- * point refuses it beyond them.
+ * Refuse a checklist's close while any item is open (6.4.4), or a mark of
+ * Claude's the engine sees part of no longer holds as made, naming why; then
+ * as its point refuses it beyond them.
  * @param {Named} checklist
  */
 function refuseClose(checklist) {
-  const open = itemStates(checklist).filter((item) => item.state === 'open').map((item) => item.key);
+  const states = itemStates(checklist);
+  const open = states.filter((item) => item.state === 'open').map((item) => item.key);
   if (open.length > 0) throw new Error(`${nameOf(checklist)} has items open: ${open.join(', ')}`);
+  for (const item of itemsOf(checklist)) {
+    const marked = states.find((each) => each.key === item.key);
+    const stale = marked === undefined || marked.by !== 'claude' ? null : item.refuses?.(checklist, { state: /** @type {Mark['state']} */ (marked.state), declined: marked.declined === true }) ?? null;
+    if (stale !== null) throw new Error(`${nameOf(checklist)}'s ${item.key} no longer holds as marked: ${stale} — it is marked again once it does`);
+  }
   const refused = POINTS[checklist.point].refuses?.(checklist) ?? null;
   if (refused !== null) throw new Error(refused);
 }

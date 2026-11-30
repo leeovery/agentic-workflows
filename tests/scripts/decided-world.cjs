@@ -19,11 +19,10 @@ const path = require('path');
 const { beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 
-const { ok, output, readManifest, statePath, writeState, layout, fixtureFrom, cleanupFixture } = require('./engine-harness.cjs');
+const { ok, output, readManifest, statePath, writeState, layout, fixtureFrom, cleanupFixture, closingPassRead } = require('./engine-harness.cjs');
 const { createManifest, useTempFolder } = require('./discovery-test-utils.cjs');
 const { UNIT, SESSION, SESSION_ID, MADE, NOTE, row } = require('./ledger-world.cjs');
 const { labelling } = require('./labels.cjs');
-const { closingPassRead } = require('./pipeline-world.cjs');
 
 const SOLO = 'solo';
 const SOLO_AT = `${SOLO}.discussion.${SOLO}`;
@@ -125,7 +124,7 @@ function useDecidedWorld() {
 function decidedHelpers(dir) {
   /** A closing pass read on `unit`'s `topic` and marked done, and the checklist closed. @param {string} [unit] @param {string} [topic] */
   function close(unit = UNIT, topic = 'note-window') {
-    closingPassRead((argv) => ok(dir(), argv, { env: SESSION }), unit, topic);
+    closingPassRead(dir(), unit, topic, SESSION);
     ok(dir(), ['checklist', 'done', 'decided', unit, topic, 'closing-pass'], { env: SESSION });
     return ok(dir(), ['checklist', 'close', 'decided', unit, topic], { env: SESSION });
   }
