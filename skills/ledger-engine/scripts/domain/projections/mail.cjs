@@ -8,9 +8,9 @@
 //   the command that opens the target (10.3.3); or the inbox, a cancelled
 //   topic's or unit's, or a removed topic's, said in one line naming which
 //   (10.1.8, 8.8.16);
-// - the waiting mail (10.4.2), raised at a topic's opening before anything
-//   else: each message headed by who sent it and when, its title over what
-//   follows it.
+// - the waiting mail (10.4.2), raised at an investigation's opening before
+//   anything else: each message headed by who sent it and when, its title
+//   over what follows it.
 // Known edge: the send report's `/ledger {unit} {topic}` carries the names
 // unquoted, as the person's arguments are passed.
 // ---------------------------------------------------------------------------
@@ -60,8 +60,9 @@ function sendReport({ unit, topic, named, title, landing, gone }, { width = disp
 }
 
 /**
- * The waiting mail, raised at a topic's opening: how many messages wait,
- * then each, headed by who sent it and when, its title over what follows it.
+ * The waiting mail, raised at an investigation's opening: how many messages
+ * wait, then each, headed by who sent it and when, its title over what
+ * follows it.
  * @param {{title: string, from: string, body: string}[]} messages in the order they landed — one at least
  * @param {{width?: number}} [opts]
  * @returns {string}

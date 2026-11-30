@@ -91,7 +91,7 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
 
     assert.deepStrictEqual(epicSetAside(sim, wu), [], 'nothing set aside: gamma came back, alpha was pulled forward');
     enterEntry(sim, wu, 'discussion', 'alpha');
-    assert.match(sim.sections, /^=== DISPLAY: waiting mail [^\n]*\n1 message waiting — raised before anything else\n/, '10.S13: the waiting message is raised first on its return');
+    assert.ok(sim.sections.split('\n').includes(`mail: ${held.res.message_path}`), '10.S13: the waiting message is named on its return');
   });
 
   it('18.S52, 10.2.6: a decided topic an answer it relied on, replaced since, holds waits first on the epic\'s menu; its door opens it, still decided, and once each such entry still holds it is decided again with no key', () => {

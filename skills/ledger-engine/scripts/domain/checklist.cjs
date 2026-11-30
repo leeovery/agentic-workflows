@@ -419,10 +419,10 @@ const POINTS = Object.freeze({
       {
         key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing or another declined', refuses: passRefusal, declinable: true,
       },
-      { key: 'decisions-entered', text: 'every decision in the conversation has an entry' },
+      { key: 'decisions-entered', text: 'the record read against the conversation and the log, both ways' },
       { key: 'conflicts-read', text: 'the read for conflicting answers run within the topic' },
       { key: 'findings-rerun', text: 'each measured finding the topic\'s decisions rest on re-run' },
-      { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message raised and answered', check: mailboxEmpty },
+      { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message taken in and answered', check: mailboxEmpty },
       {
         key: 'record-kept',
         text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry',

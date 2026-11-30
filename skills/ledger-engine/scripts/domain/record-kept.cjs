@@ -33,8 +33,7 @@
 //   `homeOf`), is passed over.
 //
 // A commit on the state branch made by hand since the topic was first entered
-// (place-entry.cjs) — or last, where the entry kept no first — or since its
-// last close where that is later, is a
+// (place-entry.cjs), or since its last close where that is later, is a
 // warning, never a fault: it is made, and holding the close undoes nothing,
 // so it is named for Claude to tell the person and to weigh in its own
 // `compliance` read. It is one that lacks the trailer every engine commit
@@ -50,7 +49,7 @@ const { openWorktree, placedChanges, straysOf, BRANCH_REF, DOOR_KEY } = require(
 const { everLinkedAssets } = require('./ledger-read.cjs');
 const { logLinks } = require('./log-links.cjs');
 const { homeOf } = require('./asset.cjs');
-const { enteredAt, firstEnteredAt } = require('./place-entry.cjs');
+const { firstEnteredAt } = require('./place-entry.cjs');
 
 /** @typedef {import('./state-worktree.cjs').PlacedChange} PlacedChange */
 /** @typedef {import('./state-worktree.cjs').OpenWorktree} OpenWorktree */
@@ -117,7 +116,7 @@ function handCommitsSince({ git }, since) {
 /**
  * What stands between the topic's record and its being kept as the doors
  * keep it, each with its way on; none where nothing does. The commits made
- * by hand since the topic was first entered (else last), or since `closed`,
+ * by hand since the topic was first entered, or since `closed`,
  * its last close, where that is later, are pushed to `warnings`.
  * @param {string} cwd @param {string} unit @param {string} topic @param {string|undefined} closed @param {string[]} warnings
  * @returns {string[]}
@@ -130,7 +129,7 @@ function recordFaults(cwd, unit, topic, closed, warnings) {
   const told = logLinks(root, [topicLog(unit, topic)]).filter((file) => homeOf(unit, file) !== null);
   const linked = everLinkedAssets(root, unit, warnings);
   const place = { unit, phase: 'discussion', topic };
-  const opened = [firstEnteredAt(cwd, place) ?? enteredAt(cwd, place), closed ?? null].filter((at) => at !== null).sort();
+  const opened = [firstEnteredAt(cwd, place), closed ?? null].filter((at) => at !== null).sort();
   const since = opened.at(-1) ?? null;
   /** @type {[string[], (files: string, it: string) => string][]} */
   const found = [

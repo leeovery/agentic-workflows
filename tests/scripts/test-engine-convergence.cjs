@@ -361,7 +361,7 @@ describe('the offer (16.8.2)', () => {
     ]);
     assert.deepStrictEqual(sectionOf(out, 'DATA').split('\n').slice(0, -1), [
       'offer: after 8 agreements in a row',
-      'forecast: the ask rule\'s as the counts stand now, never binding — settling raises each open question as any call, and the rule decides each; at settle time a point may still be drawn blind and come to the person, its reveal saying why',
+      'forecast: the ask rule\'s as the counts stand now, never binding — settling raises each open question as any call, and the rule decides each; at settle time a point may still be asked blind and come to the person, its reveal saying why',
       `open ${shortOf('opens')}: mine, behaviour`,
       `open ${shortOf('scrolls')}: mine, behaviour`,
       `open ${shortOf('keeps')}: yours, contract`,

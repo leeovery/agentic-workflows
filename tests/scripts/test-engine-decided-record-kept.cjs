@@ -164,15 +164,9 @@ describe('record-kept: the record as the doors keep it', () => {
     ]);
   });
 
-  it('where the entry keeps no first, the window opens at its last entry, and an entry keeps that as its first; with no entry at all, at the topic\'s last close', () => {
+  it('with no entry recorded, the window opens at the topic\'s last close', () => {
+    fs.rmSync(statePath(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json')), { force: true });
     ownCall('Does a note keep its colour?');
-    writeState(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json'), JSON.stringify({ at: '2000-01-01T00:00:00.000Z' }));
-    withEnv({ GIT_COMMITTER_DATE: '2010-01-01T00:00:00Z' }, () => stateGit(dir, ['commit', '--allow-empty', '-q', '-m', 'by hand']));
-    assert.match(shownWarnings()[0], /^[0-9a-f]+ "by hand" committed on the state branch by hand since note-window was entered/);
-    run(['enter', 'discussion', UNIT, TOPIC]);
-    assert.strictEqual(entry().first, '2000-01-01T00:00:00.000Z');
-
-    fs.rmSync(statePath(dir, layout.cache(UNIT, 'discussion', TOPIC, 'entered.json')));
     closingPassRead(dir, UNIT, TOPIC, SESSION);
     mark('closing-pass');
     markTheRest();

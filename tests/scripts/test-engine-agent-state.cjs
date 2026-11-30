@@ -102,29 +102,9 @@ describe('engine agent — lifecycle store', () => {
     assert.match(runFails(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'a/b']).error, /Invalid label/);
   });
 
-  it('review dispatch refuses while the mailbox holds entries, clears when it drains', () => {
+  it('a discussion review dispatches while the topic\'s mailbox holds messages: the reviewer reads the map with their questions on it', () => {
     writeContent(dir, '.ledger/pay/topics/alpha/mail/001-parked.md', '### Parked\n');
-    const err = runFails(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']).error;
-    assert.match(err, /review dispatch blocked: 1 message/);
-    assert.match(err, /topic answered/, 'the refusal names the recovery path');
-    assert.ok(!fs.existsSync(path.join(dir, '.ledger/.cache/pay/discussion/alpha/state.json')), 'nothing recorded');
-    fs.unlinkSync(path.join(dir, '.ledger/pay/topics/alpha/mail/001-parked.md'));
-    const a = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']);
-    assert.strictEqual(a.id, 'review-001', 'a drained mailbox dispatches normally');
-  });
-
-  it('the mailbox guard holds review dispatches only — other kinds pass a full mailbox', () => {
-    writeContent(dir, '.ledger/pay/topics/alpha/mail/001-parked.md', '### Parked\n');
-    const dive = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'auth']);
-    assert.strictEqual(dive.id, 'deep-dive-001-auth');
-    assert.match(runFails(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']).error, /review dispatch blocked/);
-    // Non-.md dirt (editor swap files, .DS_Store) and non-file entries never
-    // count as waiting messages — only what `topic mailbox` itself would count.
-    fs.unlinkSync(path.join(dir, '.ledger/pay/topics/alpha/mail/001-parked.md'));
-    writeContent(dir, '.ledger/pay/topics/alpha/mail/.DS_Store', 'dirt');
-    fs.mkdirSync(path.join(dir, '.ledger/pay/topics/alpha/mail/nested.md'), { recursive: true });
-    const a = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']);
-    assert.strictEqual(a.id, 'review-001');
+    assert.strictEqual(runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']).id, 'review-001');
   });
 
   it('scan promotes in-flight to pending only once the content file exists with content', () => {

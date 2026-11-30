@@ -229,7 +229,7 @@ STILL OPEN ───────────────────────
   once a licence is in
      yours · from Commercialization's message           ▸ read
 
-MESSAGES WAITING ──────────────── 1 · raised at the next pause
+MESSAGES WAITING ────────────── 1 · taken in at the next pause
 » The licence window carries a "Lost your key?" link
      from Commercialization · 16 Oct                    ▸ read
 
@@ -427,7 +427,7 @@ describe('a discussion\'s pages (20.7.3)', () => {
     ).toEqual(['Pricing mention', "◇ Claude's call", ` ${'─'.repeat(60)}`, 'No price line in first run.', 'The licence step is the only commercial moment.'])
     expect(
       drawn(MESSAGE, { kind: 'message', unit: 'fumi', topic: 'onboarding-and-permissions', file: '001.md', title: 'The licence window carries a link', from: 'Commercialization', when: '16 Oct', text: 'The ask.' }).text.slice(0, 2),
-    ).toEqual(['The licence window carries a link', '» from Commercialization · 16 Oct · waiting to be raised'])
+    ).toEqual(['The licence window carries a link', '» from Commercialization · 16 Oct · waiting to be taken in'])
   })
 
   test('a review round\'s report carries the topic it read', () => {

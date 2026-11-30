@@ -70,7 +70,6 @@ const fs = require('fs');
 const path = require('path');
 const io = require('../kernel/manifest-io.cjs');
 const { VALID_PHASES } = require('../kernel/manifest-schema.cjs');
-const { mailboxDepth } = require('./derivations.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
 const { callerIdentity, handedSession, ownerAlive, ownsRow, startTimeReader } = require('../kernel/process.cjs');
 const { ID_FACTS, foldLedger } = require('./ledger-fold.cjs');
@@ -405,10 +404,8 @@ function agentRows(cwd, workUnit, phase, topic) {
  * Dispatch: allocate the next id for this kind, record the row in-flight,
  * and answer with the content-file path the sub-agent must write. No file
  * is created — the content file's later existence is the completion signal.
- * A discussion review refuses while the topic's mailbox holds messages —
- * a waiting message is a pending change to the document the review
- * would read, so the report would be stale on arrival — and while unarmed
- * (`reviewArming`); `final: true` bypasses the movement gate. Every discussion review and closing pass row is stamped
+ * A discussion review refuses while unarmed (`reviewArming`); `final: true`
+ * bypasses the movement gate. Every discussion review and closing pass row is stamped
  * with the ledger's mark, `ledger_mark`, which arming and the gap review
  * measure from, and every investigation's validation, which whether it was
  * taken in for an entry measures from.
@@ -449,16 +446,10 @@ function dispatchAgent(cwd, workUnit, phase, topic, { kind, labels = [], set, fi
   }
   return io.withWorkUnitLock(stateRoot(cwd), workUnit, () => {
     const facts = markedAt(phase, kind) ? ledgerFacts(cwd) : null;
-    if (kind === 'review' && phase === 'discussion') {
-      const waiting = mailboxDepth(stateRoot(cwd), workUnit, topic);
-      if (waiting > 0) {
-        throw new Error(`review dispatch blocked: ${waiting} message(s) wait in ${topic}'s mailbox — raise and answer them (topic answered) before dispatching a review`);
-      }
-      if (!final) {
-        const arming = armingOf(cwd, workUnit, topic, /** @type {import('./ledger-moves.cjs').Facts} */ (facts));
-        if (!arming.armed) {
-          throw new Error(`review dispatch blocked: ${arming.reason} — the topic must move before another review arms (--final bypasses the movement gate)`);
-        }
+    if (kind === 'review' && phase === 'discussion' && !final) {
+      const arming = armingOf(cwd, workUnit, topic, /** @type {import('./ledger-moves.cjs').Facts} */ (facts));
+      if (!arming.armed) {
+        throw new Error(`review dispatch blocked: ${arming.reason} — the topic must move before another review arms (--final bypasses the movement gate)`);
       }
     }
     const state = loadState(cwd, workUnit, phase, topic);

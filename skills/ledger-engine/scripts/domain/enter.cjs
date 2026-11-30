@@ -227,8 +227,9 @@ function discoveryLogs(cwd, unit) {
 const existing = (paths) => paths.filter((p) => fs.existsSync(p));
 
 /**
- * The mail waiting for a topic, raised at its opening before anything else
- * (10.4.1, 10.4.2): none where none waits.
+ * The mail waiting for an investigation, drawn at its opening before
+ * anything else (10.4.1, 10.4.2): none where none waits. A discussion draws
+ * none: its mail is named in what it reads, taken in as the talk allows.
  * @param {Entering} at @returns {string[]}
  */
 function mailRaised({ cwd, unit, topic = '' }) {
@@ -402,18 +403,19 @@ function investigationReads(at) {
 
 /**
  * The row of a phase talked through at a topic, whose item it starts
- * (startTopic), raising waiting mail first and keeping the topic's log:
+ * (startTopic), asking `questions` first and keeping the topic's log:
  * discussion's, and a bugfix's investigation, its one topic the unit.
- * @param {'discussion'|'investigation'} phase @param {(at: Entering) => Line[]} reads @returns {Entry}
+ * @param {'discussion'|'investigation'} phase @param {(at: Entering) => Line[]} reads @param {Entry['questions']} questions
+ * @returns {Entry}
  */
-function topicRow(phase, reads) {
+function topicRow(phase, reads, questions) {
   return {
     level: 'topic',
     standing: phaseStanding(phase),
     unstarted: ({ manifest, topic = '' }) => ['unstarted', undefined].includes(itemOf(manifest, phase, topic)?.status),
     start: (cwd, unit, topic = '') => { startTopic(cwd, unit, phase, topic); },
     voids: (/** @type {Standing} */ { manifest }) => closedFrom(manifest, phase),
-    questions: mailRaised,
+    questions,
     reads,
     log: ({ unit, topic = '' }) => topicLog(unit, topic),
   };
@@ -421,12 +423,12 @@ function topicRow(phase, reads) {
 
 /** @type {Readonly<Record<string, Entry>>} */
 const ENTRIES = Object.freeze({
-  discussion: topicRow('discussion', discussionReads),
+  discussion: topicRow('discussion', discussionReads, () => []),
   discovery: DISCOVERY,
   specification: SPECIFICATION,
   implementation: IMPLEMENTATION,
   review: REVIEW,
-  investigation: topicRow('investigation', investigationReads),
+  investigation: topicRow('investigation', investigationReads, mailRaised),
   experiment: experimentRow(groundReads),
 });
 
