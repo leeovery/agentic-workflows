@@ -86,14 +86,14 @@ An `ask` or a `blind`:
 
 A raise is not a gate: its answer never goes to `gate`. `{id}` is the id the raise, or its draw, answered as `raise`.
 
-- **One of the ways picked**, the screen's keep row among them → `raise answer {id} --pick {n}`, with `{"why"}` on stdin, the person's reason as they gave it. `{n}` is the number the screen drew the row under, or, for a raise put in the talk, its place in the order the raise's answer lists the ways. Where they first disagreed and then came round to your lean, add `"who_moved_whom": "claude-moved-person"`, never on a blind question or the keep row; every other value is the engine's.
+- **One of the ways picked**, the screen's keep row among them → `raise answer {id} --pick {n}`, with `{"why"}` on stdin, the person's reason as they gave it. `{n}` is the number the screen drew the row under, or, for a raise put in the talk, the way's `pick`. Where they first disagreed and then came round to your lean, add `"who_moved_whom": "claude-moved-person"`, never on a blind question or the keep row; every other value is the engine's.
 - **Their own answer**, a Comment that gives it among them → `raise answer {id} --own`, with `{"text", "why"}`, adding `"rules_out": ["{ruled out}"]` for what their words rule out.
 - **"Don't care", or "your call"** → `raise answer {id} --dont-care`, nothing on stdin: your lean lands as your decision, marked as their "don't care", and settles this question alone; it is no evidence of how they would have answered. While a raise is open, this is the only door for it, never the phase's own decision door: the engine counts these answers to suggest dropping a care entry.
 
-On a screen, the person may also ask:
-- **Explain** → `raise answer {id} --didnt-follow`; explain it again, then `raise show {id}`. The question stays open.
-- **Technical** → `raise show {id} --technical`; `raise show {id}` hides the mechanism again.
-- **A comment or a question** about it is talked through, then `raise show {id}`.
+The person may also:
+- **Not follow it**, at a screen's Explain or in words in the talk → `raise answer {id} --didnt-follow`; explain it again, then, on a screen, `raise show {id}`. The question stays open.
+- **Ask for the technical side** on a screen → `raise show {id} --technical`; `raise show {id}` hides the mechanism again.
+- **Comment or ask about it** → talk it through, then, on a screen, `raise show {id}`.
 
 Where the answer carries `care_drop`, propose dropping that care entry, as the framework says.
 

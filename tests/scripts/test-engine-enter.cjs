@@ -607,8 +607,10 @@ function moveRefused(args) {
   return error;
 }
 
-/** A skill's `## Entering` section. @param {string} skill */
+/** A skill's entering: its `## Entering` section, or the reference its step loads. @param {string} skill */
 function entering(skill) {
+  const reference = path.join(__dirname, '../../skills', skill, 'references/entering.md');
+  if (fs.existsSync(reference)) return fs.readFileSync(reference, 'utf8');
   const text = fs.readFileSync(path.join(__dirname, '../../skills', skill, 'SKILL.md'), 'utf8');
   const at = text.indexOf('\n## Entering\n');
   return text.slice(at, text.indexOf('\n## ', at + 1));
