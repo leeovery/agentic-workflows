@@ -73,7 +73,9 @@ A refusal names the way on.
 
 A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where a fix's builder met it. Then raise it, `--parks {task}` naming that fix: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
-A decision that must change is raised as its replacement, `--parks {task}` naming a fix that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written. Where it landed or was answered, `ledger affected {work_unit}` lists what relied on it: confirm each entry that still holds, `ledger hold`, or replace it.
+A decision that must change is raised as its replacement, `--parks {task}` naming a fix that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+Where `result` is `landed` or `answered`, `ledger affected {work_unit}` lists what relied on the decision it replaced: confirm each entry that still holds, `ledger hold`, or replace it. Where it waits on the person, the same comes once they answer it (**Ready to Discuss a Question**).
 
 Every question for the person goes through a raise: one asked in plain prose is a slip. One you raise in this conversation is drawn here, and parks nothing. One a fix's builder asks parks its fix, as the task loop says: its `result` is `waiting`, and it waits on the person; the other fixes carry on.
 

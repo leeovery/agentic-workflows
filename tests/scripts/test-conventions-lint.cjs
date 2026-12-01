@@ -1262,7 +1262,6 @@ const NOT_YET_REWRITTEN = [
   ['skills/ledger-specification-process/references/ready-to-build.md', '20'],
   ['skills/ledger-specification-process/references/review-page.md', '20'],
   ['skills/ledger-specification-process/references/the-sweep.md', '20'],
-  ['skills/ledger-specification-process/references/writing-and-review.md', '20'],
   ['skills/ledger/references/absorb-into-epic.md', '20'],
   ['skills/ledger/references/boot.md', '20'],
   ['skills/ledger/references/brownfield-offer.md', '20'],

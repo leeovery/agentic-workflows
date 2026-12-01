@@ -57,7 +57,9 @@ No task ready with a phase still to start means that phase starts next.
 
 A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where it was met in a task. Then raise it, `--parks {task}` naming that task: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
-A decision that must change is raised as its replacement, `--parks {task}` naming a task that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written. Where it landed or was answered, `ledger affected {work_unit}` lists what relied on it: confirm each entry that still holds, `ledger hold`, or replace it.
+A decision that must change is raised as its replacement, `--parks {task}` naming a task that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+Where `result` is `landed`, `ledger affected {work_unit}` lists what relied on the decision it replaced: confirm each entry that still holds, `ledger hold`, or replace it. Where it waits on the person, the same comes once they answer it (**Ready to Discuss a Question**).
 
 Every question for the person goes through a raise: one asked in plain prose is a slip. Where `result` is `waiting`, the question waits on the person: a waiting question is never a gate, and the build never goes back to a menu for one.
 

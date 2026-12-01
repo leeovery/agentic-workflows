@@ -44,10 +44,10 @@ Then the writer goes again with what waits for it, and its land takes the next p
 
 ## Gaps
 
-A gap is a detail the build would meet that no entry decides, two entries that contradict each other, an invariant naming no check, or a why a statement needs that no record holds. It is decided at the spec, as any call is. Decide its route first:
+A gap is a detail the build would meet that no entry decides, two entries that contradict each other, an invariant naming no check, or a why a statement needs that no record holds. It is decided at the spec, as any call is. A raise's question and rows never name a spec section by its number. Decide its route first:
 - **It changes a decision already made** — its replacement is raised, standing on that decision's topic; a replacement answers no question, so ask none: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.specification`, flags = `--replaces {decision_id} --reason {reason}`, put = `screen`, and follow its instructions as written.
 
   A review's finding raised so is surfaced with the decision (**A Pass's Report**); a gap the writer's status or the cut's names comes back in its next status while the records still leave it open.
 - **It decides something afresh** — its question goes on the ledger, `ledger ask {work_unit}.specification` with `{"text", "by": "claude|review", "who_moved_whom": "none"}` on stdin — `review` for a pass's finding — and is raised: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.specification`, flags = `--answers {question_id}`, put = `screen`, and follow its instructions as written.
 
-A raise's question and rows never name a spec section by its number.
+→ On return, return to caller.

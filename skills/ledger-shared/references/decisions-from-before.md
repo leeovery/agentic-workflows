@@ -16,6 +16,8 @@ Then weigh which stands: when the decision was made against when the code last c
 
 Either way it is a raise of the decision's replacement, citing the finding.
 
+Whenever the code is brought to match the decision, on the person's keep or by any later work, the work that changes it replaces the finding with what the code then does: `ledger replace {place} --replaces {finding} --reason was-wrong --relies-on {decision} [--task {task}]`, `{"drops": ["{what the finding said}"], "text", "how", "known": "read", "by": "claude", "who_moved_whom": "none"}`.
+
 #### If the code clearly stands and the call is easy to undo
 
 It is your call: raise the replacement with what the code does, `{task}` the one the work is in. The ask rule decides whether it reaches the person, as it does for any call; where it goes ahead, it lands as your call, among those the person sees made without them, and they can replace it.
@@ -32,7 +34,7 @@ Load **[raising-a-call.md](raising-a-call.md)** with place = `{place}`, flags = 
 
 **If `result` is `answered` and the person picked the keep row:**
 
-Their keep holds the decision, and the build changes the code to match. The work that changes it then replaces the finding with what the code does, `ledger replace {place} --replaces {finding} --reason was-wrong --relies-on {decision} [--task {task}]`, `{"drops": ["{what the finding said}"], "text", "how", "known": "read", "by": "claude", "who_moved_whom": "none"}`.
+Their keep holds the decision, and the build changes the code to match.
 
 → Return to caller.
 

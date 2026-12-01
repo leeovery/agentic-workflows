@@ -13,8 +13,8 @@ It takes, from its caller's load:
 - `place` — where the raise lands, `{work_unit}.{phase}` or `{work_unit}.{phase}.{topic}`.
 - `flags` — the raise's flags for this call: `--answers {id}`, or `--replaces {id} --reason {reason}` with any `--cause`; and any `--fact`, `--parks` or `--always`.
 - `put` — `talk` where a call that reaches the person is said in the conversation; `screen` where it is drawn.
-- `handed` — `yes` where the person handed the point to you without being asked it; `asked` where they were asked of it and left it to you; `no`, or left out, otherwise.
-- `id` — where the caller enters at **D. Their Answer** or **E. Recording It**: the raise being answered, as its draw answered it.
+- `handed` — how the person left the point to you, where they did: `all` where they handed every point still open to you, without hearing your answer to this one; `named` where they handed this one point to you by name, without hearing your answer; `asked` where they heard your view on it and left it to you; `no`, or left out, otherwise.
+- `id` — where the caller enters at **D. Their Answer** or **E. Recording It**: the raise being answered, as raised, or as its draw answered it in the build.
 
 After return, the caller reads:
 
@@ -23,7 +23,16 @@ After return, the caller reads:
 
 A call is a choice you would make for the person: what the product is and does, and equally a data model, a contract, the code's insides or the process. What the person settles themselves in a conversation, in their own words or by agreeing a view you put to them, is their decision and no call. Every call goes through a raise, the obvious ones included, however sure you are. A raise seals your answer, your lean, before the person sees anything, so their answer shows how well your calls match theirs. The ask rule decides whether a call reaches them; your confidence never does. A call that goes ahead lands as yours, for them to review and replace.
 
-Some calls always reach the person, whatever the counts: one that replaces their own decision, a point from before, danger (an answer that could destroy, overwrite or expose data or secrets, or weaken permissions or security), and a kind under one of their care entries. The engine can tell these only at a raise, so a call landed without one skips them; the raise's answer says which, as `always`.
+Some calls always reach the person, whatever the counts and whatever they hand you:
+- one that replaces a decision of their own;
+- a point from before;
+- danger: an answer that could destroy, overwrite or expose data or secrets, or weaken permissions or security;
+- a kind under one of their care entries;
+- a question an experiment still measures;
+- a soft decision, the answer discovery leaned to, theirs to confirm;
+- a call you mark to always ask (`--always`), and a fact only they hold.
+
+The engine can tell these only at a raise, so a call landed without one skips them; the raise's answer says which, as `always`.
 
 Where the phase's skill names a call as yours to land yourself, one to work through with the person first, or one that always comes to them, its rule stands.
 
@@ -94,13 +103,13 @@ Nothing is asked or landed: the engine reads it as a fact you can find out. Chec
 
 #### If the answer carries `parked`
 
-The question waits its turn, as the build's do. Say its `line`, the one line the raise answers: what waits on it. `result` is `waiting`.
+The question waits its turn, as the build's do. Where the raise is new, say its `line`, the one line the raise answers: what waits on it. One that answered `already` true joined a park already said, and is said again by no line. `result` is `waiting`.
 
 → Return to caller.
 
-#### If `handed` is `asked`
+#### If `handed` is `asked`, or `handed` is `all` and the answer reads `redrawn` true and `always` false
 
-They left it to you when it was put to them, so it lands as yours, marked as their "don't care":
+They heard the call before they left it to you, so it lands as yours, marked as their "don't care":
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care
@@ -110,9 +119,21 @@ node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-ca
 
 → Return to caller.
 
-#### If `handed` is `yes` and `always` is `false`
+#### If `handed` is `named`
 
-They handed it to you without seeing it, so it lands as yours, handed over, weighing nothing in what the engine learns of them:
+They handed you this one point by name without hearing your answer, so it lands as yours, handed over, whatever its kind, weighing nothing in what the engine learns of them:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care --handed --named
+```
+
+`result` is `landed`.
+
+→ Return to caller.
+
+#### If `handed` is `all` and `always` is `false`
+
+They handed it to you with the rest, without hearing it, so it lands as yours, handed over, weighing nothing in what the engine learns of them:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care --handed
@@ -130,7 +151,7 @@ The raise is drawn: emit its sections per their markers. The turn ends on it.
 
 #### Otherwise
 
-Put it to the person in the talk, in your own words, from what the answer carries; one call at a time, never a list and never a screen:
+Put it to the person in the talk, in your own words, from what the answer carries; one call at a time, never a list and never a screen. Where the answer reads `redrawn` true, it was put to them already: remind them of it in a line, never put it whole again.
 
 - **The situation first:** the `question` as the product's user would meet it.
 - **The ways:** its `ways` in the order given, each with what the person would notice.
@@ -170,7 +191,7 @@ Talk it through; the question stays open meanwhile. Draw it again once it is tal
 
 **Otherwise:**
 
-They are talking it through, or have turned to something else. The raise stays open, and the question with it: talk it through, or carry on with what they turned to. Their answer is taken when it comes. `result` is `open`.
+They are talking it through, or have turned to something else. The raise stays open, and the question with it: the conversation takes what they said, and their answer when it comes. `result` is `open`.
 
 → Return to caller.
 
@@ -178,9 +199,9 @@ They are talking it through, or have turned to something else. The raise stays o
 
 A raise is not a gate: its answer never goes to `gate`.
 
-#### If `put` is `talk` and their answer has a problem you can see and the call was not asked blind
+#### If `put` is `talk` and their answer has a problem you can see and the call was not asked blind and you have not pushed back on this answer yet
 
-Say so, with the reason, as you would of anything said in the talk. The raise stays open until it settles, its answer taken when it comes. `result` is `open`. A blind question's first answer is recorded as given, since that is what it measures.
+Say so, once, with the reason, as you would of anything said in the talk. The raise stays open, its answer taken when it comes: where they hold to it, it stands, recorded as they give it. `result` is `open`. A blind question's first answer is recorded as given, since that is what it measures.
 
 → Return to caller.
 

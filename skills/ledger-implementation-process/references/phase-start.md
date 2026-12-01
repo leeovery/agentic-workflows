@@ -24,7 +24,9 @@ Phase {N}'s tasks are written as it starts, against the code the phases before i
 
    Where `result` is `waiting`, the raise parks nothing by itself: raise it again for each written task it bears on, so each waits with it: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
 
-   Load **[waiting-on-the-person.md](waiting-on-the-person.md)** and follow its instructions as written. Once a gap is answered, brief the writer again, and it writes the tasks the gap held back.
+   Where it waits on the person: load **[waiting-on-the-person.md](waiting-on-the-person.md)** and follow its instructions as written.
+
+   Once a gap is answered, brief the writer again, and it writes the tasks the gap held back.
 
 4. Show the phase's start checklist:
 
