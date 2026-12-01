@@ -43,7 +43,7 @@ const { startMenuScreen } = require(path.join(ROOT, 'skills/ledger-engine/script
 const { stateGit, statePath, commitOnState } = require('./engine-harness.cjs');
 const { highestMigration } = require(path.join(ROOT, 'skills/ledger-migrate/scripts/migration-ids.cjs'));
 const {
-  Sim, startUnit, handoff, handoffBy, answerGate, typeAtGate, startPick, startNew, startBare, startWith, startMenu, epicPick, carryOn, mappedEpic, enterEntry, presenceRow, briefDraft, roadmapMenu,
+  Sim, topicEntered, startUnit, handoff, handoffBy, answerGate, typeAtGate, startPick, startNew, startBare, startWith, startMenu, epicPick, carryOn, mappedEpic, presenceRow, briefDraft, roadmapMenu,
   startThisWork, shapedInTheProduct,
 } = require('./pipeline-world.cjs');
 
@@ -329,7 +329,7 @@ describe('pipeline simulation: discovery\'s entry', () => {
 
   it('the epic menu\'s d hands into its discovery, where the map changes at the person\'s word: a new topic, a cancel confirmed and reactivated, a park taken in as a topic and a postponed topic pulled back, a finding, a spike, the log\'s fixed lists, and a message to a started topic (18.4.9, 8.8.6, 8.7.6, 20.11.1)', () => {
     mappedEpic(sim, EPIC, ['licensing', 'pricing']);
-    enterEntry(sim, EPIC, 'discussion', 'licensing');
+    topicEntered(sim, EPIC, 'licensing');
     assert.strictEqual(epicPick(sim, EPIC, 'd').text, `Invoke \`/ledger-discovery none ${EPIC}\`.`);
     sim.handOver();
     sim.run(['enter', 'discovery', EPIC]);
@@ -376,7 +376,7 @@ describe('pipeline simulation: discovery\'s entry', () => {
   // move in the same conversation.
   it('a topic\'s talk moving up to its epic: the sitting committed and the topic\'s presence gone, in the same conversation (8.S72, 24.S20)', () => {
     mappedEpic(sim, EPIC, ['licensing']);
-    enterEntry(sim, EPIC, 'discussion', 'licensing');
+    topicEntered(sim, EPIC, 'licensing');
     const conversation = sim.conversations;
     sim.write(`.ledger/${EPIC}/topics/licensing/log.md`, `${named(sim, 'log header')[0]}\n\nThis is about the whole epic.\n`);
 
@@ -419,7 +419,7 @@ describe('pipeline simulation: discovery\'s entry', () => {
   it('a single-topic unit\'s talk moving up to the product\'s conversation, the only place above it (8.2.12, 24.S20)', () => {
     const wu = 'saved-filters';
     startUnit(sim, 'feature', wu, 'Saved filters');
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     const conversation = sim.conversations;
     sim.write(`.ledger/${wu}/topics/${wu}/log.md`, `${named(sim, 'log header')[0]}\n\nThis is about the product.\n`);
 
@@ -458,9 +458,9 @@ describe('pipeline simulation: discovery\'s entry', () => {
     assert.strictEqual(fs.existsSync(path.join(sim.configDir, 'conversations', sim.env.CLAUDE_CODE_SESSION_ID, 'workflow')), false, 'no door marked the conversation as one that runs Ledger');
 
     sim.run(['boot']);
-    enterEntry(sim, EPIC, 'discussion', 'licensing');
-    assert.ok(named(sim, 'mail').includes(sent.message_path), 'the message waits for the opening');
-    const call = /^product: `node \S+ (ledger product .+)`$/m.exec(sim.sections)?.[1];
+    const { mail, data } = topicEntered(sim, EPIC, 'licensing');
+    assert.ok(mail.includes(sent.message_path), 'the message waits for the opening');
+    const call = /^product: `node \S+ (ledger product .+)`$/m.exec(data)?.[1];
     const read = JSON.parse(sim.read(/** @type {string} */ (call).split(' ')));
     assert.deepStrictEqual([read.views, read.not_taken], [['Notes are furniture.'], [{ direction: 'A web client', why: 'the Mac is the product' }]]);
     assert.deepStrictEqual(read.discovery.map((/** @type {{id: string, assets: object[]}} */ e) => [e.id, e.assets]), [[finding, [{ path: guide, status: 'reference', into: null }]]]);

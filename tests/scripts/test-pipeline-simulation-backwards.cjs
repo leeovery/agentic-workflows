@@ -21,7 +21,7 @@ require('./hermetic-env.cjs');
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const { stateGit, layout } = require('./engine-harness.cjs');
-const { Sim, startUnit, discussed, send, sendArgv, specEntry, specWritten, specBuilt, enterEntry } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, startUnit, discussed, send, sendArgv, specEntry, specWritten, specBuilt } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: backwards', () => {
   let sim;
@@ -36,7 +36,7 @@ describe('pipeline simulation: backwards', () => {
     // Entered again, the discussion goes on, so its close is void in the
     // entry's own commit: the spec waits until it closes again.
     const waits = /^revisit's spec waits until its discussion closes/;
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     assert.strictEqual(stateGit(sim.dir, ['log', '-1', '--format=%s']).trim(), 'discussion(revisit): carry on revisit');
     assert.deepStrictEqual(stateGit(sim.dir, ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n'), [layout.manifest(wu)]);
     sim.refuses(['enter', 'specification', wu], waits);

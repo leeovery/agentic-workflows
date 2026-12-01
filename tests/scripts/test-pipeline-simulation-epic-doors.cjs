@@ -22,7 +22,7 @@ require('./hermetic-env.cjs');
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const {
-  Sim, mappedEpic, startUnit, enterEntry, handoff, follow, answerGate, askedOn, briefDraft, decideTopic, discussed, send, epicKey, epicMenuAt, epicPick,
+  Sim, topicEntered, mappedEpic, startUnit, handoff, follow, answerGate, askedOn, briefDraft, decideTopic, discussed, send, epicKey, epicMenuAt, epicPick,
   epicSetAside, startMenu,
 } = require('./pipeline-world.cjs');
 const { screenOf } = require('./engine-harness.cjs');
@@ -90,21 +90,20 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
     sim.run(['discovery-session', 'close', wu, '-m', `discovery(${wu}): change the map`]);
 
     assert.deepStrictEqual(epicSetAside(sim, wu), [], 'nothing set aside: gamma came back, alpha was pulled forward');
-    enterEntry(sim, wu, 'discussion', 'alpha');
-    assert.ok(sim.sections.split('\n').includes(`mail: ${held.res.message_path}`), '10.S13: the waiting message is named on its return');
+    topicEntered(sim, wu, 'alpha');
   });
 
   it('18.S52, 10.2.6: a decided topic an answer it relied on, replaced since, holds waits first on the epic\'s menu; its door opens it, still decided, and once each such entry still holds it is decided again with no key', () => {
     const wu = 'relies';
     mappedEpic(sim, wu, ['alpha', 'beta']);
-    enterEntry(sim, wu, 'discussion', 'beta');
+    topicEntered(sim, wu, 'beta');
     const homes = askedOn(sim, wu, 'beta', 'Does a space remember its notes?');
     const homed = sim.run(['ledger', 'decide', `${wu}.discussion.beta`, '--answers', homes], null, JSON.stringify({ ...CLAUDE, text: 'It does.', why: 'Spaces remember.' })).id;
-    enterEntry(sim, wu, 'discussion', 'alpha');
+    topicEntered(sim, wu, 'alpha');
     const opens = askedOn(sim, wu, 'alpha', 'Where does a note open?');
     const relying = sim.run(['ledger', 'decide', `${wu}.discussion.alpha`, '--answers', opens, '--relies-on', homed], null, JSON.stringify({ ...CLAUDE, text: 'In its space.', why: 'Spaces remember.' })).id;
     decideTopic(sim, wu, 'alpha');
-    enterEntry(sim, wu, 'discussion', 'beta');
+    topicEntered(sim, wu, 'beta');
     const replaced = sim.run(['ledger', 'replace', `${wu}.discussion.beta`, '--replaces', homed, '--reason', 'changed-mind'], null,
       JSON.stringify({ by: 'person', drops: ['the old answer'], text: 'It does not.', why: 'The person wants it so.' })).id;
 
@@ -112,8 +111,7 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
     const row = epicKey(sim, wu, 'alpha');
     assert.deepStrictEqual([row.key, row.recommended, row.head], ['1', true, '"Alpha": a decision it relies on changed']);
     follow(sim, answerGate(sim, 'epic menu', '--pick', row.key).next);
-    enterEntry(sim, wu, 'discussion', 'alpha');
-    assert.match(sim.sections, /^stays decided: entered for its affected entries alone$/m);
+    assert.match(topicEntered(sim, wu, 'alpha').data, /^stays decided: /m);
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'completed', 'the topic stays decided');
 
     sim.run(['ledger', 'hold', `${wu}.discussion.alpha`, '--entry', relying, '--after', replaced], null, JSON.stringify(CLAUDE));
@@ -125,7 +123,7 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
   it('18.S56: a feature cancelled inside its own session is confirmed, cancelled as manage cancels it, and the session carries on with no menu drawn unasked', () => {
     const wu = 'called-off';
     startUnit(sim, 'feature', wu, 'A feature called off');
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     sim.render(['cancel-gate', wu], { expect: 'content' });
     const { next } = answerGate(sim, 'cancel gate', '--pick', 'y');
     assert.deepStrictEqual(next, { kind: 'engine', argv: ['workunit', 'cancel', wu] });

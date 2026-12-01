@@ -17,7 +17,7 @@ require('./hermetic-env.cjs');
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const {
-  Sim, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, enterEntry, decideTopic,
+  Sim, topicEntered, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, decideTopic,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic-topics', () => {
@@ -62,7 +62,7 @@ describe('pipeline simulation: epic-topics', () => {
     // write — the wait
     // released first, so the flag lands on the holder while it is still
     // live.
-    enterEntry(sim, wu, 'discussion', 'auth');
+    topicEntered(sim, wu, 'auth');
     sim.write(`.ledger/${wu}/topics/auth/log.md`, '# Discussion — Auth\n');
     const latency = askedOn(sim, wu, 'auth', 'What latency does auth hold to?');
     const e1 = sim.run(['experiment', 'create', wu, 'auth', '--slug', 'latency', '--from', 'discussion', '--question', latency,
@@ -93,7 +93,7 @@ describe('pipeline simulation: epic-topics', () => {
     const back = sim.run(['topic', 'reactivate', wu, 'discovery', 'auth']);
     assert.deepStrictEqual(back.restored, [{ phase: 'discussion', status: 'in-progress' }]);
     assert.match(sim.sections, /Reactivated "Auth"\. Restored discussion \[in-progress\]\./);
-    enterEntry(sim, wu, 'discussion', 'auth');
+    topicEntered(sim, wu, 'auth');
     const claudes = { by: 'claude', who_moved_whom: 'none' };
     sim.run(['ledger', 'decide', `${wu}.discussion.auth`, '--answers', latency], null, JSON.stringify({ ...claudes, text: 'Under 200 ms.', why: 'The abandoned experiment left the budget as it stood.' }));
     decideTopic(sim, wu, 'auth');
@@ -130,7 +130,7 @@ describe('pipeline simulation: epic-topics', () => {
     // A discussion in flight on alpha with the experiment it spawned beneath
     // it, a peer sitting in the laboratory.
     mappedEpic(sim, wu, ['alpha']);
-    enterEntry(sim, wu, 'discussion', 'alpha');
+    topicEntered(sim, wu, 'alpha');
     sim.run(['experiment', 'create', wu, 'alpha', '--slug', 'latency', '--from', 'discussion', '--question', askedOn(sim, wu, 'alpha', 'What latency does alpha hold to?'),
       '--problem', sim.write(`.ledger/.cache/${wu}/discussion/alpha/problem.md`, '# Problem — latency\n')]);
     peer.run(['presence', 'beat', wu, 'experiment', 'alpha']);
@@ -156,7 +156,7 @@ describe('pipeline simulation: epic-topics', () => {
     const wu = 'putsoff';
     const peer = sim.session('peer-session', 1);
     mappedEpic(sim, wu, ['alpha', 'beta']);
-    enterEntry(sim, wu, 'discussion', 'alpha');
+    topicEntered(sim, wu, 'alpha');
     peer.run(['enter', 'discussion', wu, 'beta']);
 
     const taken = sim.run(['topic', 'postpone', wu, 'alpha', '--horizon', 'next']);
@@ -189,7 +189,7 @@ describe('pipeline simulation: epic-topics', () => {
   it('a reactivate releases nothing — the session sitting in the restored topic keeps its hold', () => {
     const wu = 'cutsback';
     mappedEpic(sim, wu, ['epsilon']);
-    enterEntry(sim, wu, 'discussion', 'epsilon');
+    topicEntered(sim, wu, 'epsilon');
     sim.run(['topic', 'cancel', wu, 'discovery', 'epsilon']);
     assert.deepStrictEqual(sim.run(['presence', 'scan', wu]).sessions, []);
 

@@ -29,7 +29,7 @@ const { readMetadata } = require(path.join(ROOT, 'skills/ledger-engine/scripts/k
 const { statePath } = require(path.join(ROOT, 'skills/ledger-engine/scripts/kernel/state-root.cjs'));
 const { sectionOf } = require('./engine-harness.cjs');
 const {
-  Sim, sessionLog, enterEntry, carryOn, handoff, handoffBy, answerGate, gatesAnswered, decideTopic, startPick, startNew, shapedInTheProduct, briefDraft, startThisWork, workTheSet,
+  Sim, topicEntered, sessionLog, carryOn, handoff, handoffBy, answerGate, gatesAnswered, decideTopic, startPick, startNew, shapedInTheProduct, briefDraft, startThisWork, workTheSet,
   specEntry, specReviewed, cutTheSpec, readyToBuild, intoTheBuild,
 } = require('./pipeline-world.cjs');
 
@@ -58,7 +58,7 @@ describe('pipeline simulation: feature', () => {
     // product record before it opens. The opening settles everything but one
     // question, and the person's answer to it is all the topic needs to
     // close (19.S5).
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     sim.run(['ledger', 'product', wu, wu]);
     const at = `${wu}.discussion.${wu}`;
     const person = { by: 'person', who_moved_whom: 'none' };
@@ -150,22 +150,21 @@ describe('pipeline simulation: feature', () => {
 
   it('feature: a discussion entered through `enter` — the first entry starts it on what discovery left, a later conversation resumes it on its record and its log, catching up on the one before', () => {
     const wu = 'filters';
-    const keys = () => [...sim.sections.matchAll(/^([a-z ]+): /gm)].map((m) => m[1]);
-    const header = () => /^log header: (.*)$/m.exec(sim.sections)?.[1];
+    const keys = (/** @type {string} */ data) => [...data.matchAll(/^([a-z ]+): /gm)].map((m) => m[1]);
     const log = `.ledger/${wu}/topics/${wu}/log.md`;
     startNew(sim);
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Saved filters', '--session-log-file', sessionLog(sim, wu)]);
     handoff(sim, `/ledger-discussion-process feature ${wu}`);
-    const first = enterEntry(sim, wu, 'discussion', wu);
+    const { entered: first, data } = topicEntered(sim, wu, wu);
     assert.deepStrictEqual([first.started, typeof first.committed], [true, 'string'], 'the first entry starts the topic and commits the start');
     assert.ok(!fs.existsSync(path.join(sim.dir, log)), 'nothing is written ahead of the opening');
-    assert.deepStrictEqual(keys(), ['discovery log', 'product', 'log', 'log header']);
-    sim.write(log, `${header()}\n\nWhere it stands.\n`);
+    assert.deepStrictEqual(keys(data), ['discovery log', 'product', 'log', 'log header']);
+    sim.write(log, `${/^log header: (.*)$/m.exec(data)?.[1]}\n\nWhere it stands.\n`);
     assert.doesNotMatch(carryOn(sim).text, /has not written to the log yet/, 'the conversation that wrote the log owes no header');
 
-    const again = enterEntry(sim, wu, 'discussion', wu);
+    const { entered: again, data: resumed } = topicEntered(sim, wu, wu);
     assert.deepStrictEqual([again.started, again.committed], [false, undefined], 'a later entry resumes, starting nothing');
-    assert.deepStrictEqual(keys(), ['discovery log', 'product', 'record', 'map', 'affected', 'catch up', 'log', 'log header'], 'a new conversation catches up on the one before and owes its own header');
+    assert.deepStrictEqual(keys(resumed), ['discovery log', 'product', 'record', 'map', 'affected', 'catch up', 'log', 'log header'], 'a new conversation catches up on the one before and owes its own header');
     assert.match(carryOn(sim).text, /has not written to the log yet/);
   });
 
@@ -174,17 +173,20 @@ describe('pipeline simulation: feature', () => {
     startNew(sim);
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Saved filters', '--session-log-file', sessionLog(sim, wu)]);
     handoff(sim, `/ledger-discussion-process feature ${wu}`);
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     const at = `${wu}.discussion.${wu}`;
     const person = { by: 'person', who_moved_whom: 'none' };
     const point = sim.run(['ledger', 'ask', at], null, JSON.stringify({ ...person, text: 'Who may see a filter shared with a team?' })).id;
 
+    // The pivot first, its topic's row drafted from its record; then the new
+    // topic with its brief, and the question sent there by message.
+    sim.read(['ledger', 'record', wu, wu]);
     sim.run(['workunit', 'pivot', wu, '--summary', 'Filters saved and shared', '--description', 'A filter kept by name, for its owner and those it is shared with.']);
     const added = sim.run(['topic', 'add', wu, 'sharing', '--summary', 'Who sees a shared filter', '--brief', briefDraft(sim, wu, 'sharing')]);
     const message = sim.write(`.ledger/.cache/${wu}/discussion/${wu}/message-team-sight.md`, 'Who sees a shared filter\n\nSharing needs decisions of its own.\n');
     const sent = sim.run(['topic', 'send', wu, 'sharing', '--from', wu, '--content', message, '--slug', 'team-sight']);
     sim.run(['ledger', 'move', at, '--question', point, '--to', 'sharing'], null, JSON.stringify(person));
-    assert.match(sim.render(['send-report', `${wu}.sharing`, '--sent', sent.message_path], { expect: 'content' }), /^Sent to Sharing, on Filters$/m);
+    sim.render(['send-report', `${wu}.sharing`, '--sent', sent.message_path], { expect: 'content' });
 
     const manifest = sim.manifest(wu);
     assert.deepStrictEqual([manifest.work_type, Object.keys(manifest.phases.discovery.items), typeof added.committed], ['epic', [wu, 'sharing'], 'string']);

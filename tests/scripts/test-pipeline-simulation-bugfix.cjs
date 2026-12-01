@@ -45,7 +45,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const {
-  Sim, startUnit, enterEntry, handoff, answerGate, typeAtGate, gatesAnswered, continueUnit, startRow, startNew, specWritten, specLanded, specReviewed, cutTheSpec, readyClosed, readyToBuild, intoTheBuild,
+  Sim, topicEntered, startUnit, enterEntry, handoff, answerGate, typeAtGate, gatesAnswered, continueUnit, startRow, startNew, specWritten, specLanded, specReviewed, cutTheSpec, readyClosed, readyToBuild, intoTheBuild,
   investigationCache, rootCaused, reported, validated, fixDirected, concluded,
 } = require('./pipeline-world.cjs');
 const { history, lines, DAY } = require('./trust-world.cjs');
@@ -67,16 +67,16 @@ const callOf = (question, keys, sort) => JSON.stringify({
 });
 
 /**
- * Every place `sim` enters stamped as entered at the frozen instant, so a
- * learned gate's showing there, which hashes that time, draws alike on
- * every run. @param {import('node:test').TestContext} t @param {Sim} sim
+ * Every place `sim` enters stamped as entered, first and last, at the
+ * frozen instant, so a learned gate's showing there, which hashes that time,
+ * draws alike on every run. @param {import('node:test').TestContext} t @param {Sim} sim
  */
 function enteredFrozen(t, sim) {
   const engine = sim.engine.bind(sim);
   t.mock.method(sim, 'engine', (/** @type {string[]} */ args, /** @type {any} */ identity, /** @type {string} */ stdin) => {
     const res = engine(args, identity, stdin);
     const { entered, unit, phase, topic = unit } = args[0] === 'enter' && res.code === 0 ? JSON.parse(res.stdout.split('\n')[0]) : {};
-    if (entered === true) fs.writeFileSync(statePath(sim.dir, '.cache', unit, phase, topic, 'entered.json'), JSON.stringify({ at: FROZEN_AT }));
+    if (entered === true) fs.writeFileSync(statePath(sim.dir, '.cache', unit, phase, topic, 'entered.json'), JSON.stringify({ at: FROZEN_AT, first: FROZEN_AT }));
     return res;
   });
 }
@@ -236,8 +236,7 @@ describe('pipeline simulation: bugfix', () => {
 
     // Its first opening reads the investigation as its earlier log, and the
     // root cause on its earlier record, never changed.
-    enterEntry(sim, wu, 'discussion', wu);
-    const earlier = Object.fromEntries([...sim.sections.matchAll(/^(earlier [a-z]+): (.*)$/gm)].map(([, key, value]) => [key, value]));
+    const earlier = Object.fromEntries([...topicEntered(sim, wu, wu).data.matchAll(/^(earlier [a-z]+): (.*)$/gm)].map(([, key, value]) => [key, value]));
     assert.deepStrictEqual(Object.keys(earlier), ['earlier record', 'earlier log']);
     assert.strictEqual(fs.readFileSync(earlier['earlier log'], 'utf8'), hunt);
     assert.deepStrictEqual(JSON.parse(sim.read(['ledger', 'record', wu, wu])).decisions.map((d) => d.text), ['The save writes a null that nothing checks.', 'Rework saving as a feature']);

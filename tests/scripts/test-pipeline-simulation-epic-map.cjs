@@ -25,7 +25,7 @@ const fs = require('fs');
 const path = require('path');
 const { git, stateGit, GUARD_GROUPS } = require('./engine-harness.cjs');
 const {
-  Sim, sessionLog, send, carryOn, handoff, epicMenuAt, arriveAtEpicMenu, epicRow, epicKey, epicPick, startMenu, startNew, enterEntry, decideTopic, discussed, closingPass,
+  Sim, topicEntered, sessionLog, send, carryOn, handoff, epicMenuAt, arriveAtEpicMenu, epicRow, epicKey, epicPick, startMenu, startNew, decideTopic, discussed,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic map', () => {
@@ -101,7 +101,7 @@ describe('pipeline simulation: epic map', () => {
     const decide = (topic, question, text) => sim.run(['ledger', 'decide', `${wu}.discussion.${topic}`, '--answers', question], null,
       JSON.stringify({ by: 'claude', who_moved_whom: 'none', text, why: 'The record settles it.' }));
     epicPick(sim, wu, 'beta');
-    enterEntry(sim, wu, 'discussion', 'beta');
+    topicEntered(sim, wu, 'beta');
     // Started, beta's brief stays as it was written: what bears on it now
     // goes as a message.
     sim.refuses(['topic', 'brief', wu, 'beta', '--brief', draft('beta')], /^topic brief: "beta" started — what bears on it goes as a message$/);
@@ -135,20 +135,15 @@ describe('pipeline simulation: epic map', () => {
     // was a cycle too, so two are owed now.
     decide('beta', retryPolicy, 'Exponential back-off.');
     assert.strictEqual(sim.run(['agent', 'scan', wu, 'discussion', 'beta']).review_arming.reason, 'quiet — 1 of 2 moves since review-002');
-    // The closing pass's fresh reader: dispatched with no arming, briefed
-    // with the gap review the agent store and the ledger answer.
-    closingPass(sim, wu, 'beta');
-    // What the pass found is settled, so the topic moved since it read it:
-    // another pass is the person's to take, never run unasked — here they
-    // take it, and it changes nothing.
+    // What the review found is settled, and beta closes: the closing pass's
+    // fresh reader dispatched with no arming.
     decide('beta', f1, 'Nothing more to settle.');
-    sim.refuses(['checklist', 'done', 'decided', wu, 'beta', 'closing-pass'], /beta has moved since its latest closing pass was dispatched — offer the person another/);
-    sim.write(`.ledger/${wu}/topics/beta/log.md`, '# Discussion — Beta\n');
     decideTopic(sim, wu, 'beta');
 
-    // A message reopens the concluded discussion: its mail waits on its rows
-    // and holds the review shut; the question it raised answers it, and that
-    // question is a move on the back-off like any other.
+    // A message reopens the concluded discussion: its mail waits on its rows,
+    // holding no review shut — a review stays refused while the topic is
+    // quiet since its latest read; the question it raised answers it, and
+    // that question is a move on the back-off like any other.
     sim.write('.ledger/.cache/scratch/message-scratch.md', 'Escalation path\n\nWho gets paged?\n');
     const sent = sim.run(['topic', 'send', wu, 'beta', '--from', 'alpha', '--content', '.ledger/.cache/scratch/message-scratch.md', '--slug', 'escalation-path']);
     assert.strictEqual(sent.reopened, true, 'a delivery to a concluded discussion reopens it');
@@ -158,7 +153,7 @@ describe('pipeline simulation: epic map', () => {
     const betaRow = () => epicRow(sim, wu, 'Beta');
     assert.strictEqual(betaRow(), '1 → Continue "Beta" — in progress · mail waiting (recommended)');
     sim.refuses(['agent', 'dispatch', wu, 'discussion', 'beta', '--kind', 'review'],
-      /review dispatch blocked/);
+      /^review dispatch blocked: quiet — 0 of 2 moves since closing-pass-001 /);
     const movesSeen = () => sim.run(['agent', 'scan', wu, 'discussion', 'beta']).review_arming.moves_seen;
     const before = movesSeen();
     const escalation = ask('beta', 'Who gets paged?');
@@ -169,10 +164,10 @@ describe('pipeline simulation: epic map', () => {
     decide('beta', escalation, 'The on-call engineer.');
     // The question the message raised moved the topic since its last pass:
     // another is offered, and the person declines it.
-    decideTopic(sim, wu, 'beta', undefined, { declined: true });
+    decideTopic(sim, wu, 'beta', undefined, { another: 'decline' });
     assert.strictEqual(sim.manifest(wu).checklists.decided.beta.items['closing-pass'].declined, true, 'the decline is kept on the mark');
 
-    enterEntry(sim, wu, 'discussion', 'gamma-prime');
+    topicEntered(sim, wu, 'gamma-prime');
     sim.run(['topic', 'cancel', wu, 'discovery', 'gamma-prime']);
     assert.match(sim.sections, /Cancelled "Gamma Prime"\./, 'the topic cancel answers its receipt');
     const cancelled = sim.manifest(wu).phases.discovery.items['gamma-prime'];

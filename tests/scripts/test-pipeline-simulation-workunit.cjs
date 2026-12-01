@@ -26,7 +26,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { stateGit, sectionOf, completeUnit, startItem, git, githubOffline } = require('./engine-harness.cjs');
-const { Sim, sessionLog, continueUnit, enterEntry, discussed, askedOn, epicRow, startMenu, answerGate } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, sessionLog, continueUnit, discussed, askedOn, epicRow, startMenu, answerGate } = require('./pipeline-world.cjs');
 
 const { SHOWN } = require(path.join(__dirname, '../../skills/ledger-engine/scripts/domain/gate.cjs'));
 
@@ -172,7 +172,7 @@ describe('pipeline simulation: workunit', () => {
     const wu = 'bigger';
     const log = sessionLog(sim, wu);
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Outgrew itself', '--session-log-file', log]);
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     sim.write(`.ledger/${wu}/topics/${wu}/log.md`, '# Discussion\n');
     sim.run(['commit', wu, '-m', `discussion(${wu}): capture`, '--topic', `discussion/${wu}`]);
 
@@ -193,7 +193,7 @@ describe('pipeline simulation: workunit', () => {
   it('pivot: the map it lands is approved in its order, so its first re-shape marks a topic added as new (8.8.21, 8.S48)', () => {
     const wu = 'bigger';
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Outgrew itself', '--session-log-file', sessionLog(sim, wu)]);
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     sim.write(`.ledger/${wu}/topics/${wu}/log.md`, '# Discussion\n');
     sim.run(['commit', wu, '-m', `discussion(${wu}): capture`, '--topic', `discussion/${wu}`]);
     pivoted(sim, wu);
@@ -210,7 +210,7 @@ describe('pipeline simulation: workunit', () => {
     const feat = 'stray';
     sim.run(['workunit', 'create', epic, 'epic', '--description', 'The umbrella', '--session-log-file', sessionLog(sim, epic)]);
     sim.run(['workunit', 'create', feat, 'feature', '--description', 'A stray feature', '--session-log-file', sessionLog(sim, feat)]);
-    enterEntry(sim, feat, 'discussion', feat);
+    topicEntered(sim, feat, feat);
     sim.write(`.ledger/${feat}/topics/${feat}/log.md`, '# Discussion — Stray\n');
     sim.run(['commit', feat, '-m', `discussion(${feat}): capture`, '--topic', `discussion/${feat}`]);
     // The discussion decides one question, linking the file the person
@@ -253,7 +253,7 @@ describe('pipeline simulation: workunit', () => {
     assert.deepStrictEqual(absorbed.mail_moved, { path: path.join(sim.dir, `.ledger/${epic}/topics/${feat}/mail`), count: 1 });
     assert.deepStrictEqual(sim.run(['topic', 'mailbox', epic, feat]).files,
       [path.join(sim.dir, `.ledger/${epic}/topics/${feat}/mail/001-rollback-owner.md`)],
-      'the waiting message waits on the epic topic — its session raises it');
+      'the waiting message waits on the epic topic — its session takes it in');
     assert.match(epicRow(sim, epic, 'Stray') ?? '', /mail waiting/, 'the epic\'s menu cues the waiting message');
     const m = sim.manifest(epic);
     assert.deepStrictEqual(m.phases.discovery.items[feat], { source: 'discovery', summary: 'Cutting over', description: 'Who runs a cutover, and what it costs.' },
@@ -291,7 +291,7 @@ describe('pipeline simulation: workunit', () => {
     // A feature made again under the absorbed one's name holds none of it,
     // and the epic topic keeps it all.
     sim.run(['workunit', 'create', feat, 'feature', '--description', 'A stray feature, again', '--session-log-file', sessionLog(sim, feat)]);
-    enterEntry(sim, feat, 'discussion', feat);
+    topicEntered(sim, feat, feat);
     assert.deepStrictEqual([read(['record', feat, feat]).questions, read(['map', feat, feat]).questions], [[], []],
       'the name made again holds none of the carried lines');
     assert.deepStrictEqual(shown(), absorbedReads);
@@ -313,7 +313,7 @@ describe('pipeline simulation: workunit', () => {
     // The discussion lands what the user shared mid-session — a binary and a
     // markdown source — and its log links them.
     continueUnit(sim, feat);
-    enterEntry(sim, feat, 'discussion', feat);
+    topicEntered(sim, feat, feat);
     sim.write('shared/Dockset 05.PNG', 'png bytes\n');
     sim.write('shared/Onboarding.txt', 'the walkthrough\n');
     const landed = sim.run(['asset', 'import', feat, 'shared/Dockset 05.PNG', 'shared/Onboarding.txt']);
@@ -343,7 +343,7 @@ describe('pipeline simulation: workunit', () => {
   it('guards hold mid-pipeline: shadow fields, empty segments, a name already taken, bad statuses', () => {
     const wu = 'guarded';
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Guard rails', '--session-log-file', sessionLog(sim, wu)]);
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
 
     sim.refuses(['manifest', 'set', wu, 'specification.foo', 'bar'], /is a phase/);
     sim.refuses(['manifest', 'set', `${wu}.`, 'field', 'x'], /empty segments/);

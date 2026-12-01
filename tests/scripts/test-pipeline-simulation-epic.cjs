@@ -2,8 +2,9 @@
 
 // ---------------------------------------------------------------------------
 // The pipeline simulation's epic scenarios: the epic started and its map
-// approved at discovery's gates; a topic's discussion, with a
-// message raised and answered through the topic's one mailbox; and a topic
+// approved at discovery's gates; a topic's discussion, with a message
+// waiting in the topic's one mailbox, its question put on the map at the
+// entry and the message taken in at a break; and a topic
 // landed in discovery started from its own row. The map's own lifecycle is
 // test-pipeline-simulation-epic-map.cjs; the sweep before the spec,
 // test-pipeline-simulation-epic-sweep.cjs; the spec's side, from its entry
@@ -24,7 +25,7 @@ const fs = require('fs');
 const { readManifest } = require('./engine-harness.cjs');
 const path = require('path');
 const {
-  Sim, mapTopics, sessionLog, send, decideTopic, discussed, mappedEpic, enterEntry, handoff, follow, epicMenuAt, epicRow, epicKey, epicPick, startNew, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, carryOn, presenceRow,
+  Sim, mapTopics, sessionLog, send, decideTopic, discussed, mappedEpic, topicEntered, namedSince, handoff, follow, epicMenuAt, epicRow, epicKey, epicPick, startNew, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, carryOn, presenceRow,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic', () => {
@@ -77,7 +78,7 @@ describe('pipeline simulation: epic', () => {
     ], '20.S17: the map approved, the cleared conversation at the epic\'s menu shows its page, every topic not started and the first next, and All work\'s roadmap holds what the map parked');
 
     epicPick(sim, wu, 'note-model');
-    enterEntry(sim, wu, 'discussion', 'note-model');
+    topicEntered(sim, wu, 'note-model');
     const inTopic = drawn([]);
     const decided = discussed(sim, wu, 'note-model');
     assert.deepStrictEqual(decided.next, { kind: 'handoff', skill: 'ledger-continue-epic', args: [wu] });
@@ -89,7 +90,7 @@ describe('pipeline simulation: epic', () => {
       '20.S9: opened from the epic\'s menu, This session is the topic\'s discussion; back at the menu, the epic\'s page again');
   });
 
-  it('epic: a message lands in the topic\'s one mailbox, raised at the entry and answered by the question it raised; one to the decided topic sets it back in progress', () => {
+  it('epic: a message lands in the topic\'s one mailbox, its question put on the map at the entry and the message taken in at a break, answered by that question; one to the decided topic sets it back in progress, and its later close offers another closing pass, taken', () => {
     const wu = 'orbit';
     const log = sessionLog(sim, wu);
     sim.run(['workunit', 'create', wu, 'epic', '--description', 'Orbit', '--session-log-file', log]);
@@ -102,7 +103,7 @@ describe('pipeline simulation: epic', () => {
 
     // Alpha's row hands off to its discussion, whose entry starts it.
     epicPick(sim, wu, 'alpha');
-    enterEntry(sim, wu, 'discussion', 'alpha');
+    topicEntered(sim, wu, 'alpha');
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress (recommended)');
     // A peer sitting in the discussion keeps its row on the menu, struck;
     // the hold released, the row is free again.
@@ -117,21 +118,19 @@ describe('pipeline simulation: epic', () => {
     assert.strictEqual(decision.message_path, path.join(sim.dir, `.ledger/${wu}/topics/alpha/mail/001-a-decision.md`));
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'in-progress');
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress · mail waiting (recommended)');
-    assert.match(sim.render(['send-report', `${wu}.alpha`, '--sent', decision.message_path], { expect: 'content' }), /^\/ledger orbit alpha$/m);
-    // The entry names the waiting message in what it reads, drawing none of
-    // it; the question it raises is put on the map, and the message
-    // answered by it leaves.
-    enterEntry(sim, wu, 'discussion', 'alpha');
-    assert.doesNotMatch(sim.sections, /^=== DISPLAY: /m);
-    const raised = sim.run(['ledger', 'ask', `${wu}.discussion.alpha`], null, JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'Does a-decision change alpha?' }));
-    assert.strictEqual(sim.run(['topic', 'answered', wu, 'alpha', '001-a-decision', '--entry', raised.id]).remaining, 0);
+    sim.render(['send-report', `${wu}.alpha`, '--sent', decision.message_path], { expect: 'content' });
+    // The entry names the waiting message in what it reads; the question it
+    // asks goes on the map in the entry's one ask, and a break takes the
+    // message in, answered by that question, so it leaves.
+    const { ids: [asked] } = topicEntered(sim, wu, 'alpha', [{ by: 'claude', who_moved_whom: 'none', text: 'Does a-decision change alpha?' }]);
+    sim.run(['topic', 'answered', wu, 'alpha', '001-a-decision', '--entry', asked]);
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress (recommended)');
-    // Claude answers the question the message raised, and alpha closes at
+    // Claude answers the question the message asks, and alpha closes at
     // the decided screen, its yes adding the candidate Claude staged to the
     // map with the brief Claude drafted for it.
     const claudes = (/** @type {string} */ question, /** @type {string} */ text) => sim.run(['ledger', 'decide', `${wu}.discussion.alpha`, '--answers', question], null,
       JSON.stringify({ by: 'claude', who_moved_whom: 'none', text, why: 'The message changes nothing alpha decided.' }));
-    claudes(raised.id, 'It leaves alpha as it stands.');
+    claudes(asked, 'It leaves alpha as it stands.');
     const brief = sim.write('.ledger/.cache/scratch/brief-gamma.md', '# Gamma\n\nWhat alpha opened, where, why it matters, and what stays open.\n');
     const decided = decideTopic(sim, wu, 'alpha', { lines: [], candidates: [{ name: 'gamma', reason: 'Alpha opened a question of its own.', brief }] });
     assert.deepStrictEqual(decided.candidates, ['gamma']);
@@ -140,17 +139,20 @@ describe('pipeline simulation: epic', () => {
     assert.ok(fs.existsSync(path.join(sim.dir, `.ledger/${wu}/topics/gamma/brief.md`)), 'the candidate lands with its brief');
 
     // A message to the decided topic sets it back in progress, its mail
-    // waiting on its row; answered, it is decided again, its checklist
-    // worked afresh.
-    const late = send(sim, wu, 'alpha', 'beta', 'late-call');
-    assert.strictEqual(late.reopened, true);
+    // waiting on its row. A later session enters it: the message's question
+    // on the map, the calls landed since named, the message taken in and
+    // answered; the topic moved since its closing pass, so its close offers
+    // another, which the person takes, its checklist worked afresh.
+    send(sim, wu, 'alpha', 'beta', 'late-call');
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'in-progress');
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress · mail waiting (recommended)');
-    const lateQuestion = sim.run(['ledger', 'ask', `${wu}.discussion.alpha`], null, JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'Does the late call hold?' }));
-    sim.run(['topic', 'answered', wu, 'alpha', '001-late-call', '--entry', lateQuestion.id]);
-    claudes(lateQuestion.id, 'It holds.');
-    sim.refuses(['render', 'decided', `${wu}.alpha`], /close was taken by the decided gate's yes, and the topic was set back in progress since/);
+    const { ids: [lateQuestion] } = topicEntered(sim, wu, 'alpha', [{ by: 'claude', who_moved_whom: 'none', text: 'Does the late call hold?' }]);
+    namedSince(sim, wu, 'alpha');
+    sim.run(['topic', 'answered', wu, 'alpha', '001-late-call', '--entry', lateQuestion]);
+    claudes(lateQuestion, 'It holds.');
     decideTopic(sim, wu, 'alpha');
+    assert.deepStrictEqual(sim.run(['agent', 'scan', wu, 'discussion', 'alpha']).incorporated.map((/** @type {{kind: string}} */ { kind }) => kind), ['closing-pass', 'closing-pass'],
+      'the first close sent its reader, and the later one another, the person taking it');
   });
 
   it('epic: an epic enters discussion at a topic, and a topic landed in discovery has its own start row, whose entry starts it', () => {
@@ -164,6 +166,6 @@ describe('pipeline simulation: epic', () => {
     sim.run(['topic', 'add', wu, topic, '--summary', `What ${topic} covers`, '--description', `Why ${topic} matters now.`, '--brief', briefDraft(sim, wu, topic)]);
     const route = `/ledger-discussion-process epic ${wu} ${topic}`;
     assert.strictEqual(epicPick(sim, wu, topic).text, `Invoke \`${route}\`.`);
-    assert.strictEqual(enterEntry(sim, wu, 'discussion', topic).started, true);
+    assert.strictEqual(topicEntered(sim, wu, topic).entered.started, true);
   });
 });

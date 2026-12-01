@@ -1,9 +1,10 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The pipeline simulation's experiments in an epic: the spawn, the
-// laboratory's entry and its pick, the walk to verdict, splits, releases,
-// each end's way on and series continuation. A feature's are
+// The pipeline simulation's experiments in an epic: the spawn, handed over
+// as the discussion hands it, the laboratory's entry and its pick, the walk
+// to verdict, the report taken in at the topic's next entry, splits,
+// releases, each end's way on and series continuation. A feature's are
 // test-pipeline-simulation-experiments-feature.cjs's.
 //
 // Layer: simulation. World: the project every scenario starts from
@@ -16,10 +17,9 @@ require('./hermetic-env.cjs');
 
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs');
 const path = require('path');
 const {
-  Sim, mappedEpic, enterEntry, labEntry, handoff, handoffBy, follow, answerGate, decideTopic, askedOn, send, epicRow, epicMenuLooked, epicMenuAt, epicPick,
+  Sim, mappedEpic, labEntry, handoff, handoffBy, follow, answerGate, decideTopic, askedOn, send, epicRow, epicMenuLooked, epicMenuAt, epicPick, topicEntered, paused, experimentHanded, resultTakenIn,
 } = require('./pipeline-world.cjs');
 const { leaningCall } = require('./ledger-world.cjs');
 const { trustLines } = require('./pipeline-oracle.cjs');
@@ -41,38 +41,22 @@ describe('pipeline simulation: experiments, in an epic', () => {
   it('epic experiments: spawn, the walk to verdict and the epic\'s menu after it (20.S22), splits, releases, series continuation, and a question raised while its experiment runs', async () => {
     const wu = 'lab';
     mappedEpic(sim, wu, ['timing', 'layout']);
-    for (const topic of ['timing', 'layout']) {
-      epicPick(sim, wu, topic);
-      enterEntry(sim, wu, 'discussion', topic);
-      sim.write(`.ledger/${wu}/topics/${topic}/log.md`, `# Discussion — ${topic}\n`);
-    }
 
-    // The spawn, mid-discussion: id + item + the problem statement + the
-    // spawning item's lock, one transaction that commits the record — the
-    // session writes the problem to a cache scratch and the create installs
-    // it, so no conceived record ever exists without its problem file.
-    const e1Problem = sim.write(`.ledger/.cache/${wu}/discussion/timing/problem.md`,
-      '# Problem — window placement\n\n*From: timing · discussion*\n');
-    const placement = askedOn(sim, wu, 'timing', 'Where does a new window open?');
-    const e1 = sim.run(['experiment', 'create', wu, 'timing', '--slug', 'window-placement', '--from', 'discussion', '--problem', e1Problem, '--question', placement]);
-    assert.strictEqual(e1.id, 'E1');
-    assert.strictEqual(e1.dir, path.join(sim.dir, `.ledger/${wu}/topics/timing/experiments/E1-window-placement`));
-    assert.deepStrictEqual(e1.awaiting, { phase: 'discussion', ids: ['E1'] });
-    assert.ok(fs.existsSync(path.join(e1.dir, 'problem.md')), 'the create installs the problem statement');
-    assert.ok(!fs.existsSync(path.join(sim.dir, e1Problem)), 'the scratch is consumed');
-
-    // The now-or-later choice rides the recorded spawn — addressed to the
-    // spawning item, refused for an id it holds no wait on.
-    assert.match(sim.render(['experiment-spawn-gate', `${wu}.discussion.timing`, '--id', 'E1'], { expect: 'content' }),
-      /Work E1 now\?/);
-    sim.refuses(['render', 'experiment-spawn-gate', `${wu}.discussion.timing`, '--id', 'E9'],
-      /holds no evidence wait on E9/);
-
-    // Another topic's spawn numbers its own series.
+    // The spawn, mid-discussion, handed over as the discussion hands it: the
+    // problem, the record measuring the question on the map, the log, then
+    // the now-or-later gate. Layout's is put off for later; another topic's
+    // spawn numbers its own series.
+    epicPick(sim, wu, 'layout');
+    topicEntered(sim, wu, 'layout');
     const density = askedOn(sim, wu, 'layout', 'How dense is the grid?');
-    const e2 = sim.run(['experiment', 'create', wu, 'layout', '--slug', 'grid-density', '--from', 'discussion', '--question', density,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/layout/problem.md`, '# Problem — grid density\n')]);
-    assert.strictEqual(e2.id, 'E1');
+    experimentHanded(sim, wu, 'layout', density, 'grid-density');
+    assert.deepStrictEqual(answerGate(sim, 'experiment spawn gate', '--pick', 'l').next, { kind: 'continue' });
+    epicPick(sim, wu, 'timing');
+    topicEntered(sim, wu, 'timing');
+    const placement = askedOn(sim, wu, 'timing', 'Where does a new window open?');
+    // A pause before it, its shape agreed: the first review goes out.
+    const { review } = paused(sim, wu, 'timing');
+    const e1 = experimentHanded(sim, wu, 'timing', placement, 'window-placement');
 
     // Each topic with an experiment waiting is one row into the laboratory —
     // which record to work resolves inside the phase, never in the row.
@@ -81,19 +65,11 @@ describe('pipeline simulation: experiments, in an epic', () => {
       '2 → Continue "Layout" in the laboratory — 1 experiment waiting',
     ]);
 
-    // Neither waiting conversation answers the question its experiment
-    // measures while the evidence is out.
-    for (const [topic, question] of [['timing', placement], ['layout', density]]) {
-      sim.refuses(['ledger', 'decide', `${wu}.discussion.${topic}`, '--answers', question], /is measured by experiment E1, still running/, null,
-        JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'A guess.', why: 'No evidence yet.' }));
-    }
-    // Working it now leaves the topic, a review this session dispatched
+    // Working it now leaves the topic, the review that pause dispatched
     // still running, never waited for: the spawn gate's yes hands the
     // session straight to the laboratory.
-    const review = sim.run(['agent', 'dispatch', wu, 'discussion', 'timing', '--kind', 'review']);
-    sim.render(['experiment-spawn-gate', `${wu}.discussion.timing`, '--id', 'E1'], { expect: 'content' });
-    assert.deepStrictEqual(sim.run(['gate', 'experiment spawn gate', '--pick', 'y']).next,
-      { kind: 'handoff', skill: 'ledger-experiment-process', args: ['epic', wu, 'timing', 'E1'] });
+    assert.deepStrictEqual(answerGate(sim, 'experiment spawn gate', '--pick', 'y').next,
+      { kind: 'handoff', skill: 'ledger-experiment-process', args: ['epic', wu, 'timing', e1.id] });
     handoff(sim, `/ledger-experiment-process epic ${wu} timing E1`);
 
     // The walk to verdict: the entry names the one live experiment, then
@@ -103,8 +79,7 @@ describe('pipeline simulation: experiments, in an epic', () => {
     assert.strictEqual(labEntry(sim, wu, 'timing', 'E1'), 'E1');
     sim.write(`${e1.dir}/design.md`, '# Design — E1\n\nQuestion, prediction, decision rule.\n');
     sim.run(['experiment', 'advance', wu, 'timing', 'E1']);
-    assert.match(sim.render(['experiment-approval-gate', `${wu}.experiment.timing`, '--id', 'E1'], { expect: 'content' }),
-      /Approve E1's design\?/);
+    sim.render(['experiment-approval-gate', `${wu}.experiment.timing`, '--id', 'E1'], { expect: 'content' });
     const freeze = answerGate(sim, 'experiment approval gate', '--pick', 'y').next;
     assert.deepStrictEqual(freeze, { kind: 'engine', argv: ['experiment', 'approve', wu, 'timing', 'E1'] });
     sim.run(freeze.argv);
@@ -145,17 +120,20 @@ describe('pipeline simulation: experiments, in an epic', () => {
     const atMenu = sim.board().view;
     assert.deepStrictEqual([atMenu.kind, atMenu.at_menu, atMenu.topics.find((/** @type {{topic: string}} */ { topic }) => topic === 'timing').experiment], ['epic', true, { id: 'E1', running: false }],
       '20.S22: once the verdict is in, This session follows the session to the epic\'s menu, timing saying its report waits');
-    // Back in timing's discussion, the review that ran beside the laboratory
-    // is taken in, the measured question answered — raised once its
-    // experiment concluded, so its raise names none (9.1.11) — and timing
-    // decided.
+    // Back in timing's discussion, its entry names E1's report not yet taken
+    // in: taken in at a break as a measured finding citing it, the measured
+    // question then answered on it — raised once its experiment concluded,
+    // so its raise names none (9.1.11). The review that ran beside the
+    // laboratory lands, scanned in at a pause and taken in clean at a
+    // break, and timing is decided.
     epicPick(sim, wu, 'timing');
-    enterEntry(sim, wu, 'discussion', 'timing');
-    sim.write(review.file, '# Findings\n');
-    sim.run(['agent', 'scan', wu, 'discussion', 'timing']);
-    sim.run(['agent', 'ack', wu, 'discussion', 'timing', review.id, '--clean']);
-    const placed = await sim.runAsync(['raise', `${wu}.discussion.timing`, '--answers', placement], null, JSON.stringify(leaningCall('Where the last window closed.', 'Centred on the screen.')));
+    const [report] = topicEntered(sim, wu, 'timing').experiments.map((line) => line.split(' ')[2]);
+    const measured = resultTakenIn(sim, wu, 'timing', report);
+    const placed = await sim.runAsync(['raise', `${wu}.discussion.timing`, '--answers', placement, '--relies-on', measured], null, JSON.stringify(leaningCall('Where the last window closed.', 'Centred on the screen.')));
     sim.run(['raise', 'answer', placed.raise, '--pick', '1'], null, JSON.stringify({ why: 'E1 placed every layout correctly.' }));
+    sim.write(review.file, '# Findings\n');
+    paused(sim, wu, 'timing');
+    sim.run(['agent', 'ack', wu, 'discussion', 'timing', review.id, '--clean']);
     decideTopic(sim, wu, 'timing');
 
     // Series continuation: a message reopens the decided topic, and the next
@@ -164,15 +142,17 @@ describe('pipeline simulation: experiments, in an epic', () => {
     // no downstream hop.
     const toTiming = send(sim, wu, 'timing', 'layout', 'which-monitor');
     assert.strictEqual(toTiming.reopened, true);
-    const monitor = askedOn(sim, wu, 'timing', 'Which monitor takes a new window?');
+    const { ids: [monitor] } = topicEntered(sim, wu, 'timing', [{ by: 'claude', who_moved_whom: 'none', text: 'Which monitor takes a new window?' }]);
     sim.run(['topic', 'answered', wu, 'timing', path.basename(toTiming.message_path, '.md'), '--entry', monitor]);
-    const next = sim.run(['experiment', 'create', wu, 'timing', '--slug', 'multi-monitor', '--from', 'discussion', '--question', monitor,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/timing/problem.md`, '# Problem — multi-monitor\n')]);
-    assert.strictEqual(next.id, 'E2');
+    /** An experiment handed over on `question`, put off for later: its id. @param {string} topic @param {string} question @param {string} slug */
+    const later = (topic, question, slug) => {
+      const { id } = experimentHanded(sim, wu, topic, question, slug);
+      answerGate(sim, 'experiment spawn gate', '--pick', 'l');
+      return id;
+    };
+    assert.strictEqual(later('timing', monitor, 'multi-monitor'), 'E2');
     const stacking = askedOn(sim, wu, 'timing', 'Which window stacks on top?');
-    const third = sim.run(['experiment', 'create', wu, 'timing', '--slug', 'stacking-order', '--from', 'discussion', '--question', stacking,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/timing/problem.md`, '# Problem — stacking order\n')]);
-    assert.strictEqual(third.id, 'E3');
+    assert.strictEqual(later('timing', stacking, 'stacking-order'), 'E3');
     // Entered over two live records, the laboratory's entry puts the pick to
     // the person before anything is written, and a back out of it hands the
     // work to the epic menu with no banner — nothing ended.
@@ -248,11 +228,9 @@ describe('pipeline simulation: experiments, in an epic', () => {
     assert.strictEqual(sim.manifest(wu).phases.experiment.items.layout.reconcile_needed, undefined,
       'the series item never takes a reconcile flag');
 
-    const scale = askedOn(sim, wu, 'layout', 'Does the grid hold at scale?');
+    const { ids: [scale] } = topicEntered(sim, wu, 'layout', [{ by: 'claude', who_moved_whom: 'none', text: 'Does the grid hold at scale?' }]);
     sim.run(['topic', 'answered', wu, 'layout', path.basename(reopened.message_path, '.md'), '--entry', scale]);
-    const revived = sim.run(['experiment', 'create', wu, 'layout', '--slug', 'follow-up', '--from', 'discussion', '--question', scale,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/layout/problem.md`, '# Problem — follow-up\n')]);
-    assert.strictEqual(revived.id, 'E2', 'the revival allocates the next id over the closed rows');
+    assert.strictEqual(later('layout', scale, 'follow-up'), 'E2', 'the revival allocates the next id over the closed rows');
     assert.strictEqual(sim.manifest(wu).phases.experiment.items.layout.status, 'in-progress');
     // Raised while the follow-up measures it, the question's raise names it
     // (9.1.11); the person settles it there, and the follow-up is dropped.

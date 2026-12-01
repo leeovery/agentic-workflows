@@ -42,7 +42,7 @@ const harness = require('./engine-harness.cjs');
 const { statePath, layout, writeState } = harness;
 const { templateFolder, copyWorld } = require('./discovery-test-utils.cjs');
 const { SESSION, cutMigration, stateUnborn } = require('./migration-world.cjs');
-const { Sim, readyForSim, enterEntry, decideTopic, handoff, specEntry, specBuilt } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, readyForSim, enterEntry, decideTopic, handoff, specEntry, specBuilt } = require('./pipeline-world.cjs');
 const { auditState } = require('./pipeline-oracle.cjs');
 
 const FINISH = require('../../skills/ledger-migrate/scripts/migrations/081-reshape-finish.cjs');
@@ -125,7 +125,7 @@ describe('pipeline simulation: from the migration\'s cut and merges', () => {
     assert.deepStrictEqual([Object.keys(phases).sort(), Object.entries(phases.discussion.items).map(([topic, { status }]) => [topic, status])],
       [['discovery', 'discussion'], [['auth', 'completed'], ['limits', 'completed'], ['errors', 'in-progress']]]);
 
-    enterEntry(sim, wu, 'discussion', 'errors');
+    topicEntered(sim, wu, 'errors');
     const [open] = JSON.parse(sim.read(['ledger', 'record', wu, 'errors'])).questions;
     sim.run(['ledger', 'decide', `${wu}.discussion.errors`, '--answers', open.id], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'A code and a message.', why: 'The person said so.' }));
     const { next } = decideTopic(sim, wu, 'errors');

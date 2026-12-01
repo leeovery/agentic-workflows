@@ -31,7 +31,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { startItem } = require('./engine-harness.cjs');
-const { Sim, mappedEpic, answerGate, startPick, startUnit, handoff, enterEntry, decideTopic, specEntry, passTakenIn, passSurfaced } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, mappedEpic, answerGate, startPick, startUnit, handoff, decideTopic, specEntry, passTakenIn, passSurfaced } = require('./pipeline-world.cjs');
 const { trustLines } = require('./pipeline-oracle.cjs');
 const { leaningCall } = require('./ledger-world.cjs');
 const { labelAnswers } = require('./labels.cjs');
@@ -254,7 +254,7 @@ describe('pipeline simulation: the trust log', () => {
     trustedElsewhere(sim);
     undrawn(t);
     startUnit(sim, 'feature', wu, 'Notes that stay put');
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     const at = `${wu}.discussion.${wu}`;
     for (const n of [1, 2, 3]) {
       const text = `Agreed point ${n}: does a note keep its size?`;

@@ -19,7 +19,7 @@ const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { Sim, mappedEpic, enterEntry, startMenu, continueEpic, epicMenuAt, shownRows } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, mappedEpic, startMenu, continueEpic, epicMenuAt, shownRows } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: assets', () => {
   let sim;
@@ -33,7 +33,7 @@ describe('pipeline simulation: assets', () => {
     const mock = `${wu}/assets/note-mock.png`;
     const lifted = 'Sources/Note/Frame.swift';
     mappedEpic(sim, wu, ['note-window']);
-    enterEntry(sim, wu, 'discussion', 'note-window');
+    topicEntered(sim, wu, 'note-window');
 
     const spike = sim.run(['asset', 'spike', wu, 'frame']);
     const frame = `${spike.path}/Frame.swift`;
@@ -49,8 +49,7 @@ describe('pipeline simulation: assets', () => {
 
     const [shown] = sim.run(['ledger', 'since', wu, 'note-window']).calls;
     assert.deepStrictEqual([shown.id, shown.assets], [call, [{ path: frame, status: 'reference', into: lifted }, { path: mock, status: 'canonical', into: null }]]);
-    enterEntry(sim, wu, 'discussion', 'note-window');
-    assert.match(sim.sections, new RegExp(`^spike: ${spike.folder}$`, 'm'));
+    assert.match(topicEntered(sim, wu, 'note-window').data, new RegExp(`^spike: ${spike.folder}$`, 'm'));
   });
 
   it('legacy files: an epic and the product holding files the migration kept; neither menu offers a row for them, each entry at their place names its folder, and an entry at a place holding none names none', () => {
@@ -61,21 +60,19 @@ describe('pipeline simulation: assets', () => {
     sim.write(`${legacy}/plan.md`, 'The old plan.\n');
     sim.write(`${productLegacy}/notes.md`, 'Old notes.\n');
     const named = (/** @type {string} */ folder) => `legacy: ${path.join(sim.dir, folder)} — files from before Ledger the migration had no other place for; look in it when the work needs them`;
-    const legacyLines = () => sim.sections.split('\n').filter((line) => line.startsWith('legacy: '));
+    const legacyLines = (data = sim.sections) => data.split('\n').filter((line) => line.startsWith('legacy: '));
 
     assert.ok(startMenu(sim).every(({ head }) => !/legacy/i.test(head)), 'the start menu offers no row for them');
     continueEpic(sim, wu);
     epicMenuAt(sim, wu);
     assert.ok(shownRows(sim).every(({ head }) => !/legacy/i.test(head)), 'nor does the epic\'s menu');
 
-    enterEntry(sim, wu, 'discussion', 'note-window');
-    assert.deepStrictEqual(legacyLines(), [named(legacy)], 'a topic\'s entry names its unit\'s folder');
+    assert.deepStrictEqual(legacyLines(topicEntered(sim, wu, 'note-window').data), [named(legacy)], 'a topic\'s entry names its unit\'s folder');
     sim.handOver();
     sim.run(['enter', 'discovery', 'product']);
     assert.deepStrictEqual(legacyLines(), [named(productLegacy)], 'the product\'s conversation names the product\'s');
 
     fs.rmSync(path.join(sim.dir, legacy), { recursive: true });
-    enterEntry(sim, wu, 'discussion', 'note-window');
-    assert.deepStrictEqual(legacyLines(), [], 'a place holding none names none');
+    assert.deepStrictEqual(legacyLines(topicEntered(sim, wu, 'note-window').data), [], 'a place holding none names none');
   });
 });

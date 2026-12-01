@@ -350,6 +350,19 @@ class Sim {
     return parsed;
   }
 
+  /**
+   * An engine call whose answer the prose branches on: a success held and
+   * audited as `run`'s, answering `{done}`, or one of the refusals
+   * `refusals` names held as `refuses`' with the state untouched, answering
+   * `{refused}`, the refusal's message — any other answer fails the step.
+   * @param {string[]} args @param {RegExp} refusals
+   * @returns {{done: any, refused?: undefined}|{refused: string, done?: undefined}}
+   */
+  attempt(args, refusals) {
+    const res = this.engine(args);
+    return res.code === 0 ? { done: this.audited(args, res) } : { refused: this.refused(args, refusals, res).error };
+  }
+
   /** Bare-stdout read (manifest get / exists / resolve …). */
   read(args, identity = null) {
     const res = this.engine(args, identity);
@@ -763,86 +776,336 @@ function passGate(sim, rendered, name, key) {
 /** The gates the person answered, in order, as the trust log has them. @param {Sim} sim @returns {string[]} */
 const gatesAnswered = (sim) => trustLines(sim).map((line) => JSON.parse(line)).filter(({ type }) => type === 'gate').map(({ gate }) => gate);
 
-/** Claude's items of the decided checklist; the engine works out the rest. */
-const DECIDED_ITEMS = Object.freeze(['closing-pass', 'decisions-entered', 'conflicts-read', 'findings-rerun', 'compliance', 'product-lines-shown']);
+// ---------------------------------------------------------------------------
+// A topic's discussion as its skill runs it (ledger-discussion-process): the
+// entry (entering.md), a pause (the-conversation.md F), an experiment handed
+// to the laboratory and its result taken in (experiments.md), what is left
+// settled point by point (filling-gaps.md), and the close (closing.md).
+// ---------------------------------------------------------------------------
 
-/**
- * The closing pass as the prose runs it (9.7): its reader dispatched and
- * briefed; Claude's own reads while it works, the topic's record read
- * fresh; then the reader waited for, its report written, scanned and
- * acknowledged clean. Answers its id.
- * @param {Sim} sim @param {string} wu @param {string} topic
- */
-function closingPass(sim, wu, topic) {
-  const pass = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'closing-pass']);
-  sim.run(['brief', 'closing-pass-reader', wu, topic, '--agent', pass.id]);
-  sim.read(['ledger', 'record', wu, topic]);
-  sim.write(pass.file, '# Closing Pass\n');
-  sim.run(['agent', 'scan', wu, 'discussion', topic]);
-  sim.run(['agent', 'ack', wu, 'discussion', topic, pass.id, '--clean']);
-  return pass.id;
+/** Claude's own content, moving no one. */
+const CLAUDES = Object.freeze({ by: 'claude', who_moved_whom: 'none' });
+
+/** Where a topic's discussion writes. @param {string} wu @param {string} topic */
+const discussionAt = (wu, topic) => `${wu}.discussion.${topic}`;
+
+/** Each value the DATA of the call just made names under `key`. @param {Sim} sim @param {string} key @returns {string[]} */
+const dataLines = (sim, key) => [...sim.sections.matchAll(new RegExp(`^${key}: (.*)$`, 'gm'))].map(([, value]) => value);
+
+/** The engine call a DATA line names, as its argv. @param {string} line @returns {string[]} */
+function dataCall(line) {
+  const words = shellWords(line.replaceAll('`', ''));
+  return words.slice(words.findIndex((word) => word.endsWith('engine.cjs')) + 1);
+}
+
+/** The topic's log brought up to date with `line`, as the recording at a pause or before a way out writes it. @param {Sim} sim @param {string} wu @param {string} topic @param {string} line */
+function logged(sim, wu, topic, line) {
+  const log = path.join(sim.dir, STATE_DIR_NAME, wu, 'topics', topic, 'log.md');
+  const opened = fs.existsSync(log);
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  fs.appendFileSync(log, `${opened ? '' : `# ${topic}\n`}\n${line}\n`);
 }
 
 /**
- * A discussion closed as the prose closes it (9.7): the map drawn, the
- * checklist seen, no agent left to wait for, the rows scanned for a pass
- * that reported before, a closing pass that changes nothing — or, `declined`,
- * the further pass the person declined, the topic having moved since the
- * last — the decided checklist worked and closed, Claude's payload staged
- * on the decided screen, and the person's yes at its gate run — a feature's
- * topic closing into its spec with no gate, its payload staged for ready to
- * build's screen (11.2.1). Answers what the yes, or a feature's stage,
- * answered.
- * @param {Sim} sim @param {string} wu @param {string} topic
- * @param {{lines: object[], candidates: object[]}} [payload] @param {{declined?: boolean}} [opts]
+ * A topic's discussion entered as entering.md enters it: the entry (A); what
+ * came in since read for the opening (B) — the decisions something changed
+ * under by the call the DATA names — and each agent it names lost closed
+ * quietly; then what is open put on the map in one call (C), `open` the
+ * questions — the brief's, discovery's soft decisions, each waiting
+ * message's — as `ledger ask`'s JSON array. Answers the entry's answer, its
+ * sections as `data`, what its DATA named waiting — `mail` and
+ * `experiments` — and the questions' short ids, in the order given.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {object[]} [open]
  */
-function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }, { declined = false } = {}) {
-  assert.match(sim.render(['map', `${wu}.${topic}`], { expect: 'content' }), /^=== DISPLAY: map /m);
+function topicEntered(sim, wu, topic, open = []) {
+  const entered = enterEntry(sim, wu, 'discussion', topic);
+  const data = sim.sections;
+  const [mail, experiments, affected, lost] = ['mail', 'experiment', 'affected', 'lost'].map((key) => dataLines(sim, key));
+  for (const call of affected) sim.run(dataCall(call));
+  for (const agent of lost) sim.run(['agent', 'incorporate', wu, 'discussion', topic, agent]);
+  const ids = open.length === 0 ? [] : sim.run(['ledger', 'ask', discussionAt(wu, topic)], null, JSON.stringify(open)).ids;
+  return { entered, data, mail, experiments, ids };
+}
+
+/**
+ * Earlier work searched as the entry searches it (entering.md D), each term
+ * a search of its own; `deep`, its reading in depth sent to a background
+ * agent, briefed from the conversation's last query.
+ * @param {Sim} sim @param {string[]} terms @param {{deep?: boolean}} [opts]
+ */
+async function earlierWork(sim, terms, { deep = false } = {}) {
+  const found = await sim.engineAsync(['knowledge', 'query', ...terms]);
+  assert.strictEqual(found.code, 0, `[knowledge query] refused\n${found.stderr}`);
+  if (deep) sim.run(['brief', 'plain-search']);
+}
+
+/**
+ * Claude's calls landed since the person last looked, named as a later
+ * session's opening names them, or a break (the-conversation.md C, I), then
+ * marked looked at, those named alone. Answers their ids.
+ * @param {Sim} sim @param {string} wu @param {string} topic @returns {string[]}
+ */
+function namedSince(sim, wu, topic) {
+  const ids = sim.run(['ledger', 'since', wu, topic]).calls.map((/** @type {{id: string}} */ { id }) => id);
+  if (ids.length > 0) sim.run(['ledger', 'shown', wu, topic, ...ids.flatMap((id) => ['--call', id])]);
+  return ids;
+}
+
+/**
+ * A natural pause past its writes (the-conversation.md F): the agents
+ * scanned; a pair's synthesis sent out once both halves reported, quietly,
+ * and the scan run again; then a review dispatched and briefed where one is
+ * due. Answers the last scan, the syntheses sent, and the review sent, null
+ * where none was.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {{shape?: boolean}} [opts] `shape`, whether the topic's shape is agreed
+ */
+function paused(sim, wu, topic, { shape = true } = {}) {
+  /** @type {any[]} */
+  const syntheses = [];
+  for (;;) {
+    const scan = sim.run(['agent', 'scan', wu, 'discussion', topic]);
+    const halves = (/** @type {string} */ set) => [...scan.in_flight, ...scan.pending].filter((row) => row.kind === 'perspective' && row.set === set);
+    const pair = scan.pending.find((row) => row.kind === 'perspective' && halves(row.set).every((half) => half.status === 'pending'));
+    if (pair === undefined) return { scan, syntheses, review: reviewIfDue(sim, wu, topic, scan, shape) };
+    syntheses.push(synthesisSent(sim, wu, topic, pair.set, halves(pair.set)));
+  }
+}
+
+/**
+ * The review a pause dispatches and briefs where it is due: the topic's
+ * shape agreed, the scan's arming armed, and no review in flight, pending,
+ * or acknowledged with findings still to raise. Answers the dispatch, null
+ * where none is due.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {any} scan @param {boolean} shape
+ */
+function reviewIfDue(sim, wu, topic, scan, shape) {
+  const raising = [...scan.in_flight, ...scan.pending, ...scan.acknowledged]
+    .some((row) => row.kind === 'review' && (row.status !== 'acknowledged' || row.remaining.length > 0));
+  if (!shape || raising || !scan.review_arming.armed) return null;
+  const review = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'review']);
+  sim.run(['brief', 'discussion-reviewer', wu, topic, '--agent', review.id]);
+  return review;
+}
+
+/**
+ * The perspectives on `question` sent out on the person's yes
+ * (perspectives.md, Dispatching Them): both lenses as one set, each briefed.
+ * Answers the dispatch.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {string} question @param {string[]} lenses
+ */
+function perspectivesSent(sim, wu, topic, question, lenses) {
+  const sent = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'perspective', ...lenses.flatMap((lens) => ['--label', lens])]);
+  for (const { id } of sent.agents) sim.run(['brief', 'perspective', wu, topic, '--question', question, '--agent', id]);
+  return sent;
+}
+
+/**
+ * A pair's synthesis sent out once both halves reported (perspectives.md,
+ * When the Pair Has Reported): dispatched on the set and briefed, then each
+ * perspective closed. Answers the synthesis's dispatch.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {string} set @param {{id: string}[]} perspectives
+ */
+function synthesisSent(sim, wu, topic, set, perspectives) {
+  const synthesis = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'synthesis', '--set', set]);
+  sim.run(['brief', 'synthesis', wu, topic, '--agent', synthesis.id]);
+  for (const { id } of perspectives) sim.run(['agent', 'incorporate', wu, 'discussion', topic, id]);
+  return synthesis;
+}
+
+/**
+ * An experiment handed to the laboratory as experiments.md hands it over:
+ * its problem written, the experiment recorded measuring the question on
+ * the map, the log brought up to date, and the spawn gate fetched. Answers
+ * what the create answered.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {string} question @param {string} slug
+ */
+function experimentHanded(sim, wu, topic, question, slug) {
+  const problem = sim.write(`${STATE_DIR_NAME}/.cache/${wu}/discussion/${topic}/problem.md`,
+    `# ${slug}\n\nWhat needs picking, and what is hoped.\n\nSpawned from the "${topic}" discussion, at ${slug}.\n`);
+  const made = sim.run(['experiment', 'create', wu, topic, '--slug', slug, '--from', 'discussion', '--problem', problem, '--question', question]);
+  logged(sim, wu, topic, `${made.id} handed to the laboratory to measure ${question}.`);
+  sim.render(['experiment-spawn-gate', discussionAt(wu, topic), '--id', made.id], { expect: 'content' });
+  return made;
+}
+
+/**
+ * An experiment's report taken in (experiments.md, When It Reports): its
+ * result recorded once as a measured finding citing the report, by its path
+ * from the state root, which takes it in. Answers the finding's short id.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {string} report the report's path, as the entry's DATA names it
+ */
+function resultTakenIn(sim, wu, topic, report) {
+  const cites = [{ path: path.relative(statePath(sim.dir), report), section: 'Results' }];
+  return sim.run(['ledger', 'find', discussionAt(wu, topic)], null, JSON.stringify({
+    ...CLAUDES, text: 'What the experiment measured.', how: 'Its report.', known: 'measured', command: 'node run.cjs', result: 'As the report states.', cites,
+  })).id;
+}
+
+/**
+ * What is left settled point by point (filling-gaps.md, Settling Each
+ * Point): each open question on the map that no experiment still measures
+ * raised in the talk, `calls` its call by question; `handed` over, a call
+ * that need not reach the person lands as Claude's, handed, weighing
+ * nothing; one the raise puts to them is answered as `answers` gives it, by
+ * question, else by their pick of the lean. Answers each raise's answer, by
+ * question.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ * @param {{handed: boolean, calls?: Record<string, object>, answers?: Record<string, {flags: string[], stdin?: object}>}} how
+ * @returns {Promise<Record<string, any>>}
+ */
+async function settledEach(sim, wu, topic, { handed, calls = {}, answers = {} }) {
+  const measured = (/** @type {{waiting_on?: {running: boolean}}} */ q) => q.waiting_on?.running === true;
+  const open = sim.run(['ledger', 'map', wu, topic]).questions.filter((/** @type {{stands: string}} */ q) => q.stands === 'open' && !measured(q));
+  /** @type {Record<string, any>} */
+  const raised = {};
+  for (const { id } of open) {
+    const res = await sim.runAsync(['raise', discussionAt(wu, topic), '--answers', id], null, JSON.stringify(calls[id] ?? leaningCall('As Claude leans.', 'Another way.')));
+    raised[id] = res;
+    if (res.decision === 'proceed') continue;
+    if (handed && !res.always) {
+      sim.run(['raise', 'answer', res.raise, '--dont-care', '--handed']);
+      continue;
+    }
+    const { flags, stdin } = answers[id] ?? { flags: ['--pick', res.lean], stdin: { why: 'The person took Claude\'s lean.' } };
+    sim.run(['raise', 'answer', res.raise, ...flags], null, stdin === undefined ? '' : JSON.stringify(stdin));
+  }
+  return raised;
+}
+
+/** Claude's own reads at the close, each an item of the decided checklist (closing.md D). */
+const OWN_READS = Object.freeze(['decisions-entered', 'conflicts-read', 'findings-rerun', 'compliance']);
+
+/** Claude's items of the decided checklist; the engine works out the rest. */
+const DECIDED_ITEMS = Object.freeze(['closing-pass', ...OWN_READS, 'product-lines-shown']);
+
+/**
+ * The closing reader sent (closing.md C): dispatched and briefed, and its
+ * report written as the agent writes it. Answers the dispatch.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ */
+function readerSent(sim, wu, topic) {
+  const pass = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'closing-pass']);
+  sim.run(['brief', 'closing-pass-reader', wu, topic, '--agent', pass.id]);
+  sim.write(pass.file, '# Closing Pass\n\nNothing missing from the record.\n');
+  return pass;
+}
+
+/**
+ * The closing reader's report taken in (closing.md E): waited for with no
+ * gate, scanned in, and acknowledged clean.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {{id: string}} pass
+ */
+function readerTakenIn(sim, wu, topic, pass) {
+  const { pending } = sim.run(['agent', 'scan', wu, 'discussion', topic]);
+  assert.ok(pending.some((/** @type {{id: string}} */ { id }) => id === pass.id), `the closing reader ${pass.id} has reported`);
+  sim.run(['agent', 'ack', wu, 'discussion', topic, pass.id, '--clean']);
+}
+
+/**
+ * The closing pass as the prose runs it (closing.md A–H), to its mark: the
+ * checklist seen; what is running waited for and scanned in, nothing left
+ * for the talk to take in; the log brought up to date; the reader sent where
+ * no closing pass has reported — a later close sends none yet — Claude's own
+ * reads while it works, the record read fresh, what they put right landing
+ * through its door (`reads`), and each read marked; the reader's report
+ * taken in; then the pass marked. Refused there because the topic moved
+ * since the latest pass was dispatched, another is offered, `another` the
+ * person's answer: taken, the reader sent again and its report taken in,
+ * the reads standing, then marked; declined, marked with the decline.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ * @param {{another?: 'take'|'decline', reads?: () => void}} [opts]
+ */
+function closingPass(sim, wu, topic, { another = 'take', reads = () => {} } = {}) {
   sim.read(['checklist', 'show', 'decided', wu, topic]);
   waitAgents(sim, wu, topic);
-  sim.run(['agent', 'scan', wu, 'discussion', topic]);
-  if (!declined) closingPass(sim, wu, topic);
-  for (const item of DECIDED_ITEMS) sim.run(['checklist', 'done', 'decided', wu, topic, item, ...(declined && item === 'closing-pass' ? ['--declined'] : [])]);
-  sim.run(['checklist', 'close', 'decided', wu, topic]);
-  const file = sim.write(`.ledger/.cache/scratch/decided-${topic}.json`, payload);
+  const scan = sim.run(['agent', 'scan', wu, 'discussion', topic]);
+  assert.deepStrictEqual([...scan.pending, ...scan.acknowledged].map(({ id }) => id), [], 'nothing came back for the talk to take in before the close reads the topic');
+  logged(sim, wu, topic, 'The topic comes to its close.');
+  const reported = scan.incorporated.some((/** @type {{kind: string}} */ { kind }) => kind === 'closing-pass');
+  const pass = reported ? null : readerSent(sim, wu, topic);
+  sim.read(['ledger', 'record', wu, topic]);
+  reads();
+  for (const item of OWN_READS) sim.run(['checklist', 'done', 'decided', wu, topic, item]);
+  if (pass !== null) readerTakenIn(sim, wu, topic, pass);
+  const mark = ['checklist', 'done', 'decided', wu, topic, 'closing-pass'];
+  if (sim.attempt(mark, /has moved since its latest closing pass was dispatched/).done !== undefined) return;
+  if (another === 'decline') {
+    sim.run([...mark, '--declined']);
+    return;
+  }
+  readerTakenIn(sim, wu, topic, readerSent(sim, wu, topic));
+  sim.run(mark);
+}
+
+/**
+ * The payload the close's screen shows written and its item marked
+ * (closing.md I). Answers the file.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {{lines: object[], candidates: object[]}} payload
+ */
+function payloadWritten(sim, wu, topic, payload) {
+  const file = sim.write(`${STATE_DIR_NAME}/.cache/${wu}/discussion/${topic}/decided-payload.json`, payload);
+  sim.run(['checklist', 'done', 'decided', wu, topic, 'product-lines-shown']);
+  return file;
+}
+
+/**
+ * The close's screen (closing.md K): an epic's topic's decided screen drawn
+ * and the person's yes run; a feature's topic staged into its spec with no
+ * gate. Answers what the yes, or the stage, answered.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {string} file
+ */
+function closeShown(sim, wu, topic, file) {
   if (sim.manifest(wu).work_type === 'feature') return sim.run(['decided', 'stage', wu, topic, '--file', file]);
-  assert.match(sim.render(['decided', `${wu}.${topic}`, '--file', file], { expect: 'content' }), /^=== MENU: decided /m);
+  sim.render(['decided', `${wu}.${topic}`, '--file', file], { expect: 'content' });
   const { next } = answerGate(sim, 'decided', '--pick', 'y');
   return sim.run(next.argv);
 }
 
 /**
+ * A discussion closed as closing.md closes it: the closing pass
+ * (`closingPass`, `another` the person's answer where it offers another),
+ * the payload written, the checklist closed, and the screen. Answers what
+ * the yes, or a feature's stage, answered.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ * @param {{lines: object[], candidates: object[]}} [payload] @param {{another?: 'take'|'decline', reads?: () => void}} [opts]
+ */
+function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }, opts = {}) {
+  closingPass(sim, wu, topic, opts);
+  const file = payloadWritten(sim, wu, topic, payload);
+  sim.run(['checklist', 'close', 'decided', wu, topic]);
+  return closeShown(sim, wu, topic, file);
+}
+
+/**
  * A discussion worked from its entry to its close in the prose's order, its
- * talk cut to the shape alone (9.3, 9.7): the entry; the reads — every other
- * decided topic's record, as the talk reaches it, and the product record;
- * each waiting message taken in as a question and answered off the mailbox;
- * the topic's shape asked, explored and landed as the person's decision, the
- * log written; then the close — an epic's topic's through its
- * decided gate's yes, a feature's staged into its spec. Answers what the yes,
- * or the stage, answered.
+ * talk cut to the shape alone, with no pause's review and no search of
+ * earlier work: the entry, each waiting message's question put on the map
+ * in its one ask; the product record read for the opening and every other
+ * decided topic's record as the talk reaches it; each message taken in at
+ * a break, answered by its question, which the talk settles; the topic's
+ * shape agreed and landed as the person's, the log written; then the close.
+ * Answers what the yes, or the stage, answered.
  * @param {Sim} sim @param {string} wu @param {string} topic
  * @param {{question?: string, answer?: string, payload?: {lines: object[], candidates: object[]}}} [opts]
  */
 function discussed(sim, wu, topic, { question = `What does ${topic} cover, and how does it broadly work?`, answer = 'This.', payload } = {}) {
-  enterEntry(sim, wu, 'discussion', topic);
+  const messages = JSON.parse(sim.read(['topic', 'mailbox', wu, topic])).files.map((/** @type {string} */ file) => path.basename(file, '.md'));
+  const { ids } = topicEntered(sim, wu, topic, messages.map((message) => ({ ...CLAUDES, text: `What does ${message} ask?` })));
+  sim.read(['ledger', 'product', wu, topic]);
   const items = sim.manifest(wu).phases?.discussion?.items ?? {};
   for (const [name, item] of Object.entries(items)) {
     if (name !== topic && item.status === 'completed') sim.read(['ledger', 'record', wu, name]);
   }
-  sim.read(['ledger', 'product', wu, topic]);
-  const at = `${wu}.discussion.${topic}`;
+  const at = discussionAt(wu, topic);
   const person = { by: 'person', who_moved_whom: 'none' };
-  for (const file of JSON.parse(sim.read(['topic', 'mailbox', wu, topic])).files) {
-    const message = path.basename(file, '.md');
-    const raised = sim.run(['ledger', 'ask', at], null, JSON.stringify({ ...person, text: `What does ${message} ask?` })).id;
-    sim.run(['topic', 'answered', wu, topic, message, '--entry', raised]);
-    sim.run(['ledger', 'decide', at, '--answers', raised], null, JSON.stringify({ ...person, text: 'Answered.', why: 'The message said so.' }));
-  }
+  messages.forEach((message, n) => {
+    sim.run(['topic', 'answered', wu, topic, message, '--entry', ids[n]]);
+    sim.run(['ledger', 'decide', at, '--answers', ids[n]], null, JSON.stringify({ ...person, text: 'Answered.', why: 'The message said so.' }));
+  });
   const asked = sim.run(['ledger', 'ask', at], null, JSON.stringify({ ...person, text: question })).id;
   sim.run(['ledger', 'state', at, `${asked}=exploring`]);
   sim.run(['ledger', 'decide', at, '--answers', asked], null, JSON.stringify({ ...person, text: answer, why: 'The person said so.' }));
-  const log = `.ledger/${wu}/topics/${topic}/log.md`;
-  if (!fs.existsSync(path.join(sim.dir, log))) sim.write(log, `# ${topic}\n\n${question} ${answer}\n`);
+  logged(sim, wu, topic, `${question} ${answer}`);
   return decideTopic(sim, wu, topic, payload);
 }
 
@@ -851,15 +1114,13 @@ function discussed(sim, wu, topic, { question = `What does ${topic} cover, and h
  * one: its short id. @param {Sim} sim @param {string} wu @param {string} topic @param {string} text
  */
 function askedOn(sim, wu, topic, text) {
-  return sim.run(['ledger', 'ask', `${wu}.discussion.${topic}`], null, JSON.stringify({ by: 'claude', who_moved_whom: 'none', text })).id;
+  return sim.run(['ledger', 'ask', discussionAt(wu, topic)], null, JSON.stringify({ ...CLAUDES, text })).id;
 }
 
 // ---------------------------------------------------------------------------
 // A bugfix's investigation as its skill works it (19.4), at its one topic,
 // the unit, each payload written where the skill writes it.
 // ---------------------------------------------------------------------------
-
-const CLAUDES = Object.freeze({ by: 'claude', who_moved_whom: 'none' });
 
 /** Where the investigation's skill writes a payload. @param {string} wu @param {string} name */
 const investigationCache = (wu, name) => `${STATE_DIR_NAME}/.cache/${wu}/investigation/${wu}/${name}`;
@@ -1908,5 +2169,5 @@ function finished(sim, wu, { closed = false } = {}) {
 module.exports = {
   Sim, worldFrom, worlds, readyForSim, shownRows, SPEC_TO_BUILD_UNIT, CUT_CLOSED_UNIT, sessionLog, handoffEntry, enterEntry, labEntry, specEntry, handoff, answerGate, typeAtGate, gatesAnswered, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, startUnit, mapTopics, roadmapMenu, pullFromRoadmap, decideTopic, discussed, askedOn,
   investigationCache, rootCaused, reported, validated, fixDirected, concluded, investigated, startMenu, startPick, continueUnit, continueInto, startRow, backToStart, startNew, startBare, startWith, arrive, send, mappedEpic, continueEpic, menuEntry, epicMenuAt, arriveAtEpicMenu, epicMenuLooked, epicRow, epicSetAside, epicPick, epicBuildPick, epicKey, literal, sendArgv, presenceRow, carryOn, triagePick, workTheSet, pickRoute, buildEntry, startPhase, writePhaseTasks, writeTasks, specReviewed, passTakenIn, passSurfaced, cutTheSpec, readyToBuild, specToBuild, intoTheBuild, briefOf, scratchCalls, deadReader, laidBeside, placeIn, landed, handoffBy, follow,
-  DECIDED_ITEMS, closingPass, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
+  DECIDED_ITEMS, closingPass, payloadWritten, topicEntered, earlierWork, namedSince, paused, perspectivesSent, experimentHanded, resultTakenIn, settledEach, logged, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
 };

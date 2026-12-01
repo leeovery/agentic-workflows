@@ -26,6 +26,9 @@ const {
   readLines, parseFences, flowMarks, isBranch, lastContentLine, holdsAnEnd,
   HEADING, H4_BRANCH, BOLD_BRANCH, GLOSSED_BRANCH, checkEndings, checkRouteGraph,
 } = require('./route-graph.cjs');
+const {
+  LOAD_TARGET, STEP_HEADING, checkLoadLines, checkLoadFooters, checkInertLoadChrome,
+} = require('./load-checks.cjs');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const DOT = '·'; // MIDDLE DOT (U+00B7)
@@ -328,32 +331,6 @@ function checkLinks(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 7b — a load is its own line (CONVENTIONS: References, loaded by one
-// line): a load directive, `Load **[…](…)**` or `load **[…](…)**`, opens its
-// line — bare, after an arrow or a list marker — or follows a sentence's end
-// or its moment's colon on it, never carried mid-sentence ("…, else load …").
-// Loads inside fences are exempt.
-// ---------------------------------------------------------------------------
-
-/** What may stand before a load on its line: nothing, an arrow or a list marker, or a sentence's end. */
-const LOAD_OPENS = /^\s*(?:(?:→|[-*]|\d+\.)\s+)?$|[.:?!]\**\s+$/;
-
-function checkLoadLines(files) {
-  const out = [];
-  for (const file of files) {
-    const lines = readLines(file);
-    const { inFence } = parseFences(lines);
-    lines.forEach((line, i) => {
-      if (inFence[i]) return;
-      for (const at of [...line.matchAll(/\bload \*\*\[/gi)].map(({ index }) => index)) {
-        if (!LOAD_OPENS.test(line.slice(0, at))) out.push({ file, line: i + 1, message: 'a load carried mid-sentence — end the sentence and give the load its own line' });
-      }
-    });
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
 // Check 8 — H1 category rule (scoped to the `ledger` and `ledger-*` SKILL.md backbones).
 // Processing backbones (ledger-*-process, plus discovery — a phase that
 // talks — and the engine) open with a title H1; every other backbone of
@@ -430,81 +407,6 @@ function checkAttribution(files) {
     const attr = (lines[j] || '').trim();
     if (!ATTR_REFERENCE.test(attr) && !ATTR_SHARED.test(attr)) {
       out.push({ file, line: j + 1, message: 'reference file must open with a sanctioned italic attribution line' });
-    }
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
-// Check 11 — the route beneath a load states its return (CONVENTIONS' The
-// Skeleton and Routes). A bare `→ Proceed to **…**` directly beneath a load
-// — nothing but blank lines between them — takes the form `→ On return,
-// proceed to **…**`: the bare form reads as the next action, and Claude moves
-// on before the reference has run. A route below a stop or a bold
-// conditional is keyed to the person's answer or its branch, and stands
-// bare. Fenced content is out of scope.
-// ---------------------------------------------------------------------------
-
-const LOAD_DIRECTIVE = /\b[Ll]oad \*\*\[/;
-const BARE_PROCEED = /^(?:[-*]\s+|\d+\.\s+)?→ Proceed to \*\*/;
-
-function checkLoadFooters(files) {
-  const out = [];
-  for (const file of files) {
-    const lines = readLines(file);
-    const { inFence } = parseFences(lines);
-    lines.forEach((line, i) => {
-      if (inFence[i] || !BARE_PROCEED.test(line.trim())) return;
-      const above = lastContentLine(lines, 0, i);
-      if (above !== -1 && !inFence[above] && LOAD_DIRECTIVE.test(lines[above])) {
-        out.push({ file, line: i + 1, message: 'a bare `→ Proceed to` beneath a load — it is `→ On return, proceed to`, so the reference runs before the route is taken' });
-      }
-    });
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
-// Check 12 — a marker is earned (CONVENTIONS' The Design System, Chrome). A
-// step of a skill whose only work is one load carries no marker where the
-// reference it loads shows the person nothing: no stop, no fence (no engine
-// call, nothing drawn), no invoke, no word of the person or to them, and
-// every reference it loads the same. A step with conditionals or other
-// work, and a load whose target is parameterised or resolves to no file,
-// are left to judgment.
-// ---------------------------------------------------------------------------
-
-const MARKER = /`[□▪] [^`]+`/;
-const SHOWS_THE_PERSON = /\*\*STOP\.\*\*|^\s*(?:\d+\.\s+)?```|\bInvoke `\/|\bthe person\b|\b(?:say|tell|ask)\b/im;
-
-/** Whether a reference, and every reference it loads, shows the person nothing. @param {string} file @param {Set<string>} visited */
-function isInertRef(file, visited) {
-  if (visited.has(file)) return true;
-  visited.add(file);
-  if (!fs.existsSync(file)) return false;
-  const text = fs.readFileSync(file, 'utf8');
-  if (SHOWS_THE_PERSON.test(text)) return false;
-  return [...text.matchAll(LOAD_TARGET)].every(([, target]) => !target.includes('{') && isInertRef(path.resolve(path.dirname(file), target.split('#')[0]), visited));
-}
-
-function checkInertLoadChrome(files) {
-  const out = [];
-  for (const file of files.filter((f) => path.basename(f) === 'SKILL.md')) {
-    const lines = readLines(file);
-    const { inFence } = parseFences(lines);
-    const steps = lines.flatMap((line, i) => (!inFence[i] && STEP_HEADING.test(line) ? [i] : []));
-    for (const start of steps) {
-      const next = lines.findIndex((line, j) => j > start && !inFence[j] && /^#{1,2}\s/.test(line));
-      const body = lines.slice(start + 1, next === -1 ? lines.length : next).map((text, k) => ({ text: text.trim(), n: start + 1 + k }));
-      const marker = body.find(({ text }) => MARKER.test(text));
-      if (!marker) continue;
-      const work = body.filter(({ text, n }) => text !== '' && text !== '---' && !/^`{3,}/.test(text) && !(inFence[n] && MARKER.test(text)) && n !== marker.n && !/^→ /.test(text));
-      const load = work.length === 1 && /^Load \*\*\[[^\]]+\]\(([^)]+)\)\*\*/.exec(work[0].text);
-      if (!load || load[1].includes('{')) continue;
-      const target = path.resolve(path.dirname(file), load[1].split('#')[0]);
-      if (fs.existsSync(target) && isInertRef(target, new Set())) {
-        out.push({ file, line: marker.n + 1, message: `a marker on a step that only loads ${load[1]}, which shows the person nothing — a marker is earned, never on plumbing` });
-      }
     }
   }
   return out;
@@ -782,7 +684,6 @@ function checkBashGrantsCarryWildcard(files) {
 // ---------------------------------------------------------------------------
 
 const FRAMEWORK_FILE = /\/skills\/ledger-shared\/references\/framework\.md$/;
-const LOAD_TARGET = /[Ll]oad \*\*\[[^\]]+\]\(([^)]+)\)\*\*/g;
 
 // Each file a Load directive outside a fence names, resolved, with its line.
 function loadsOf(file) {
@@ -1307,7 +1208,6 @@ function checkStopMarkers(files) {
 // is out of scope.
 // ---------------------------------------------------------------------------
 
-const STEP_HEADING = /^##\s+Step\s+(\S+?):?\s/;
 const LETTER_HEADING = /^##\s+([A-Z])\.\s/;
 
 function checkOrderedSections(files) {
@@ -1698,18 +1598,6 @@ test('check 7 (links) — catches broken links, skips fenced/external/placeholde
   });
 });
 
-test('check 7b (load lines) — catches a load carried mid-sentence, in either case, permits one opening its line, after an arrow or a list marker, or after a sentence\'s end or its moment\'s colon, passes a word ending in load, and skips fences', () => {
-  withTemp((dir) => {
-    const load = 'Load **[choosing-a-horizon.md](choosing-a-horizon.md)** with names = `{name}` and follow its instructions as written.';
-    const lower = load.replace('Load', 'load');
-    const bad = write(dir, 'skills/x/a.md', `The horizon is the one they named, else ${load}\nFor each they gave none, ${load}\nThe horizon is the one they named, else ${lower}\n`);
-    assert.deepStrictEqual(checkLoadLines([bad]).map(({ line }) => line), [1, 2, 3]);
-
-    const good = write(dir, 'skills/x/b.md', `${load}\n→ ${load}\n- ${load}\n2. ${load}\nThe person shares a file. ${load}\nOnce it is drawn: ${load}\nWhere they named none: ${lower}\n- **A report:** ${lower}\nKeep the download **[report.md](report.md)** and reload **[map.md](map.md)** as they are.\n**If the answer is yes.** ${load}\n\`\`\`\nsay so, then ${load}\n\`\`\`\n`);
-    assert.strictEqual(checkLoadLines([good]).length, 0, 'a load opening its line, after an arrow, a list marker or a sentence\'s end, or in a fence, must pass');
-  });
-});
-
 test('check 8 (H1 category) — enforces the processing/backbone split', () => {
   withTemp((dir) => {
     const procNoH1 = write(dir, 'skills/ledger-foo-process/SKILL.md', 'One-liner purpose.\n\n## Step 0\n');
@@ -1744,57 +1632,6 @@ test('check 10 (attribution) — catches missing/wrong attribution', () => {
     const refForm = write(dir, 'skills/x/references/c.md', '# C\n\n*Reference for **[skill-name](../SKILL.md)***\n\n---\n');
     const sharedForm = write(dir, 'skills/x/references/d.md', '# D\n\n*Shared reference for all Ledger skills.*\n');
     assert.strictEqual(checkAttribution([refForm, sharedForm]).length, 0, 'sanctioned forms must pass');
-  });
-});
-
-test('check 11 (the route beneath a load) — catches a bare proceed directly beneath a load, a load at its moment and a list of loads among them; permits the On return form, a route below a stop, a bold conditional or further work, and fenced content', () => {
-  withTemp((dir) => {
-    const load = 'Load **[a.md](references/a.md)** and follow its instructions as written.';
-    const file = write(dir, 'skills/ledger-x/SKILL.md', [
-      '## Step 1: A', '', load, '', '→ Proceed to **Step 2**.', '',
-      '## Step 2: B', '', load, '', '→ On return, proceed to **Step 3**.', '',
-      '## Step 3: C', '', '- A report: load **[a.md](references/a.md)** and follow its instructions as written.', '', '→ Proceed to **Step 4**.', '',
-      '## Step 4: D', '', load, '', "**STOP.** Wait for the person's answer.", '', '→ Proceed to **Step 5**.', '',
-      '## Step 5: E', '', load, '', '**If ready:**', '', '→ Proceed to **Step 6**.', '',
-      '## Step 6: F', '', load, '', 'Then say what landed.', '', '→ Proceed to **Step 7**.', '',
-      '```markdown', load, '', '→ Proceed to **Step 2**.', '```', '',
-      '## Step 7: G', '',
-    ].join('\n'));
-    const v = checkLoadFooters([file]);
-    assert.deepStrictEqual(v.map((x) => x.line), [5, 17], `each bare route beneath a load is caught at its line, got ${report(v)}`);
-    assert.match(v[0].message, /^a bare `→ Proceed to` beneath a load/);
-  });
-});
-
-test('check 12 (a marker is earned) — catches a marker, fenced or said, on a step that only loads a reference showing the person nothing at any depth; permits a reference that stops, runs a command, invokes, or speaks of or to the person, at any depth, a step with conditionals or more work, a step with no marker, and an unresolvable or parameterised load', () => {
-  withTemp((dir) => {
-    write(dir, 'skills/ledger-x/references/inert.md', '# Inert\n\nRead the file and hold its values.\n\nLoad **[deeper.md](deeper.md)** and follow its instructions as written.\n');
-    write(dir, 'skills/ledger-x/references/deeper.md', '# Deeper\n\nHold the values.\n');
-    write(dir, 'skills/ledger-x/references/stops.md', "# Stops\n\n**STOP.** Wait for the person's answer.\n");
-    write(dir, 'skills/ledger-x/references/runs.md', '# Runs\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs enter x\n```\n');
-    write(dir, 'skills/ledger-x/references/invokes.md', '# Invokes\n\nInvoke `/ledger-y`.\n');
-    write(dir, 'skills/ledger-x/references/speaks.md', '# Speaks\n\nTell them what landed.\n');
-    write(dir, 'skills/ledger-x/references/nested.md', '# Nested\n\nLoad **[speaks.md](speaks.md)** and follow its instructions as written.\n');
-    const step = (n, body) => [`## Step ${n}: S`, '', ...body, '', `→ On return, proceed to **Step ${n + 1}**.`, ''];
-    const loads = (ref) => `Load **[${ref}](references/${ref})** and follow its instructions as written.`;
-    const fenced = ['```markdown', '**`□ Reading`**', '```', ''];
-    const skill = write(dir, 'skills/ledger-x/SKILL.md', [
-      ...step(1, [...fenced, loads('inert.md')]),
-      ...step(2, ['Say the marker **`▪ Reading`** on a line of its own.', '', loads('inert.md')]),
-      ...step(3, [...fenced, loads('stops.md')]),
-      ...step(4, [...fenced, loads('runs.md')]),
-      ...step(5, [...fenced, loads('invokes.md')]),
-      ...step(6, [...fenced, loads('nested.md')]),
-      ...step(7, [...fenced, '#### If ready', '', loads('inert.md')]),
-      ...step(8, [...fenced, loads('inert.md'), '', 'Then record it.']),
-      ...step(9, [loads('inert.md')]),
-      ...step(10, [...fenced, loads('gone.md')]),
-      ...step(11, [...fenced, 'Load **[{reference}](references/{reference})** and follow its instructions as written.']),
-      '## Step 12: End', '',
-    ].join('\n'));
-    const v = checkInertLoadChrome([skill]);
-    assert.deepStrictEqual(v.map((x) => x.line), [4, 13], `each unearned marker is caught at its line, got ${report(v)}`);
-    assert.match(v[0].message, /^a marker on a step that only loads references\/inert\.md/);
   });
 });
 
