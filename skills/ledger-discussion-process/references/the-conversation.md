@@ -119,7 +119,7 @@ Points are still open on the map, or an experiment the topic has out holds the c
 
 The opening is a few lines, never a wall of process: the person is talking straight after it. It decides nothing.
 
-What came in since the topic was last open, as `topic waiting` answered it at the entry, is named in a line, no more: a message, a report that landed, a decision something changed under, an experiment by its `title`, its result measured or the experiment abandoned. An abandonment named here is said this once, its question open again, and no break brings it up again. The rest is taken up at a natural break, the opening's own among them where nothing else is left.
+What came in since the topic was last open is named in a line, no more: from the entry's `topic waiting`, a message, a decision something changed under, an experiment by its `title`, its result measured or the experiment abandoned; from the entry's DATA, each agent's report it names `landed`. An abandonment named here is said this once, its question open again, and no break brings it up again. The rest is taken up at a natural break, the opening's own among them where nothing else is left.
 
 #### If the DATA reads `stays decided`
 
@@ -547,7 +547,7 @@ See what is waiting, here at the break and nowhere else.
 
 #### If this is the opening's break
 
-What the entry's `topic waiting` answered is what came in: it is not read again.
+What the entry's `topic waiting` answered, and the reports its DATA named `landed`, which the entry's scan moved to `pending`, are what came in: neither is read again.
 
 → Proceed to **J. What a Break Carries**.
 

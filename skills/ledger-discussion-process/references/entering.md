@@ -4,7 +4,7 @@
 
 ---
 
-This takes the session from the handoff to the moment the conversation opens: enter the topic, read what the opening needs and what came in since the topic was last open, close what was lost, put what is open on the map, and search earlier work. What came in is named at the opening and taken in at the conversation's natural breaks. It is quick: the person is talking soon after.
+This takes the session from the handoff to the moment the conversation opens: enter the topic, read what the opening needs and what came in since the topic was last open, the agents' reports among it, close what was lost, put what is open on the map, and search earlier work. What came in is named at the opening and taken in at the conversation's natural breaks. It is quick: the person is talking soon after.
 
 → Proceed to **A. Enter the Topic**.
 
@@ -55,6 +55,12 @@ What came in since the topic was last open is read in one call, enough for the o
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic waiting {work_unit} {topic}
+```
+
+A report an agent left since the topic was last open is a `landed` line of the DATA. Where it names one, see where the agents stand: the scan moves each such report to `pending`, so the opening names it and its break can carry it as it carries any scan's.
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs agent scan {work_unit} discussion {topic}
 ```
 
 The rest the DATA names (the decided topics' records, discovery's logs, the spikes, a `legacy` folder) is read when the talk reaches what it bears on. Research nothing else yet: no one knows where the conversation will go.
