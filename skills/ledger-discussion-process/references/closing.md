@@ -177,19 +177,19 @@ The reader has reported: see what landed, `agent scan {work_unit} discussion {to
 
 ## G. What the Reader Found
 
-What it found is told to the person once, as the close's, then taken in as a review's findings are: most settle as yours, and the first that reaches the person ends the take. Once its findings are taken in, the close goes round once more before your own reads, so what reported while the reader read is taken in first.
+What it found is told to the person once, as the close's, then taken in as a review's findings are. Once its findings are taken in, the close goes round once more before your own reads, so what reported while the reader read is taken in first.
 
 Load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
 
 #### If `result` is `open`
 
-The person turned from the finding put to them: the talk takes their words, then the findings still to raise, one at a break; the close is offered again once they are taken. `back` is `point`.
+The person turned from the finding put to them: the talk takes their words, then the findings still to raise, one at a break. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
 #### If `remaining` is `yes`
 
-The talk takes them: the findings still to raise, one at a break; the close is offered again once they are taken. `back` is `waiting`.
+The talk takes the findings still to raise, one at a break. `back` is `waiting`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -201,7 +201,7 @@ Load **[settling-the-rest.md](settling-the-rest.md)** from **The Offer**, and fo
 
 **If `result` is `open`:**
 
-The person turned to something else, or settling stopped on a point they are talking through: the talk takes it, and the close is offered again once it is taken up. `back` is `point`.
+The person turned to something else, or settling stopped on a point they are talking through: the talk takes it. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -258,7 +258,7 @@ Load **[settling-the-rest.md](settling-the-rest.md)** from **The Offer**, and fo
 
 **If `result` is `open`:**
 
-The person turned to something else, or settling stopped on a point they are talking through: the talk takes it, and the close is offered again once it is taken up. `back` is `point`.
+The person turned to something else, or settling stopped on a point they are talking through: the talk takes it. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -268,7 +268,7 @@ The person turned to something else, or settling stopped on a point they are tal
 
 #### If a point needs talking through
 
-A contradiction, a finding that opens ground, or anything more than one answer can settle: the talk takes it, and the close is offered again once it is taken up. `back` is `point`.
+A contradiction, a finding that opens ground, or anything more than one answer can settle: the talk takes it. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -300,7 +300,7 @@ Load **[recording.md](recording.md)** and follow its instructions as written.
 
 **Otherwise:**
 
-They are talking it through: the talk takes it, and the close is offered again once it is taken up. `back` is `point`.
+They are talking it through: the talk takes it. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -312,7 +312,7 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 **If `result` is `open`:**
 
-The person is talking it through: the talk takes it, and the close is offered again once it is taken up. `back` is `point`.
+The person is talking it through: the talk takes it. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -406,7 +406,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs checklist close decided {wo
 
 #### If the close is refused for a message waiting
 
-A message came in while the topic was closing: the conversation takes it in, and the close is offered again. `back` is `waiting`.
+A message came in while the topic was closing: the conversation takes it in. `back` is `waiting`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -472,6 +472,6 @@ An epic's topic closes at its decided screen.
 
 Load **[the-decided-screen.md](the-decided-screen.md)** and follow its instructions as written.
 
-The person's comment changed what the topic decided, a candidate or a question: it goes back into the talk, and the close is offered again once it is taken up. `back` is `point`.
+The person's comment changed what the topic decided, a candidate or a question: it goes back into the talk. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
