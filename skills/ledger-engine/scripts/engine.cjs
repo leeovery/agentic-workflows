@@ -442,7 +442,7 @@ ${SCRATCH_USAGE.replace(/^/gm, '  ')}
   render map <work-unit>.<topic>
   render decided <work-unit>.<topic> [--file <payload.json>] [--calls] [--alone]
   render decided-strike <work-unit>.<topic> [--page]
-  render wait-agents <work-unit>.<topic>   (empty when no agent of the topic is running)
+  render wait-agents <work-unit>.<topic>   (empty when no agent of the topic but its closing pass's reader is running)
   render start-this-work [--file <payload.json>]
   render approve-map <work-unit> [--file <payload.json> | --sweep]
   render approve-map-strike <work-unit>

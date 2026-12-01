@@ -5,8 +5,8 @@
 // abandoned.
 //
 // Each abandoned record with no `abandoned_at` is given one from its own
-// time, never later than the abandonment — its approval's day, else its
-// unit's creation day, else the epoch, at midnight UTC — every other record
+// time, never later than the abandonment — its approval's day at midnight
+// UTC, else the epoch, never its unit's day — every other record
 // and field kept in the engine's serialisation; one update per changed unit;
 // the skips (no repository, no state, nothing to give); idempotency; the
 // malformed-manifest guard; and the run from a project in a subfolder of
@@ -88,7 +88,7 @@ function withGiven(manifest, given) {
 }
 
 describe('migration 082: every abandoned experiment holds when it was abandoned', () => {
-  it('gives each abandoned record lacking it its approval\'s day, else its unit\'s creation day, at midnight UTC — never later than the abandonment — and leaves a record that holds one, a concluded one, a running one and every other field as they were, one update for the unit', () => {
+  it('gives each abandoned record lacking it its approval\'s day at midnight UTC, else the epoch, never its unit\'s creation day — never later than the abandonment — and leaves a record that holds one, a concluded one, a running one and every other field as they were, one update for the unit', () => {
     const root = initRepo(folder());
     writeUnit(root, 'lab', epic());
 
@@ -96,13 +96,13 @@ describe('migration 082: every abandoned experiment holds when it was abandoned'
 
     assert.deepStrictEqual([counts, readText(root, 'lab')], [
       { updates: 1, skips: 0 },
-      json(withGiven(epic(), [['timing', 'E1', '2026-10-14T00:00:00.000Z'], ['timing', 'E2', '2026-10-02T00:00:00.000Z']])),
+      json(withGiven(epic(), [['timing', 'E1', '2026-10-14T00:00:00.000Z'], ['timing', 'E2', '1970-01-01T00:00:00.000Z']])),
     ]);
   });
 
-  it('gives a record the epoch where neither it nor its unit holds a day, a malformed day counted as none', () => {
+  it('gives a record the epoch where its approval\'s day is malformed, counted as none', () => {
     const root = initRepo(folder());
-    const unit = epic({ created: 'early October' });
+    const unit = epic();
     unit.phases.experiment.items.timing.experiments.E1.approved = '2026-13-45';
     writeUnit(root, 'lab', unit);
 
@@ -141,7 +141,7 @@ describe('migration 082: every abandoned experiment holds when it was abandoned'
     const project = path.join(root, 'apps', 'web');
     fs.mkdirSync(project, { recursive: true });
 
-    assert.deepStrictEqual([run(project), JSON.parse(readText(root, 'lab')).phases.experiment.items.timing.experiments.E2.abandoned_at], [{ updates: 1, skips: 0 }, '2026-10-02T00:00:00.000Z']);
+    assert.deepStrictEqual([run(project), JSON.parse(readText(root, 'lab')).phases.experiment.items.timing.experiments.E1.abandoned_at], [{ updates: 1, skips: 0 }, '2026-10-14T00:00:00.000Z']);
   });
 
   it('skips a folder in no repository, and a repository with no state', () => {

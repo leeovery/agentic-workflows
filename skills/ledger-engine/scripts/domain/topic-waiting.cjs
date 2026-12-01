@@ -11,8 +11,8 @@
 // - its experiments reported and not yet taken in, and those abandoned that
 //   still mark their questions — since the entry before the topic's last, so
 //   the session an entry opens still names what that entry named — each
-//   with how it ended and, reported, its report as an absolute path
-//   (experiment-question.cjs, `reportsToTakeIn`, `markedSince`);
+//   with its title, how it ended and, reported, its report as an absolute
+//   path (experiment-question.cjs, `reportsToTakeIn`, `markedSince`);
 // - Claude's calls on it no look on this machine has shown, moving no mark
 //   (ledger-since.cjs, `ledger since`).
 // It writes nothing; what a landing its reads finished said rides as
@@ -26,7 +26,7 @@ const { manifestOf, hasTopic } = require('./ledger-units.cjs');
 const { readShown } = require('./ledger-read.cjs');
 const { answerAffected } = require('./ledger-affected.cjs');
 const { answerSince } = require('./ledger-since.cjs');
-const { reportsToTakeIn, markedSince } = require('./experiment-question.cjs');
+const { reportsToTakeIn } = require('./experiment-question.cjs');
 
 const WAITING_USAGE = 'topic waiting <work-unit> <topic>';
 
@@ -44,8 +44,8 @@ function topicWaiting(cwd, unit, topic) {
     const root = stateRoot(cwd);
     const manifest = /** @type {Record<string, any>} */ (manifestOf(root, unit));
     if (!hasTopic(manifest, topic)) throw new Error(`topic waiting: ${unit} has no topic "${topic}"`);
-    const experiments = reportsToTakeIn(cwd, unit, topic, manifest, markedSince(cwd, unit, topic), warnings)
-      .map(({ id, status, report }) => ({ id, status, report: report === null ? null : statePath(cwd, report) }));
+    const experiments = reportsToTakeIn(cwd, unit, topic, manifest, warnings)
+      .map(({ id, title, status, report }) => ({ id, title, status, report: report === null ? null : statePath(cwd, report) }));
     const place = { unit, topic };
     const { affected, calls } = readShown(root, warnings, (shower) => ({
       affected: answerAffected(shower, place, root).affected,

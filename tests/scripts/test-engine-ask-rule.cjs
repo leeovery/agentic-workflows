@@ -101,6 +101,8 @@ const DESIGN = 'The root cause is a design problem, so it always comes to you.';
 const UNLABELLED = 'I couldn\'t tell what kind of question this is, so it comes to you.';
 const DANGER = 'An answer here could lose data or weaken security, so it always comes to you.';
 const MEASURED = 'The Note Placement experiment, still running, measures this question, so it comes to you.';
+const REPORTED = 'The Note Placement experiment has reported on this question and its result is in, to be read first, so it comes to you.';
+const RUNNING = Object.freeze({ title: 'Note Placement', stands: /** @type {const} */ ('running') });
 const SOFT = 'Discovery leaned to a note opening where the cursor is, and it\'s yours to confirm, so it always comes to you.';
 
 /** A rule asking, for `reason`, whatever the counts. @param {string} reason */
@@ -122,9 +124,10 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
     assert.deepStrictEqual([ruling(QUIET, { label: null }), ruling(QUIET, { label: null }, 'one')], [asked(UNLABELLED), asked(UNLABELLED)]);
   });
 
-  it('what always asks with no label to tell it gives its own reason with none: replacing an entry of the person\'s, a question an experiment still running measures and Claude\'s mark each ask as such, and only a call none holds asks for want of a label (9.1.11)', () => {
-    assert.deepStrictEqual([{ replaced_by: /** @type {const} */ ('person') }, { measured: 'Note Placement' }, { always: /** @type {const} */ ('live-server') }, {}].map((more) => ruling(QUIET, { label: null, ...more })), [
-      asked(YOURS), asked(MEASURED), asked(LIVE), asked(UNLABELLED),
+  it('what always asks with no label to tell it gives its own reason with none: replacing an entry of the person\'s, a question an experiment still running measures, one whose experiment has reported, its result in and not yet read, and Claude\'s mark each ask as such, and only a call none holds asks for want of a label (9.1.11)', () => {
+    const reported = { title: 'Note Placement', stands: /** @type {const} */ ('reported') };
+    assert.deepStrictEqual([{ replaced_by: /** @type {const} */ ('person') }, { measured: RUNNING }, { measured: reported }, { always: /** @type {const} */ ('live-server') }, {}].map((more) => ruling(QUIET, { label: null, ...more })), [
+      asked(YOURS), asked(MEASURED), asked(REPORTED), asked(LIVE), asked(UNLABELLED),
     ]);
   });
 
@@ -138,7 +141,7 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
 
   it('what always asks comes before the check, which settles a fact and never the person\'s consent: a question Claude could find out asks with its own reason, sent to check before or not, replacing an entry of the person\'s, measured by an experiment still running, under Claude\'s mark, as a danger question and under a care entry (16.5.1, 16.5.2, 16.5.7, 9.1.11, 19.4.20, 19.4.22)', () => {
     const always = [
-      { replaced_by: /** @type {const} */ ('person') }, { measured: 'Note Placement' }, { always: /** @type {const} */ ('live-server') }, { always: /** @type {const} */ ('design-problem') },
+      { replaced_by: /** @type {const} */ ('person') }, { measured: RUNNING }, { always: /** @type {const} */ ('live-server') }, { always: /** @type {const} */ ('design-problem') },
       { label: labelled('process', { yes: ['checkable', 'danger'] }) }, { care: [{ project: PROJECT_ID, kind: /** @type {const} */ ('behaviour') }] },
     ];
     const care = 'It\'s behaviour, and you\'ve asked that behaviour always comes to you in Mint.';
@@ -213,7 +216,7 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
     const always = (/** @type {Partial<Context>} */ more) => alwaysReason(contextOf(QUIET, more));
 
     assert.deepStrictEqual([
-      always({ replaced_by: 'person' }), always({ measured: 'Note Placement' }), always({ from_before: true }), always({ lean: 'a note opening where the cursor is' }), always({ always: 'live-server' }),
+      always({ replaced_by: 'person' }), always({ measured: RUNNING }), always({ from_before: true }), always({ lean: 'a note opening where the cursor is' }), always({ always: 'live-server' }),
       always({ label: labelled('behaviour', { yes: ['danger'] }) }), always({ label: labelled('look'), care: [{ project: PROJECT_ID, kind: 'look' }] }),
     ], [YOURS, MEASURED, 'It was where you had got to before, so it comes to you once.', SOFT, LIVE, DANGER, 'It\'s look, and you\'ve asked that look always comes to you in Mint.']);
     assert.deepStrictEqual([always({ label: null }), always({}), always({ label: CHECKABLE }), always({ replaced_by: 'dont-care' })], [null, null, null, null]);

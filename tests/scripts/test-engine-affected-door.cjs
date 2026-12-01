@@ -7,7 +7,8 @@
 // and `enter discussion` admit that decided topic alone, every other refused
 // word for word as before — and past it that one too, its door the phase
 // the epic is in (12.15.4, domain/unit-handoff.cjs); the
-// entry reads its affected entries and says it stays decided; it waits on
+// entry says it stays decided, its affected entries topic waiting's to
+// read; it waits on
 // the epic's menu, first, and in the start menu's count, picking the epic
 // opening its menu with it first (18.S3, 18.2.4), until each such entry is
 // confirmed or replaced, when it is listed decided again with no key and
@@ -99,7 +100,7 @@ describe('a decided topic a replaced answer holds (10.2.6, 18.S52)', () => {
     return { relying, replacement };
   }
 
-  it('18.S52: the door admits the topic, the entry reading its affected entries and saying it stays decided, as its note after a compaction does, the topic\'s note under discussion all else — the topic still decided once in, and the conversation handed back onto the epic\'s menu', () => {
+  it('18.S52: the door admits the topic, the entry saying it stays decided, as its note after a compaction does, the topic\'s note under discussion all else — the topic still decided once in, and the conversation handed back onto the epic\'s menu', () => {
     run(['enter', 'discussion', FUMI, TOPIC]);
     const discussing = note();
     affected();
@@ -108,7 +109,7 @@ describe('a decided topic a replaced answer holds (10.2.6, 18.S52)', () => {
     const staying = note();
 
     assert.match(door, /^skill: ledger-discussion-process\nargs: epic fumi note-window$/m);
-    assert.deepStrictEqual(enteredFor(entry), [`affected: \`${AFFECTED_CALL}\``, STAYS]);
+    assert.deepStrictEqual(enteredFor(entry), [STAYS]);
     assert.deepStrictEqual(staying.filter((line) => !discussing.includes(line)), [
       `- \`${AFFECTED_CALL}\``,
       'The topic stays decided, entered for its affected entries alone: once each is confirmed or replaced, the conversation hands back to the epic\'s menu.',

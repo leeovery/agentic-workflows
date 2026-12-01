@@ -4,7 +4,8 @@
 // What waits on a topic, in one read (ledger-engine/scripts/domain/
 // topic-waiting.cjs, `topic waiting`): its mailbox, its entries an answer
 // replaced since holds against, its experiments reported and not taken in
-// or abandoned since its last entry, and Claude's calls on it no look has
+// or abandoned since its last entry, each by its title, and Claude's calls
+// on it no look has
 // shown — each as its own read answers it — writing nothing; and its
 // refusals.
 //
@@ -84,8 +85,8 @@ describe('topic waiting', () => {
       topic: TOPIC,
       ...reads,
       experiments: [
-        { id: 'E1', status: 'concluded', report: statePath(dir, layout.experiment(UNIT, TOPIC, 'E1-open-place', 'report.md')) },
-        { id: 'E2', status: 'abandoned', report: null },
+        { id: 'E1', title: 'Open Place', status: 'concluded', report: statePath(dir, layout.experiment(UNIT, TOPIC, 'E1-open-place', 'report.md')) },
+        { id: 'E2', title: 'Note Size', status: 'abandoned', report: null },
       ],
     });
     assert.deepStrictEqual([reads.mail.length, reads.affected.map((/** @type {{id: string}} */ e) => e.id), reads.calls.map((/** @type {{id: string}} */ c) => c.id)], [1, [call], [call]]);

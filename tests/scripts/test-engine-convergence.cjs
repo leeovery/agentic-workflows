@@ -12,7 +12,7 @@
 // answer, a rerun or outside a topic's discussion; the offer said in the
 // talk where it is due, DATA alone and refused anywhere else, its forecast
 // the rule's on each open question, each labelled at once, under the
-// person's care entries, a question an experiment measures coming to them,
+// person's care entries, a question an experiment holds waiting on it,
 // nothing open or nothing to settle said in its DATA (16.8.2, 16.8.9,
 // 16.S25, 9.1.11); the yes logged in the trust log as stated intent, keyed
 // by the project, each yes its own event (16.8.6, 16.S26, 16.S45), and the
@@ -514,7 +514,7 @@ describe('settling (16.8.5)', () => {
     assert.deepStrictEqual([bin.decision, bin.reason], ['ask', DANGER]);
   });
 
-  it('9.1.11: a question an experiment still running measures always comes to the person — the forecast counts it theirs, as the rule does, and its raise under the rule asks, naming the experiment', async (t) => {
+  it('9.1.11: a question an experiment still running measures always comes to the person — the forecast has it wait on the experiment, by its title, counted apart and left out of what the yes brings the person; its raise under the rule asks, naming the experiment', async (t) => {
     undrawn(t);
     logOf((h) => settling(h, 8));
     const problem = statePath(dir, '.cache', UNIT, 'discussion', TOPIC, 'problem.md');
@@ -525,8 +525,12 @@ describe('settling (16.8.5)', () => {
     const out = dueOffer();
     const measured = (await raised(NOTE, ['--answers', made.open.opens], callOn(OPEN.opens), conversation({ CLAUDE_STUB_ANSWERS: LABELS }))).res;
 
+    assert.deepStrictEqual(sectionOf(out, 'DATA').split('\n').slice(0, 2), [
+      'counts: 8 open: I\'d settle 2; 5 come to you — 2 looks, 1 danger, 1 contract, 1 of a kind I couldn\'t tell; 1 waits on its experiment.',
+      `yes: Settle the rest — my 2 go in the ledger, your 5 come one at a time, then the decided screen — convergence accept ${UNIT} ${TOPIC}`,
+    ]);
     assert.deepStrictEqual([forecastFor(out, 'opens'), forecastFor(out, 'scrolls'), measured.decision, measured.reason, measured.always], [
-      `open ${shortOf('opens')}: yours, behaviour`, `open ${shortOf('scrolls')}: mine, behaviour`, 'ask', 'The Placement experiment, still running, measures this question, so it comes to you.', true,
+      `open ${shortOf('opens')}: waits on the Placement experiment`, `open ${shortOf('scrolls')}: mine, behaviour`, 'ask', 'The Placement experiment, still running, measures this question, so it comes to you.', true,
     ]);
   });
 });

@@ -46,7 +46,7 @@ afterEach(() => {
 
 const { write, ask, find, decide, read, rawLines, full, line, mint } = ledgerReadHelpers(() => dir);
 const { refused } = ledgerWriteHelpers(() => dir);
-const { carriedOver } = ledgerHelpers(() => dir);
+const { carriedOver, handedOver } = ledgerHelpers(() => dir);
 
 /** Who decided each answer on the note window's map, by its `by` and `given`. */
 function answeredBy() {
@@ -64,9 +64,9 @@ describe('who decided (9.2.14–9.2.16, 21.6.5)', () => {
     assert.deepStrictEqual([shown.id, shown.by, shown.given, shown.kind], [decided, 'person', 'own', 'scope']);
   });
 
-  it('9.S7: lands "your call" as Claude\'s answer handed over and "don\'t care" as the builder\'s, Claude\'s calls both, and reads one the migration carried over as Claude\'s line, no call — never the person\'s, whose decision given any way but their own is refused', () => {
-    const handed = decide(NOTE, ask(NOTE, 'Does a note snap to the grid?'), 'Notes snap to an 8-point grid.', [], { given: 'your-call' });
-    const builders = decide(NOTE, ask(NOTE, 'What radius are a note\'s corners?'), 'Ten points.', [], { given: 'dont-care' });
+  it('9.S7: reads "your call" as Claude\'s answer handed over and "don\'t care" as the builder\'s, Claude\'s calls both, as a raise\'s answer lands them, and one the migration carried over as Claude\'s line, no call — never the person\'s, whose decision given any way but their own is refused', () => {
+    const handed = handedOver(NOTE, { answers: ask(NOTE, 'Does a note snap to the grid?'), text: 'Notes snap to an 8-point grid.' });
+    const builders = handedOver(NOTE, { answers: ask(NOTE, 'What radius are a note\'s corners?'), text: 'Ten points.', given: 'dont-care' });
     carriedOver(NOTE, ask(NOTE, 'Does a note dim when idle?'), 'Notes dim after a minute.');
     const open = ask(NOTE, 'Is a note a window?');
 
@@ -76,6 +76,17 @@ describe('who decided (9.2.14–9.2.16, 21.6.5)', () => {
     }
     assert.deepStrictEqual(answeredBy(), [[['claude', 'your-call']], [['claude', 'dont-care']], [['claude', 'carried']], []]);
     assert.deepStrictEqual(ids(read('since', UNIT, 'note-window').calls), [handed, builders]);
+  });
+
+  it('refuses Claude\'s decision given as one the person handed over, decided or replacing, appending nothing: a handover lands only through the raise they answered, which puts to them what always comes to them', () => {
+    const open = ask(NOTE, 'Is a note a window?');
+    const claudes = decide(NOTE, ask(NOTE, 'Does a note float?'), 'It floats.');
+
+    for (const given of ['your-call', 'dont-care']) {
+      const said = (/** @type {string} */ verb) => new RegExp(`^ledger ${verb}: the decision is given ${given} — a call the person hands over lands only through the raise they answered, raise answer --dont-care, with --handed where they handed it over unseen; Claude's own call is given own$`);
+      refused('decide', NOTE, ['--answers', open], { ...MADE, text: 'A panel.', why: 'Lighter.', given }, said('decide'));
+      refused('replace', NOTE, ['--replaces', claudes, '--reason', 'changed-mind'], { ...MADE, drops: [], text: 'It sinks.', why: 'Heavier.', given }, said('replace'));
+    }
   });
 
   it('refuses Claude\'s decision carried over outside the migration, which would hide a call from the trust log, appending nothing — the migration\'s side is test-migration-directives.cjs\'s', () => {

@@ -375,6 +375,7 @@ describe('every screen names a topic through one helper', () => {
       'projections/boot.cjs › leavingQuestion › unit',
     ],
     'a phase, or a work type': [
+      'experiment-question.cjs › titleOf › String(record.slug)',
       'handoff.cjs › phaseTarget › phase',
       'projections/epic-menu.cjs › epicMenuScreen › phase',
       'render.cjs › resolveWorkUnit › String(manifest.work_type || \'\')',
@@ -403,7 +404,6 @@ describe('every screen names a topic through one helper', () => {
       'projections/board-experiment.cjs › experimentView › record.slug',
     ],
     'an experiment, by its title, its slug\'s words': [
-      'ledger-units.cjs › experimentTitle › slug',
       'projections/experiment.cjs › experimentSpawnGate › slug',
     ],
     'a spike, by its folder\'s slug': [

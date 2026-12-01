@@ -20,7 +20,7 @@ const fs = require('fs');
 const path = require('path');
 const { ok, okSectionsAsync, writeState, fixtureFrom } = require('./engine-harness.cjs');
 const { createManifest, useTempFolder, withEnv } = require('./discovery-test-utils.cjs');
-const { ledgerReadHelpers } = require('./ledger-world.cjs');
+const { ledgerHelpers, ledgerReadHelpers } = require('./ledger-world.cjs');
 const { UNIT, PLACE, FLAG, HELP, SET, RECORDS, quickFix, createFix, fixBuilt, recordFile, twoFixesBuilt, fixesRecorded, asGone, entered } = require('./quick-fix-world.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
@@ -54,6 +54,7 @@ const working = fixtureFrom('engine-board-quick-fix-', (dir) => {
   quickFix(dir);
   createManifest(dir, EARLIER, { phases: { discussion: { items: { [EARLIER]: { status: 'in-progress' } } } } });
   const { ask, decide } = ledgerReadHelpers(() => dir);
+  const { handedOver } = ledgerHelpers(() => dir);
   const at = `${EARLIER}.discussion.${EARLIER}`;
   made.ruled = decide(at, ask(at, 'Does m enter a real mode?'), RULED, [], { by: 'person' });
   createManifest(dir, EARLIER, { status: 'completed', phases: { discussion: { items: { [EARLIER]: { status: 'completed' } } } } });
@@ -64,9 +65,7 @@ const working = fixtureFrom('engine-board-quick-fix-', (dir) => {
     ok(dir, ['task', 'start', UNIT, '1.1'], as);
     made.asked = ask(PLACE, 'What does the README say entering does?');
     made.call = decide(PLACE, made.asked, CALL_TEXT);
-    made.replacing = ok(dir, ['ledger', 'replace', PLACE, '--replaces', made.ruled, '--reason', 'changed-mind'], {
-      ...as, stdin: JSON.stringify({ by: 'claude', who_moved_whom: 'none', given: 'your-call', text: 'Pressing m marks the highlighted row.', why: 'The note pins it.', drops: ['the empty set'] }),
-    }).id;
+    made.replacing = handedOver(PLACE, { replaces: made.ruled, text: 'Pressing m marks the highlighted row.', why: 'The note pins it.', drops: ['the empty set'] });
   });
 }, { kept: made });
 

@@ -4,16 +4,18 @@
 // Domain ring: the convergence offer (16.8.2), said in the talk — DATA
 // alone, for Claude to put in its own words, from what `render
 // convergence` read (convergence.cjs): the counts — how many points are
-// open, how many Claude would settle and which still come to the person by
+// open, how many Claude would settle, which still come to the person by
 // the rule, by kind, the most first, kinds tied in the order the labeller
-// composes them and a question of no kind last; what yes does — settling
-// the rest: Claude's in the ledger, the person's one at a time, then the
-// close: an epic's topic's decided screen, a feature's close into its spec
-// — and what no does, each with the verb that records it; the run it comes
-// after; that the forecast is the rule's as the counts stand now, so at
-// settle time a point may still be asked blind and come to the person, its
-// reveal saying why; and each open question by its short id, with what the
-// rule forecasts for it and its kind. Where Claude would settle none,
+// composes them and a question of no kind last, and how many wait on an
+// experiment; what yes does — settling the rest: Claude's in the ledger,
+// the person's one at a time, those waiting on an experiment counted in
+// neither, then the close: an epic's topic's decided screen, a feature's
+// close into its spec — and what no does, each with the verb that records
+// it; the run it comes after; that the forecast is the rule's as the
+// counts stand now, so at settle time a point may still be asked blind and
+// come to the person, its reveal saying why; and each open question by its
+// short id, with what the rule forecasts for it and its kind, or the
+// experiment it waits on. Where Claude would settle none,
 // `nothing_to_settle: true` with the counts and the forecast; where nothing
 // is open, `nothing_open: true`.
 // ---------------------------------------------------------------------------
@@ -51,15 +53,20 @@ function byKind(yours) {
 }
 
 /**
- * The forecast's line: how many are open, how many Claude would settle, and
- * which come to the person, by kind.
- * @param {number} open @param {number} mine @param {Forecast[]} yours
+ * The forecast's line: how many are open, how many Claude would settle,
+ * which come to the person, by kind, and how many wait on an experiment —
+ * a part that holds every open question said as all of them.
+ * @param {number} open @param {number} mine @param {Forecast[]} yours @param {number} waits
  */
-function forecastLine(open, mine, yours) {
+function forecastLine(open, mine, yours, waits) {
   const all = open === 1 ? 'it' : `all ${open}`;
-  if (yours.length === 0) return `${open} open: I'd settle ${all}.`;
-  const come = `${agreeing(yours.length, 'comes', 'come')} to you — ${byKind(yours)}`;
-  return mine === 0 ? `${open} open: ${all} ${come}.` : `${open} open: I'd settle ${mine}; ${yours.length} ${come}.`;
+  const counted = (/** @type {number} */ n) => (n === open ? all : `${n}`);
+  const parts = [
+    ...(mine === 0 ? [] : [`I'd settle ${counted(mine)}`]),
+    ...(yours.length === 0 ? [] : [`${counted(yours.length)} ${agreeing(yours.length, 'comes', 'come')} to you — ${byKind(yours)}`]),
+    ...(waits === 0 ? [] : [`${counted(waits)} ${agreeing(waits, 'waits', 'wait')} on ${agreeing(waits, 'its experiment', 'their experiments')}`]),
+  ];
+  return `${open} open: ${parts.join('; ')}.`;
 }
 
 /**
@@ -88,9 +95,14 @@ function offerLines(run, forecast, warnings) {
   return [
     `offer: after ${run} agreements in a row`,
     'forecast: the ask rule\'s as the counts stand now, never binding — settling raises each open question as any call, and the rule decides each; at settle time a point may still be asked blind and come to the person, its reveal saying why',
-    ...forecast.map(({ short, kind, mine }) => `open ${short}: ${mine ? 'mine' : 'yours'}, ${kind ?? 'no kind'}`),
+    ...forecast.map(openLine),
     ...warnings.map((warning) => `warning: ${warning}`),
   ];
+}
+
+/** An open question's forecast line: Claude's or the person's, and its kind; or waiting on its experiment, by its title. @param {Forecast} forecast */
+function openLine({ short, kind, goes, experiment }) {
+  return goes === 'waits' ? `open ${short}: waits on the ${experiment} experiment` : `open ${short}: ${goes}, ${kind ?? 'no kind'}`;
 }
 
 /**
@@ -100,10 +112,11 @@ function offerLines(run, forecast, warnings) {
  * @typedef {{unit: string, topic: string, run: number, forecast: Forecast[], intoSpec: boolean, warnings: string[]}} Offer
  */
 
-/** The offer's questions split: how many Claude would settle, and those that come to the person. @param {Forecast[]} forecast */
+/** The offer's questions split: how many Claude would settle, those that come to the person, and how many wait on an experiment. @param {Forecast[]} forecast */
 function splitOf(forecast) {
-  const yours = forecast.filter(({ mine }) => !mine);
-  return { mine: forecast.length - yours.length, yours };
+  const yours = forecast.filter(({ goes }) => goes === 'yours');
+  const waits = forecast.filter(({ goes }) => goes === 'waits').length;
+  return { mine: forecast.length - yours.length - waits, yours, waits };
 }
 
 /**
@@ -112,9 +125,9 @@ function splitOf(forecast) {
  * @returns {string}
  */
 function offerTalk({ unit, topic, run, forecast, intoSpec, warnings }) {
-  const { mine, yours } = splitOf(forecast);
+  const { mine, yours, waits } = splitOf(forecast);
   return dataSection([
-    `counts: ${forecastLine(forecast.length, mine, yours)}`,
+    `counts: ${forecastLine(forecast.length, mine, yours, waits)}`,
     `yes: ${settled(mine, yours.length, intoSpec)} — convergence accept ${unit} ${topic}`,
     `no: ${NOT_YET} — convergence decline ${unit} ${topic}`,
     ...offerLines(run, forecast, warnings),
@@ -129,10 +142,11 @@ function offerTalk({ unit, topic, run, forecast, intoSpec, warnings }) {
  * @returns {string}
  */
 function nothingToSettleTalk(forecast, warnings) {
+  const { yours, waits } = splitOf(forecast);
   return dataSection([
     'nothing_to_settle: true',
-    `counts: ${forecastLine(forecast.length, 0, forecast)}`,
-    ...forecast.map(({ short, kind }) => `open ${short}: yours, ${kind ?? 'no kind'}`),
+    `counts: ${forecastLine(forecast.length, 0, yours, waits)}`,
+    ...forecast.map(openLine),
     ...warnings.map((warning) => `warning: ${warning}`),
   ]);
 }

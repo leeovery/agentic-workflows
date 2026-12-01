@@ -8,8 +8,9 @@
 // written once and copied, and `askedWorld`, its questions; and the copies
 // suites' hook `useCopiesWorld`); one write that must succeed, the ledger's
 // text, lines and entries, an entry's full id, the one-decision check's
-// runs logged, and a decision carried over as the migration alone writes
-// one (`ledgerHelpers`); the person's answer to Claude's lean, a raise
+// runs logged, a decision carried over as the migration alone writes
+// one, and a call the person handed over as a raise's answer lands it
+// (`ledgerHelpers`); the person's answer to Claude's lean, a raise
 // drawn and answered (`answeredRaise`); and over those, the helpers
 // each aspect's suites share: the reads and the forms an entry takes
 // in a record and a map (`ledgerReadHelpers`), the written line and a refusal
@@ -80,12 +81,12 @@ function ledgerWorld(prefix, phases = PHASES) {
 /**
  * A world many tests start from, built once and copied for each
  * (`fixtureFrom`): the unit's manifest written with `phases`, and the
- * entries `build` writes through the ledger's verbs. Answers the world, and
- * what `build` answered — each entry's short id by its name — filled as
- * the world is first built.
+ * entries `build` writes through the ledger's verbs, or as the helpers
+ * land what no verb writes. Answers the world, and what `build` answered —
+ * each entry's short id by its name — filled as the world is first built.
  * @template {string} Name
  * @param {string} prefix @param {Record<string, unknown>} phases
- * @param {(write: ReturnType<typeof ledgerHelpers>['write']) => Record<Name, string>} build
+ * @param {(write: ReturnType<typeof ledgerHelpers>['write'], helpers: ReturnType<typeof ledgerHelpers>) => Record<Name, string>} build
  * @param {unknown[]} [by] what a helper that wraps `build` was given (`fixtureFrom`)
  * @returns {{world: (dir?: string) => string, made: Record<Name, string>}}
  */
@@ -93,7 +94,8 @@ function writtenWorld(prefix, phases, build, by = []) {
   const made = /** @type {Record<Name, string>} */ ({});
   const world = fixtureFrom(prefix, (template) => {
     createManifest(template, UNIT, { work_type: 'epic', phases });
-    Object.assign(made, build(ledgerHelpers(() => template).write));
+    const helpers = ledgerHelpers(() => template);
+    Object.assign(made, build(helpers.write, helpers));
   }, { by: [build, JSON.stringify(phases), ...by] });
   return { world, made };
 }
@@ -231,7 +233,32 @@ function ledgerHelpers(dir) {
    */
   const landedUnchecked = (address, question, text) => uncheckedDecision(address, question, text, SESSION_ID, 'own');
 
-  return { write, ledgerText, rawLines, entries, full, checkRuns, checkRun, carriedOver, landedUnchecked };
+  /**
+   * A call the person handed over, landed as `raise answer` lands one — no
+   * door takes a handover (ledger-write.cjs) — appended in process: Claude's
+   * decision answering `answers`, or, given `replaces`, its replacement of
+   * that decision for `reason`, dropping `drops`; given `your-call`, or as
+   * `given` says, unchecked, in this session, its other fields as `content`
+   * gives them, its kind as a label of the question gives it, none by
+   * default. Its short id.
+   * @param {string} address
+   * @param {{answers?: string, replaces?: string, reason?: string, drops?: string[], given?: 'your-call'|'dont-care', text: string, why?: string, relies_on?: string[], task?: string|null, kind?: string|null}} content
+   */
+  function handedOver(address, { answers, replaces, reason = 'changed-mind', drops = [], given = 'your-call', text, why = 'Handed over.', relies_on: reliesOn = [], task = null, kind = null }) {
+    const [unit, phase, topic = null] = address.split('.');
+    const id = newId();
+    const replaced = replaces === undefined ? null : entries().find((e) => e.id === full(replaces));
+    const answering = replaced === null ? { answers: full(/** @type {string} */ (answers)) } : {
+      replaces: replaced.id, reason, cause: null, drops, of: 'decision', answers: replaced.answers,
+    };
+    appendEntry(statePath(dir()), {
+      event: replaced === null ? 'decided' : 'replaced', unit, topic, phase, session: SESSION_ID, ...MADE, ...answering, text, why, rules_out: [], relies_on: reliesOn.map(full),
+      product_wide: false, sealed: null, alternatives: [], evidence: [], kind, hard_to_undo: kind === null ? null : false, unchecked: true, given, cites: [], task,
+    }, [], id);
+    return /** @type {string} */ (shortIds(entries().map((e) => e.id)).get(id));
+  }
+
+  return { write, ledgerText, rawLines, entries, full, checkRuns, checkRun, carriedOver, landedUnchecked, handedOver };
 }
 
 // ---------------------------------------------------------------------------

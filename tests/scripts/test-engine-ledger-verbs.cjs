@@ -256,7 +256,7 @@ describe('refusals', () => {
     write('ask', SPACE, [], content);
   });
 
-  it('refuses Claude\'s own close of a question an experiment still running measures — a decision, a move or a merge — while the person closes it, their own answer or one handed over, a move or a merge, and once it concludes Claude writes the result (9.1.11)', () => {
+  it('refuses Claude\'s own close of a question an experiment still running measures — a decision, a move or a merge — naming it by its title, while the person closes it, their own answer, a move or a merge, and once it concludes and its result is taken in Claude writes the result (9.1.11)', () => {
     const [timing, placing, sizing, moving, merging, sharing] = ['How fast does a note open?', 'Where does a note open?', 'How big is a note?', 'Does a note follow its space?', 'Can a note be sent?', 'Is a note shared?']
       .map((text) => ask(text).id);
     const shared = decide(sharing).id;
@@ -265,31 +265,32 @@ describe('refusals', () => {
       work_type: 'epic',
       phases: { ...WRITE_PHASES, experiment: { items: { 'note-window': { status: 'in-progress', experiments: Object.fromEntries(questions.map((q, i) => [`E${i + 1}`, { slug: `e${i + 1}`, status, question: full(q) }])) } } } },
     });
-    const held = (/** @type {string} */ verb) => new RegExp(`^ledger ${verb}: ${timing} is measured by experiment E1, still running — Claude never closes a question its experiment measures; the person may, and once it ends the discussion writes the result$`);
+    const held = (/** @type {string} */ verb) => new RegExp(`^ledger ${verb}: ${timing} is measured by the E1 experiment, still running — Claude never closes a question its experiment measures; the person may, and once it ends the discussion writes the result$`);
 
     measuring('running', timing, placing, sizing, moving, merging);
     refused('decide', NOTE, ['--answers', timing], { ...MADE, text: 'In 4 ms.', why: 'Measured.' }, held('decide'));
     refused('move', NOTE, ['--question', timing, '--to', 'space-homing'], MADE, held('move'));
     refused('merge', NOTE, ['--question', timing, '--into', shared], MADE, held('merge'));
     decide(placing, { by: 'person', given: 'own' });
-    decide(sizing, { given: 'your-call' });
     write('move', NOTE, ['--question', moving, '--to', 'space-homing'], { by: 'person', who_moved_whom: 'none' });
     write('merge', NOTE, ['--question', merging, '--into', shared], { by: 'person', who_moved_whom: 'none' });
-    measuring('concluded', timing);
+    measuring('concluded', timing, sizing);
+    write('find', NOTE, [], {
+      ...MADE, text: 'A note opens in 4 ms.', how: 'E1 measured it', known: 'measured', command: 'swift run bench', result: '4 ms', cites: [{ path: `${UNIT}/topics/note-window/experiments/E1-e1/report.md`, section: 'Results' }],
+    });
     decide(timing, { text: 'In 4 ms.', why: 'E1 measured it.' });
   });
 
-  it('refuses the close of a question asked as a point from before, in a later wording too, with a call of Claude\'s own — its decision, or a merge into a decision standing as Claude\'s call — naming its raise, while the person\'s answer, one they hand Claude and a merge into theirs land, and a question asked as no point takes Claude\'s', () => {
+  it('refuses the close of a question asked as a point from before, in a later wording too, with a call of Claude\'s own — its decision, or a merge into a decision standing as Claude\'s call — naming its raise, while the person\'s answer and a merge into theirs land, and a question asked as no point takes Claude\'s', () => {
     const point = write('ask', NOTE, [], { ...MADE, text: 'Does a gift expire?', from_before: 'D5' }).id;
     const reworded = change(point, { text: 'When does a gift expire?' }).id;
-    const [handed, theirs, merging] = ['Is a gift wrapped?', 'Is a gift noted?', 'Is a gift boxed?'].map((text) => write('ask', NOTE, [], { ...MADE, text, from_before: 'D7' }).id);
+    const [theirs, merging] = ['Is a gift noted?', 'Is a gift boxed?'].map((text) => write('ask', NOTE, [], { ...MADE, text, from_before: 'D7' }).id);
     const [plain, other] = [ask().id, ask('Is a note pinned?').id];
     const held = (/** @type {string} */ verb) => new RegExp(`^ledger ${verb}: ${reworded} is D5, a point from before — Claude never closes one with a call of its own; it comes to the person: raise ${NOTE.replaceAll('.', '\\.')} --answers ${reworded}$`);
     const claudes = decide(plain).id;
 
     refused('decide', NOTE, ['--answers', reworded], { ...MADE, text: 'After a year.', why: 'Usual.' }, held('decide'));
     refused('merge', NOTE, ['--question', reworded, '--into', claudes], MADE, held('merge'));
-    decide(handed, { given: 'your-call' });
     const persons = decide(theirs, { by: 'person', given: 'own' }).id;
     write('merge', NOTE, ['--question', merging, '--into', persons], MADE);
     write('merge', NOTE, ['--question', other, '--into', claudes], MADE);

@@ -56,8 +56,9 @@
 // a hand commit changed, left to Claude's own `compliance` item. One of
 // Claude's items the engine sees part of, and refuses its mark while it finds
 // it wanting: decided's closing pass, done or skipped only once a pass has
-// reported on the topic, or skipped or declined once a reader went out and
-// was lost and the person closes without one; done while the topic has opened nothing since the
+// reported on the topic, or skipped or declined once two readers went out
+// since the topic's last close and were lost and the person closes without
+// one; done while the topic has opened nothing since the
 // latest pass's mark — no question asked or moved to it, no answer replaced
 // (agent-state.cjs, `closingPasses`) — or where it has and the person
 // declined another, the mark recording `declined`, a decline refused while
@@ -94,7 +95,9 @@
 // does, so the topic is worked afresh and closed again before its gate shows
 // again, every engine item holding still. A decision changed since voids
 // nothing. A topic is refused its close while an experiment of its own is
-// still out. Ready to build stands on the landed spec alone
+// still out, and while a question standing on it, open or closed there, has
+// an experiment's result not yet taken in (experiment-question.cjs,
+// `resultsWaiting`). Ready to build stands on the landed spec alone
 // (spec-landed.cjs): its close is refused while `spec.md` holds changes that
 // have not landed, and keeps `spec_hash` and `cut_hash`, what the landed spec
 // and the cut held as it closed; its gate stands on a close neither has
@@ -135,6 +138,7 @@ const { directiveOf, checkDirective, recordDirective } = require('./directives.c
 const { confirmedAt } = require('./environment.cjs');
 const { closingPasses } = require('./agent-state.cjs');
 const { recordFaults } = require('./record-kept.cjs');
+const { resultsWaiting } = require('./experiment-question.cjs');
 const { commitStateTail, noteCommitOutcome, PROJECT_MANIFEST_SPEC } = require('./commit.cjs');
 const { messageOf } = require('../kernel/call.cjs');
 const { fingerprint } = require('../kernel/fingerprint.cjs');
@@ -249,19 +253,31 @@ function experimentsOut({ unit, manifest, topic }) {
 }
 
 /**
+ * Why a topic cannot close yet: a question standing on it whose experiment
+ * has reported and its result is not yet taken in, so the measured result
+ * would be lost (experiment-question.cjs, `resultsWaiting`); or null where
+ * none is.
+ * @param {Named} named
+ */
+function resultsUntaken({ cwd, unit, manifest, topic, warnings }) {
+  const waiting = resultsWaiting(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), manifest, warnings);
+  if (waiting.length === 0) return null;
+  return `${topic}'s experiment ${waiting.join(', ')} has reported, its result not yet taken in — the topic closes once each report is read and its result taken in, a measured finding citing it`;
+}
+
+/**
  * Why a mark of the closing pass is refused: no pass has reported on the
- * topic, the first being owed whatever the mark — but where a reader went
- * out and was lost, when the person closes without one, skipped or
- * declined; never where none went out; or, done, the topic opened
- * something since the latest pass was dispatched — a question asked or
- * moved to it, an answer replaced — and the person has not declined
- * another; or, given, it opened nothing, so there is no further pass to
- * decline. A decline kept holds once the topic opens nothing: a pass run
- * after it found nothing to open.
+ * topic, the first being owed whatever the mark (`firstOwed`); or, done,
+ * the topic opened something since the latest pass was dispatched — a
+ * question asked or moved to it, an answer replaced — and the person has
+ * not declined another; or, given, it opened nothing, so there is no
+ * further pass to decline. A decline kept holds once the topic opens
+ * nothing: a pass run after it found nothing to open.
  * @param {Named} named @param {Marking} marking
  */
-function passRefusal({ cwd, unit, topic }, { state, declined, kept = false }) {
-  const { run, lost, opened } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic));
+function passRefusal({ cwd, unit, topic, manifest }, { state, declined, kept = false }) {
+  const since = recordAt(manifest, ['decided', /** @type {string} */ (topic)])?.closed ?? null;
+  const { run, lost, opened } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), since);
   if (run === 0) return firstOwed(/** @type {string} */ (topic), lost, state === 'skipped' || declined);
   const moved = /** @type {number} */ (opened) > 0;
   if (state === 'skipped' || moved === declined || (declined && kept)) return null;
@@ -271,15 +287,19 @@ function passRefusal({ cwd, unit, topic }, { state, declined, kept = false }) {
 }
 
 /**
- * Why a closing pass mark is refused while none has reported, or null: a
- * mark closing without one, `without`, holds once a reader was lost.
+ * Why a closing pass mark is refused while none has reported, or null,
+ * counting the readers `lost` since the topic's last close: none lost, the
+ * first is owed; one lost, it is dispatched once more; two or more, the
+ * person may close without one, a mark closing without one, `without`,
+ * holding.
  * @param {string} topic @param {number} lost @param {boolean} without
  * @returns {string|null}
  */
 function firstOwed(topic, lost, without) {
   if (lost === 0) return `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
+  if (lost === 1) return `no closing pass has reported on ${topic}: its reader was lost — dispatch it once more, and mark it once its report is read`;
   if (without) return null;
-  return `no closing pass has reported on ${topic}: ${lost === 1 ? 'its reader was' : `${lost} of its readers were`} lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined`;
+  return `no closing pass has reported on ${topic}: ${lost} of its readers were lost — the person may close without one: skip it, or mark it --declined; or dispatch it once more, and mark it once its report is read`;
 }
 
 /**
@@ -451,7 +471,7 @@ const POINTS = Object.freeze({
       { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close' },
     ],
     shows: ownSkips,
-    refuses: experimentsOut,
+    refuses: (named) => experimentsOut(named) ?? resultsUntaken(named),
     seals: ({ cwd, unit, topic, warnings }) => ({ ledger_at: ledgerPast(stateRoot(cwd), /** @type {string} */ (unit), /** @type {string} */ (topic), Infinity, warnings).last }),
   },
   'ready-to-build': {
