@@ -22,6 +22,14 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.disc
 JSON
 ```
 
+#### If the ask is refused because the topic is decided
+
+The topic stays decided, entered only for what changed under its decisions: a new point reaches it as a message sent to it, which opens it again, and goes only on the person's word. Once it is sent, the topic is open, and any other point of this pause goes on as above.
+
+Load **[sending-a-message.md](sending-a-message.md)** and follow its instructions as written.
+
+→ On return, proceed to **A New Point**.
+
 ## Where Points Stand
 
 At a natural pause, move the points the talk has taken up to exploring, and those narrowing to one answer to converging, several in one call. A point is pending until then, and decided once a decision answers it. It takes nothing on stdin:

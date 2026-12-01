@@ -467,9 +467,9 @@ When unsure, it is not a break. Waiting a turn costs nothing; interrupting a thr
 
 ## H. Toward Closing
 
-#### If the entry's DATA read `stays decided` and nothing is open on the map
+#### If the topic is still decided
 
-The topic was never opened again and has nothing to close: the session ends back at the epic's menu, and a decision it was entered for that is still to settle waits for its next entry.
+It was entered only for its decisions resting on something since replaced, and nothing has opened it again: it has nothing to close. The session ends back at the epic's menu, and a decision it was entered for that is still to settle waits for its next entry.
 
 Bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
 
@@ -537,7 +537,7 @@ Their words are the loop's to take.
 
 → Return to **D. The Session Loop**.
 
-#### If nothing is open or held, the entry's DATA did not read `stays decided`, and the person asked to close in this message or `back` is `reading`
+#### If nothing is open or held, the topic is not still decided, and the person asked to close in this message or `back` is `reading`
 
 Nothing is open: the topic closes, and the close comes round, waiting for the closing reader where it is still reading.
 
@@ -657,7 +657,9 @@ Load **[a-message.md](a-message.md)** and follow its instructions as written.
 
 #### If it carries decisions something changed under
 
-Load **[affected-decisions.md](affected-decisions.md)** with settle = `one`, and follow its instructions as written.
+`settle` is `all` while the topic is still decided, entered for them alone: they are the session. Otherwise it is `one`.
+
+Load **[affected-decisions.md](affected-decisions.md)** with settle = `{settle}`, and follow its instructions as written.
 
 **If `result` is `open`:**
 
