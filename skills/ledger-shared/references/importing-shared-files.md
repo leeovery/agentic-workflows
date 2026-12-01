@@ -33,7 +33,17 @@ Nothing landed.
 
 #### If the refusal names what a shared folder holds that cannot land
 
-It says why for each: tell the person in a line. Nothing landed; once they have dealt with it, they share the folder again.
+It says why for each: tell the person in a line. Nothing landed yet: the folder lands once they have dealt with it.
+
+**STOP.** Wait for the person's answer.
+
+**If they have dealt with it:**
+
+→ Return to **A. Land the Paths**.
+
+**Otherwise:**
+
+Nothing lands.
 
 → Return to caller.
 
