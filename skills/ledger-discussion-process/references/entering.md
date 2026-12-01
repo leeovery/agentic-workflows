@@ -69,33 +69,11 @@ The rest the DATA names (the decided topics' records, discovery's logs, the spik
 
 ## C. What Was Lost
 
-An agent the DATA names `lost` went with the session that dispatched it, and will never report.
+#### If the DATA names a `lost` agent
 
-#### If a `lost` agent is not yet closed
+Load **[what-was-lost.md](what-was-lost.md)** and follow its instructions as written.
 
-Close it:
-
-```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs agent incorporate {work_unit} discussion {topic} {agent}
-```
-
-**If it is a review or a closing reader:**
-
-It is closed quietly: a later review, or the close, sends another.
-
-→ Return to **C. What Was Lost**.
-
-**If it is one half of a perspective pair:**
-
-The synthesis reads the pair whole, and this one never will be: close the other half too, `agent incorporate {work_unit} discussion {topic} {other_half}`, unread where it left a report. The opening names the pair in a line, never a half's report apart, and offers it again.
-
-→ Return to **C. What Was Lost**.
-
-**Otherwise:**
-
-A deep dive or a synthesis: the opening names it in a line, and offers it again.
-
-→ Return to **C. What Was Lost**.
+→ On return, proceed to **D. The Map**.
 
 #### Otherwise
 
