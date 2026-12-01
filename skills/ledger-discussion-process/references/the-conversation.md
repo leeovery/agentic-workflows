@@ -133,7 +133,7 @@ A later session opens with where the topic stands, from its map and where its lo
 
 ## D. The Session Loop
 
-This loop keeps the conversation on track: it runs once for each message of the person's, and the turn ends on your reply (**L. Your Reply**). Before you reply, work what the moment calls for: a pause's writes, a review that is due, what a break carries. In your reply, what the person said comes first, then what the pause or break brought, and a call put to them last, since it ends the turn.
+This loop keeps the conversation on track: it runs once for each message of the person's, and the turn ends on your reply (**L. Your Reply**). Before you reply, work what the moment calls for: a pause's writes, a review that is due, what a break carries. Your reply answers what the person said first, then what the pause or break brought, and a call put to them comes last, since it ends the turn.
 
 **Moving between points.** When a point feels explored, or a decision lands, say so and suggest where to go next from what is still open on the map. The person can follow it or go anywhere they like. After a decision lands, with more still open:
 
@@ -385,7 +385,7 @@ A natural break is stricter than a pause: a point where bringing something new i
 
 It is not one when:
 - you asked the person something and their answer hasn't come;
-- you are mid-way through exploring a point or an explanation;
+- you are mid-way through a point or an explanation;
 - the person is still working out their answer: "hold on", "let me think";
 - a new point has been taken up and its first exchange is under way: its momentum comes first.
 
