@@ -80,7 +80,7 @@ The closing pass has two readers: a fresh agent, unanchored by the conversation,
 
 The rows `agent scan` answered show whether a closing pass has reported on the topic before.
 
-#### If a `closing-pass` row has a report
+#### If a `closing-pass` row reads `reported` true
 
 A pass has read the topic at an earlier close: your own reads go on from it, and another is offered once they are done, where the topic has moved since (**J. Another Pass**).
 

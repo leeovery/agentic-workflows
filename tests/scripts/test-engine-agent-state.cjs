@@ -303,6 +303,20 @@ describe('engine agent — lifecycle store', () => {
       'created rides every row for freshness checks');
   });
 
+  it('every row the scan answers says whether it delivered a report: one in flight or closed with none not, one whose report landed or that recorded findings so', () => {
+    const [ended, running, read, drained] = ['ended', 'running', 'read', 'drained'].map((label) => runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', label]));
+    runJson(dir, ['incorporate', 'pay', 'discussion', 'alpha', ended.id]);
+    for (const { file } of [read, drained]) writeContent(dir, file);
+    runJson(dir, ['scan', 'pay', 'discussion', 'alpha']);
+    runJson(dir, ['ack', 'pay', 'discussion', 'alpha', drained.id, '--findings', 'F1']);
+    fs.rmSync(path.resolve(dir, drained.file));
+    const scan = runJson(dir, ['scan', 'pay', 'discussion', 'alpha']);
+    const reported = (/** @type {string} */ status) => scan[status].map((/** @type {{id: string, reported: boolean}} */ { id, reported: r }) => [id, r]);
+    assert.deepStrictEqual(['incorporated', 'in_flight', 'pending', 'acknowledged'].map(reported), [
+      [[ended.id, false]], [[running.id, false]], [[read.id, true]], [[drained.id, true]],
+    ]);
+  });
+
   it('incorporate closes from any live state: pending set-members and abandoned in-flight rows; a row closed already answered as its close left it, nothing written', () => {
     const pair = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'perspective', '--label', 'common-path', '--label', 'tail-risk']);
     for (const a of pair.agents) writeContent(dir, a.file);

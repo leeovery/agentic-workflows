@@ -1175,7 +1175,7 @@ function ownReads(sim, wu, topic, reads) {
 function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, ended = 0 } = {}) {
   const scan = closeBegun(sim, wu, topic);
   logged(sim, wu, topic, 'The topic comes to its close.');
-  const skipped = !scan.incorporated.some((/** @type {{kind: string}} */ { kind }) => kind === 'closing-pass') && firstReader(sim, wu, topic, ended);
+  const skipped = !scan.incorporated.some((/** @type {{kind: string, reported: boolean}} */ { kind, reported }) => kind === 'closing-pass' && reported) && firstReader(sim, wu, topic, ended);
   ownReads(sim, wu, topic, reads);
   if (skipped) return;
   const mark = ['checklist', 'done', 'decided', wu, topic, 'closing-pass'];

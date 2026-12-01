@@ -676,7 +676,7 @@ function inFlightStandings(cwd, workUnit, phase, topic) {
 /**
  * Scan: promote every in-flight row whose content file now exists, then
  * answer with the snapshot the surfacing protocol reads — the rows grouped
- * by state. Which row and which finding to take next is the protocol's
+ * by state, each saying whether it delivered a report (`reportBacked`). Which row and which finding to take next is the protocol's
  * judgment, made from lane order and what the conversation just touched.
  * A spec review's report is taken in as it reads; one that does not is
  * closed instead, with the refusal, answered under `refused` with the way
@@ -707,16 +707,17 @@ function scanAgents(cwd, workUnit, phase, topic) {
     }
     if (moved) saveState(cwd, workUnit, phase, topic, state);
 
-    const byStatus = (/** @type {string} */ s) => rows.filter((r) => r.status === s);
+    const dir = agentDir(cwd, workUnit, phase, topic);
+    const byStatus = (/** @type {string} */ s) => rows.filter((r) => r.status === s).map((r) => ({ ...publicRow(r), reported: reportBacked(r, dir) }));
 
     return {
       work_unit: workUnit,
       phase,
       topic,
-      in_flight: byStatus('in-flight').map(publicRow),
-      pending: byStatus('pending').map(publicRow),
-      acknowledged: byStatus('acknowledged').map(publicRow),
-      incorporated: byStatus('incorporated').map(publicRow),
+      in_flight: byStatus('in-flight'),
+      pending: byStatus('pending'),
+      acknowledged: byStatus('acknowledged'),
+      incorporated: byStatus('incorporated'),
       ...(refused.length > 0 ? { refused } : {}),
       // The dispatch check reads drained state and the arming verdict from
       // this one scan.
