@@ -10,28 +10,11 @@ require('./hermetic-env.cjs');
 
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { checkRaisingLoads } = require('./raise-checks.cjs');
+const { tempSkills } = require('./lint-world.cjs');
 
-/** @param {(dir: string) => void} fn */
-function withTemp(fn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'raise-checks-'));
-  try {
-    fn(dir);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-/** @param {string} dir @param {string} relPath @param {string[]} lines */
-function write(dir, relPath, lines) {
-  const p = path.join(dir, relPath);
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, lines.join('\n'));
-  return p;
-}
+const { withTemp, write } = tempSkills('raise-checks-');
 
 /** @param {{file: string, line: number, message: string}[]} v */
 const at = (v) => v.map((x) => `${x.file.split(path.sep).slice(-3).join('/')}:${x.line}`);

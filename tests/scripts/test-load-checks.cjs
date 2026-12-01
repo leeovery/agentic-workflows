@@ -10,28 +10,11 @@ require('./hermetic-env.cjs');
 
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { checkLoadLines, checkLoadFooters, checkInertLoadChrome } = require('./load-checks.cjs');
+const { tempSkills } = require('./lint-world.cjs');
 
-/** @param {(dir: string) => void} fn */
-function withTemp(fn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'load-checks-'));
-  try {
-    fn(dir);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-/** @param {string} dir @param {string} relPath @param {string} content */
-function write(dir, relPath, content) {
-  const p = path.join(dir, relPath);
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, content);
-  return p;
-}
+const { withTemp, write } = tempSkills('load-checks-');
 
 /** @param {{file: string, line: number, message: string}[]} violations */
 const report = (violations) => violations.map((v) => `  ${path.basename(v.file)}:${v.line} — ${v.message}`).join('\n');

@@ -17,7 +17,6 @@ require('./hermetic-env.cjs');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { RENDER_FORMS: FORMS } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
 const { HANDOFF_TARGETS } = require('../../skills/ledger-engine/scripts/domain/handoff.cjs');
@@ -30,6 +29,7 @@ const {
   LOAD_TARGET, STEP_HEADING, loadsOf, checkLoadLines, checkLoadFooters, checkInertLoadChrome,
 } = require('./load-checks.cjs');
 const { checkRaisingLoads } = require('./raise-checks.cjs');
+const { tempSkills } = require('./lint-world.cjs');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const DOT = '·'; // MIDDLE DOT (U+00B7)
@@ -1213,21 +1213,7 @@ function report(violations) {
 // Temp-fixture harness for negative tests
 // ---------------------------------------------------------------------------
 
-function withTemp(fn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'conv-lint-'));
-  try {
-    return fn(dir);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  }
-}
-
-function write(dir, relPath, content) {
-  const p = path.join(dir, relPath);
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, content);
-  return p;
-}
+const { withTemp, write } = tempSkills('conv-lint-');
 
 // ---------------------------------------------------------------------------
 // Corpus tests — every check must find zero violations on the audited tree,
