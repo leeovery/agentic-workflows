@@ -8,6 +8,10 @@ Putting something off for later: on the roadmap, or in the inbox.
 
 The roadmap is the person's timeline: placed on it, on a horizon they name, the item goes there now, from an epic's topic or a single-topic unit's alike. The inbox holds what is not yet decided, an idea, a bug or a quick-fix, for the person to triage later. A point of this topic goes on the roadmap: its question on the map, asked first where it is not, moves there, closing here. Several put off at once are taken together: those that belong together go to one item, each question moved to it, and one horizon is asked for them all, a horizon each only where the person splits them.
 
+After return, the caller reads:
+
+- `result` — `put` where something was put off; `nothing` where the person left it where it is.
+
 → Proceed to **A. Where It Goes**.
 
 ## A. Where It Goes
@@ -36,7 +40,7 @@ Ask them: the roadmap, or the inbox.
 
 **If they leave it where it is:**
 
-Nothing is put off.
+Nothing is put off. `result` is `nothing`.
 
 → Return to caller.
 
@@ -48,7 +52,7 @@ Their words take neither way: answer what they said.
 
 ## B. The Items
 
-Name each item going on the roadmap: a kebab-case `{item}`, one the roadmap does not hold yet, and a one-line `{summary}` saying it in the product's terms; `--kind` where it is a bug or a quick-fix. `{items}` is their names, comma-joined. The horizon is the person's.
+Name each item going on the roadmap: a kebab-case `{item}`, one the roadmap does not hold yet, and a one-line `{summary}` saying it in the product's terms; its `kind` where it is a bug or a quick-fix. `{items}` is their names, comma-joined. The horizon is the person's.
 
 #### If they named a horizon for them
 
@@ -70,7 +74,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick --park 
 
 → Proceed to **D. Ask for One**.
 
-#### If they picked a new horizon
+#### If they picked a new horizon and named it in the same words
+
+That label is every item's horizon: it is never asked for again.
+
+→ Proceed to **E. On the Roadmap**.
+
+#### If they picked a new horizon and named none
 
 → Proceed to **D. Ask for One**.
 
@@ -100,7 +110,7 @@ Each item takes the label named for it.
 
 **If they leave them where they are:**
 
-They stay here.
+They stay here. `result` is `nothing`.
 
 → Return to caller.
 
@@ -112,13 +122,27 @@ Their words name no horizon: answer what they said.
 
 ## E. On the Roadmap
 
-Add each item, on its horizon:
+Write every item, each on its horizon, to `.ledger/.cache/{work_unit}/discussion/{topic}/roadmap-items.json`, then add them all in one call:
 
-```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs roadmap add {item} --horizon "{horizon}" --summary "{summary}" [--kind {kind:[bug|quick-fix]}] --origin park:{work_unit} --source {work_unit}/topics/{topic}
+```json
+[{"name": "{item}", "horizon": "{horizon}", "summary": "{summary}", "kind": "{kind:[bug|quick-fix]}", "origin": "park:{work_unit}", "sources": ["{work_unit}/topics/{topic}"]}]
 ```
 
-Say the line its answer's `said` holds. Where it holds a question of this topic's, move each to the item:
+`kind` is left out of an idea's entry.
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs roadmap add-batch --file .ledger/.cache/{work_unit}/discussion/{topic}/roadmap-items.json
+```
+
+#### If the batch is refused
+
+Nothing landed. Put right what the refusal names, a name the roadmap already holds taking another, and write the file again.
+
+→ Return to **E. On the Roadmap**.
+
+#### Otherwise
+
+Say the line each item of its answer's `added` holds in `said`. Where an item holds a question of this topic's, move each to it:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger move {work_unit}.discussion.{topic} --question {id} --to roadmap:{item} <<'JSON'
@@ -126,11 +150,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger move {work_unit}.dis
 JSON
 ```
 
-#### If some were put off for the inbox
+`result` is `put`.
+
+**If some were put off for the inbox:**
 
 → Proceed to **F. In the Inbox**.
 
-#### Otherwise
+**Otherwise:**
 
 → Return to caller.
 
@@ -143,5 +169,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs inbox capture {kind:[idea|b
 {text}
 ITEM
 ```
+
+`result` is `put`.
 
 → Return to caller.

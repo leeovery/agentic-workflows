@@ -503,9 +503,7 @@ Load **[filling-gaps.md](filling-gaps.md)** from **The Handover**, and follow it
 
 **If they put points on the roadmap:**
 
-Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
-
-→ On return, proceed to **H. Toward Closing**.
+→ Proceed to **N. Points Put Off**.
 
 **Otherwise:**
 
@@ -754,3 +752,19 @@ The person turned to something else, or settling stopped on a point they are tal
 There was nothing to offer, or they declined it: reply to what they said.
 
 → Return to **L. Your Reply**.
+
+## N. Points Put Off
+
+The person puts open points on the roadmap, from the ways the topic can close.
+
+Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
+
+#### If `result` is `nothing`
+
+They left the points where they are: reply to what they said.
+
+→ Return to **L. Your Reply**.
+
+#### Otherwise
+
+→ Return to **H. Toward Closing**.
