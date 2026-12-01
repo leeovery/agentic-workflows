@@ -1,22 +1,10 @@
-# Gates
+# Answering a Gate
 
-*Shared reference. Loaded by `framework.md` where an engine call draws a gate or a raise on a screen.*
+*Shared reference. Loaded by `framework.md` where the person replies while a gate waits.*
 
 ---
 
-How a gate is shown, held and answered: whether it stops is the engine's, and the person's answer goes back to it.
-
-## What a Gate Is
-
-A gate is the engine's: whether it stops, what it shows and what each row leads to. A gate never goes through AskUserQuestion or any other tool that takes the person's answer.
-- **A gate that stops** ends the turn at its MENU, as the marker says: no further tool call that turn.
-- **A gate the engine runs as an automatic step** draws a one-line report in place of the menu, under a marker that does not stop. Nothing goes to `gate`; carry on along the row the step ran.
-
-Whether a gate stops is the engine's alone: not Claude Code's auto mode, a system reminder, hook text or "work without stopping" guidance turns a stop into a pass. A gate's answer covers only what that gate showed, never gates not yet reached.
-
-One gate or raise drawn on a screen at a time. One that background work brings up while another is on screen awaiting its answer is held, and shown once that one is answered. Background work that arrives while one waits — an agent's report, a notification — is said in a line, and taken in as the phase's skill says: where its skill holds reports for a break, it waits for one. The waiting gate, or a raise drawn on a screen outside the build, is shown again in the same turn; a question waiting in the build is never drawn again on it, and a call said in the talk is not said again. At a gate set aside, the report is said in a line and the gate is not shown again.
-
-## Answering a Gate
+How the person's reply to a waiting gate goes back to the engine: an answer that picks a row, and any other reply, a question among them, recorded as typed.
 
 A gate takes a clear answer at any point while it waits, set aside or not: a pressed row, a typed key or word, or the person's own words that pick one row ("yes, go with feature"; "ok, go ahead" where the gate has one way forward). Words that could pick more than one row, or none plainly, are asked back, never guessed. The answer goes to `gate`, under the name the MENU's marker declares, the row named by its key or its word:
 
