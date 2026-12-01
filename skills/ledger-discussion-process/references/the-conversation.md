@@ -423,6 +423,18 @@ When unsure, it is not a break. Waiting a turn costs nothing; interrupting a thr
 
 ## H. Toward Closing
 
+#### If the entry's DATA read `stays decided` and nothing is open on the map
+
+The topic was never opened again and has nothing to close: the session ends back at the epic's menu, and a decision it was entered for that is still to settle waits for its next entry.
+
+Bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Then say in a line what changed: each call of yours replaced, and what replaced a decision of theirs. Mark the calls you named looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`.
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}
+```
+
 #### If points are still open on the map that no experiment measures
 
 Name what is still open, and offer the ways it can close: you settle what is left, points go on the roadmap, or you carry on talking them through. A point an experiment still measures waits on its report; one whose result is in waits for it to be taken in, at the next break.
@@ -473,7 +485,7 @@ Their words are the loop's to take.
 
 → Return to **D. The Session Loop**.
 
-#### If nothing is open or held, and the person asked to close in this message or `back` is `reading`
+#### If nothing is open or held, the entry's DATA did not read `stays decided`, and the person asked to close in this message or `back` is `reading`
 
 Nothing is open: the topic closes, and the close comes round, waiting for the closing reader where it is still reading.
 
