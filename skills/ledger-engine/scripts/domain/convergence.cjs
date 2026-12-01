@@ -39,9 +39,11 @@
 //   asked where it is a point from before or a soft decision, as its raise
 //   would be: those the rule lets proceed, or sends Claude to check, Claude
 //   would settle; the rest come to the person. A question an experiment
-//   holds — still running, or reported with its result not yet taken in
-//   (9.1.11, experiment-question.cjs `holding`) — is neither: it waits on
-//   that experiment, labelled for nothing. No blind draw enters it: at
+//   holds (9.1.11, experiment-question.cjs `holding`) is neither, labelled
+//   for nothing: one still running, it waits on that experiment, and the
+//   topic with it before it closes; one reported, its result not yet taken
+//   in, has that result read first, then is raised as the rest are. No
+//   blind draw enters the forecast: at
 //   settle time a point may still be asked blind, which the offer's DATA
 //   says (projections/convergence.cjs). An offer whose forecast has Claude
 //   settle none of them, waiting or coming to the person, would settle
@@ -89,10 +91,11 @@ const { offerTalk, nothingToSettleTalk, NOTHING_OPEN_TALK } = require('./project
 /** The topic as it stands: the run of agreements, its open questions, and whether one of them was open at the person's latest yes. @typedef {{run: number, open: Open[], settling: boolean}} Standing */
 /**
  * What the rule forecasts for an open question: its short id, its kind —
- * none for one that waits — and where it goes: Claude's to settle, the
- * person's, or waiting on the experiment holding it, by its title,
- * `experiment`, null for any other.
- * @typedef {{short: string, kind: Kind|null, goes: 'mine'|'yours'|'waits', experiment: string|null}} Forecast
+ * none for one an experiment holds — and where it goes: Claude's to
+ * settle, the person's, waiting on the experiment still running, or read
+ * first, the experiment's result in; the experiment holding it by its
+ * title, `experiment`, null for any other.
+ * @typedef {{short: string, kind: Kind|null, goes: 'mine'|'yours'|'waits'|'read', experiment: string|null}} Forecast
  */
 
 const PHASE = 'discussion';
@@ -216,7 +219,8 @@ function offerDue(cwd, unit, topic) {
 /**
  * What the ask rule forecasts for each of the questions `open` on the
  * topic `topic` of `unit` (the header's), as the counts stand now for the
- * session's model: one an experiment holds waiting on it, unlabelled.
+ * session's model: one an experiment holds, unlabelled, waiting on it
+ * where it runs, read first where it has reported.
  * @param {string} cwd @param {string} unit @param {string} topic @param {Open[]} open
  * @returns {Forecast[]}
  */
@@ -229,7 +233,7 @@ function forecastOf(cwd, unit, topic, open) {
   const ruled = open.filter(({ measured }) => measured === null);
   const labels = new Map(labelsAtOnce(ruled.map(({ text }) => questionText(text, []))).map((label, i) => [ruled[i].id, label]));
   return open.map(({ id, short, measured, from_before: fromBefore, lean }) => {
-    if (measured !== null) return { short, kind: null, goes: 'waits', experiment: measured.title };
+    if (measured !== null) return { short, kind: null, goes: measured.stands === 'running' ? 'waits' : 'read', experiment: measured.title };
     const label = /** @type {import('./labeller.cjs').Label|null} */ (labels.get(id));
     const { decision } = rule({ sort: 'several' }, {
       label, place: { unit, phase: PHASE, topic }, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: fromBefore, lean, checked: false, project, counts, settings, care,

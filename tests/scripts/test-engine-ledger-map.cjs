@@ -20,7 +20,7 @@ require('./hermetic-env.cjs');
 
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
-const { ok, refuses, cleanupFixture } = require('./engine-harness.cjs');
+const { ok, refuses, cleanupFixture, layout, writeState } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 
 const { UNIT, SESSION, MADE, NOTE, SPACE, PHASES, ids, ledgerReadHelpers, ledgerWorld } = require('./ledger-world.cjs');
@@ -264,5 +264,21 @@ describe('a question an experiment measures (9.1.11)', () => {
     measuring('concluded');
     decide(NOTE, reworded, 'In 4 ms.', [], { by: 'person' });
     assert.deepStrictEqual(waits(), [[snapping, null], [reworded, null]]);
+  });
+  it('dates an abandonment\'s mark by the entries of the topic its question stands on, whatever the topic whose series holds it does: moved, its mark ends at its new topic\'s next entry', () => {
+    const syncing = ask(NOTE, 'Do notes sync across Macs?');
+    createManifest(dir, UNIT, {
+      work_type: 'epic', phases: { ...PHASES, experiment: { items: { 'note-window': { status: 'in-progress', experiments: { E1: { slug: 'sync-cost', status: 'abandoned', reason: 'moot', abandoned_at: '2026-11-02T00:00:00.000Z', question: full(syncing) } } } } } },
+    });
+    write('move', NOTE, ['--question', syncing, '--to', 'space-homing'], MADE);
+    const entered = (/** @type {string} */ topic, /** @type {string} */ at) => writeState(dir, layout.cache(UNIT, 'discussion', topic, 'entered.json'), JSON.stringify({ at, first: at }));
+    const mark = () => read('map', UNIT, 'space-homing').questions.find((/** @type {Record<string, unknown>} */ r) => r.id === syncing)?.waiting_on;
+
+    entered('note-window', '2026-11-01T00:00:00.000Z');
+    entered('space-homing', '2026-11-01T00:00:00.000Z');
+    const beforeItsEntry = mark();
+    entered('space-homing', '2026-11-03T00:00:00.000Z');
+
+    assert.deepStrictEqual([beforeItsEntry, mark()], [{ experiment: 'E1', stands: 'abandoned' }, null]);
   });
 });

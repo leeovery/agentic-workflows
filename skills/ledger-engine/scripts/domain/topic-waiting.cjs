@@ -8,13 +8,13 @@
 // - the entries of the topic an answer replaced since holds against, each
 //   with where it stands, the topics it waits on and what changed under it
 //   (ledger-affected.cjs, `ledger affected`);
-// - the experiments whose result waits to be taken in on it, their
-//   questions standing on it open or closed — the set its close refuses on
-//   — and those of its series abandoned that still mark their questions —
-//   since the entry before the topic's last, so the session an entry opens
-//   still names what that entry named — each with its title, how it ended
-//   and, reported, its report as an absolute path (experiment-question.cjs,
-//   `reportsToTakeIn`, `reportedOn`, `markedSince`);
+// - the experiments whose questions stand on it, open or closed: those
+//   whose result waits to be taken in — the set its close refuses on — and
+//   those abandoned that still mark their questions — since the entry
+//   before the topic's last, so the session an entry opens still names
+//   what that entry named — each with its title, how it ended and,
+//   reported, its report as an absolute path (experiment-question.cjs,
+//   `reportsToTakeIn`, `marksOn`);
 // - Claude's calls on it no look on this machine has shown, moving no mark
 //   (ledger-since.cjs, `ledger since`).
 // It writes nothing; what a landing its reads finished said rides as

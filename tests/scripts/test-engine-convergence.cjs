@@ -12,8 +12,10 @@
 // answer, a rerun or outside a topic's discussion; the offer said in the
 // talk where it is due, DATA alone and refused anywhere else, its forecast
 // the rule's on each open question, each labelled at once, under the
-// person's care entries, a question an experiment holds waiting on it,
-// nothing open or nothing to settle said in its DATA (16.8.2, 16.8.9,
+// person's care entries, a question an experiment still running measures
+// waiting on it, and the topic with it before it closes, one whose
+// experiment has reported having its result read first, nothing open or
+// nothing to settle said in its DATA (16.8.2, 16.8.9,
 // 16.S25, 9.1.11); the yes logged in the trust log as stated intent, keyed
 // by the project, each yes its own event (16.8.6, 16.S26, 16.S45), and the
 // no kept in the topic's cache, no offer coming until the next run (16.8.4,
@@ -51,6 +53,7 @@ const { labelAnswers } = require('./labels.cjs');
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
 const decisionPoint = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { offerDue } = require(path.join(SCRIPTS, 'domain/convergence.cjs'));
+const { offerTalk } = require(path.join(SCRIPTS, 'domain/projections/convergence.cjs'));
 const { appendEntry } = require(path.join(SCRIPTS, 'domain/ledger.cjs'));
 const { newId, shortIds } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
 const { TRUST_LOG } = require(path.join(SCRIPTS, 'domain/trust-log.cjs'));
@@ -202,6 +205,15 @@ const shortOf = (name) => /** @type {string} */ (shortIds(entries().map(({ id })
 
 /** The DATA line the offer `out` gives the open question `name`. @param {string} out @param {keyof typeof OPEN} name */
 const forecastFor = (out, name) => sectionOf(out, 'DATA').split('\n').find((line) => line.startsWith(`open ${shortOf(name)}: `));
+
+/** The Placement experiment spawned on the open question `name`, walked through `steps` from its spawn. @param {keyof typeof OPEN} name @param {string[][]} [steps] */
+function measuring(name, steps = []) {
+  const problem = statePath(dir, '.cache', UNIT, 'discussion', TOPIC, 'problem.md');
+  fs.mkdirSync(path.dirname(problem), { recursive: true });
+  fs.writeFileSync(problem, '# Problem — where a note opens\n');
+  ok(dir, ['experiment', 'create', UNIT, TOPIC, '--slug', 'placement', '--from', 'discussion', '--question', shortOf(name), '--problem', problem], { env: conversation() });
+  for (const [verb, ...flags] of steps) ok(dir, ['experiment', verb, UNIT, TOPIC, 'E1', ...flags], { env: conversation() });
+}
 
 /** Claude's call on the open question `text`, leaning to its first row. @param {string} text */
 const callOn = (text) => ({
@@ -514,24 +526,41 @@ describe('settling (16.8.5)', () => {
     assert.deepStrictEqual([bin.decision, bin.reason], ['ask', DANGER]);
   });
 
-  it('9.1.11: a question an experiment still running measures always comes to the person — the forecast has it wait on the experiment, by its title, counted apart and left out of what the yes brings the person; its raise under the rule asks, naming the experiment', async (t) => {
+  it('9.1.11: a question an experiment still running measures always comes to the person — the forecast has it wait on the experiment, by its title, counted apart and left out of what the yes brings the person, the yes saying the topic waits on it before it closes; its raise under the rule asks, naming the experiment', async (t) => {
     undrawn(t);
     logOf((h) => settling(h, 8));
-    const problem = statePath(dir, '.cache', UNIT, 'discussion', TOPIC, 'problem.md');
-    fs.mkdirSync(path.dirname(problem), { recursive: true });
-    fs.writeFileSync(problem, '# Problem — where a note opens\n');
-    ok(dir, ['experiment', 'create', UNIT, TOPIC, '--slug', 'placement', '--from', 'discussion', '--question', shortOf('opens'), '--problem', problem], { env: conversation() });
+    measuring('opens');
 
     const out = dueOffer();
     const measured = (await raised(NOTE, ['--answers', made.open.opens], callOn(OPEN.opens), conversation({ CLAUDE_STUB_ANSWERS: LABELS }))).res;
 
     assert.deepStrictEqual(sectionOf(out, 'DATA').split('\n').slice(0, 2), [
       'counts: 8 open: I\'d settle 2; 5 come to you — 2 looks, 1 danger, 1 contract, 1 of a kind I couldn\'t tell; 1 waits on its experiment.',
-      `yes: Settle the rest — my 2 go in the ledger, your 5 come one at a time, then the decided screen — convergence accept ${UNIT} ${TOPIC}`,
+      `yes: Settle the rest — my 2 go in the ledger, your 5 come one at a time, then the topic waits on its experiment before it comes to the decided screen — convergence accept ${UNIT} ${TOPIC}`,
     ]);
     assert.deepStrictEqual([forecastFor(out, 'opens'), forecastFor(out, 'scrolls'), measured.decision, measured.reason, measured.always], [
       `open ${shortOf('opens')}: waits on the Placement experiment`, `open ${shortOf('scrolls')}: mine, behaviour`, 'ask', 'The Placement experiment, still running, measures this question, so it comes to you.', true,
     ]);
+  });
+
+  it('9.1.11: a question whose experiment has reported, its result not yet taken in, is no wait — the forecast has its result in and read first, by the experiment\'s title, counted apart from one still running, the yes reading it first and the topic waiting on nothing before it closes', () => {
+    logOf((h) => settling(h, 8));
+    measuring('opens', [['advance'], ['approve'], ['advance'], ['conclude', '--verdict', 'the cursor wins']]);
+
+    const out = dueOffer();
+
+    assert.deepStrictEqual([...sectionOf(out, 'DATA').split('\n').slice(0, 2), forecastFor(out, 'opens')], [
+      'counts: 8 open: I\'d settle 2; 5 come to you — 2 looks, 1 danger, 1 contract, 1 of a kind I couldn\'t tell; 1 has its experiment\'s result in, read first.',
+      `yes: Settle the rest — the result in read first, my 2 go in the ledger, your 5 come one at a time, then the decided screen — convergence accept ${UNIT} ${TOPIC}`,
+      `open ${shortOf('opens')}: the Placement experiment's result is in — read first`,
+    ]);
+  });
+
+  it('9.1.11: a feature\'s yes, its questions waiting on experiments still running, says the topic waits on them before it closes into its spec', () => {
+    const waiting = (/** @type {string} */ short) => ({ short, kind: null, goes: /** @type {const} */ ('waits'), experiment: 'Placement' });
+    const out = offerTalk({ unit: FEATURE, topic: FEATURE, run: 8, forecast: [{ short: 'a1', kind: 'behaviour', goes: 'mine', experiment: null }, waiting('b2'), waiting('c3')], intoSpec: true, warnings: [] });
+
+    assert.strictEqual(sectionOf(out, 'DATA').split('\n')[1], `yes: Settle the rest — my 1 goes in the ledger, then the topic waits on their experiments before it closes into its spec — convergence accept ${FEATURE} ${FEATURE}`);
   });
 });
 

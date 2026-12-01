@@ -6,16 +6,18 @@
 // convergence` read (convergence.cjs): the counts — how many points are
 // open, how many Claude would settle, which still come to the person by
 // the rule, by kind, the most first, kinds tied in the order the labeller
-// composes them and a question of no kind last, and how many wait on an
-// experiment; what yes does — settling the rest: Claude's in the ledger,
-// the person's one at a time, those waiting on an experiment counted in
-// neither, then the close: an epic's topic's decided screen, a feature's
-// close into its spec — and what no does, each with the verb that records
-// it; the run it comes after; that the forecast is the rule's as the
-// counts stand now, so at settle time a point may still be asked blind and
-// come to the person, its reveal saying why; and each open question by its
-// short id, with what the rule forecasts for it and its kind, or the
-// experiment it waits on. Where Claude would settle none,
+// composes them and a question of no kind last, how many wait on an
+// experiment still running, and how many have their experiment's result
+// in, read first; what yes does — settling the rest: the results in read
+// first, Claude's in the ledger, the person's one at a time, then the
+// close: an epic's topic's decided screen, a feature's close into its
+// spec, the topic waiting before it on any experiment still running — and
+// what no does, each with the verb that records it; the run it comes
+// after; that the forecast is the rule's as the counts stand now, so at
+// settle time a point may still be asked blind and come to the person, its
+// reveal saying why; and each open question by its short id, with what
+// the rule forecasts for it and its kind, the experiment it waits on, or
+// the one whose result is in. Where Claude would settle none,
 // `nothing_to_settle: true` with the counts and the forecast; where nothing
 // is open, `nothing_open: true`.
 // ---------------------------------------------------------------------------
@@ -53,33 +55,55 @@ function byKind(yours) {
 }
 
 /**
- * The forecast's line: how many are open, how many Claude would settle,
- * which come to the person, by kind, and how many wait on an experiment —
- * a part that holds every open question said as all of them.
- * @param {number} open @param {number} mine @param {Forecast[]} yours @param {number} waits
+ * The offer's questions split: how many Claude would settle, those that
+ * come to the person, how many wait on an experiment still running, and how
+ * many have their experiment's result in, read first.
+ * @typedef {{mine: number, yours: Forecast[], waits: number, read: number}} Split
  */
-function forecastLine(open, mine, yours, waits) {
+
+/**
+ * The forecast's line: how many are open, how many Claude would settle,
+ * which come to the person, by kind, how many wait on an experiment, and
+ * how many have its result in — a part that holds every open question said
+ * as all of them.
+ * @param {number} open @param {Split} split
+ */
+function forecastLine(open, { mine, yours, waits, read }) {
   const all = open === 1 ? 'it' : `all ${open}`;
   const counted = (/** @type {number} */ n) => (n === open ? all : `${n}`);
   const parts = [
     ...(mine === 0 ? [] : [`I'd settle ${counted(mine)}`]),
     ...(yours.length === 0 ? [] : [`${counted(yours.length)} ${agreeing(yours.length, 'comes', 'come')} to you — ${byKind(yours)}`]),
     ...(waits === 0 ? [] : [`${counted(waits)} ${agreeing(waits, 'waits', 'wait')} on ${agreeing(waits, 'its experiment', 'their experiments')}`]),
+    ...(read === 0 ? [] : [`${counted(read)} ${agreeing(read, 'has its experiment\'s result', 'have their experiments\' results')} in, read first`]),
   ];
   return `${open} open: ${parts.join('; ')}.`;
 }
 
 /**
- * What settling the rest does, as the yes says it, the close it comes to:
- * `intoSpec`, a feature's topic closing into its spec, else the decided
- * screen.
- * @param {number} mine @param {number} yours @param {boolean} intoSpec
+ * The close settling the rest comes to: `intoSpec`, a feature's topic
+ * closing into its spec, else the decided screen — the topic waiting first
+ * on any experiment still running.
+ * @param {number} waits @param {boolean} intoSpec
  */
-function settled(mine, yours, intoSpec) {
+function closeOf(waits, intoSpec) {
+  if (waits === 0) return intoSpec ? 'then the topic closes into its spec' : 'then the decided screen';
+  const close = intoSpec ? 'closes into its spec' : 'comes to the decided screen';
+  return `then the topic waits on ${agreeing(waits, 'its experiment', 'their experiments')} before it ${close}`;
+}
+
+/**
+ * What settling the rest does, as the yes says it: the results in read
+ * first, Claude's in the ledger, the person's one at a time, then the
+ * close.
+ * @param {Split} split @param {boolean} intoSpec
+ */
+function settled({ mine, yours, waits, read }, intoSpec) {
   const parts = [
+    ...(read === 0 ? [] : [`${agreeing(read, 'the result', `the ${read} results`)} in read first`]),
     ...(mine === 0 ? [] : [`my ${mine} ${agreeing(mine, 'goes', 'go')} in the ledger`]),
-    ...(yours === 0 ? [] : [`your ${yours} ${agreeing(yours, 'comes', 'come')} one at a time`]),
-    intoSpec ? 'then the topic closes into its spec' : 'then the decided screen',
+    ...(yours.length === 0 ? [] : [`your ${yours.length} ${agreeing(yours.length, 'comes', 'come')} one at a time`]),
+    closeOf(waits, intoSpec),
   ];
   return `Settle the rest — ${parts.join(', ')}`;
 }
@@ -100,9 +124,11 @@ function offerLines(run, forecast, warnings) {
   ];
 }
 
-/** An open question's forecast line: Claude's or the person's, and its kind; or waiting on its experiment, by its title. @param {Forecast} forecast */
+/** An open question's forecast line: Claude's or the person's, and its kind; or, by its title, waiting on its experiment or its experiment's result in. @param {Forecast} forecast */
 function openLine({ short, kind, goes, experiment }) {
-  return goes === 'waits' ? `open ${short}: waits on the ${experiment} experiment` : `open ${short}: ${goes}, ${kind ?? 'no kind'}`;
+  if (goes === 'waits') return `open ${short}: waits on the ${experiment} experiment`;
+  if (goes === 'read') return `open ${short}: the ${experiment} experiment's result is in — read first`;
+  return `open ${short}: ${goes}, ${kind ?? 'no kind'}`;
 }
 
 /**
@@ -112,11 +138,10 @@ function openLine({ short, kind, goes, experiment }) {
  * @typedef {{unit: string, topic: string, run: number, forecast: Forecast[], intoSpec: boolean, warnings: string[]}} Offer
  */
 
-/** The offer's questions split: how many Claude would settle, those that come to the person, and how many wait on an experiment. @param {Forecast[]} forecast */
+/** The offer's questions split (`Split`). @param {Forecast[]} forecast @returns {Split} */
 function splitOf(forecast) {
-  const yours = forecast.filter(({ goes }) => goes === 'yours');
-  const waits = forecast.filter(({ goes }) => goes === 'waits').length;
-  return { mine: forecast.length - yours.length - waits, yours, waits };
+  const count = (/** @type {Forecast['goes']} */ goes) => forecast.filter((at) => at.goes === goes).length;
+  return { mine: count('mine'), yours: forecast.filter(({ goes }) => goes === 'yours'), waits: count('waits'), read: count('read') };
 }
 
 /**
@@ -125,10 +150,10 @@ function splitOf(forecast) {
  * @returns {string}
  */
 function offerTalk({ unit, topic, run, forecast, intoSpec, warnings }) {
-  const { mine, yours, waits } = splitOf(forecast);
+  const split = splitOf(forecast);
   return dataSection([
-    `counts: ${forecastLine(forecast.length, mine, yours, waits)}`,
-    `yes: ${settled(mine, yours.length, intoSpec)} — convergence accept ${unit} ${topic}`,
+    `counts: ${forecastLine(forecast.length, split)}`,
+    `yes: ${settled(split, intoSpec)} — convergence accept ${unit} ${topic}`,
     `no: ${NOT_YET} — convergence decline ${unit} ${topic}`,
     ...offerLines(run, forecast, warnings),
   ]);
@@ -142,10 +167,9 @@ function offerTalk({ unit, topic, run, forecast, intoSpec, warnings }) {
  * @returns {string}
  */
 function nothingToSettleTalk(forecast, warnings) {
-  const { yours, waits } = splitOf(forecast);
   return dataSection([
     'nothing_to_settle: true',
-    `counts: ${forecastLine(forecast.length, 0, yours, waits)}`,
+    `counts: ${forecastLine(forecast.length, splitOf(forecast))}`,
     ...forecast.map(openLine),
     ...warnings.map((warning) => `warning: ${warning}`),
   ]);
