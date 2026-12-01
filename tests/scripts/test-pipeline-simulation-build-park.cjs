@@ -6,15 +6,17 @@
 // out by `task worktree` from a worktree made at the default branch.
 // One builder stopping, the orchestrator recording the stop, the task
 // failed on the board until it adds what the task needs and sends its
-// builder back in, the task text as written (13.S16, 20.4.9); the other's
+// builder back in, the task text as written (13.S16, 20.4.9), the loop then
+// taking what can start; the other's
 // builder finding a decision of the unit's own record wrong, replaced
 // through a raise at the build's place parking its task — never a message,
 // which the spec refuses — the one line said (12.S44, 12.S30), its pair
 // passing it while it waits. The other task landing with the question
 // waiting beneath its summary; nothing left to go on, the stop report
 // drawn; the person, ready, answering against the lean — the parked task
-// changed under its passed round, so its builder builds what changed, its
-// account refused, and its pair reads it again (12.1.4); its brief then
+// changed under its passed round, so its builder builds what changed and
+// the loop goes on from what can start, its account refused, and its pair
+// reads it again (12.1.4); its brief then
 // saying to merge the chain's tip back before its account, the merge
 // finished through the commit door under the task; the builder reporting
 // it merged, the loop going on from the top of its landing, the account
@@ -99,6 +101,7 @@ describe('pipeline simulation: the build with two tasks side by side', () => {
     sim.run(['task', 'add', WU, '1.1', '--file', sim.write(`.ledger/.cache/${WU}/build/addition.md`, 'An entry is shown by its id.\n'), '--by', 'orchestrator']);
     assert.ok(briefOf(sim, loop.brief(['builder', WU, '1.1'])).includes('## Added by the orchestrator\n\nAn entry is shown by its id.'), 'the builder goes back in with the addition on its task');
     assert.deepStrictEqual([stopped, stateOf()], ['failed', 'building'], 'failed from the stop until its builder is sent back in');
+    sim.run(['task', 'ready', WU]);
     const shown = sim.run(['task', 'show', WU, '1.1']);
     assert.deepStrictEqual([shown.text, shown.additions.map((/** @type {{by: string}} */ a) => a.by)], [written, ['orchestrator']], 'the task as written, the addition the orchestrator\'s');
 
@@ -142,6 +145,7 @@ describe('pipeline simulation: the build with two tasks side by side', () => {
       '18.S68: the decision settled in the build, the feature never back to its discussion, and manage offers it cancel alone');
     sim.read(['ledger', 'affected', WU]);
     const back = briefOf(sim, loop.brief(['builder', WU, '1.2']));
+    sim.run(['task', 'ready', WU]);
     assert.match(back, /The task changed after your reviewers passed it in round 1/);
     assert.doesNotMatch(back, /it has landed/);
     sim.refuses(['task', 'account', WU, '1.2'], /changed after round 1 passed/);
