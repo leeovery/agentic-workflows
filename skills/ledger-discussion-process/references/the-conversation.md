@@ -229,7 +229,15 @@ Load **[filling-gaps.md](filling-gaps.md)** from **Settling Each Point**, with h
 
 → On return, proceed to **D. The Session Loop**.
 
-**If the answer carried `convergence` and no settling is in force:**
+**If no settling is in force and their message also asks to close:**
+
+The answer is taken, and the close they asked for comes next, as asking to close takes it: what the message settled is recorded first, then what is waiting is read.
+
+Load **[recording.md](recording.md)** and follow its instructions as written.
+
+→ On return, proceed to **I. What Is Waiting**.
+
+**If the answer carried `convergence` and no settling is in force and their message does not ask to close:**
 
 → Proceed to **M. Your Offer**.
 
@@ -249,11 +257,11 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 #### If the person asks to close
 
-What their message settled is recorded first, as at a pause, so nothing it closed is named as open.
+What their message settled is recorded first, as at a pause, so nothing it closed is named as open; then what is waiting is read, so the close never runs over something that came in. Where something waits, the break takes it in first, one item, and your reply says the close waits on it.
 
 Load **[recording.md](recording.md)** and follow its instructions as written.
 
-→ On return, proceed to **H. Toward Closing**.
+→ On return, proceed to **I. What Is Waiting**.
 
 #### If the person signs off for now
 
@@ -559,7 +567,7 @@ What the entry's `topic waiting` answered, and the reports its DATA named `lande
 
 → Proceed to **J. What a Break Carries**.
 
-#### If the topic's shape is not agreed and `back` is `none`
+#### If the topic's shape is not agreed and `back` is `none` and the person did not ask to close in this message
 
 Only the reports the latest `agent scan` answered and a plain search's report can wait: earlier work is context for the talk, whatever its shape. What `topic waiting` answers waits for the shape to be agreed.
 
@@ -677,7 +685,13 @@ Make it now, as the record of the person says; it lands only on their yes, and t
 
 → Proceed to **L. Your Reply**.
 
-#### If nothing is waiting, and points are still open on the map or an experiment the topic has out holds the close
+#### If nothing is waiting and the person asked to close in this message
+
+Nothing that came in holds the close.
+
+→ Return to **H. Toward Closing**.
+
+#### If nothing is waiting, and points are still open on the map or an experiment the topic has out holds the close, and the person did not ask to close in this message
 
 Carry on with the talk; what holds the close was said when it came up, and is not said again here.
 
