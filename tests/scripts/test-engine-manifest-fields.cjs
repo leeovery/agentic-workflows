@@ -623,6 +623,27 @@ describe('experiment state and the instants are vocabulary-guarded', () => {
     assert.strictEqual(readWorkUnit(dir, 'pay').phases.experiment.items.pay.experiments, undefined, 'nothing persisted');
   });
 
+  it('an abandoned record holds when it was abandoned: a set or an apply abandoning it stamps abandoned_at now, one it holds kept, and its delete refused, nothing persisted', () => {
+    const series = (/** @type {Record<string, unknown>} */ experiments) => writeWorkUnit(dir, 'pay', 'epic', { phases: { experiment: { items: { pay: { status: 'in-progress', experiments } } } } });
+    const records = () => readWorkUnit(dir, 'pay').phases.experiment.items.pay.experiments;
+    const ops = path.join(dir, 'ops.json');
+    series({ E1: { slug: 'a', status: 'running' }, E2: { slug: 'b', status: 'running' }, E3: { slug: 'c', status: 'abandoned', abandoned_at: '2026-07-15T09:30:00.000Z' } });
+    fs.writeFileSync(ops, JSON.stringify([{ op: 'set', path: 'pay.experiment.pay', fields: { 'experiments.E2.status': 'abandoned' } }]));
+    const before = new Date().toISOString();
+
+    runJson(dir, ['set', 'pay.experiment.pay', 'experiments.E1.status', 'abandoned']);
+    runJson(dir, ['apply', 'pay', '--file', ops]);
+    runJson(dir, ['set', 'pay.experiment.pay', 'experiments.E3.status', 'abandoned']);
+    const stamped = records();
+    const refused = [runFails(dir, ['delete', 'pay.experiment.pay', 'experiments.E3.abandoned_at']).error];
+    fs.writeFileSync(ops, JSON.stringify([{ op: 'delete', path: 'pay.experiment.pay', field: 'experiments.E3.abandoned_at' }]));
+    refused.push(runFails(dir, ['apply', 'pay', '--file', ops]).error);
+
+    for (const id of ['E1', 'E2']) assert.ok(stamped[id].abandoned_at >= before && stamped[id].abandoned_at <= new Date().toISOString(), id);
+    assert.deepStrictEqual([stamped.E3.abandoned_at, records().E3.abandoned_at], ['2026-07-15T09:30:00.000Z', '2026-07-15T09:30:00.000Z']);
+    assert.deepStrictEqual(refused, Array(2).fill('experiment E3 in "pay"\'s series is abandoned, and an abandoned record holds when it was — its abandoned_at stays'));
+  });
+
   it('push cannot seed a guarded container as an array', () => {
     for (const field of ['experiments', 'experiments.E1']) {
       assert.match(runFails(dir, ['push', 'pay.experiment.pay', field, 'x']).error, /guarded state container/);

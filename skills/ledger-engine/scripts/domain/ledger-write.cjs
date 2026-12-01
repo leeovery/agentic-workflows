@@ -94,11 +94,13 @@
 //   conversation — with the command run and its result (9.9.7), and a
 //   command never comes without its result, nor a result without its
 //   command.
-// - What an experiment holds open (9.1.11): a question an experiment of its
-//   unit still running measures is closed by the person alone, their own
-//   answer or one they hand Claude; Claude's own decision, move or merge of
-//   it is refused, checked with the links, before the call and under the
-//   lock.
+// - What an experiment holds open (9.1.11, experiment-question.cjs
+//   `holding`): a question an experiment of its unit still running
+//   measures is closed by the person alone, their own answer or one they
+//   hand Claude; once it has reported, its result is taken in before
+//   Claude closes the question. Claude's own decision, move or merge of
+//   it meanwhile is refused, checked with the links, before the call and
+//   under the lock.
 // - What a point from before and a soft decision hold open: a question
 //   asked as a point from before, its id in `from_before`, or as a soft
 //   decision, discovery's lean in `lean`, in any of its wordings, is
@@ -112,7 +114,9 @@
 //   its raise as any call's (raise.cjs); Claude's own `ledger replace` of
 //   one is refused, checked with the links, before the call and under the
 //   lock. One they hand Claude is written as Claude's, given as they gave
-//   it.
+//   it, through the raise they answered alone: `decide` and `replace`
+//   refuse Claude's decision given `your-call` or `dont-care`, so a
+//   handover never passes by what always comes to the person.
 // - What the engine sets: a replacement's kind; the question a replaced
 //   decision answers, in its wording as the replacement is written — the
 //   last of its line, whatever wording the replaced decision named — so it
@@ -198,7 +202,8 @@ const { appendEntry, appendEntries, carrying, commitLedger } = require('./ledger
 const { HEADER, REASONS, ROADMAP, PRODUCT, entryKind, claudesCall, roadmapItemOf, eventFields } = require('./ledger-events.cjs');
 const { newId, shortId, resolveId } = require('./ledger-ids.cjs');
 const { ID_FACTS, foldLedger, readFolded, factsOf, standingOf, notCurrent, currentsOf, wordingOf, whoseDecision } = require('./ledger-fold.cjs');
-const { TOPIC_PHASES, hasItem, hasTopic, roadmapItemNamed, manifestOf, measuredBy, liveness } = require('./ledger-units.cjs');
+const { TOPIC_PHASES, hasItem, hasTopic, roadmapItemNamed, manifestOf, liveness } = require('./ledger-units.cjs');
+const { holdingIn, takenInAt } = require('./experiment-question.cjs');
 const { withStateLock, migrationRuns } = require('./state-worktree.cjs');
 const { HELD_NOTE } = require('./commit.cjs');
 const { checkOneDecision, startOneDecision } = require('./ledger-one-decision.cjs');
@@ -1201,6 +1206,22 @@ function checkCarried(said, at, kind, { given }) {
   }
 }
 
+/** How the person hands Claude a call: their "your call", their "don't care". */
+const HANDED_OVER = Object.freeze(['your-call', 'dont-care']);
+
+/**
+ * Refuse, in the words of `said`, the command asking, Claude's decision
+ * given as one the person handed over: a handover lands through the raise
+ * the person answered (raise.cjs), which puts to them what always comes to
+ * them, so no door writes one.
+ * @param {string} said @param {EntryKind|null} kind @param {Record<string, unknown>} content
+ */
+function checkUnhanded(said, kind, { by, given }) {
+  if (kind === 'decision' && by === 'claude' && HANDED_OVER.includes(/** @type {string} */ (given))) {
+    throw new Error(`${said}: the decision is given ${given} — a call the person hands over lands only through the raise they answered, raise answer --dont-care, with --handed where they handed it over unseen; Claude's own call is given own`);
+  }
+}
+
 /**
  * The fault, in the words of `said`, the command asking, of the person's
  * entry carrying Claude's sealed answer: the person's answer to Claude's
@@ -1225,10 +1246,11 @@ const CLOSES = Object.freeze({ decided: 'answers', moved: 'question', merged: 'q
 
 /**
  * Refuse, in the words of `said`, the command asking, Claude's own close of
- * a question an experiment of its unit still running measures (9.1.11): its
- * decision, move or merge. The person closes it meanwhile, their own answer
- * or one they hand Claude, and once the experiment ends the discussion
- * writes the result.
+ * a question an experiment of its unit holds (9.1.11, experiment-question.cjs
+ * `holding`): its decision, move or merge. While the experiment runs, the
+ * person closes it, their own answer or one they hand Claude, and once it
+ * ends the discussion writes the result; once it has reported, its result
+ * is read and taken in first.
  * @param {Request} request @param {Linked} linked @param {Folded} read
  */
 function checkUnmeasured({ said, write, at, content }, linked, read) {
@@ -1236,9 +1258,12 @@ function checkUnmeasured({ said, write, at, content }, linked, read) {
   const handed = write.event === 'decided' && content.given !== 'own';
   if (field === undefined || content.by !== 'claude' || handed) return;
   const question = /** @type {string} */ (linked[field]);
-  const measuring = measuredBy(/** @type {Record<string, any>} */ (manifestOf(at.root, at.unit)), read.facts, question);
-  if (measuring === null) return;
-  throw new Error(`${said}: ${shortId(question, read.facts.keys())} is measured by experiment ${measuring}, still running — Claude never closes a question its experiment measures; the person may, and once it ends the discussion writes the result`);
+  const held = holdingIn(at.unit, /** @type {Record<string, any>} */ (manifestOf(at.root, at.unit)), read.facts, question, () => takenInAt(at.root, at.unit, []));
+  if (held === null) return;
+  const short = shortId(question, read.facts.keys());
+  throw new Error(held.stands === 'running'
+    ? `${said}: ${short} is measured by the ${held.title} experiment, still running — Claude never closes a question its experiment measures; the person may, and once it ends the discussion writes the result`
+    : `${said}: ${short} is measured by the ${held.title} experiment, which has reported, its result not yet taken in — read its report and take the result in first, a measured finding citing it`);
 }
 
 /**
@@ -1307,7 +1332,7 @@ function writePlaced(cwd, verb, args, said, usage, warnings, without = []) {
  * JSON object, the person's
  * entry carrying Claude's sealed answer, content the kind does not hold, a
  * product-wide finding in discovery, a decision carried over outside the
- * migration, and who moved whom the departure rule does not allow, which it
+ * migration, Claude's decision given as one handed over, and who moved whom the departure rule does not allow, which it
  * sets where the writer leaves it out and the rule allows one value alone.
  * @param {string} cwd @param {string} verb @param {string[]} args @param {() => string} stdin @param {string[]} warnings
  * @returns {Request}
@@ -1338,6 +1363,7 @@ function requestOf(cwd, verb, args, stdin, warnings) {
   checkSaid(said, kind, fields);
   checkUnwidened(said, at, fields);
   checkCarried(said, at, kind, fields);
+  checkUnhanded(said, kind, fields);
   const unmoved = movedRefusal(fields, kind, reason, replaced);
   if (unmoved !== null) throw new Error(`${said}: who_moved_whom is ${fields.who_moved_whom} — ${unmoved}`);
   return {
@@ -1678,10 +1704,13 @@ function askedMany(cwd, args, points, warnings) {
  */
 function decidedMany(cwd, args, decisions, warnings) {
   const said = 'ledger decide';
+  const carries = `each carries its own links as its fields (${linkFields(WRITES.decide)})`;
   if (decisions.length === 0) throw new Error(`${said}: the decisions come on stdin as a JSON array, one decision at least`);
-  if (args.length !== 1 || args[0].startsWith('--')) throw new Error(`${said}: with several decisions on stdin, each carries its own links as its fields, and the command names the place alone — Usage: engine ${verbUsage('decide')}   ${contentUsage('decide')}`);
+  if (args.length !== 1 || args[0].startsWith('--')) throw new Error(`${said}: with several decisions on stdin, ${carries}, and the command names the place alone — Usage: engine ${verbUsage('decide')}   ${contentUsage('decide')}`);
   const requests = decisions.map((decision, i) => {
-    if (!isObject(decision)) throw new Error(`${said}: decision ${i + 1} is no JSON object — each decision on stdin is one`);
+    if (!isObject(decision)) throw new Error(`${said}: decision ${i + 1} is no JSON object — each decision on stdin is one, and ${carries}`);
+    const missing = WRITES.decide.flags.find((flag) => flag.required && !Object.hasOwn(decision, flag.field));
+    if (missing !== undefined) throw new Error(`${said}: decision ${i + 1} carries no ${missing.field} — ${carries}`);
     const { flags, content } = linksCarried(WRITES.decide, decision);
     return requestOf(cwd, 'decide', [args[0], ...flags], () => JSON.stringify(content), warnings);
   });
@@ -1689,6 +1718,16 @@ function decidedMany(cwd, args, decisions, warnings) {
   const { ids, outcome } = withStateLock(checked[0].at.root, () => landAll(cwd, checked, warnings));
   refreshLedgerCopies(cwd, warnings);
   return { ids, ...committedAs(outcome, warnings) };
+}
+
+/**
+ * The links an entry on stdin carries as its fields, as a refusal names
+ * them: those it must carry, then those it may.
+ * @param {Write} write
+ */
+function linkFields({ flags }) {
+  const [must, may] = [flags.filter((flag) => flag.required), flags.filter((flag) => !flag.required)].map((some) => some.map((flag) => flag.field));
+  return may.length === 0 ? must.join(', ') : `${must.join(', ')}, and ${may.join(' and ')} where it has them`;
 }
 
 /**

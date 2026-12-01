@@ -35,14 +35,17 @@
 //   wording alone, the calls put at once (labeller.cjs), one that fails
 //   coming to the person (16.19.8) — as a call sorted by its kind,
 //   `several`, since Claude has made none of them yet, made in the topic's
-//   discussion, blocking no build work, replacing nothing, measured by the
-//   experiment still running that measures it, if any (9.1.11), and always
+//   discussion, blocking no build work, replacing nothing, and always
 //   asked where it is a point from before or a soft decision, as its raise
 //   would be: those the rule lets proceed, or sends Claude to check, Claude
-//   would settle; the rest come to the person. No blind draw enters it: at
+//   would settle; the rest come to the person. A question an experiment
+//   holds — still running, or reported with its result not yet taken in
+//   (9.1.11, experiment-question.cjs `holding`) — is neither: it waits on
+//   that experiment, labelled for nothing. No blind draw enters it: at
 //   settle time a point may still be asked blind, which the offer's DATA
 //   says (projections/convergence.cjs). An offer whose forecast has Claude
-//   settle none of them would settle nothing (16.8.9): its DATA says so,
+//   settle none of them, waiting or coming to the person, would settle
+//   nothing (16.8.9): its DATA says so,
 //   no offer is kept said, and the run starts again, as the person's no
 //   starts it, so the next answer labels nothing afresh.
 // - `convergence accept <wu> <topic>`, the person's yes: stated intent,
@@ -64,7 +67,8 @@ const { stateRoot, statePath } = require('../kernel/state-root.cjs');
 const { messageOf } = require('../kernel/call.cjs');
 const { idFrom, shortIds } = require('./ledger-ids.cjs');
 const { ID_FACTS, readFolded, mapOf } = require('./ledger-fold.cjs');
-const { liveness, manifestOf, measuredBy, experimentTitle } = require('./ledger-units.cjs');
+const { liveness, manifestOf } = require('./ledger-units.cjs');
+const { holdingIn, takenInBy } = require('./experiment-question.cjs');
 const { itemOf, topicKey, topicTitle } = require('./derivations.cjs');
 const { unitInProgress } = require('./topic-standing.cjs');
 const { projectName } = require('./state-checks.cjs');
@@ -80,9 +84,16 @@ const { offerTalk, nothingToSettleTalk, NOTHING_OPEN_TALK } = require('./project
 
 /** @typedef {import('./event-fields.cjs').Kind} Kind */
 /** @typedef {import('./ledger-fold.cjs').IdFacts} IdFacts */
-/** An open question on the topic: its id, its short form, its wording, the experiment still running that measures it by its title, null for none, whether it is a point from before, and discovery's lean where it is a soft decision. @typedef {{id: string, short: string, text: string, measured: string|null, from_before: boolean, lean: string|null}} Open */
+/** @typedef {import('./experiment-question.cjs').Holding} Holding */
+/** An open question on the topic: its id, its short form, its wording, the experiment holding it, null for none, whether it is a point from before, and discovery's lean where it is a soft decision. @typedef {{id: string, short: string, text: string, measured: Holding|null, from_before: boolean, lean: string|null}} Open */
 /** The topic as it stands: the run of agreements, its open questions, and whether one of them was open at the person's latest yes. @typedef {{run: number, open: Open[], settling: boolean}} Standing */
-/** What the rule forecasts for an open question: its short id, its kind, and whether Claude would settle it. @typedef {{short: string, kind: Kind|null, mine: boolean}} Forecast */
+/**
+ * What the rule forecasts for an open question: its short id, its kind —
+ * none for one that waits — and where it goes: Claude's to settle, the
+ * person's, or waiting on the experiment holding it, by its title,
+ * `experiment`, null for any other.
+ * @typedef {{short: string, kind: Kind|null, goes: 'mine'|'yours'|'waits', experiment: string|null}} Forecast
+ */
 
 const PHASE = 'discussion';
 const DECLINED = 'convergence.json';
@@ -153,7 +164,7 @@ function runIn(events, facts, unit, topic, since) {
 /**
  * The topic `topic` of `unit` as the trust log and the ledger stand: the
  * run, the questions open on its map (5.8.5), each with its wording and the
- * experiment measuring it, and whether one of them was first asked by the
+ * experiment holding it, and whether one of them was first asked by the
  * person's latest yes, so its settling goes on. What the ledger's read said
  * is pushed to `warnings`.
  * @param {string} cwd @param {string} unit @param {string} topic @param {string[]} warnings
@@ -171,14 +182,12 @@ function topicStanding(cwd, unit, topic, warnings) {
     const fact = (/** @type {string} */ id) => /** @type {IdFacts} */ (facts.get(id));
     const ids = mapOf({ facts, live: liveness(root) }, unit, topic).filter(({ stands }) => stands === 'open').map(({ id }) => id);
     const askedAt = (/** @type {string} */ id) => Date.parse(String(entryAt(fact(fact(id).root).place).at));
+    const takenIn = () => takenInBy({ facts, live: liveness(root) }, entryAt, unit);
     return {
       run: runIn(events, facts, unit, topic, latest(yes, declinedAt(cwd, unit, topic))),
-      open: ids.map((id) => {
-        const measuring = measuredBy(manifest, facts, id);
-        return {
-          id, short: /** @type {string} */ (shorts.get(id)), text: String(entryAt(fact(id).place).text), measured: measuring === null ? null : experimentTitle(manifest, measuring), from_before: fact(id).from_before !== null, lean: fact(id).lean,
-        };
-      }),
+      open: ids.map((id) => ({
+        id, short: /** @type {string} */ (shorts.get(id)), text: String(entryAt(fact(id).place).text), measured: holdingIn(unit, manifest, facts, id, takenIn), from_before: fact(id).from_before !== null, lean: fact(id).lean,
+      })),
       // The ledger keeps whole seconds: a question asked in the yes's own second counts as open at it.
       settling: yes !== null && ids.some((id) => askedAt(id) <= yes),
     };
@@ -207,7 +216,7 @@ function offerDue(cwd, unit, topic) {
 /**
  * What the ask rule forecasts for each of the questions `open` on the
  * topic `topic` of `unit` (the header's), as the counts stand now for the
- * session's model.
+ * session's model: one an experiment holds waiting on it, unlabelled.
  * @param {string} cwd @param {string} unit @param {string} topic @param {Open[]} open
  * @returns {Forecast[]}
  */
@@ -217,13 +226,15 @@ function forecastOf(cwd, unit, topic, open) {
   const settings = trustSettings();
   const project = { id: projectId(root), name: projectName(cwd) };
   const counts = countsOf(root, { model: modelOf(cwd), now: Date.now() });
-  const labels = labelsAtOnce(open.map(({ text }) => questionText(text, [])));
-  return open.map(({ short, measured, from_before: fromBefore, lean }, i) => {
-    const label = labels[i];
+  const ruled = open.filter(({ measured }) => measured === null);
+  const labels = new Map(labelsAtOnce(ruled.map(({ text }) => questionText(text, []))).map((label, i) => [ruled[i].id, label]));
+  return open.map(({ id, short, measured, from_before: fromBefore, lean }) => {
+    if (measured !== null) return { short, kind: null, goes: 'waits', experiment: measured.title };
+    const label = /** @type {import('./labeller.cjs').Label|null} */ (labels.get(id));
     const { decision } = rule({ sort: 'several' }, {
-      label, place: { unit, phase: PHASE, topic }, blocks_build: false, replaced_by: null, measured, always: null, from_before: fromBefore, lean, checked: false, project, counts, settings, care,
+      label, place: { unit, phase: PHASE, topic }, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: fromBefore, lean, checked: false, project, counts, settings, care,
     });
-    return { short, kind: kindOf(label), mine: decision !== 'ask' };
+    return { short, kind: kindOf(label), goes: decision === 'ask' ? 'yours' : 'mine', experiment: null };
   });
 }
 
@@ -282,7 +293,7 @@ function convergenceSurface(cwd, dotpath, flags) {
     throw new Error(`${said}: no offer is due on ${title} at ${standing.run} agreement${standing.run === 1 ? '' : 's'} in a row — the offer is said when the person's answer carries it`);
   }
   const forecast = forecastOf(cwd, unit, topic, standing.open);
-  if (!forecast.some(({ mine }) => mine)) {
+  if (!forecast.some(({ goes }) => goes === 'mine')) {
     restartRun(cwd, unit, topic, new Date().toISOString());
     return nothingToSettleTalk(forecast, warnings);
   }

@@ -33,7 +33,7 @@ const path = require('path');
 const {
   holdLock, lockAttempts, ok, refuses, git, stateGit, statePath, testIdentity, bareRepo, cleanupFixture,
 } = require('./engine-harness.cjs');
-const { UNIT, SESSION, MADE, NOTE, SPACE, ledgerWorld } = require('./ledger-world.cjs');
+const { UNIT, SESSION, MADE, NOTE, SPACE, ledgerWorld, ledgerHelpers } = require('./ledger-world.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
@@ -56,6 +56,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanupFixture(dir);
 });
+
+const { handedOver } = ledgerHelpers(() => dir);
 
 /** One ledger write in `at` that must succeed: its short id. @param {string} at @param {string} verb @param {string} address @param {string[]} flags @param {Record<string, unknown>} content */
 function writeIn(at, verb, address, flags, content) {
@@ -168,7 +170,7 @@ describe('since you last looked (5.8.7, 5.8.14, 5.8.15)', () => {
     createManifest(dir, 'mint', { work_type: 'feature', phases: { discussion: { items: { mint: { status: 'in-progress' } } } } });
     const decided = call(NOTE, 'A note is a panel.', 'person');
     ok(dir, ['manifest', 'set', UNIT, 'status', 'completed']);
-    const sheet = writeIn(dir, 'replace', 'mint.discussion.mint', ['--replaces', decided, '--reason', 'changed-mind'], { ...MADE, given: 'your-call', drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
+    const sheet = handedOver('mint.discussion.mint', { replaces: decided, drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
     const since = () => [callsOf(dir, 'since', UNIT), callsOf(dir, 'since', UNIT, 'note-window'), callsOf(dir, 'since', 'mint'), callsOf(dir, 'since', 'mint', 'mint')];
     assert.deepStrictEqual(since(), [[sheet], [sheet], [sheet], [sheet]]);
 
@@ -185,7 +187,7 @@ describe('since you last looked (5.8.7, 5.8.14, 5.8.15)', () => {
     createManifest(dir, 'mint', { work_type: 'feature', phases: { discussion: { items: { mint: { status: 'in-progress' } } } } });
     const decided = call(NOTE, 'A note is a panel.', 'person');
     ok(dir, ['manifest', 'set', UNIT, 'status', 'completed']);
-    const sheet = writeIn(dir, 'replace', 'mint.discussion.mint', ['--replaces', decided, '--reason', 'changed-mind'], { ...MADE, given: 'your-call', drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
+    const sheet = handedOver('mint.discussion.mint', { replaces: decided, drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
     assert.deepStrictEqual(calls('shown', 'note-window'), [sheet]);
 
     ok(dir, ['manifest', 'set', UNIT, 'status', 'cancelled']);

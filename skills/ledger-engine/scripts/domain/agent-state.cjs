@@ -27,10 +27,12 @@
 // A discussion review or closing pass is stamped with the ledger's mark at
 // its dispatch (ledger-moves.cjs), and so is an investigation's validation.
 // The background review's back-off arms on the topic's moves since the last
-// review's mark (9.8.14), and a gap review has run since the topic's last
+// review's mark (9.8.14); a review, the person's own too, waits while a read
+// of the topic is not yet taken in (`readHeld`); and a gap review has run since the topic's last
 // decision where a review or a closing pass dispatched after it has reported
 // (9.9.6). The decided checklist's closing pass reads how many closing passes
-// reported and what the topic opened since the latest one's mark — a
+// reported, how many readers were lost since the topic's last close, and
+// what the topic opened since the latest one's mark — a
 // question asked or moved to it, an answer replaced (ledger-moves.cjs,
 // `openedSince`; `closingPasses`, checklist.cjs). A validation has been taken in for an
 // entry where one of its kind dispatched after the entry was made reported
@@ -354,20 +356,21 @@ function gapReviewSince(cwd, workUnit, topic) {
 
 /**
  * The closing passes run on a discussion topic: how many reported; how many
- * readers were lost, with no report — ended and closed, or in flight with
- * the process that dispatched them gone; and what the topic opened since
- * the latest reported one's mark — a question asked or moved to it, an answer
+ * readers were lost since `since`, the topic's last close, null where it
+ * never closed — with no report, ended and closed, or in flight with the
+ * process that dispatched them gone; and what the topic opened since the
+ * latest reported one's mark — a question asked or moved to it, an answer
  * replaced, which another pass would read — null where none has reported.
  * Read without promoting or saving anything, tolerant of the store.
- * @param {string} cwd @param {string} workUnit @param {string} topic
+ * @param {string} cwd @param {string} workUnit @param {string} topic @param {string|null} since
  * @returns {{run: number, lost: number, opened: number|null}}
  */
-function closingPasses(cwd, workUnit, topic) {
+function closingPasses(cwd, workUnit, topic, since) {
   const dir = agentDir(cwd, workUnit, 'discussion', topic);
   const rows = derivationRows(dir).filter((r) => r.kind === 'closing-pass').sort(byDispatch);
   const passes = rows.filter((r) => reportBacked(r, dir));
   const standing = inFlightStanding(cwd, workUnit);
-  const lost = rows.filter((r) => !reportBacked(r, dir) && (r.status !== 'in-flight' || standing(r) === 'lost')).length;
+  const lost = rows.filter((r) => (since === null || String(r.created) > since) && !reportBacked(r, dir) && (r.status !== 'in-flight' || standing(r) === 'lost')).length;
   const latest = passes.at(-1);
   return { run: passes.length, lost, opened: latest === undefined ? null : openedSince(ledgerFacts(cwd), workUnit, topic, latest.ledger_mark) };
 }
@@ -407,11 +410,37 @@ function agentRows(cwd, workUnit, phase, topic) {
 }
 
 /**
+ * Why a discussion review would go out over a read of the topic not yet
+ * taken in: a review or closing pass still in flight — its agent running,
+ * or its report landed and not yet scanned in — its report pending, or
+ * acknowledged with findings still to surface, the first such named; null
+ * where none is. A reader lost with the process that sent it holds nothing.
+ * Read without promoting or saving anything, from the store as a mutation
+ * reads it.
+ * @param {string} cwd @param {string} workUnit @param {string} topic
+ * @returns {string|null}
+ */
+function readHeld(cwd, workUnit, topic) {
+  const standing = inFlightStanding(cwd, workUnit);
+  /** @param {any} row @returns {string|null} */
+  const held = (row) => {
+    const stands = row.status === 'in-flight' ? standing(row) : row.status;
+    if (stands === 'running') return `${row.id} is still in flight`;
+    if (stands === 'landed' || stands === 'pending') return `${row.id}'s report waits to be taken in`;
+    const remaining = row.status === 'acknowledged' ? publicRow(row).remaining : [];
+    return remaining.length > 0 ? `${row.id} has findings still to surface: ${remaining.join(', ')}` : null;
+  };
+  const rows = Object.values(loadState(cwd, workUnit, 'discussion', topic).agents).filter((row) => REVIEWING_KINDS.includes(row.kind)).sort(byDispatch);
+  return rows.map(held).find((why) => why !== null) ?? null;
+}
+
+/**
  * Dispatch: allocate the next id for this kind, record the row in-flight,
  * and answer with the content-file path the sub-agent must write. No file
  * is created — the content file's later existence is the completion signal.
- * A discussion review refuses while unarmed (`reviewArming`); `final: true`
- * bypasses the movement gate. Every discussion review and closing pass row is stamped
+ * A discussion review refuses, `final` or not, while a read of the topic is
+ * not yet taken in (`readHeld`), naming it; and while unarmed
+ * (`reviewArming`), which `final: true` bypasses. Every discussion review and closing pass row is stamped
  * with the ledger's mark, `ledger_mark`, which arming and the gap review
  * measure from, and every investigation's validation, which whether it was
  * taken in for an entry measures from.
@@ -452,6 +481,10 @@ function dispatchAgent(cwd, workUnit, phase, topic, { kind, labels = [], set, fi
   }
   return io.withWorkUnitLock(stateRoot(cwd), workUnit, () => {
     const facts = markedAt(phase, kind) ? ledgerFacts(cwd) : null;
+    if (kind === 'review' && phase === 'discussion') {
+      const held = readHeld(cwd, workUnit, topic);
+      if (held !== null) throw new Error(`review dispatch blocked: ${held} — one read of the topic at a time: take it in before another goes out`);
+    }
     if (kind === 'review' && phase === 'discussion' && !final) {
       const arming = armingOf(cwd, workUnit, topic, /** @type {import('./ledger-moves.cjs').Facts} */ (facts));
       if (!arming.armed) {

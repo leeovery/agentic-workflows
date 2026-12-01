@@ -15,7 +15,9 @@
 //   never one standing from before Ledger, which the raise gives as
 //   `carried`, whoever its line says made it (raise.cjs); a
 //   question an experiment still running measures, which only the person
-//   may close meanwhile (9.1.11), the experiment named by its title; a
+//   may close meanwhile (9.1.11), or one whose experiment has reported and
+//   whose result is not yet taken in, read first, the experiment named by
+//   its title; a
 //   question that is a point of the record the person brought from before,
 //   as the question says (`from_before`, raise.cjs), so it comes to them
 //   once; a soft decision, a question discovery leaned on, as the question
@@ -55,8 +57,8 @@
 //
 // A call always reaches the person (`alwaysReason`) by the first two rules
 // alone: an entry of the person's replaced, an experiment still measuring
-// its question, a point from before, a soft decision, Claude's mark,
-// danger, a care entry.
+// its question or its result in and not yet taken in, a point from before,
+// a soft decision, Claude's mark, danger, a care entry.
 // No label, or a check that could not settle it, asks too, for want of a
 // judgement, not because the call is the person's: they may hand it to
 // Claude.
@@ -84,7 +86,7 @@ const { HARD_TO_UNDO, ASK_AGAIN, buildRaised, midBuild } = require('./trust-sett
  * @property {{unit: string, phase: string, topic: string|null}} place where the call is made
  * @property {boolean} blocks_build made in the build for a task, which a question asked parks
  * @property {DecidedBy|null} replaced_by whose the entry the call would replace is — `carried` where it stands from before Ledger, else who decided it, or as the person's keep of it since was given, theirs or their "don't care" — null where it replaces none
- * @property {string|null} measured the experiment still running that measures the question the call answers, by its title, null for none
+ * @property {Measured|null} measured the experiment holding the question the call answers, null for none
  * @property {Always|null} always the mark it always asks by, null for none
  * @property {boolean} from_before whether its question is a point of the record the person brought from before
  * @property {string|null} lean discovery's lean on its question, a soft decision, null for none
@@ -95,6 +97,12 @@ const { HARD_TO_UNDO, ASK_AGAIN, buildRaised, midBuild } = require('./trust-sett
  * @property {CareEntry[]} care the person's care entries
  */
 /** The threshold a question takes, and how the person is told it. @typedef {{limit: number, said: string}} Line */
+/**
+ * The experiment holding a question (experiment-question.cjs, `holding`):
+ * by its title, and how it stands — still running, or reported, its result
+ * in and not yet taken in.
+ * @typedef {{title: string, stands: 'running'|'reported'}} Measured
+ */
 
 /** Why each mark always asks. @type {Readonly<Record<Always, string>>} */
 const ALWAYS = Object.freeze({
@@ -163,16 +171,23 @@ function lineOf({ settings, blocks_build: blocks }, hard) {
  * @typedef {Pick<Context, 'replaced_by'|'measured'|'from_before'|'lean'|'always'|'label'|'care'> & {project: Pick<Context['project'], 'id'|'name'>}} AlwaysContext
  */
 
+/** Why a question an experiment holds always asks, by how it stands. @param {Measured} measured */
+function heldBy({ title, stands }) {
+  return stands === 'running'
+    ? `The ${title} experiment, still running, measures this question, so it comes to you.`
+    : `The ${title} experiment has reported on this question and its result is in, to be read first, so it comes to you.`;
+}
+
 /**
  * Why the call asks before its label is read — replacing an entry of the
- * person's, on a question an experiment still running measures, on a point
- * from before, on a soft decision, or under Claude's mark — or null.
+ * person's, on a question an experiment holds, on a point from before, on
+ * a soft decision, or under Claude's mark — or null.
  * @param {AlwaysContext} context
  * @returns {string|null}
  */
 function asksUnread({ replaced_by: by, measured, from_before: fromBefore, lean, always }) {
   if (by === 'person') return YOURS;
-  if (measured !== null) return `The ${measured} experiment, still running, measures this question, so it comes to you.`;
+  if (measured !== null) return heldBy(measured);
   if (fromBefore) return FROM_BEFORE;
   if (lean !== null) return soft(lean);
   return always === null ? null : ALWAYS[always];

@@ -52,8 +52,9 @@ const world = fixtureFrom('map-', (dir) => {
   const timing = askIn(dir, 'How fast does a note open?');
   decideIn(dir, askIn(dir, 'How does first run open?'), { ...PERSON, text: 'The tour first.' });
   decideIn(dir, askIn(dir, 'Is pricing mentioned?'), { ...MADE, text: 'No price line anywhere in first run.' });
-  decideIn(dir, askIn(dir, 'Which corner of the screen does a new note open in?'), { ...MADE, given: 'your-call', text: 'Top left.' });
-  ledgerHelpers(() => dir).carriedOver(NOTE, askIn(dir, 'Does a note dim when idle?'), 'After a minute.');
+  const { handedOver, carriedOver } = ledgerHelpers(() => dir);
+  handedOver(NOTE, { answers: askIn(dir, 'Which corner of the screen does a new note open in?'), text: 'Top left.' });
+  carriedOver(NOTE, askIn(dir, 'Does a note dim when idle?'), 'After a minute.');
   writeIn(dir, 'move', NOTE, ['--question', askIn(dir, 'Where does a space keep its notes?'), '--to', 'space-homing'], MADE);
   ok(dir, ['ledger', 'state', NOTE, `${licence}=converging`, `${timing}=exploring`], { env: SESSION });
   createManifest(dir, UNIT, {

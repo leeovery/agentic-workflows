@@ -23,6 +23,7 @@ const os = require('os');
 const path = require('path');
 const { ok, cleanupFixture, sectionOf, accountTaken } = require('./engine-harness.cjs');
 const { UNIT, buildScreensWorld, buildScreenHelpers, stepHelpers } = require('./build-screens-world.cjs');
+const { ledgerHelpers } = require('./ledger-world.cjs');
 
 let dir = ''; // the project
 let config = ''; // the system config: the conversations' folders
@@ -38,7 +39,7 @@ afterEach(() => {
 });
 
 const { env, screen, refused, parkOn, proposeOn } = buildScreenHelpers(() => dir, () => config);
-const { answered, parkedQuestion, decidedFor, written, UNANSWERED_ENDS, behind, bothParked } = stepHelpers(() => dir, () => config);
+const { answered, parkedQuestion, decidedFor, UNANSWERED_ENDS, behind, bothParked } = stepHelpers(() => dir, () => config);
 
 describe('which task goes on first where more than one is freed (12.7.9)', () => {
   it('reads the task in flight by when an answer freed each, not by when each parked: the questions answered newest first, the first receipt naming the question still parking the other task, the task parked last goes on first, its gate drawing and the other held behind it', async () => {
@@ -89,7 +90,7 @@ describe('which task goes on first where more than one is freed (12.7.9)', () =>
     await bothParked();
     answered('Q1');
     answered('Q2');
-    written('replace', ['--replaces', decidedFor('1.1'), '--reason', 'was-wrong'], { given: 'your-call', text: 'A refund prints a slip.', why: 'A slip is shorter.', drops: [] });
+    ledgerHelpers(() => dir).handedOver(`${UNIT}.implementation`, { replaces: decidedFor('1.1'), reason: 'was-wrong', text: 'A refund prints a slip.', why: 'A slip is shorter.' });
 
     assert.strictEqual(refused(['step-gate', UNIT, '1.2']), behind('render step-gate', '1.1', '1.2'));
   });

@@ -328,6 +328,21 @@ describe('"don\'t care" (16.5.4, 16.S19, P6)', () => {
     assert.deepStrictEqual([res.ok, logged().at(-1)?.handed, logged().at(-1)?.dont_care], [true, false, true]);
   });
 
+  it('handed over with the rest, refused once an experiment measuring its question has reported, its result not yet taken in — read as it stands, the raise drawn before it reported — naming the experiment by its title, nothing written; the person\'s own "don\'t care" on it lands (9.1.11)', async () => {
+    const id = await draw();
+    const problem = '.ledger/.cache/fumi/scratch/placement-problem.md';
+    fs.mkdirSync(path.join(dir, path.dirname(problem)), { recursive: true });
+    fs.writeFileSync(path.join(dir, problem), '# Problem — placement\n');
+    ok(dir, ['experiment', 'create', UNIT, 'note-window', '--slug', 'note-placement', '--from', 'discussion', '--problem', problem, '--question', asked.where]);
+    for (const step of [['advance'], ['approve'], ['advance'], ['conclude', '--verdict', 'the cursor wins']]) ok(dir, ['experiment', step[0], UNIT, 'note-window', 'E1', ...step.slice(1)]);
+
+    const refused = refusedAnswer([id, '--dont-care', '--handed'], null);
+    const res = answer(id, ['--dont-care'], null);
+
+    assert.strictEqual(refused, 'raise answer: --handed lands my answer on a call the person never saw, and this one always comes to them — The Note Placement experiment has reported on this question and its result is in, to be read first, so it comes to you. Put it to them, or, where they named this point and handed it over, --handed --named.');
+    assert.deepStrictEqual([res.ok, lastEntry().by, lastEntry().given], [true, 'claude', 'dont-care'], 'the person\'s own "don\'t care" on it lands');
+  });
+
   it('handed over by name, the person naming this one point: it lands on a call that always reaches them, given your-call, its raise event marked handed', async () => {
     const point = write('ask', NOTE, [], { ...MADE, text: 'Does a gift expire?', from_before: 'D5' }).id;
     const id = await draw(point);

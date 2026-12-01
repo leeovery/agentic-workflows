@@ -465,7 +465,7 @@ describe('the answer', () => {
     for (const text of records) {
       fs.writeFileSync(record, text);
       const { sections } = withFrozenClock(() => enter(['discussion', EPIC, 'onboarding']));
-      assert.ok(sections.includes(`\naffected: \`${ENGINE} ledger affected ${EPIC} onboarding\`\nperson: ${record}\nlog: ${at(layout.topic(EPIC, 'onboarding', 'log.md'))}\n`), sections);
+      assert.ok(sections.includes(`\nmap: \`${ENGINE} ledger map ${EPIC} onboarding\`\nperson: ${record}\nlog: ${at(layout.topic(EPIC, 'onboarding', 'log.md'))}\n`), sections);
     }
   });
 
@@ -516,7 +516,7 @@ describe('the answer', () => {
     ].join('\n')), sections);
   });
 
-  it('a resume adds the topic\'s own record, its map and the entries a replacement changed under it, and the agents a process now gone left: the report landed since, the agent lost with it — one of its own still running neither (9.S13, 24.S11, 9.3.6, 9.7.8)', () => {
+  it('a resume adds the topic\'s own record and its map, and the agents a process now gone left: the report landed since, the agent lost with it — one of its own still running neither (9.S13, 24.S11, 9.3.6, 9.7.8)', () => {
     ok(dir, ['agent', 'dispatch', EPIC, 'discussion', 'licence', '--kind', 'deep-dive', '--label', 'mine'], { env: env() });
     const { sections } = withFrozenClock(() => enter(['discussion', EPIC, 'licence']));
     assert.strictEqual(sections, data([
@@ -525,7 +525,6 @@ describe('the answer', () => {
       `spike: ${at(layout.unit(EPIC, 'spikes', '001-first-run'))}`,
       `record: \`${ENGINE} ledger record ${EPIC} licence\``,
       `map: \`${ENGINE} ledger map ${EPIC} licence\``,
-      `affected: \`${ENGINE} ledger affected ${EPIC} licence\``,
       `landed: ${at(layout.cache(EPIC, 'discussion', 'licence', 'deep-dive-001-landed.md'))}`,
       'lost: deep-dive-002-lost',
       `log: ${at(layout.topic(EPIC, 'licence', 'log.md'))}`,
@@ -533,14 +532,10 @@ describe('the answer', () => {
     ]));
   });
 
-  it('a topic with mail waiting draws none of it: the entry opens on what to read, each message named first by its path (10.S3, 2.S18)', () => {
+  it('a topic with mail waiting names none of it: what came in since is topic waiting\'s one read (10.S3, 2.S18)', () => {
     writeState(dir, layout.mailbox(EPIC, 'licence', '001-lost-key.md'), '# The licence window carries a "Lost your key?" link\nFrom Commercialization · 16 Oct\n');
-    writeState(dir, layout.mailbox(EPIC, 'licence', '002-trial.md'), 'A trial runs fourteen days\nFrom Onboarding · 17 Oct\n');
     const { sections } = enter(['discussion', EPIC, 'licence']);
-    assert.match(sections, /^=== DATA /);
-    assert.deepStrictEqual(sections.split('\n').slice(1, 3), [
-      `mail: ${at(layout.mailbox(EPIC, 'licence', '001-lost-key.md'))}`, `mail: ${at(layout.mailbox(EPIC, 'licence', '002-trial.md'))}`,
-    ]);
+    assert.doesNotMatch(sections, /^mail: /m);
   });
 
   it('a conversation resumed under its own session id, the process that dispatched its agent gone: the agent is lost', () => {

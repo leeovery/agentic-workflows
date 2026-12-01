@@ -538,7 +538,7 @@ describe('Claude\'s own replacement of the person\'s decision (16.5.7)', () => {
     { env: conversation(), stdin: JSON.stringify({ ...MADE, drops: [], text: 'Wherever the last note was.', why: 'Notes gather.', ...given }) },
   ];
 
-  it('is refused, writing nothing, naming the raise in full: the person\'s decision as written, at once while a peer holds the lock, and Claude\'s once the person kept it, their keep landing while the write waited on the lock; the person\'s own replacement lands, and one they hand Claude', async (t) => {
+  it('is refused, writing nothing, naming the raise in full: the person\'s decision as written, at once while a peer holds the lock, and Claude\'s once the person kept it, their keep landing while the write waited on the lock; the person\'s own replacement lands', async (t) => {
     const theirs = ledgerHelpers(() => dir).write('decide', NOTE, ['--answers', made.focus], { by: 'person', who_moved_whom: 'none', text: 'It takes the focus', why: 'Typing starts at once.' }).id;
     const kept = await draw();
     const refusal = (/** @type {string} */ entry, /** @type {string} */ why) => `ledger replace: ${entry} is the person's decision — Claude's change to it goes through a raise: raise ${NOTE} --replaces ${entry} ${why}`;
@@ -558,15 +558,14 @@ describe('Claude\'s own replacement of the person\'s decision (16.5.7)', () => {
     assert.deepStrictEqual([atOnce, unlocked, keptMeanwhile], [refusal(theirs, '--reason changed-mind'), [], refusal(made.opens, newFact.join(' '))]);
     assert.deepStrictEqual([attempts[0], attempts.at(-1)], ['taken', 'made']);
     assert.deepStrictEqual(entries().slice(count).map((e) => [e.event, full(e.id)]), [['kept', kept]]);
-    ok(dir, ...changing(theirs, { given: 'your-call' }));
     ok(dir, ...changing(made.opens, { by: 'person', who_moved_whom: 'person-moved-claude' }));
-    assert.deepStrictEqual(entries().slice(-2).map((e) => [e.by, e.given, e.replaces]), [['claude', 'your-call', full(theirs)], ['person', 'own', full(made.opens)]]);
+    assert.deepStrictEqual(entries().slice(-1).map((e) => [e.by, e.given, e.replaces]), [['person', 'own', full(made.opens)]]);
   });
 
   it('lets it through where the decision is not the person\'s: one the migration carried over, and one the person handed Claude, by "your call" or "don\'t care" — each landing as Claude\'s', () => {
-    const { write, carriedOver } = ledgerHelpers(() => dir);
+    const { write, carriedOver, handedOver } = ledgerHelpers(() => dir);
     const asked = (/** @type {string} */ text) => write('ask', NOTE, [], { ...MADE, text }).id;
-    const handed = (/** @type {string} */ text, /** @type {string} */ given) => write('decide', NOTE, ['--answers', asked(text)], { ...MADE, text: 'It keeps it.', why: 'Handed over.', given }).id;
+    const handed = (/** @type {string} */ text, /** @type {'your-call'|'dont-care'} */ given) => handedOver(NOTE, { answers: asked(text), text: 'It keeps it.', given });
     const decisions = [
       carriedOver(NOTE, asked('Does a note keep its colour?'), 'It keeps it.'),
       handed('Does a note keep its size?', 'your-call'),

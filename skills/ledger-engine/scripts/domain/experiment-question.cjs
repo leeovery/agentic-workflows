@@ -16,34 +16,44 @@
 //   to the roadmap as later.
 // - A question matches across its wordings, by the first entry of its
 //   chain, as the map matches it.
-// - How an experiment stands on its question, the one test the map and the
-//   entry share: running until it concludes or is abandoned; concluded,
-//   reported until its result is taken in — a finding of the unit citing a
-//   file in its record's folder, as taking a result in is a measured
-//   finding citing its report; abandoned, marked from its `abandoned_at`
-//   through the session the topic's next entry opens, which names it, to
-//   the entry after: marked since the entry before the topic's last
-//   (`markedSince`), since its last where none is recorded before it, and
-//   with no entry recorded there, never.
+// - How an experiment stands on its question, the one test the map, the
+//   ask rule and the close share: running until it concludes or is
+//   abandoned; concluded, reported until its result is taken in — a finding
+//   of the unit citing a file in its record's folder, as taking a result in
+//   is a measured finding citing its report; abandoned, marked from its
+//   `abandoned_at` through the session the topic's next entry opens, which
+//   names it, to the entry after: marked since the entry before the topic's
+//   last (`markedSince`), since its last where none is recorded before it,
+//   and with no entry recorded there, never. An experiment is said by its
+//   title, its slug's words.
 // - The marks on the map (ledger-read.cjs): each experiment of the unit
 //   whose question the ledger holds, as it stands, while it marks it.
-// - What has reported and is not yet taken in, for a discussion's entry to
-//   name (enter.cjs), and `topic waiting` (topic-waiting.cjs): each
-//   top-level experiment of the topic's series reported while its question
-//   still stands open on the topic's map, with its report's path; and each
-//   abandoned while it marks its question, open again — the entry, read
-//   before it stamps its own, marking since the topic's last entry, the one
-//   `markedSince` reads once it has.
+// - What holds a question from Claude's call (`holding`), in any of its
+//   wordings: an experiment of the unit measuring it still running, or
+//   reported with its result not yet taken in — the ask rule always puts
+//   it to the person (ask-rule.cjs), Claude's own close of it is refused
+//   (ledger-write.cjs), and the convergence forecast has it wait
+//   (convergence.cjs).
+// - What has reported and is not yet taken in, for `topic waiting`
+//   (topic-waiting.cjs): each top-level experiment of the topic's series
+//   reported while its question still stands open on the topic's map, with
+//   its report's path; and each abandoned while it marks its question, open
+//   again, since `markedSince`.
+// - What a topic's close waits on (`resultsWaiting`, checklist.cjs): each
+//   question standing on the topic, open or closed there, whose
+//   experiment reported and is not yet taken in.
 // ---------------------------------------------------------------------------
 
 const { messageOf } = require('../kernel/call.cjs');
+const { isObject } = require('../kernel/manifest-io.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
 const { isParentExperimentId, EXPERIMENT_TERMINAL_STATUSES } = require('../kernel/manifest-schema.cjs');
 const { recordDir } = require('./experiment-paths.cjs');
 const { resolveId, shortId } = require('./ledger-ids.cjs');
 const { ID_FACTS, readFolded, factsOf, isCurrent, mapOf, standingOf } = require('./ledger-fold.cjs');
-const { liveness } = require('./ledger-units.cjs');
+const { liveness, manifestOf } = require('./ledger-units.cjs');
 const { enteredAt, enteredBefore } = require('./place-entry.cjs');
+const { titlecase } = require('./conventions.cjs');
 
 /** @typedef {import('./ledger-fold.cjs').Folded} Folded */
 /** @typedef {import('./ledger-fold.cjs').MapRow} MapRow */
@@ -123,7 +133,35 @@ function reportRoute(cwd, unit, topic, id, warnings) {
  * its full id, and how it stands.
  * @typedef {{experiment: string, question: string, stands: Stands}} Mark
  */
-/** An experiment that has reported and is not yet taken in: its id, how it ended, and its report's path, state-relative, null where abandoned. @typedef {{id: string, status: 'concluded'|'abandoned', report: string|null}} Reported */
+/** An experiment that has reported and is not yet taken in: its id, its title, how it ended, and its report's path, state-relative, null where abandoned. @typedef {{id: string, title: string, status: 'concluded'|'abandoned', report: string|null}} Reported */
+/**
+ * An experiment holding a question from Claude's call: its id, its title,
+ * and how it stands — running, or reported with its result not yet taken
+ * in.
+ * @typedef {{experiment: string, title: string, stands: 'running'|'reported'}} Holding
+ */
+/**
+ * A record of the unit's experiments, wherever its series is: the topic
+ * whose series holds it, its id, the record, and the series' records.
+ * @typedef {{topic: string, id: string, record: Record<string, any>, series: Record<string, {slug: string}>}} SeriesRecord
+ */
+
+/** An experiment by its title, its slug's words. @param {Record<string, any>} record */
+const titleOf = (record) => titlecase(String(record.slug));
+
+/** Every record of the unit's experiments, series by series, in each series' order. @param {Record<string, any>} manifest the unit's @returns {SeriesRecord[]} */
+function seriesRecords(manifest) {
+  const items = manifest.phases?.experiment?.items;
+  if (!isObject(items)) return [];
+  return Object.entries(items).flatMap(([topic, item]) => {
+    if (!isObject(item) || !isObject(item.experiments)) return [];
+    const series = /** @type {Record<string, {slug: string}>} */ (item.experiments);
+    return Object.entries(item.experiments).filter(([, record]) => isObject(record)).map(([id, record]) => ({ topic, id, record, series }));
+  });
+}
+
+/** The folder of a series record. @param {string} unit @param {SeriesRecord} at */
+const folderOf = (unit, { topic, id, series }) => recordDir(unit, topic, id, series);
 
 /**
  * Whether a record's result is taken in (the header's): a finding of the
@@ -135,6 +173,50 @@ function takenInBy({ facts }, entryAt, unit) {
   const cited = [...facts.values()].filter((fact) => fact.kind === 'finding' && fact.unit === unit)
     .flatMap(({ place }) => /** @type {{path: string}[]} */ (entryAt(place).cites ?? []).map(({ path }) => path));
   return (folder) => cited.some((path) => path.startsWith(`${folder}/`));
+}
+
+/**
+ * Whether a record's result is taken in (`takenInBy`), the ledger at `root`
+ * read for it.
+ * @param {string} root @param {string} unit @param {string[]} warnings
+ * @returns {(folder: string) => boolean}
+ */
+function takenInAt(root, unit, warnings) {
+  return readFolded(root, ID_FACTS, warnings, (facts, entryAt) => takenInBy({ facts, live: liveness(root) }, entryAt, unit));
+}
+
+/**
+ * The experiment holding `question` from Claude's call, in any of its
+ * wordings (the header's): one measuring it still running, else one
+ * concluded whose result is not yet taken in — `takenIn` read only where
+ * one has concluded; null where none holds it.
+ * @param {string} unit @param {Record<string, any>} manifest the unit's @param {Map<string, {root: string}>} facts the folded ledger's @param {string} question
+ * @param {() => (folder: string) => boolean} takenIn
+ * @returns {Holding|null}
+ */
+function holdingIn(unit, manifest, facts, question, takenIn) {
+  const root = facts.get(question)?.root;
+  if (root === undefined) return null;
+  const measuring = seriesRecords(manifest).filter(({ record }) => typeof record.question === 'string' && facts.get(record.question)?.root === root);
+  const running = measuring.find(({ record }) => !EXPERIMENT_TERMINAL_STATUSES.includes(record.status));
+  if (running !== undefined) return { experiment: running.id, title: titleOf(running.record), stands: 'running' };
+  const concluded = measuring.filter(({ record }) => record.status === 'concluded');
+  if (concluded.length === 0) return null;
+  const isTakenIn = takenIn();
+  const reported = concluded.find((at) => !isTakenIn(folderOf(unit, at)));
+  return reported === undefined ? null : { experiment: reported.id, title: titleOf(reported.record), stands: 'reported' };
+}
+
+/**
+ * The experiment holding `question` of `unit` from Claude's call
+ * (`holdingIn`), the ledger as it stands.
+ * @param {string} cwd @param {string} unit @param {string} question @param {string[]} warnings
+ * @returns {Holding|null}
+ */
+function holding(cwd, unit, question, warnings) {
+  const root = stateRoot(cwd);
+  const manifest = /** @type {Record<string, any>} */ (manifestOf(root, unit));
+  return readFolded(root, ID_FACTS, warnings, (facts, entryAt) => holdingIn(unit, manifest, facts, question, () => takenInBy({ facts, live: liveness(root) }, entryAt, unit)));
 }
 
 /**
@@ -170,47 +252,74 @@ function standsOf({ status, abandoned_at: at }, folder, takenIn, since) {
  * @returns {Mark[]}
  */
 function experimentMarks(cwd, unit, manifest, folded, entryAt) {
-  /** @type {Record<string, Record<string, any>>} */
-  const items = manifest.phases?.experiment?.items ?? {};
   const takenIn = takenInBy(folded, entryAt, unit);
-  return Object.entries(items).flatMap(([topic, item]) => {
-    /** @type {Record<string, Record<string, any>>} */
-    const experiments = item?.experiments ?? {};
-    const since = markedSince(cwd, unit, topic);
-    return Object.entries(experiments).flatMap(([experiment, record]) => {
-      if (typeof record.question !== 'string' || !folded.facts.has(record.question)) return [];
-      const stands = standsOf(record, recordDir(unit, topic, experiment, /** @type {Record<string, {slug: string}>} */ (experiments)), takenIn, since);
-      return stands === null ? [] : [{ experiment, question: record.question, stands }];
-    });
+  /** @type {Map<string, string|null>} */
+  const since = new Map();
+  const sinceOf = (/** @type {string} */ topic) => {
+    if (!since.has(topic)) since.set(topic, markedSince(cwd, unit, topic));
+    return /** @type {string|null} */ (since.get(topic));
+  };
+  return seriesRecords(manifest).flatMap((at) => {
+    const { id, record, topic } = at;
+    if (typeof record.question !== 'string' || !folded.facts.has(record.question)) return [];
+    const stands = standsOf(record, folderOf(unit, at), takenIn, sinceOf(topic));
+    return stands === null ? [] : [{ experiment: id, question: record.question, stands }];
   });
 }
 
 /**
  * What of the topic's series has reported and is not yet taken in (the
  * header's), in the series' order, its top-level records alone: concluded,
- * its question still open on the topic's map; or abandoned since `since`.
- * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest @param {string|null} since since when abandonments are named
+ * its question still open on the topic's map; or abandoned since
+ * `markedSince`.
+ * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest
  * @param {string[]} warnings
  * @returns {Reported[]}
  */
-function reportsToTakeIn(cwd, unit, topic, manifest, since, warnings) {
-  /** @type {Record<string, Record<string, any>>} */
-  const experiments = manifest.phases?.experiment?.items?.[topic]?.experiments ?? {};
-  const records = Object.entries(experiments).filter(([id]) => isParentExperimentId(id));
+function reportsToTakeIn(cwd, unit, topic, manifest, warnings) {
+  const records = seriesRecords(manifest).filter((at) => at.topic === topic && isParentExperimentId(at.id));
   if (records.length === 0) return [];
+  const since = markedSince(cwd, unit, topic);
   return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => {
     const takenIn = takenInBy(folded, entryAt, unit);
     const open = (/** @type {Record<string, any>} */ { question }) => folded.facts.has(question) && standsOpen(folded, rows, question);
-    return records.flatMap(([id, record]) => {
-      const folder = recordDir(unit, topic, id, /** @type {Record<string, {slug: string}>} */ (experiments));
+    return records.flatMap((at) => {
+      const { id, record } = at;
+      const folder = folderOf(unit, at);
       const stands = standsOf(record, folder, takenIn, since);
+      const title = titleOf(record);
       /** @type {Reported[]} */
       const reported = [];
-      if (stands === 'reported' && open(record)) reported.push({ id, status: 'concluded', report: `${folder}/report.md` });
-      if (stands === 'abandoned') reported.push({ id, status: 'abandoned', report: null });
+      if (stands === 'reported' && open(record)) reported.push({ id, title, status: 'concluded', report: `${folder}/report.md` });
+      if (stands === 'abandoned') reported.push({ id, title, status: 'abandoned', report: null });
       return reported;
     });
   });
 }
 
-module.exports = { measuredQuestion, reportRoute, experimentMarks, reportsToTakeIn, markedSince };
+/** How a map's row stands where its question stands off the map's topic, or it is an answer whose question was set aside. */
+const STANDING_ELSEWHERE = Object.freeze(['moved-away', 'elsewhere', 'question-set-aside']);
+
+/**
+ * What the topic's close waits on (the header's): each experiment of the
+ * unit concluded with its result not yet taken in whose question, in any of
+ * its wordings, stands on the topic — named by its id, `{topic}/{id}`
+ * where another topic's series holds it — in the series' order.
+ * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest @param {string[]} warnings
+ * @returns {string[]}
+ */
+function resultsWaiting(cwd, unit, topic, manifest, warnings) {
+  const concluded = seriesRecords(manifest).filter(({ record }) => record.status === 'concluded' && typeof record.question === 'string');
+  if (concluded.length === 0) return [];
+  return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => {
+    const here = new Set(rows.filter(({ stands }) => !STANDING_ELSEWHERE.includes(stands)).map(({ id }) => factsOf(folded, id).root));
+    const takenIn = takenInBy(folded, entryAt, unit);
+    return concluded
+      .filter((at) => folded.facts.has(at.record.question) && here.has(factsOf(folded, at.record.question).root) && !takenIn(folderOf(unit, at)))
+      .map((at) => (at.topic === topic ? at.id : `${at.topic}/${at.id}`));
+  });
+}
+
+module.exports = {
+  measuredQuestion, reportRoute, experimentMarks, reportsToTakeIn, resultsWaiting, holding, holdingIn, takenInBy, takenInAt, markedSince,
+};

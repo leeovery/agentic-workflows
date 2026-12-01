@@ -4,8 +4,9 @@
 // The closing pass of a topic's decided checklist, Claude's to mark, its
 // mark refused for what the engine sees (ledger-engine/scripts/domain/
 // checklist.cjs, over agent-state.cjs's `closingPasses`): done or skipped
-// only once a pass has reported on the topic, or, a reader lost, skipped or
-// declined as the person closes without one; done while the topic has
+// only once a pass has reported on the topic, or, two readers lost since
+// the topic's last close, skipped or declined as the person closes without
+// one — one lost, dispatched once more; done while the topic has
 // opened nothing since the latest pass was dispatched — no question asked or
 // moved to it, no answer replaced — or where it has and the person declined
 // another, the mark recording `declined`; a decline refused where there is
@@ -44,6 +45,9 @@ const NO_PASS = 'no closing pass has reported on note-window, and the first is o
 /** A question asked on the topic and the person's answer to it: one question opened. @param {string} text */
 const theirs = (text) => write('decide', NOTE, ['--answers', asked(NOTE, text)], { by: 'person', who_moved_whom: 'none', text: 'Yes.', why: 'It reads well.' });
 
+const LOST_ONCE = 'no closing pass has reported on note-window: its reader was lost — dispatch it once more, and mark it once its report is read';
+const LOST_TWICE = 'no closing pass has reported on note-window: 2 of its readers were lost — the person may close without one: skip it, or mark it --declined; or dispatch it once more, and mark it once its report is read';
+
 const OPENED = 'note-window has opened a question or replaced an answer since its latest closing pass was dispatched — offer the person another: mark it once a pass opens nothing, or with --declined where they decline one';
 
 describe('the closing pass: offered again, never run unasked', () => {
@@ -58,18 +62,18 @@ describe('the closing pass: offered again, never run unasked', () => {
     assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'One reader ran.' });
   });
 
-  it('with no pass reported, a reader lost — its process gone, no report — lets the person close without one, skipped or declined, never marked done; while none went out, a skip and a decline are refused', () => {
+  it('with no pass reported, one reader lost — its process gone, no report — is dispatched once more, a skip or a decline refused; two lost, the person may close without one, skipped or declined, never marked done; while none went out, a skip and a decline are refused', () => {
     const lost = () => ok(dir, ['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass'], { env: { ...SESSION, CLAUDE_PID: '2147483646' } });
     const without = () => [refused('closing-pass', ['--declined']), refused('closing-pass', ['--reason', 'Its reader was lost twice.'], 'skip')];
     const none = without();
     lost();
-    const once = refused('closing-pass');
+    const once = [refused('closing-pass'), ...without()];
     lost();
 
     assert.deepStrictEqual([none, once, refused('closing-pass')], [
       [`checklist done: closing-pass is not done: ${NO_PASS}`, `checklist skip: closing-pass is not skipped: ${NO_PASS}`],
-      'checklist done: closing-pass is not done: no closing pass has reported on note-window: its reader was lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined',
-      'checklist done: closing-pass is not done: no closing pass has reported on note-window: 2 of its readers were lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined',
+      [`checklist done: closing-pass is not done: ${LOST_ONCE}`, `checklist done: closing-pass is not done: ${LOST_ONCE}`, `checklist skip: closing-pass is not skipped: ${LOST_ONCE}`],
+      `checklist done: closing-pass is not done: ${LOST_TWICE}`,
     ]);
     mark('closing-pass', ['--declined']);
     assert.deepStrictEqual(markOf('closing-pass'), { state: 'done', declined: true });
@@ -77,23 +81,34 @@ describe('the closing pass: offered again, never run unasked', () => {
     assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'Its reader was lost twice.' });
   });
 
-  it('a reader that ended with no report, closed by the conversation that sent it, is lost as one whose process went: done refused naming each, the person closing without one, skipped or declined', () => {
+  it('a reader that ended with no report, closed by the conversation that sent it, is lost as one whose process went: once, dispatched once more; twice, the person closing without one, skipped or declined', () => {
     const ended = () => {
       const { id } = run(['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass']);
       run(['agent', 'incorporate', UNIT, 'discussion', TOPIC, id]);
     };
     ended();
-    const once = refused('closing-pass');
+    const once = refused('closing-pass', ['--declined']);
     ended();
 
-    assert.deepStrictEqual([once, refused('closing-pass')], [
-      'checklist done: closing-pass is not done: no closing pass has reported on note-window: its reader was lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined',
-      'checklist done: closing-pass is not done: no closing pass has reported on note-window: 2 of its readers were lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined',
-    ]);
+    assert.deepStrictEqual([once, refused('closing-pass')], [`checklist done: closing-pass is not done: ${LOST_ONCE}`, `checklist done: closing-pass is not done: ${LOST_TWICE}`]);
     mark('closing-pass', ['--reason', 'Its reader ended twice with nothing.'], 'skip');
     assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'Its reader ended twice with nothing.' });
+  });
+
+  it('readers lost before the topic\'s last close count no more once it opens again: one lost since is dispatched once more', () => {
+    const ended = () => {
+      const { id } = run(['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass']);
+      run(['agent', 'incorporate', UNIT, 'discussion', TOPIC, id]);
+    };
+    ended();
+    ended();
     mark('closing-pass', ['--declined']);
-    assert.deepStrictEqual(markOf('closing-pass'), { state: 'done', declined: true });
+    markTheRest();
+    run(['checklist', 'close', 'decided', UNIT, TOPIC]);
+    theirs('Does a note keep its colour?');
+    ended();
+
+    assert.strictEqual(refused('closing-pass', ['--declined']), `checklist done: closing-pass is not done: ${LOST_ONCE}`);
   });
 
   it('is done once a pass reported and the topic has opened nothing since it was dispatched: a finding, a question asked on another topic, a question\'s state, Claude\'s own call landed, a question answered and one moved away opening nothing; a decline there is refused, there being nothing to decline', () => {

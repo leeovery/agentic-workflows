@@ -112,8 +112,7 @@ const { commitStateTail, noteCommitOutcome, PROJECT_MANIFEST_SPEC } = require('.
 const { sessionLogs } = require('./discovery-session.cjs');
 const { arriveAt } = require('./session-label.cjs');
 const { beatQuietly, peerHold } = require('./presence.cjs');
-const { recordEntry, enteredAt } = require('./place-entry.cjs');
-const { reportsToTakeIn } = require('./experiment-question.cjs');
+const { recordEntry } = require('./place-entry.cjs');
 const { owedAt, caughtUp } = require('./catch-up.cjs');
 const { agentsLeft } = require('./agent-state.cjs');
 const { runningTranscript } = require('./conversation.cjs');
@@ -316,9 +315,9 @@ function groundReads({ cwd, unit, topic = '', manifest }) {
 }
 
 /**
- * What a topic reads first at its opening (9.3.2): each message waiting,
- * its name the one `topic answered` takes, then what it stands on from
- * discovery.
+ * What an investigation reads first at its opening (9.3.2): each message
+ * waiting, its name the one `topic answered` takes, then what it stands on
+ * from discovery.
  * @param {Entering} at @returns {Line[]}
  */
 function openingReads(at) {
@@ -332,7 +331,7 @@ const productRead = ({ unit, topic = '' }) => as('product')(`\`${productCall(uni
 /**
  * The calls a resumed topic reads its views of the ledger by, `views` those
  * its phase reads; none at a first opening.
- * @param {Entering} at @param {readonly ('record'|'map'|'affected')[]} views @returns {Line[]}
+ * @param {Entering} at @param {readonly ('record'|'map')[]} views @returns {Line[]}
  */
 function resumedReads({ unit, topic = '', started }, views) {
   return started ? [] : views.map((view) => as(view)(`\`${ledgerView(view, unit, topic)}\``));
@@ -349,19 +348,6 @@ function staysDecided({ manifest, topic = '' }) {
 }
 
 /**
- * The experiments of the topic that have reported and are not yet taken in
- * (experiment-question.cjs `reportsToTakeIn`), abandoned ones since the
- * topic's last entry, as the place stood before this one: each its id, how
- * it ended and, concluded, its report.
- * @param {Entering} at @returns {Line[]}
- */
-function experimentReads({ cwd, unit, topic = '', manifest, notes }) {
-  const since = enteredAt(cwd, { unit, phase: 'discussion', topic });
-  return reportsToTakeIn(cwd, unit, topic, manifest, since, notes)
-    .map(({ id, status, report }) => as('experiment')([id, status, ...(report === null ? [] : [statePath(cwd, report)])].join(' ')));
-}
-
-/**
  * The reports of the agents the topic was left with in its phase, landed
  * since, with those lost with a process that no longer runs (9.7.8).
  * @param {Entering} at @returns {Line[]}
@@ -372,41 +358,40 @@ function agentReads({ cwd, unit, phase, topic = '' }) {
 }
 
 /**
- * What a discussion reads before its opening (9.3.2–9.3.6, 8.7.7): what a
- * topic reads first; the record of every other topic decided so far, never
- * its log; the product record, with what discovery found of the product and
- * of the unit, which no topic's record shows, and of the topic, which a
- * first opening reads no record for (9.3.6, 9.3.12); the unit's spikes; and,
- * at a first opening, the earlier record of a topic postponed elsewhere, and
- * what a move carried to the topic from the type the unit was
- * (`carriedBefore`).
- * Resuming adds the topic's own record (9.3.11), its map, and the entries a
- * replacement changed under it, each confirmed or replaced in the
- * conversation (9.3.6) — for a decided topic, what it is entered for
- * (`staysDecided`); then the experiments that reported and are not yet
- * taken in (`experimentReads`), and the agents the topic was left with.
- * The log comes with every entry's.
+ * What a discussion reads before its opening (9.3.2–9.3.6, 8.7.7): what it
+ * stands on from discovery; the record of every other topic decided so far,
+ * never its log; the product record, with what discovery found of the
+ * product and of the unit, which no topic's record shows, and of the topic,
+ * which a first opening reads no record for (9.3.6, 9.3.12); the unit's
+ * spikes; and, at a first opening, the earlier record of a topic postponed
+ * elsewhere, and what a move carried to the topic from the type the unit
+ * was (`carriedBefore`). Resuming adds the topic's own record (9.3.11) and
+ * its map — for a decided topic, what it is entered for (`staysDecided`);
+ * then the agents the topic was left with. What came in since the topic
+ * was last open — its mail, the entries a replacement changed under it,
+ * its experiments' reports — is `topic waiting`'s one read
+ * (topic-waiting.cjs), never the entry's. The log comes with every
+ * entry's.
  * @param {Entering} at @returns {Line[]}
  */
 function discussionReads(at) {
   const { cwd, unit, topic = '', manifest, started } = at;
   const decided = liveTopics(unit, manifest).filter((other) => other !== topic && computeTopicLifecycle(manifest, other).lifecycle === 'decided');
   return [
-    ...openingReads(at),
+    ...groundReads(at),
     ...decided.map((other) => as('decided')(`\`${recordCall(unit, other)}\``)),
     productRead(at),
     ...filesIn(statePath(cwd, unit, 'spikes')).map(as('spike')),
     ...(started ? [...earlierLines(cwd, manifest, unit, topic), ...carriedBefore(at)] : []),
-    ...resumedReads(at, ['record', 'map', 'affected']),
+    ...resumedReads(at, ['record', 'map']),
     ...staysDecided(at),
-    ...experimentReads(at),
     ...agentReads(at),
   ];
 }
 
 /**
- * What an investigation reads before its opening (8.7.7): what a topic
- * reads first, and the product record; at a first opening, what a move
+ * What an investigation reads before its opening (8.7.7): what it reads
+ * first (`openingReads`), and the product record; at a first opening, what a move
  * carried to the topic from the quick-fix the unit was (`carriedBefore`);
  * resuming adds its record and its map; then the agents it was left with.
  * The log, the investigation itself (19.4.3), comes with every entry's.

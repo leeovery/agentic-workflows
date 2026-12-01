@@ -132,9 +132,9 @@ function project(dir) {
   createManifest(dir, 'billing', {});
   createManifest(dir, 'solo', { phases: { discussion: { items: { solo: { status: 'in-progress' } } } } });
   commitAll(dir, 'init');
-  const { write } = ledgerHelpers(() => dir);
+  const { write, handedOver } = ledgerHelpers(() => dir);
   const radius = write('ask', `${UNIT}.discussion.cards`, [], { ...MADE, text: 'What radius are the corners?' }).id;
-  write('decide', `${UNIT}.discussion.cards`, ['--answers', radius], { ...MADE, given: 'dont-care', text: 'Ten points.', why: 'Any radius serves.' });
+  handedOver(`${UNIT}.discussion.cards`, { answers: radius, given: 'dont-care', text: 'Ten points.', why: 'Any radius serves.' });
   createManifest(dir, UNIT, { ...readManifest(dir, UNIT), build: { position: 'auto' } });
   writeState(dir, layout.unit(UNIT, 'spec.md'), specIn(dir));
   commitAll(dir, 'spec written');

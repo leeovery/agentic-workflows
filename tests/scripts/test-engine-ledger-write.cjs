@@ -263,14 +263,15 @@ describe('several decisions at once', () => {
     assert.deepStrictEqual(Object.keys(decide(ask('One alone?').id)), ['ok', 'id', 'committed']);
   });
 
-  it('refuses, writing nothing, an empty array, a flag beside an array, a decision that is no object, and an array any of whose decisions one alone would refuse', () => {
+  it('refuses, writing nothing, an empty array, a flag beside an array, a decision that is no object or carries no answers — each naming the fields that carry a decision\'s links — and an array any of whose decisions one alone would refuse', () => {
     const question = ask().id;
     const one = { ...MADE, answers: question, text: 'Floating.', why: 'Furniture.' };
+    const carries = 'each carries its own links as its fields \\(answers, and relies_on and task where it has them\\)';
 
     refused('decide', NOTE, [], [], /^ledger decide: the decisions come on stdin as a JSON array, one decision at least$/);
-    refused('decide', NOTE, ['--answers', question], [one], /^ledger decide: with several decisions on stdin, each carries its own links as its fields, and the command names the place alone — Usage: engine ledger decide /);
-    refused('decide', NOTE, [], [one, 'Bare words.'], /^ledger decide: decision 2 is no JSON object — each decision on stdin is one$/);
-    refused('decide', NOTE, [], [one, { ...MADE, text: 'Unlinked.', why: 'None.' }], /^ledger decide needs --answers /);
+    refused('decide', NOTE, ['--answers', question], [one], new RegExp(`^ledger decide: with several decisions on stdin, ${carries}, and the command names the place alone — Usage: engine ledger decide `));
+    refused('decide', NOTE, [], [one, 'Bare words.'], new RegExp(`^ledger decide: decision 2 is no JSON object — each decision on stdin is one, and ${carries}$`));
+    refused('decide', NOTE, [], [one, { ...MADE, text: 'Unlinked.', why: 'None.' }], new RegExp(`^ledger decide: decision 2 carries no answers — ${carries}$`));
     refused('decide', NOTE, [], [one, { ...one, answers: 'Zz9Zz9' }], /^ledger decide --answers: no ledger entry's id begins "Zz9Zz9"$/);
     refused('decide', NOTE, [], [one, { ...one, rules_out: 'a title bar' }], /^ledger decide: the content's rules_out is not a list of non-empty text$/);
   });

@@ -8,9 +8,11 @@
 // abandonment once. A record abandoned before the field was written — by a
 // topic's cancel, or before the experiment verb wrote it — holds none, so
 // each is given one from the record's own time, never later than the
-// abandonment: the day its design was approved, where it holds one; else
-// the day its unit was created; else the Unix epoch — each at midnight UTC.
-// An abandonment that early is one the map and the entry never name again.
+// abandonment: the day its design was approved, at midnight UTC, where it
+// holds one — the one time a record carries — else the Unix epoch. Never
+// its unit's: a record absorbed into an older unit was abandoned after that
+// unit's day. An abandonment that early is one the map and the entry never
+// name again.
 //
 // The state is the main checkout's `.ledger/`; a project with none is
 // skipped. A directory whose manifest is absent or does not parse is not a
@@ -45,13 +47,12 @@ function midnightOf(day) {
 function giveAbandonedAt(manifest) {
   const items = manifest.phases?.experiment?.items;
   if (!isObject(items)) return false;
-  const unitDay = midnightOf(manifest.created);
   let changed = false;
   for (const series of Object.values(items)) {
     if (!isObject(series) || !isObject(series.experiments)) continue;
     for (const record of Object.values(series.experiments)) {
       if (!isObject(record) || record.status !== 'abandoned' || typeof record.abandoned_at === 'string') continue;
-      record.abandoned_at = midnightOf(record.approved) ?? unitDay ?? EPOCH;
+      record.abandoned_at = midnightOf(record.approved) ?? EPOCH;
       changed = true;
     }
   }
