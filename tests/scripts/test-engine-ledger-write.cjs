@@ -6,8 +6,10 @@
 // merge` tagging each event with its unit, topic, phase and session, and
 // committing the ledger to the state branch; its content as JSON on stdin,
 // several questions asked at once as an array, several decisions too, each
-// carrying its own links, and its links as flags, each naming an entry by a prefix of its id that the
-// engine resolves to the full id; the writer lock taken by the verb itself, a
+// carrying its own links, an array refused whole where a later decision
+// meets a question replaced while it waited on the lock, and its links as
+// flags, each naming an entry by a prefix of its id that the engine
+// resolves to the full id; the writer lock taken by the verb itself, a
 // refusal it needs no ledger for answering while a peer holds it; a topic
 // cancelled or removed while a write waited on the lock taking nothing; and a
 // ledger changed outside the engine stopping the next write, showing the line
@@ -271,6 +273,27 @@ describe('several decisions at once', () => {
     refused('decide', NOTE, [], [one, { ...MADE, text: 'Unlinked.', why: 'None.' }], /^ledger decide needs --answers /);
     refused('decide', NOTE, [], [one, { ...one, answers: 'Zz9Zz9' }], /^ledger decide --answers: no ledger entry's id begins "Zz9Zz9"$/);
     refused('decide', NOTE, [], [one, { ...one, rules_out: 'a title bar' }], /^ledger decide: the content's rules_out is not a list of non-empty text$/);
+  });
+
+  it('refuses under the lock, writing nothing, an array whose later decision answers a question a peer reworded while it waited: the decision before it lands no more than the one refused', (t) => {
+    const [opens, sized] = [ask('Where does a new note open?').id, ask('How big is a new note?').id];
+    const lock = statePath(dir, layout.lock);
+    let reworded = '';
+    // The peer rewords the second question and lets go once the write has found the lock held and tried again.
+    lockAttempts(t, lock, (taken) => {
+      if (taken < 2) return;
+      fs.unlinkSync(lock);
+      reworded = write('replace', NOTE, ['--replaces', sized, '--reason', 'was-wrong'], { ...MADE, drops: [], text: 'How big does a new note open?' }).id;
+    });
+    fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, pid_start: processStartTime(process.pid) }));
+
+    const { error } = refuses(dir, ['ledger', 'decide', NOTE], { env: SESSION, stdin: JSON.stringify([
+      { ...MADE, answers: opens, text: 'At the cursor.', why: 'Where the eye is.' },
+      { ...MADE, answers: sized, text: 'A third of the screen.', why: 'Room to write.' },
+    ]) });
+
+    assert.match(error, new RegExp(`^ledger decide --answers names ${sized}, .*${reworded}`));
+    assert.deepStrictEqual(entries().filter((e) => e.event === 'decided'), [], 'a decision of the array landed');
   });
 });
 

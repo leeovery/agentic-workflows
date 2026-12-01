@@ -25,8 +25,8 @@
 //
 // Layer: verb. World: the ledger suites' epic in discussion, its note window
 // holding sixteen questions the person answered and eight open, where notes
-// open eight answered and none open; and a second epic's note window, eight
-// answered — planted in process, built once and copied for each test. Each
+// open eight answered and none open; a second epic's note window, eight
+// answered; and a feature, eight answered and one open — planted in process, built once and copied for each test. Each
 // test keeps its conversation and the trust log in a config folder of its
 // own, the log written with the answers the run counts, each naming the
 // entry it landed as. The separate call is the stub binary, labelling the
@@ -51,7 +51,6 @@ const { labelAnswers } = require('./labels.cjs');
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
 const decisionPoint = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { offerDue } = require(path.join(SCRIPTS, 'domain/convergence.cjs'));
-const { offerTalk } = require(path.join(SCRIPTS, 'domain/projections/convergence.cjs'));
 const { appendEntry } = require(path.join(SCRIPTS, 'domain/ledger.cjs'));
 const { newId, shortIds } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
 const { TRUST_LOG } = require(path.join(SCRIPTS, 'domain/trust-log.cjs'));
@@ -64,6 +63,8 @@ const TOPIC = 'note-window';
 const AT = `${UNIT}.${TOPIC}`;
 const SPACE = 'space-homing';
 const OTHER = 'sora';
+// A feature, its one topic the unit.
+const FEATURE = 'pay';
 const DANGER = 'An answer here could lose data or weaken security, so it always comes to you.';
 
 // The questions open on the note window, each worded for the stub to label.
@@ -111,8 +112,8 @@ function planting(root, unit = UNIT) {
   return { asked, decided, answered };
 }
 
-/** What the world holds, by name: the open questions', and the answered ones' entries, here, on where notes open and on the other epic's note window. */
-const made = { open: /** @type {Record<keyof typeof OPEN, string>} */ ({}), here: /** @type {string[]} */ ([]), away: /** @type {string[]} */ ([]), elsewhere: /** @type {string[]} */ ([]) };
+/** What the world holds, by name: the open questions', and the answered ones' entries, here, on where notes open, on the other epic's note window and in the feature. */
+const made = { open: /** @type {Record<keyof typeof OPEN, string>} */ ({}), here: /** @type {string[]} */ ([]), away: /** @type {string[]} */ ([]), elsewhere: /** @type {string[]} */ ([]), feature: /** @type {string[]} */ ([]) };
 
 const world = fixtureFrom('convergence-', (template) => {
   createManifest(template, UNIT, { work_type: 'epic', phases: PHASES });
@@ -122,6 +123,10 @@ const world = fixtureFrom('convergence-', (template) => {
   made.away = Array.from({ length: 8 }, (_, n) => answered(SPACE, n));
   for (const [name, text] of Object.entries(OPEN)) made.open[/** @type {keyof typeof OPEN} */ (name)] = asked(TOPIC, text);
   made.elsewhere = Array.from({ length: 8 }, (_, n) => planting(statePath(template), OTHER).answered(TOPIC, n));
+  createManifest(template, FEATURE, { work_type: 'feature', phases: { discussion: { items: { [FEATURE]: { status: 'in-progress' } } } } });
+  const feature = planting(statePath(template), FEATURE);
+  made.feature = Array.from({ length: 8 }, (_, n) => feature.answered(FEATURE, n));
+  feature.asked(FEATURE, OPEN.opens);
 });
 
 const config = useTempFolder('convergence-config-');
@@ -424,14 +429,15 @@ describe('the offer (16.8.2)', () => {
     ]);
   });
 
-  it('the yes says the close it comes to: an epic\'s topic\'s decided screen, a feature\'s close into its spec', () => {
-    const forecast = [{ short: 'a1b2', kind: /** @type {const} */ ('look'), mine: true }];
-    const yes = (/** @type {boolean} */ intoSpec) => sectionOf(offerTalk({ unit: 'pay', topic: 'pay', run: 8, forecast, intoSpec, warnings: [] }), 'DATA').split('\n')[1];
+  it('the yes says the close it comes to: a feature\'s, its topic closing into its spec, where an epic\'s topic comes to its decided screen', () => {
+    logOf((h) => {
+      h.agree(30, 'behaviour');
+      for (const entry of made.feature) h.answered(entry, '1');
+    });
 
-    assert.deepStrictEqual([yes(false), yes(true)], [
-      'yes: Settle the rest — my 1 goes in the ledger, then the decided screen — convergence accept pay pay',
-      'yes: Settle the rest — my 1 goes in the ledger, then the topic closes into its spec — convergence accept pay pay',
-    ]);
+    const out = output(dir, ['render', 'convergence', `${FEATURE}.${FEATURE}`], { env: conversation({ CLAUDE_STUB_ANSWERS: LABELS }) });
+
+    assert.strictEqual(sectionOf(out, 'DATA').split('\n')[1], `yes: Settle the rest — my 1 goes in the ledger, then the topic closes into its spec — convergence accept ${FEATURE} ${FEATURE}`);
   });
 });
 

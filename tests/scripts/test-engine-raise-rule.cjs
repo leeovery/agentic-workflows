@@ -12,7 +12,8 @@
 // rule's decisions as a raise meets them, a question's id drawing no blind
 // question where a call proceeds (test-engine-raise-blind.cjs): with an
 // empty trust log, a call of taste asking and a call with one defensible
-// answer landing as Claude's (1.S2, 16.S50, 16.S69); a kind not gone quiet
+// answer landing as Claude's (1.S2, 16.S50, 16.S69); a call of a kind under
+// the person's care entry always asking, however quiet; a kind not gone quiet
 // asking in the rule's words alone (16.S1); a question Claude could find out
 // sent to check and asked once the same raise is made again, in any
 // words — another task's raise of it sent to check as any first is — a call
@@ -287,6 +288,17 @@ describe('the rule\'s decisions as a raise meets them', () => {
     ]);
     assert.deepStrictEqual([landed.event, landed.answers, landed.by, landed.kind], ['decided', full(sized.asked), 'claude', 'behaviour']);
     assert.deepStrictEqual(logEvents().filter(({ type }) => type === 'call').map(({ entry, kind, sort }) => [entry, kind, sort]), [[full(one.id), 'behaviour', 'one']]);
+  });
+
+  it('16.5.1: a call of a kind under the person\'s care entry in this project always asks, naming the entry, though the kind is quiet and the call has one defensible answer', async (t) => {
+    undrawn(t);
+    quietOn('behaviour');
+    fs.writeFileSync(path.join(config(), 'person.md'), `# The record of you\n\n## Care entries\n\n- ${projectName(dir)}: behaviour · ${project()} · 2025-12-01T00:00:00.000Z\n`);
+    const call = { ...CALL, sort: 'one' };
+
+    const { res } = await raised(NOTE, ['--answers', made.note], call, labelledAs(call, 'behaviour'));
+
+    assert.deepStrictEqual([res.decision, res.reason, res.always], ['ask', `It's behaviour, and you've asked that behaviour always comes to you in ${projectName(dir)}.`, true]);
   });
 
   it('16.S1: a kind not gone quiet, its bound over the threshold, asks — the session given the decision and the rule\'s reason, in numbers and the names of the kind and the project, and nothing of the trust log\'s, the screen keeping the counts\' reason behind its toggle (16.9.2)', async () => {

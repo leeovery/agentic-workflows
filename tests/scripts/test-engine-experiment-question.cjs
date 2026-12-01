@@ -75,7 +75,7 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     assert.deepStrictEqual(map().map(([id, , waiting]) => [id, waiting]), [[placement, null], [answered, null]]);
   });
 
-  it('the discussion\'s entry names what has reported and is not yet taken in: a concluded experiment, its report\'s path, while its question stands open and no finding cites its record — and an abandoned one since the topic\'s last entry, with no path; a finding citing the report takes it in, the question answered or moved leaves it, and the next entry names an abandonment no more', () => {
+  it('the discussion\'s entry names what has reported and is not yet taken in: a concluded experiment, its report\'s path, while its question stands open and no finding cites its record — and an abandoned one since the topic\'s last entry, with no path; a finding citing the report takes it in, its question answered leaves it, and the next entry names an abandonment no more', () => {
     const entered = () => okSections(dir, ['enter', 'discussion', 'lab', 'timing'], { env: SESSION }).sections.match(/^experiment: .*$/gm) ?? [];
     const [placement, sizing, colour] = ['Where does a new window open?', 'How big is a new window?', 'What colour is a new window?'].map(ask);
     for (const question of [placement, sizing, colour]) measure(question);
