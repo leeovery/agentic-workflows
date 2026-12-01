@@ -31,7 +31,7 @@ An experiment the topic had out has reported or been abandoned: one the entry's 
 
 #### If it concluded with a report and no finding citing it is recorded yet
 
-Read the report, then take its result in once, as a `measured` finding with its command and result, citing the report, `{report}` its path and `{section}` the section that holds the result. The cite is what takes it in: without it, the entry names the report again.
+Read the report, then take its result in once, as a `measured` finding with its command and result, citing the report, `{report}` its path from the state root (the part after `.ledger/`) and `{section}` the section that holds the result. The cite is what takes it in: without it, the entry names the report again.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.discussion.{topic} <<'JSON'
