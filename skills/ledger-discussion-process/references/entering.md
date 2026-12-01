@@ -51,7 +51,7 @@ The entry's DATA lists what there is to read. Read what the opening needs:
 
 What the person brought in to start this work, where it is large, is read in full now, and understood before the talk opens: a `seed`, an `earlier` record or log, a file the brief or discovery's log names among the unit's shared files. That is the one exception to reading nothing else yet.
 
-What came in since the topic was last open is read in one call, enough for the opening to name it in a line: the messages waiting, the decisions something changed under, each experiment that has reported or been abandoned and is not yet taken in, by its `title`, and the calls of yours that landed since the person last looked. It is the read the opening's own break takes in, never made again there.
+What came in since the topic was last open is read in one call, enough for the opening to name it in a line. It is the read the opening's own break takes in, never made again there.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic waiting {work_unit} {topic}
