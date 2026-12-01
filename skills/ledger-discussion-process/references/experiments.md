@@ -8,7 +8,9 @@ Handing a measurement to the laboratory, which measures what a decision rests on
 
 ## Handing It Over
 
-1. **Its question.** The question it measures, `{id}`, is on the map. Where it is not, ask it first: load **[recording.md](recording.md)** and follow its instructions as written.
+1. **Its question.** The question it measures, `{id}`, is on the map.
+
+   Where it is not, ask it first: load **[recording.md](recording.md)** and follow its instructions as written.
 2. **State the problem.** Write it to `.ledger/.cache/{work_unit}/discussion/{topic}/problem.md`: the problem in plain terms (what needs picking or learning, the space around it, what is hoped), closing on where it was born, `Spawned from the "{topic}" discussion, at {the point, in a few words}, on {today}.` No design content: no hypothesis, prediction, decision rule or setup.
 3. **Record it**, under a kebab-case slug drawn from the problem. Its answer's `id` is the experiment, `{experiment}`:
 
@@ -23,7 +25,7 @@ Handing a measurement to the laboratory, which measures what a decision rests on
    node .claude/skills/ledger-engine/scripts/engine.cjs render experiment-spawn-gate {work_unit}.discussion.{topic} --id {experiment}
    ```
 
-#### If they work it now
+#### If the gate's answer carries a `next` that hands the topic to the laboratory
 
 The topic is left for the laboratory.
 
@@ -37,7 +39,7 @@ It runs later: the question it measures waits for its result, and the talk carri
 
 ## When It Reports
 
-An experiment the topic had out has reported or been abandoned, as `topic waiting {work_unit} {topic}` names it: `concluded` with its report's path, or `abandoned`. A report is its `report.md`, in its folder under `.ledger/{work_unit}/topics/{topic}/experiments/`.
+An experiment the topic had out has reported or been abandoned, as `topic waiting {work_unit} {topic}` names it, with its `title`: `concluded` with its report's path, or `abandoned`. A report is its `report.md`, in its folder under `.ledger/{work_unit}/topics/{topic}/experiments/`.
 
 #### If it concluded with a report
 
@@ -55,7 +57,7 @@ Tell the person what it measured and what it found, in the product's terms, and 
 
 #### Otherwise
 
-It was abandoned: the question it held is open again. Say so in a line.
+It was abandoned: the question it held is open again. Say so in a line, naming it by its title; it is said this once, and never again.
 
 → Return to caller.
 

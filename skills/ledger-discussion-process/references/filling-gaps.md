@@ -30,7 +30,9 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 #### If `result` is `fact`
 
-What checking showed is recorded as a finding, and the question closes by it: merged into the decision that states it, or decided as yours relying on the finding. To record them: load **[recording.md](recording.md)** and follow its instructions as written.
+What checking showed is recorded as a finding, and the question closes by it: merged into the decision that states it, or decided as yours relying on the finding.
+
+To record them: load **[recording.md](recording.md)** and follow its instructions as written.
 
 → On return, return to caller.
 
@@ -46,23 +48,31 @@ It is named, with the others landed since, in the line a later break carries.
 
 ## The Offer
 
-Your offer, after a run of agreements: an answer carried `convergence`, the person having agreed with your leans enough times running. Read what settling the rest would do:
+Your offer, after a run of agreements: an answer carried `convergence`, the person having agreed with your leans enough times running.
+
+After return, the caller reads:
+
+- `result` — `nothing` where there was nothing to offer; `declined` where they said no; `open` where they turned to something else, or the settling their yes began stopped on a point they are talking through, their words not yet taken.
+
+A yes the settling carries through leaves by its own route, to the close or back to the talk, and never returns.
+
+Read what settling the rest would do:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render convergence {work_unit}.{topic}
 ```
 
-Its DATA holds the `counts`, the offer and its forecast: how many points are open, how many you would settle, and which would still come to the person; and on its `yes` and `no` lines what each answer does.
+Its DATA holds the `counts`, the offer and its forecast: how many points are open, how many you would settle, which would still come to the person, and which wait on an experiment's report (`waits`); and on its `yes` and `no` lines what each answer does.
 
 #### If the DATA reads `nothing_open` or `nothing_to_settle`
 
-There is nothing to offer: nothing is open, or you would settle none of it.
+There is nothing to offer: nothing is open, or you would settle none of it. `result` is `nothing`.
 
 → Return to caller.
 
 #### Otherwise
 
-Say it in the talk, in a line or two, from the counts: how many points are open, how many you would settle, and which would still come to them; then offer to settle the rest now. It is said, never drawn.
+Say it in the talk, in a line or two, from the counts: how many points are open, how many you would settle, which would still come to them, and which wait on an experiment's report, its result answering them. Then offer to settle the rest now, saying what a yes does, as the DATA's `yes` line says it: the topic closes, or closes into its spec. It is said, never drawn.
 
 → Proceed to **Their Answer to the Offer**.
 
@@ -82,13 +92,23 @@ Their yes is the yes to close as well.
 
 → Proceed to **Settling Each Point**.
 
-**If they say no, or turn to something else:**
+**If they say no:**
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs convergence decline {work_unit} {topic}
 ```
 
-The offer waits for the next run of agreements; where they turned to something else, the conversation takes what they said.
+The offer waits for the next run of agreements. `result` is `declined`.
+
+→ Return to caller.
+
+**If they turn to something else:**
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs convergence decline {work_unit} {topic}
+```
+
+The offer waits for the next run of agreements, and the conversation takes what they said. `result` is `open`.
 
 → Return to caller.
 
@@ -108,7 +128,13 @@ The person handed what is still open to you. Each point is still raised, so the 
 
 ## Settling Each Point
 
-It takes `handed`: `all` where the person handed what is left to you; `no` where they said yes to your offer.
+It takes, from its caller's load:
+
+- `handed` — `all` where the person handed what is left to you; `no` where they said yes to your offer.
+
+After return, the caller reads:
+
+- `result` — `open`: the settling stopped on a point the person is talking through, or turned from. Settling that runs to its end leaves by its own route.
 
 The points are the open questions on the map. A question an experiment still measures stays open: its experiment answers it.
 
@@ -120,7 +146,7 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 **If `result` is `open`:**
 
-The person is talking it through, or turned to something else, and the settling stops there; the rest stay open, and it carries on once that point settles.
+The person is talking it through, or turned to something else, and the settling stops there; the rest stay open, and it carries on once that point settles. `result` is `open`.
 
 → Return to caller.
 
@@ -136,7 +162,7 @@ What checking showed closes the question: load **[recording.md](recording.md)** 
 
 #### If none is left and an experiment the topic has out still measures a question
 
-Name what landed, together and briefly, each as what the product now does, and in a line each question an experiment still measures, which its result will answer. Mark the calls you named looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`. The close waits on the experiment: `back` is `open`.
+Name what landed, together and briefly, each as what the product now does, and mark the calls you named looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`. The close waits on the experiment, which the talk says next: `back` is `open`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 

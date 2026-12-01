@@ -14,7 +14,9 @@ It takes, from its caller's load:
 
 - `asked` — `yes` where the person asked for a review; `no` where it goes out by itself at a pause.
 
-The background review reads the topic cold, from its record and log, never the conversation, hunting for gaps, shallow ground and edges no one raised. The reviewer reads the log, so bring it up to date first where this is no pause that just did: load **[recording.md](recording.md)** and follow its instructions as written.
+The background review reads the topic cold, from its record and log, never the conversation, hunting for gaps, shallow ground and edges no one raised. The reviewer reads the log.
+
+Where this is no pause that just brought it up to date, bring it up to date first: load **[recording.md](recording.md)** and follow its instructions as written.
 
 Where `asked` is `yes`, add `--final`: it waives the count.
 
@@ -28,7 +30,7 @@ Say in a line what the refusal names: a read already out, or one still to take i
 
 → Return to caller.
 
-#### If the dispatch is refused
+#### If the dispatch is refused and `asked` is `no`
 
 Too little has moved since the last review: carry on with the conversation, and dispatch once `agent scan` shows it armed.
 
@@ -104,7 +106,17 @@ Its lane is `route`. Mark it surfaced; it reached the person, so the break ends 
 
 Load **[sending-a-message.md](sending-a-message.md)** and follow its instructions as written.
 
-→ On return, proceed to **The Rest**.
+**If `result` is `open`:**
+
+The person turned from it to something else: their words are the talk's. `result` stays `open`.
+
+→ Proceed to **The Rest**.
+
+**Otherwise:**
+
+`result` is `taken`.
+
+→ Proceed to **The Rest**.
 
 #### If it is a line for the product record
 
@@ -114,15 +126,19 @@ Its lane is `product`, the closing reader's alone: a decision of the topic's tha
 
 #### If a current decision states its answer, or the code or a run answers it
 
-Its lane is `apply`. Where a decision states the answer, the question merges into it, nothing decided again; where the code or a run answers it, it closes as your decision on the finding. Mark it surfaced, then record it: load **[recording.md](recording.md)** and follow its instructions as written.
+Its lane is `apply`. Where a decision states the answer, the question merges into it, nothing decided again; where the code or a run answers it, it closes as your decision on the finding. Mark it surfaced.
+
+Then record it: load **[recording.md](recording.md)** and follow its instructions as written.
 
 → On return, proceed to **The Next Finding**.
 
 #### If it is a call and the topic's shape is not yet agreed
 
-Work it through with the person: it goes on the map as a question, `"by": "review"`, and is talked through, never raised. Record the question: load **[recording.md](recording.md)** and follow its instructions as written.
+Work it through with the person: it goes on the map as a question, `"by": "review"`, and is talked through, never raised.
 
-Mark it surfaced, `--question {id}`, `{id}` the question recorded; it reached the person, so the break ends here.
+To record the question: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Mark it surfaced, `--question {id}`, `{id}` the question recorded; it reached the person, so the break ends here. `result` is `taken`.
 
 → Proceed to **The Rest**.
 

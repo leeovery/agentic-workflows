@@ -51,7 +51,7 @@ The entry's DATA lists what there is to read. Read what the opening needs:
 
 What the person brought in to start this work, where it is large, is read in full now, and understood before the talk opens: a `seed`, an `earlier` record or log, a file the brief or discovery's log names among the unit's shared files. That is the one exception to reading nothing else yet.
 
-What came in since the topic was last open is read in one call, enough for the opening to name it in a line: the messages waiting, the decisions something changed under, each experiment that has reported or been abandoned and is not yet taken in, and the calls of yours that landed since the person last looked.
+What came in since the topic was last open is read in one call, enough for the opening to name it in a line: the messages waiting, the decisions something changed under, each experiment that has reported or been abandoned and is not yet taken in, by its `title`, and the calls of yours that landed since the person last looked. It is the read the opening's own break takes in, never made again there.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic waiting {work_unit} {topic}
@@ -59,23 +59,43 @@ node .claude/skills/ledger-engine/scripts/engine.cjs topic waiting {work_unit} {
 
 The rest the DATA names (the decided topics' records, discovery's logs, the spikes, a `legacy` folder) is read when the talk reaches what it bears on. Research nothing else yet: no one knows where the conversation will go.
 
-#### If the DATA names a `lost` agent
+→ Proceed to **C. What Was Lost**.
 
-It went with the session that dispatched it, and will never report. Close each:
+## C. What Was Lost
+
+An agent the DATA names `lost` went with the session that dispatched it, and will never report.
+
+#### If a `lost` agent is not yet closed
+
+Close it:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent incorporate {work_unit} discussion {topic} {agent}
 ```
 
-A review or a closing reader is closed quietly: a later review, or the close, sends another. A deep dive, a synthesis, or a perspective pair with both halves lost, is named at the opening in a line, and offered again. One half of a pair alone is said when the other reports.
+**If it is a review or a closing reader:**
 
-→ Proceed to **C. The Map**.
+It is closed quietly: a later review, or the close, sends another.
+
+→ Return to **C. What Was Lost**.
+
+**If it is one half of a perspective pair whose other half is still out:**
+
+It is said when the other reports.
+
+→ Return to **C. What Was Lost**.
+
+**Otherwise:**
+
+A deep dive, a synthesis, or a perspective pair with both halves lost: the opening names it in a line, and offers it again.
+
+→ Return to **C. What Was Lost**.
 
 #### Otherwise
 
-→ Proceed to **C. The Map**.
+→ Proceed to **D. The Map**.
 
-## C. The Map
+## D. The Map
 
 What is open goes on the map, so nothing is lost, each as a question:
 
@@ -99,15 +119,23 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.disc
 JSON
 ```
 
-→ Proceed to **D. Earlier Work**.
+→ Proceed to **E. Earlier Work**.
 
 #### Otherwise
 
 The map is as the last session left it.
 
-→ Proceed to **D. Earlier Work**.
+→ Proceed to **E. Earlier Work**.
 
-## D. Earlier Work
+## E. Earlier Work
+
+#### If the DATA reads `stays decided`
+
+The topic is decided, entered only for what changed under its decisions: there is nothing to search.
+
+→ Return to caller.
+
+#### Otherwise
 
 Search earlier work in the topic's area, each term a search of its own:
 

@@ -71,16 +71,28 @@ Its row is `acknowledged`, with tensions `remaining`.
 
 ## The Next Tension
 
-Once every tension has been heard, weigh each of the synthesis's unresolved questions: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
-
 #### If no tension is left
 
-The synthesis found none, and its acknowledgement closed its row: weigh its unresolved questions.
+The synthesis found none, and its acknowledgement closed its row.
 
-→ Return to caller.
+→ Proceed to **Its Unresolved Questions**.
 
 #### Otherwise
 
-Tell the person the next tension, the one that bears most on the point in hand first. Explain it from scratch: the plain context, what pulls each way, and where you stand. Mark it heard as you tell it, `agent surface {work_unit} discussion {topic} {agent} {tension}`; the last one's mark closes the row, and every tension has been heard: weigh the unresolved questions then. One they take up becomes a question on the map, at the next pause.
+Tell the person the next tension, the one that bears most on the point in hand first. Explain it from scratch: the plain context, what pulls each way, and where you stand. Mark it heard as you tell it, `agent surface {work_unit} discussion {topic} {agent} {tension}`. One they take up becomes a question on the map, at the next pause.
+
+**If it was the last:**
+
+Its mark closed the row, and every tension has been heard.
+
+→ Proceed to **Its Unresolved Questions**.
+
+**Otherwise:**
+
+→ Return to caller.
+
+## Its Unresolved Questions
+
+Weigh each of the synthesis's unresolved questions: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
 
 → Return to caller.

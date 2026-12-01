@@ -32,7 +32,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger state {work_unit}.di
 
 ## The Shape
 
-Once the person agrees the topic's shape, what it covers and how it broadly works, it lands as theirs: one question on the map, and each rule of the shape a decision answering it, `"by": "person"`, so the map shows where the topic turned. Ask the question (A New Point), then record each rule as A Decision says, `--answers` that question.
+Once the person agrees the topic's shape, what it covers and how it broadly works, it lands as theirs: one question on the map, and each rule of the shape a decision answering it, `"by": "person"`, so the map shows where the topic turned. Ask the question (A New Point), then record each rule as A Decision says, `--answers` that question. A lean of theirs from discovery confirmed or changed while agreeing the shape lands on its own question, never the shape's: its own element in the same array, answering it.
 
 ## A Decision
 
@@ -42,11 +42,19 @@ On a point with no raise open:
 - **The person makes one, or takes up yours:** it is theirs, `"by": "person"`.
 - **The code or a run answers the question:** it is yours, `"by": "claude"`, relying on the finding.
 
-A decision holds one rule. Several at once go as one JSON array in one call, each adding `"answers": "{id}"`, the question it answers, in place of `--answers`.
+A decision holds one rule:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger decide {work_unit}.discussion.{topic} --answers {id} [--relies-on {entry_id} …] <<'JSON'
 {"text": "{decision}", "why": "{why}", "rules_out": ["{ruled out}"], "by": "{by:[person|claude]}", "given": "own", "who_moved_whom": "none"}
+JSON
+```
+
+Several at once go as one JSON array in one call, with no flags: each element carries its own links in place of them, `answers` the question it answers and `relies_on` the entries it rests on; the third, `task`, is the build's alone.
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs ledger decide {work_unit}.discussion.{topic} <<'JSON'
+[{"answers": "{id}", "relies_on": ["{entry_id}"], "text": "{decision}", "why": "{why}", "rules_out": ["{ruled out}"], "by": "{by:[person|claude]}", "given": "own", "who_moved_whom": "none"}, …]
 JSON
 ```
 

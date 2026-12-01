@@ -4,7 +4,7 @@
 
 ---
 
-Settling the decisions that rested on something since replaced, `ledger affected {work_unit} {topic}`: the DATA's `affected` at the entry. Each still holds, or is replaced; none is decided afresh beside it.
+Settling the decisions that rested on something since replaced, as `topic waiting {work_unit} {topic}` names them in its `affected`. Each still holds, or is replaced; none is decided afresh beside it.
 
 It takes, from its caller's load:
 
@@ -12,7 +12,7 @@ It takes, from its caller's load:
 
 After return, the caller reads:
 
-- `result` — `open` where, settling one, the person turned from what was put to them, their words not yet taken; `taken` otherwise.
+- `result` — `open` where the person turned from what was put to them, or, settling one, is talking it through, their words not yet taken; `taken` otherwise.
 - `convergence` — present where an answer carried it.
 
 → Proceed to **A. The Next One**.
@@ -41,11 +41,9 @@ JSON
 
 #### If it is yours and has to change
 
-Raise its replacement, which goes where the ask rule sends it. `{reason}` is `new-fact` where a finding caused it, `{cause_id}` that finding, or `other-topic` where another topic's decision did, `{cause_id}` that decision.
+Raise its replacement, which goes where the ask rule sends it. `handed` is `no`.
 
-Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--replaces {id} --reason {reason} --cause {cause_id}`, put = `talk`, and follow its instructions as written.
-
-→ On return, proceed to **C. After Each**.
+→ Proceed to **C. Its Replacement**.
 
 #### Otherwise
 
@@ -65,55 +63,67 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger hold {work_unit}.dis
 JSON
 ```
 
-→ Proceed to **C. After Each**.
+→ Proceed to **D. After Each**.
 
 **If they give it a new answer of their own:**
 
-It is their replacement, recorded as theirs: load **[recording.md](recording.md)** and follow its instructions as written.
+It is their replacement, recorded as theirs.
 
-→ On return, proceed to **C. After Each**.
+Load **[recording.md](recording.md)** and follow its instructions as written.
+
+→ On return, proceed to **D. After Each**.
 
 **If they agree it has to change and leave the answer to you:**
 
-Raise its replacement, `{reason}` and `{cause_id}` as for one of yours. It always comes to them, and they handed it to you by name: their word answers it at once, never asking twice.
+Raise its replacement. It always comes to them, and they handed it to you by name: their word answers it at once, never asking twice. `handed` is `named`.
 
-Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--replaces {id} --reason {reason} --cause {cause_id}`, put = `talk`, handed = `named`, and follow its instructions as written.
+→ Proceed to **C. Its Replacement**.
 
-→ On return, proceed to **C. After Each**.
+**If `settle` is `all` and they are weighing it:**
 
-**If `settle` is `all`:**
-
-They are weighing it: talk it through, then ask again whether it stands.
+Talk it through, then ask again whether it stands.
 
 → Return to **B. Their Word on It**.
 
 **Otherwise:**
 
-They are talking it through, or turned to something else: the decision stays as it is, for a later break, and the conversation takes what they said. `result` is `open`.
+They are talking it through at a break, or turned to something else: the decision stays as it is, for a later break, and the conversation takes what they said. `result` is `open`.
 
 → Return to caller.
 
-## C. After Each
+## C. Its Replacement
 
-Where an answer carried `convergence`, it goes back to the caller with `result`.
+`{reason}` is `new-fact` where a finding caused it, `{cause_id}` that finding, or `other-topic` where another topic's decision did, `{cause_id}` that decision.
+
+Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--replaces {id} --reason {reason} --cause {cause_id}`, put = `talk`, handed = `{handed}`, and follow its instructions as written.
 
 #### If `result` is `fact`
 
-What checking showed is recorded as a finding, and the decision is weighed again on it: load **[recording.md](recording.md)** and follow its instructions as written.
+What checking showed is recorded as a finding, and the decision is weighed again on it.
+
+Load **[recording.md](recording.md)** and follow its instructions as written.
 
 → On return, proceed to **A. The Next One**.
 
-#### If `settle` is `all` and a raise of yours is still open
+#### Otherwise
 
-They are talking your replacement through: talk it through with them, then take their answer, `{raise}` the raise as raised.
+→ Proceed to **D. After Each**.
+
+## D. After Each
+
+Where an answer carried `convergence`, it goes back to the caller with `result`.
+
+#### If `settle` is `all` and a raise of yours is still open and they are talking it through
+
+Talk your replacement through with them, then take their answer, `{raise}` the raise as raised.
 
 Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** from **D. Their Answer**, with id = `{raise}`, put = `talk`, and follow its instructions as written.
 
-→ On return, proceed to **C. After Each**.
+→ On return, proceed to **D. After Each**.
 
-#### If `settle` is `one` and a raise of yours is still open
+#### If a raise of yours is still open
 
-They are talking your replacement through, or turned to something else: the conversation takes what they said, and their answer when it comes. `result` is `open`.
+They are talking your replacement through at a break, or turned to something else: the conversation takes what they said, and their answer when it comes. `result` is `open`.
 
 → Return to caller.
 

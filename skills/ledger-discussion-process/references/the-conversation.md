@@ -85,7 +85,7 @@ The point comes first: where more is waiting, say so in a line, to take up once 
 
 The line is the break that takes it in, straight away and without asking.
 
-→ Proceed to **I. What a Break Carries**.
+→ Proceed to **I. What Is Waiting**.
 
 #### If `back` is `point` and the person is talking it through already
 
@@ -97,11 +97,11 @@ The close put it to them, a call it raised or a decision of theirs it asked abou
 
 A point needs talking through: a contradiction, or a finding that opens ground. Put it to them.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 #### If `back` is `reading`
 
-The person spoke while the closing reader reads: their words are the loop's to take, and the close comes round once it reports.
+The person spoke while the closing reader reads: their words are the loop's to take, and the close comes round once it reports. `back` stays `reading` until then.
 
 → Proceed to **D. The Session Loop**.
 
@@ -119,7 +119,7 @@ Points are still open on the map, or an experiment the topic has out holds the c
 
 The opening is a few lines, never a wall of process: the person is talking straight after it. It decides nothing.
 
-What came in since the topic was last open, as `topic waiting` answered it at the entry, is named in a line, no more: a message, a report that landed, a measured result from an experiment or one abandoned, a decision something changed under. It is taken up at a natural break, the opening's own among them where nothing else is left.
+What came in since the topic was last open, as `topic waiting` answered it at the entry, is named in a line, no more: a message, a report that landed, a decision something changed under, an experiment by its `title`, its result measured or the experiment abandoned. An abandonment named here is said this once, its question open again, and no break brings it up again. The rest is taken up at a natural break, the opening's own among them where nothing else is left.
 
 #### If the DATA reads `stays decided`
 
@@ -127,9 +127,17 @@ The topic is decided, and was entered only for its decisions resting on somethin
 
 Load **[affected-decisions.md](affected-decisions.md)** with settle = `all`, and follow its instructions as written.
 
+**If `result` is `open`:**
+
+The person turned from what was put to them: their words are the loop's to take, and what is still to settle waits for a break.
+
+→ Proceed to **D. The Session Loop**.
+
+**Otherwise:**
+
 Once each is settled, bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
 
-Then say in a line what changed: each call of yours replaced, and what replaced a decision of theirs. The session ends there, back at the epic's menu.
+Then say in a line what changed: each call of yours replaced, and what replaced a decision of theirs. Mark the calls you named looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`. The session ends there, back at the epic's menu.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}
@@ -139,7 +147,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-ep
 
 A topic decided before and opened again by a message, or one with nothing else left. Recap in a line or two what the topic agreed, name what came in, and go straight into it, without asking whether to: the opening is the break that takes it in.
 
-→ Proceed to **I. What a Break Carries**.
+→ Proceed to **I. What Is Waiting**.
 
 #### If the entry answered `started` true
 
@@ -165,7 +173,7 @@ A later session opens with where the topic stands, from its map and where its lo
 
 ## D. The Session Loop
 
-The conversation follows the thinking, not a checklist. This loop keeps it on track: it runs once for each message of the person's, and the turn ends on your reply (**K. Your Reply**). See what the moment is before you reply: a pause's writes, a review that is due and what a break carries come first, and your reply follows them.
+The conversation follows the thinking, not a checklist. This loop keeps it on track: it runs once for each message of the person's, and the turn ends on your reply (**L. Your Reply**). See what the moment is before you reply: a pause's writes, a review that is due and what a break carries are worked first. In the message that ends the turn, your reply to what the person said comes first, then what the pause or the break brought, and a call put to them last, since it ends the turn.
 
 **Moving between points.** When a point feels explored, or a decision lands, say so and suggest where to go next from what is still open on the map. The person can follow the suggestion or go anywhere they like. After a decision lands, with more still open:
 
@@ -187,7 +195,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render map {work_unit}.{top
 
 "What have you decided without me?" is answered from `ledger since {work_unit} {topic}`, with the files behind each call; once named, those calls are marked looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`.
 
-**Gaps you would fill.** Once the shape is agreed, each piece of ground the talk passes over, an edge no one raised or a behaviour implied but never said, goes on the map as you notice it, a question `"by": "claude"`, at the next pause. An edge the point in hand turns on is said in the talk instead. Say nothing of your answer to a gap before it is raised: it is raised from the map at a natural break.
+**Gaps you would fill.** Once the shape is agreed, each piece of ground the talk passes over, an edge no one raised or a behaviour implied but never said, goes on the map at the pause where you notice it, a question `"by": "claude"`. An edge the point in hand turns on is said in the talk instead. Say nothing of your answer to a gap before it is raised: it is raised from the map at a natural break.
 
 **Tools in the talk.** Each is reached for when the conversation needs it, never on a schedule:
 
@@ -223,9 +231,7 @@ Load **[filling-gaps.md](filling-gaps.md)** from **Settling Each Point**, with h
 
 **If the answer carried `convergence` and no settling is in force:**
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
-
-→ On return, proceed to **D. The Session Loop**.
+→ Proceed to **M. Your Offer**.
 
 **Otherwise:**
 
@@ -233,7 +239,7 @@ Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its i
 
 #### If the person leaves the point in hand to you
 
-"Your call" or "don't care", said of this one point with no raise open on it: it is handed to you, and raised, so a kind that always comes to them still does and the rest land as yours. `handed` is `asked` where they heard your view on it first; `named` where they had not. Said of every point still open, it is the handover (the skill's **Settling What Is Left**).
+"Your call" or "don't care", said of this one point with no raise open on it: it is handed to you, and raised, and lands as yours whatever its kind, since they chose to leave this one to you. `handed` is `asked` where they heard your view on it first; `named` where they had not. Said of every point still open, it is the handover (the skill's **Settling What Is Left**).
 
 Where its question is not on the map yet, it goes on first: load **[recording.md](recording.md)** and follow its instructions as written.
 
@@ -243,11 +249,17 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 #### If the person asks to close
 
-→ Proceed to **H. Toward Closing**.
+What their message settled is recorded first, as at a pause, so nothing it closed is named as open.
+
+Load **[recording.md](recording.md)** and follow its instructions as written.
+
+→ On return, proceed to **H. Toward Closing**.
 
 #### If the person signs off for now
 
-Signing off with questions open is a pause, never a close. Bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
+Signing off with questions open is a pause, never a close.
+
+Bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
 
 Then say in a line where the topic stands and what is still open, and end the turn.
 
@@ -261,43 +273,43 @@ Then say in a line where the topic stands and what is still open, and end the tu
 
 Load **[background-review.md](background-review.md)** from **Dispatching the Review**, with asked = `yes`, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 **If it is a deep dive:**
 
 Load **[deep-dive.md](deep-dive.md)** from **Dispatching It**, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 **If it is perspectives:**
 
 Load **[perspectives.md](perspectives.md)** from **Dispatching Them**, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 **If it is a spike:**
 
 Load **[spikes-and-assets.md](spikes-and-assets.md)** and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 **If it is an experiment:**
 
 Load **[experiments.md](experiments.md)** from **Handing It Over**, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 **If it is research or a search of earlier work:**
 
 Check it now, the code, a source or a run, or search earlier work, `knowledge query "{term}"`, and say what you found; what you learn is recorded as a finding at the next pause.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 **Otherwise:**
 
 Their words name no tool plainly: ask what they want looked into.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 #### If an experiment the topic has out will not be run
 
@@ -305,9 +317,23 @@ It is abandoned, so its question is open again.
 
 Load **[experiments.md](experiments.md)** from **One No One Will Run**, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
-#### If the turn is a background agent's report coming back, not a message of the person's
+#### If `back` is `reading` and the turn is the closing reader's notification
+
+The reader the close was waiting on is done: the close comes round at once to take in what it found.
+
+→ Return to caller.
+
+#### If the turn is the notification of one half of a perspective pair
+
+Nothing is said of it: the person hears the synthesis, once the pair is in.
+
+**STOP.** Wait for the person's answer.
+
+→ Return to **D. The Session Loop**.
+
+#### If the turn is another background agent's notification, not a message of the person's
 
 Say in one line that it is back, to bring up at a natural break, and nothing more.
 
@@ -323,7 +349,7 @@ Say in one line that it is back, to bring up at a natural break, and nothing mor
 
 Carry on: take the next point, or go wherever the conversation leads.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 ## E. At a Natural Pause
 
@@ -335,7 +361,15 @@ Load **[recording.md](recording.md)** and follow its instructions as written.
 
 ## F. The Review
 
-Where an agent of the topic is out, or its shape is agreed, see where the background agents stand, and what has come back; before the shape, with nothing out, there is nothing to see, and the branches below meet nothing:
+#### If no agent of the topic is out and its shape is not agreed
+
+There is nothing to see yet.
+
+→ Proceed to **G. A Natural Break**.
+
+#### Otherwise
+
+See where the background agents stand, and what has come back:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent scan {work_unit} discussion {topic}
@@ -343,7 +377,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs agent scan {work_unit} disc
 
 It moves the reports that have landed to `pending`, and its `review_arming` says whether a review is due.
 
-#### If a perspective's report is `pending` and no half of its pair is still `in_flight`
+**If a perspective's report is `pending` and no half of its pair is still `in_flight`:**
 
 Its synthesis goes out now, quietly, taking no break of its own.
 
@@ -351,7 +385,7 @@ Load **[perspectives.md](perspectives.md)** from **When the Pair Has Reported**,
 
 → On return, proceed to **F. The Review**.
 
-#### If the topic's shape is agreed and points are still open on the map and `back` is `none` and no review or closing-pass row is `in_flight` or `pending` or `acknowledged` with findings `remaining` and `review_arming` reads `armed` true
+**If the topic's shape is agreed and points are still open on the map and `back` is `none` and no review or closing-pass row is `in_flight` or `pending` or `acknowledged` with findings `remaining` and `review_arming` reads `armed` true:**
 
 A review is due: the talk has moved, and no earlier read still has findings to raise. With nothing left open, or the close's talk under way, none goes: the closing reader reads the topic whole.
 
@@ -359,7 +393,7 @@ Load **[background-review.md](background-review.md)** from **Dispatching the Rev
 
 → On return, proceed to **G. A Natural Break**.
 
-#### Otherwise
+**Otherwise:**
 
 → Proceed to **G. A Natural Break**.
 
@@ -381,17 +415,17 @@ When unsure, it is not a break. Waiting a turn costs nothing; interrupting a thr
 
 #### If it is a natural break
 
-→ Proceed to **I. What a Break Carries**.
+→ Proceed to **I. What Is Waiting**.
 
 #### Otherwise
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 ## H. Toward Closing
 
 #### If points are still open on the map that no experiment measures
 
-Name what is still open, and offer the ways it can close: you settle what is left, points go on the roadmap, or you carry on talking them through. A point an experiment still measures waits on its report.
+Name what is still open, and offer the ways it can close: you settle what is left, points go on the roadmap, or you carry on talking them through. A point an experiment still measures waits on its report; one whose result is in waits for it to be taken in, at the next break.
 
 **STOP.** Wait for the person's answer.
 
@@ -431,7 +465,7 @@ Load **[experiments.md](experiments.md)** from **One No One Will Run**, and foll
 
 The topic waits on it: the talk carries on, and its result is taken in once it reports.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 **Otherwise:**
 
@@ -439,9 +473,9 @@ Their words are the loop's to take.
 
 → Return to **D. The Session Loop**.
 
-#### If nothing is open or held, and the person asked to close or `back` is `reading`
+#### If nothing is open or held, and the person asked to close in this message or `back` is `reading`
 
-Nothing is open: the topic closes. Where the closing reader was still reading, it has reported, and the close comes round to take it in: say so in a line.
+Nothing is open: the topic closes, and the close comes round, waiting for the closing reader where it is still reading.
 
 → Return to caller.
 
@@ -459,19 +493,39 @@ Where something sent the talk back, what it brought back is taken up: `back` is 
 
 → Return to **D. The Session Loop**.
 
-## I. What a Break Carries
+## I. What Is Waiting
 
-See what is waiting, here at the break and nowhere else. Before the topic's shape is agreed, only the reports the latest `agent scan` answered can wait. Once it is agreed, read the rest in one call:
+See what is waiting, here at the break and nowhere else.
+
+#### If this is the opening's break
+
+What the entry's `topic waiting` answered is what came in: it is not read again.
+
+→ Proceed to **J. What a Break Carries**.
+
+#### If the topic's shape is not agreed and `back` is `none`
+
+Only the reports the latest `agent scan` answered and a plain search's report can wait: earlier work is context for the talk, whatever its shape. What `topic waiting` answers waits for the shape to be agreed.
+
+→ Proceed to **J. What a Break Carries**.
+
+#### Otherwise
+
+Read the rest in one call:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic waiting {work_unit} {topic}
 ```
 
+→ Proceed to **J. What a Break Carries**.
+
+## J. What a Break Carries
+
 What can wait:
 
 - the reports the latest `agent scan` answered: a review's or the closing reader's, `pending`, or `acknowledged` with findings `remaining`; a deep dive's, `pending`; a synthesis's, `pending`, or `acknowledged` with tensions `remaining`;
 - a plain search's report, back from the agent the entry sent;
-- what `topic waiting` answers: the messages, the decisions something changed under, each experiment that has reported or been abandoned and is not yet taken in, and the calls of yours that landed since the person last looked;
+- what `topic waiting` answers: the messages, the decisions something changed under, each experiment that has reported and is not yet taken in, each one abandoned that the talk has not named yet, and the calls of yours that landed since the person last looked;
 - the gaps on the map: the questions you put there as the talk passed them, not yet raised;
 - a proposal to the record of the person, waiting for a pause.
 
@@ -489,11 +543,11 @@ One they challenge is talked through; a change they make is a replacement of the
 
 The person spoke while it read, and the close comes round to take it in.
 
-→ Proceed to **H. Toward Closing**.
+→ Return to **H. Toward Closing**.
 
 #### If it carries the gaps on the map
 
-→ Proceed to **J. The Gaps on the Map**.
+→ Proceed to **K. The Gaps on the Map**.
 
 #### If it carries a review's findings, or the closing reader's still to raise
 
@@ -507,37 +561,35 @@ The person turned from the finding put to them: their words are the loop's to ta
 
 **If an answer carried `convergence`:**
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
-
-→ On return, proceed to **D. The Session Loop**.
+→ Proceed to **M. Your Offer**.
 
 **Otherwise:**
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 #### If it carries a deep dive's report
 
 Load **[deep-dive.md](deep-dive.md)** from **When It Comes Back**, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 #### If it carries a synthesis's tensions
 
 Load **[perspectives.md](perspectives.md)** from **When the Synthesis Comes Back**, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 #### If it carries a plain search's report
 
 Tell the person, in a line or two, the earlier work it found that bears on the topic. A decision that still holds is built on, never made again.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 #### If it carries a message from another topic
 
 Load **[a-message.md](a-message.md)** and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 #### If it carries decisions something changed under
 
@@ -551,39 +603,37 @@ The person turned from what was put to them: their words are the loop's to take.
 
 **If an answer carried `convergence`:**
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
-
-→ On return, proceed to **D. The Session Loop**.
+→ Proceed to **M. Your Offer**.
 
 **Otherwise:**
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 #### If it carries an experiment that reported or was abandoned
 
 Load **[experiments.md](experiments.md)** from **When It Reports**, and follow its instructions as written.
 
-→ On return, proceed to **K. Your Reply**.
+→ On return, proceed to **L. Your Reply**.
 
 #### If it carries a proposal to the record of the person
 
 Make it now, as the record of the person says; it lands only on their yes, and the talk carries on either way.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 #### If nothing is waiting, and points are still open on the map or an experiment the topic has out holds the close
 
-Carry on with the talk; a close an experiment holds waits on its report.
+Carry on with the talk; what holds the close was said when it came up, and is not said again here.
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
 #### Otherwise
 
 Nothing is waiting, nothing is open, and nothing holds the close.
 
-→ Proceed to **H. Toward Closing**.
+→ Return to **H. Toward Closing**.
 
-## J. The Gaps on the Map
+## K. The Gaps on the Map
 
 Raise the gaps on the map one at a time, the one that bears most on the point in hand first. Most land as yours, and the break goes on to the next; the first that reaches the person ends the break, and the rest wait for a later one.
 
@@ -591,7 +641,7 @@ Load **[filling-gaps.md](filling-gaps.md)** from **A Gap**, with gap = `{gap}`, 
 
 #### If `result` is `fact` or `landed` and another gap is on the map
 
-→ Return to **J. The Gaps on the Map**.
+→ Return to **K. The Gaps on the Map**.
 
 #### If `result` is `open`
 
@@ -601,18 +651,34 @@ The person turned from the gap put to them: their words are the loop's to take.
 
 #### If the answer carried `convergence`
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
-
-→ On return, proceed to **D. The Session Loop**.
+→ Proceed to **M. Your Offer**.
 
 #### Otherwise
 
-→ Proceed to **K. Your Reply**.
+→ Proceed to **L. Your Reply**.
 
-## K. Your Reply
+## L. Your Reply
 
-Reply as **A. How You Take Part** says: on the point in hand, or wherever the person took it, with what a pause or a break brought said first.
+Reply as **A. How You Take Part** says: on the point in hand, or wherever the person took it, with what a pause or a break brought after it, in the same message.
 
 **STOP.** Wait for the person's answer.
 
 → Return to **D. The Session Loop**.
+
+## M. Your Offer
+
+An answer carried `convergence`: the person has agreed with your leans enough times running, and settling the rest is yours to offer.
+
+Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
+
+#### If `result` is `open`
+
+The person turned to something else, or settling stopped on a point they are talking through: their words are the loop's to take.
+
+→ Return to **D. The Session Loop**.
+
+#### Otherwise
+
+There was nothing to offer, or they declined it: reply to what they said.
+
+→ Return to **L. Your Reply**.

@@ -30,7 +30,7 @@ It moves the reports that have landed to `pending`.
 
 #### If an agent other than the closing reader is `in_flight`
 
-Wait for it, through the engine's wait; the closing reader is the close's own work, waited for with no gate (**E. Waiting for the Reader**):
+Wait for it, through the engine's wait; the closing reader is the close's own work, waited for with no gate (**F. Waiting for the Reader**):
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render wait-agents {work_unit}.{topic}
@@ -62,13 +62,15 @@ What came back is the conversation's to take in before the close reads the topic
 
 #### If the closing reader is `in_flight`
 
-→ Proceed to **E. Waiting for the Reader**.
+Say in a line that it is still reading the topic.
+
+→ Proceed to **F. Waiting for the Reader**.
 
 #### If the closing reader's report is `pending`, or its row is `acknowledged` with findings `remaining`
 
 A reader of this close, or one an earlier session sent, has reported: what it found is the close's to take in.
 
-→ Proceed to **F. What the Reader Found**.
+→ Proceed to **G. What the Reader Found**.
 
 #### Otherwise
 
@@ -76,19 +78,31 @@ A reader of this close, or one an earlier session sent, has reported: what it fo
 
 ## C. The Closing Reader
 
-The closing pass has two readers: a fresh agent, unanchored by the conversation, reads first, and you, who were in it, read after it (**G. Your Own Reads**). Both read the log, so bring it up to date first: load **[recording.md](recording.md)** and follow its instructions as written.
+The closing pass has two readers: a fresh agent, unanchored by the conversation, reads first, and you, who were in it, read after it (**H. Your Own Reads**). Both read the log.
+
+Bring it up to date first: load **[recording.md](recording.md)** and follow its instructions as written.
 
 The rows `agent scan` answered show whether a closing pass has reported on the topic before.
 
 #### If a `closing-pass` row reads `reported` true
 
-A pass has read the topic at an earlier close: your own reads go on from it, and another is offered once they are done, where the topic has moved since (**J. Another Pass**).
+A pass has read the topic at an earlier close: your own reads go on from it, and another is offered once they are done, where the topic has moved since (**K. Another Pass**).
 
-→ Proceed to **G. Your Own Reads**.
+→ Proceed to **H. Your Own Reads**.
 
 #### If two readers of this close ended without a report
 
 Neither left anything to read. Say so in a line, and offer to close without a fresh reader's pass.
+
+→ Proceed to **D. Without a Fresh Reader**.
+
+#### Otherwise
+
+The first pass is owed, or a reader of this close ended without a report and goes out once more.
+
+→ Proceed to **E. Sending the Reader**.
+
+## D. Without a Fresh Reader
 
 **STOP.** Wait for the person's answer.
 
@@ -100,25 +114,19 @@ Skip the pass, with their reason:
 node .claude/skills/ledger-engine/scripts/engine.cjs checklist skip decided {work_unit} {topic} closing-pass --reason "{reason}"
 ```
 
-→ Proceed to **G. Your Own Reads**.
+→ Proceed to **H. Your Own Reads**.
 
 **If they want it tried again:**
 
-→ Proceed to **D. Sending the Reader**.
+→ Proceed to **E. Sending the Reader**.
 
 **Otherwise:**
 
-Their words take neither way: ask again whether to close without it.
+Their words take neither way: answer what they said, and ask again whether to close without it.
 
-→ Return to **C. The Closing Reader**.
+→ Return to **D. Without a Fresh Reader**.
 
-#### Otherwise
-
-The first pass is owed, or a reader of this close ended without a report and goes out once more.
-
-→ Proceed to **D. Sending the Reader**.
-
-## D. Sending the Reader
+## E. Sending the Reader
 
 Dispatch the reader and brief it, `{agent}` being the `id` the dispatch answered, then make the Agent call, its `subagent_type` the agent `brief` names and its prompt the pointer alone:
 
@@ -127,11 +135,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs agent dispatch {work_unit} 
 node .claude/skills/ledger-engine/scripts/engine.cjs brief closing-pass-reader {work_unit} {topic} --agent {agent}
 ```
 
-→ Proceed to **E. Waiting for the Reader**.
+Say in a line that it is reading the topic.
 
-## E. Waiting for the Reader
+→ Proceed to **F. Waiting for the Reader**.
 
-The reader is the close's own work: wait for it, with no gate. Say in a line that it is reading the topic, then wait for its notification, never scanning while it runs. What comes first decides the way on.
+## F. Waiting for the Reader
+
+The reader is the close's own work: wait for its notification, with no gate, never scanning while it runs. What comes first decides the way on.
 
 #### If the person speaks before it reports
 
@@ -139,7 +149,13 @@ Their words go to the talk, and the close comes round once it reports. `back` is
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
-#### If it ended without a report
+#### If another agent's notification comes
+
+Its report waits for the close to come round, where **B. What Came Back** takes it in. Say in a line that it is back, and the wait for the reader goes on.
+
+→ Return to **F. Waiting for the Reader**.
+
+#### If the reader ended without a report
 
 Its row stands with nothing to read: close it, `agent incorporate {work_unit} discussion {topic} {agent}`.
 
@@ -147,19 +163,25 @@ Its row stands with nothing to read: close it, `agent incorporate {work_unit} di
 
 #### Otherwise
 
-It has reported: see what landed, `agent scan {work_unit} discussion {topic}`.
+The reader has reported: see what landed, `agent scan {work_unit} discussion {topic}`.
 
-→ Proceed to **F. What the Reader Found**.
+→ Proceed to **G. What the Reader Found**.
 
-## F. What the Reader Found
+## G. What the Reader Found
 
 What it found is told to the person once, as the close's, then taken in as a review's findings are: most settle as yours, and the first that reaches the person ends the take.
 
 Load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
 
-#### If `remaining` is `yes`, or `result` is `open`
+#### If `result` is `open`
 
-The talk takes them: the point in hand first, then the findings still to raise, one at a break; the close is offered again once they are taken. `back` is `waiting`.
+The person turned from the finding put to them: the talk takes their words, then the findings still to raise, one at a break; the close is offered again once they are taken. `back` is `point`.
+
+→ Return to **[the skill](../SKILL.md)** for **Step 2**.
+
+#### If `remaining` is `yes`
+
+The talk takes them: the findings still to raise, one at a break; the close is offered again once they are taken. `back` is `waiting`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
@@ -169,21 +191,29 @@ The person has agreed with your leans enough times running: the offer to settle 
 
 Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
 
-→ On return, proceed to **G. Your Own Reads**.
+**If `result` is `open`:**
+
+The person turned to something else, or settling stopped on a point they are talking through: the talk takes it, and the close is offered again once it is taken up. `back` is `point`.
+
+→ Return to **[the skill](../SKILL.md)** for **Step 2**.
+
+**Otherwise:**
+
+→ Proceed to **H. Your Own Reads**.
 
 #### Otherwise
 
-→ Proceed to **G. Your Own Reads**.
+→ Proceed to **H. Your Own Reads**.
 
-## G. Your Own Reads
+## H. Your Own Reads
 
-Each is an item of the checklist, run at every close once the reader's findings are taken in. Read the topic fresh: its record, `ledger record {work_unit} {topic}`, and its log, both whole. What a read puts right that is yours alone lands now, through its door; what needs the person, or a raise of yours, is noted for **I. What Still Needs Them**: no call is raised here.
+Each is an item of the checklist, run at every close once the reader's findings are taken in. Read the topic fresh: its record, `ledger record {work_unit} {topic}`, and its log, both whole. What a read puts right that is yours alone lands now, through its door; what needs the person, or a raise of yours, is noted for **J. What Still Needs Them**: no call is raised here.
 
 - **`decisions-entered`:** the record against the conversation and the log, both ways, as only someone who was in it can.
   - Every thread the talk followed has its entry or its line in the log, a false path among them, and every answer the person gave landed. A missing decision of the person's is written as theirs.
   - Nothing in the record says more than was said. A decision worded beyond what was agreed, a detail no one discussed, a pushback of the person's softened, a lean of theirs or a suggestion of yours they never took up recorded as their decision: each is noted for them, to confirm or change.
   - A call of yours the talk made that never landed, and a decision of yours worded beyond what was agreed, are noted as raises of yours.
-  - The brief against the record: an open question of the brief's that never reached the map goes on it, as does a point it marks as from before, asked with its id from before; and each lean of the person's it carries, a soft decision, has landed as theirs, after the talk confirmed or changed it. One that landed otherwise is noted for them.
+  - The brief against the record: an open question of the brief's that never reached the map goes on it, as does a point it marks as from before, asked with its id from before; and each lean of the person's it carries, a soft decision, has landed by their word: as theirs, after the talk confirmed or changed it, or as yours where they handed it to you themselves, their "your call", or their "don't care" to its raise. One that landed otherwise is noted for them.
 - **`conflicts-read`:** no two current answers on the topic contradict each other. A pair that does is noted for them, to talk through.
 - **`findings-rerun`:** each measured or exploratory finding a decision rests on is run again by its command. A value that has changed is replaced, `--reason was-wrong`, with the new result; each decision relying on it then stands, `ledger hold`, or is noted as a raise of yours, its replacement.
 - **`compliance`:** the record kept the way Ledger keeps it, where the engine cannot see. A call you made in the talk without a raise is noted for them, to confirm. What was written or committed by hand where a door does it is put through its door. Mark the item once the read is done.
@@ -196,29 +226,45 @@ The engine reads the rest itself, as its own item, `record-kept`.
 
 Put it right as its way says.
 
-→ Proceed to **H. What They Found**.
+→ Proceed to **I. What They Found**.
 
 #### Otherwise
 
-→ Proceed to **H. What They Found**.
+→ Proceed to **I. What They Found**.
 
-## H. What They Found
+## I. What They Found
 
-Tell the person what your own reads found, once and in plain words: what was missing from the record and is in it now, and what changed and why. Where they found nothing, say so in a line. What still needs them follows, one at a time.
+Tell the person what your own reads found, once and in plain words: what was missing from the record and is in it now, and what changed and why. Where they found nothing, say so in a line. At a close that told them once already, before another pass, tell only what the reads found since. What still needs them follows, one at a time.
 
 #### If an answer's `warnings` named commits of the state made by hand since the topic was first entered, or since its last close
 
 Say in a line what each changed in the record by hand, and what that means for it.
 
-→ Proceed to **I. What Still Needs Them**.
+→ Proceed to **J. What Still Needs Them**.
 
 #### Otherwise
 
-→ Proceed to **I. What Still Needs Them**.
+→ Proceed to **J. What Still Needs Them**.
 
-## I. What Still Needs Them
+## J. What Still Needs Them
 
 What your own reads noted, one at a time, in the talk.
+
+#### If the answer to your last raise here carried `convergence` and its offer is not yet made
+
+The person has agreed with your leans enough times running: the offer to settle the rest comes before the next point.
+
+Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
+
+**If `result` is `open`:**
+
+The person turned to something else, or settling stopped on a point they are talking through: the talk takes it, and the close is offered again once it is taken up. `back` is `point`.
+
+→ Return to **[the skill](../SKILL.md)** for **Step 2**.
+
+**Otherwise:**
+
+→ Return to **J. What Still Needs Them**.
 
 #### If a point needs talking through
 
@@ -228,25 +274,29 @@ A contradiction, a finding that opens ground, or anything more than one answer c
 
 #### If a decision of theirs needs their word
 
-A lean of theirs or a suggestion of yours recorded as their decision, a decision of theirs worded beyond what they said, a soft decision from discovery that landed other than as theirs, or a call of yours made in the talk without a raise. Put it to them plainly: what the record holds, and what was said.
+A lean of theirs or a suggestion of yours recorded as their decision, a decision of theirs worded beyond what they said, a soft decision from discovery that landed other than by their word, or a call of yours made in the talk without a raise. Put it to them plainly: what the record holds, and what was said.
 
 **STOP.** Wait for the person's answer.
 
 **If they confirm a soft decision that landed as yours:**
 
-Their word makes it theirs: their replacement, in the same words, recorded as theirs (A Changed Answer): load **[recording.md](recording.md)** and follow its instructions as written.
+Their word makes it theirs: their replacement, in the same words, recorded as theirs (A Changed Answer).
 
-→ On return, proceed to **I. What Still Needs Them**.
+Load **[recording.md](recording.md)** and follow its instructions as written.
+
+→ On return, proceed to **J. What Still Needs Them**.
 
 **If it stands as recorded:**
 
-→ Return to **I. What Still Needs Them**.
+→ Return to **J. What Still Needs Them**.
 
 **If they change it:**
 
-It is their replacement, recorded as theirs (A Changed Answer): load **[recording.md](recording.md)** and follow its instructions as written.
+It is their replacement, recorded as theirs (A Changed Answer).
 
-→ On return, proceed to **I. What Still Needs Them**.
+Load **[recording.md](recording.md)** and follow its instructions as written.
+
+→ On return, proceed to **J. What Still Needs Them**.
 
 **Otherwise:**
 
@@ -268,25 +318,23 @@ The person is talking it through: the talk takes it, and the close is offered ag
 
 **If `result` is `fact`:**
 
-What checking showed is recorded, and closes the question: load **[recording.md](recording.md)** and follow its instructions as written.
+What checking showed is recorded, and closes the question.
 
-→ On return, proceed to **I. What Still Needs Them**.
+Load **[recording.md](recording.md)** and follow its instructions as written.
 
-**If the answer carried `convergence`:**
-
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
-
-→ On return, proceed to **I. What Still Needs Them**.
+→ On return, proceed to **J. What Still Needs Them**.
 
 **Otherwise:**
 
-→ Return to **I. What Still Needs Them**.
+The call landed, or their answer is recorded; where the answer carried `convergence`, its offer comes next.
+
+→ Return to **J. What Still Needs Them**.
 
 #### Otherwise
 
-→ Proceed to **J. Another Pass**.
+→ Proceed to **K. Another Pass**.
 
-## J. Another Pass
+## K. Another Pass
 
 Where you did not skip the pass at this close, mark it:
 
@@ -298,7 +346,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs checklist done decided {wor
 
 It stands as skipped.
 
-→ Proceed to **K. The Payload**.
+→ Proceed to **M. The Payload**.
 
 #### If the mark is refused because no closing pass has reported, the first being owed
 
@@ -310,11 +358,19 @@ The reader's report never came in at this close.
 
 What the reader found, or your own reads, opened a question or replaced an answer since. Offer another pass over what changed, in a line.
 
+→ Proceed to **L. Their Word on Another Pass**.
+
+#### Otherwise
+
+→ Proceed to **M. The Payload**.
+
+## L. Their Word on Another Pass
+
 **STOP.** Wait for the person's answer.
 
 **If they take it:**
 
-→ Return to **D. Sending the Reader**.
+→ Return to **E. Sending the Reader**.
 
 **If they decline it:**
 
@@ -324,19 +380,15 @@ Mark it with their decline:
 node .claude/skills/ledger-engine/scripts/engine.cjs checklist done decided {work_unit} {topic} closing-pass --declined
 ```
 
-→ Proceed to **K. The Payload**.
+→ Proceed to **M. The Payload**.
 
 **Otherwise:**
 
 Their words take neither way: answer what they said, and ask again whether to run another pass.
 
-→ Return to **J. Another Pass**.
+→ Return to **L. Their Word on Another Pass**.
 
-#### Otherwise
-
-→ Proceed to **K. The Payload**.
-
-## K. The Payload
+## M. The Payload
 
 `product-lines-shown`: the product-record lines and any candidates, for the screen that shows the close: an epic's decided screen, a feature's ready to build. Write them to `.ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json`, as `{"lines": [{"text", "why", "widens"}], "withdraws": [{"line", "why"}], "candidates": [...]}`, taking in each the log noted during the talk:
 
@@ -348,9 +400,9 @@ Their words take neither way: answer what they said, and ask again whether to ru
 
 Once it is written, mark the item done.
 
-→ Proceed to **L. The Close**.
+→ Proceed to **N. The Close**.
 
-## L. The Close
+## N. The Close
 
 Close the checklist:
 
@@ -370,6 +422,12 @@ The talk settles it first. `back` is `open`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
+#### If the close is refused for an experiment whose result is in and not yet taken in
+
+The conversation takes its result in at a break, and the close is offered again. `back` is `waiting`.
+
+→ Return to **[the skill](../SKILL.md)** for **Step 2**.
+
 #### If the close is refused for an experiment still out
 
 Its report is owed: the topic closes once it has reported, or once it is abandoned, and the talk takes which. `back` is `open`.
@@ -380,19 +438,19 @@ Its report is owed: the topic closes once it has reported, or once it is abandon
 
 Put it right as its way says.
 
-→ Return to **L. The Close**.
+→ Return to **N. The Close**.
 
 #### If the close is refused for anything else
 
-Take the way on it names: an item of yours open again is read again and marked, as **G. Your Own Reads** says of it. Then close again.
+Take the way on it names: an item of yours open again is read again and marked, as **H. Your Own Reads** says of it. Then close again.
 
-→ Return to **L. The Close**.
+→ Return to **N. The Close**.
 
 #### Otherwise
 
-→ Proceed to **M. The Screen**.
+→ Proceed to **O. The Screen**.
 
-## M. The Screen
+## O. The Screen
 
 #### If the work type is `feature`
 
@@ -412,7 +470,13 @@ A question opened on it, a message came, or its discussion was entered again: th
 
 Leave the line out of the payload, and say in a line that it is in the record already.
 
-→ Return to **M. The Screen**.
+→ Return to **O. The Screen**.
+
+**If the stage is refused for anything else:**
+
+Take the way on it names, saying it in a line where the way is the person's; then stage it again.
+
+→ Return to **O. The Screen**.
 
 **Otherwise:**
 
@@ -428,8 +492,6 @@ An epic's topic draws the decided screen:
 node .claude/skills/ledger-engine/scripts/engine.cjs render decided {work_unit}.{topic} --file .ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json
 ```
 
-The screen asks a verdict of each call the person changed, one at a time; after each, draw `render decided {work_unit}.{topic} --alone`.
-
 **If the screen is refused because something came to the topic since its close:**
 
 The topic moved after its checklist closed: the close runs again.
@@ -440,33 +502,71 @@ The topic moved after its checklist closed: the close runs again.
 
 Leave the line out of the payload, and say in a line that it is in the record already.
 
-→ Return to **M. The Screen**.
+→ Return to **O. The Screen**.
 
-**If the yes is refused for a product-record line resting on a decision replaced since:**
+**If the screen is refused for anything else:**
+
+Take the way on it names, saying it in a line where the way is the person's; then draw it again.
+
+→ Return to **O. The Screen**.
+
+**Otherwise:**
+
+→ Proceed to **P. Their Answer at the Screen**.
+
+## P. Their Answer at the Screen
+
+The screen waits for the person: it asks a verdict of each call they changed, one at a time, then their yes.
+
+#### If they gave a verdict
+
+Draw the next verdict, or the gate alone:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs render decided {work_unit}.{topic} --alone
+```
+
+→ Return to **P. Their Answer at the Screen**.
+
+#### If the yes is refused for a product-record line resting on a decision replaced since
 
 Where its rule still holds, put a line widening the replacement in the payload, in the same words; where it should go, withdraw the line.
 
-→ Return to **M. The Screen**.
+→ Return to **O. The Screen**.
 
-**If the person's comment changes a product-record line:**
+#### If the yes is refused for anything else
+
+Take the way on it names, saying it in a line where the way is the person's; then draw the screen again.
+
+→ Return to **O. The Screen**.
+
+#### If the person's comment changes a product-record line
 
 It changes the payload: write it again, then the screen is staged again with `--file`.
 
-→ Return to **M. The Screen**.
+→ Return to **O. The Screen**.
 
-**If the person keeps a struck candidate after all:**
+#### If the person keeps a struck candidate after all
 
 Undo its strike, `decided unstrike {work_unit} {topic} {n}`.
 
-→ Return to **M. The Screen**.
+→ Return to **O. The Screen**.
 
-**If the person comments on anything else:**
+#### If the person asks about the screen
 
-A comment on what the topic decided, on a candidate, a question or anything else: it goes back into the talk, and the close is offered again once it is taken up. `back` is `point`.
+Answer it in the talk. The screen waits, set aside, for their answer; nothing on it changes.
+
+**STOP.** Wait for the person's answer.
+
+→ Return to **P. Their Answer at the Screen**.
+
+#### If the person's comment changes anything else
+
+A comment that changes what the topic decided, a candidate or a question: it goes back into the talk, and the close is offered again once it is taken up. `back` is `point`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
-**Otherwise:**
+#### Otherwise
 
 Their yes lands the topic decided.
 

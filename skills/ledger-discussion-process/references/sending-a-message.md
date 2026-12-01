@@ -8,6 +8,10 @@ A point whose home is not this topic: where it belongs, and, on the person's wor
 
 A detail that informs a decision here stays here: token refresh in an auth topic is this topic's point. A point whose home is another topic, such as the caching strategy that comes up because tokens need caching, is that topic's, and a decision another topic owns changes only through its mailbox. Say where it belongs as it comes up, plainly and in a line; it is never held for a break.
 
+After return, the caller reads:
+
+- `result` — `open` where the person's reply turned to something else, their words not yet taken; `taken` otherwise.
+
 → Proceed to **A. Where It Belongs**.
 
 ## A. Where It Belongs
@@ -34,9 +38,15 @@ Load **[backlogging.md](backlogging.md)** and follow its instructions as written
 
 → On return, return to caller.
 
-**Otherwise:**
+**If they keep it here:**
 
 It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words turned to something else: it stays here as work no topic owns, noted in the log for the close's payload, and the talk takes what they said. `result` is `open`.
 
 → Return to caller.
 
@@ -58,9 +68,15 @@ Load **[backlogging.md](backlogging.md)** and follow its instructions as written
 
 → On return, return to caller.
 
-**Otherwise:**
+**If they keep it here:**
 
 It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words turned to something else: it stays here as work no topic owns, noted in the log for the close's payload, and the talk takes what they said. `result` is `open`.
 
 → Return to caller.
 
@@ -76,9 +92,15 @@ Load **[backlogging.md](backlogging.md)** and follow its instructions as written
 
 → On return, return to caller.
 
-**Otherwise:**
+**If they keep it here:**
 
 It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words turned to something else: it stays here as work no topic owns, noted in the log for the close's payload, and the talk takes what they said. `result` is `open`.
 
 → Return to caller.
 
@@ -90,9 +112,15 @@ It stays here as work no topic owns: the close puts it to the person as a candid
 
 → Proceed to **D. The Message**.
 
-**Otherwise:**
+**If they keep it here, or let it go:**
 
 It stays where they put it: a point of this topic on its map, or nowhere.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words turned to something else: the point stays where it was, and the talk takes what they said. `result` is `open`.
 
 → Return to caller.
 
