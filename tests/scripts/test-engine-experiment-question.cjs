@@ -7,7 +7,9 @@
 // report that reaches as a message the topic that question stands on once it
 // has left the spawning topic's open questions, its relative links rebased;
 // the topic's decided close held while one of its experiments is out, and
-// the spec closing the series to new spawns and owed reports (4.11.2).
+// the spec closing the series to new spawns and owed reports (4.11.2); and
+// what has reported and is not yet taken in, as the discussion's entry names
+// it.
 //
 // Layer: verb. World: experiment-world.cjs's lab with nothing asked, built
 // once and copied.
@@ -20,7 +22,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { cleanupFixture, commitAll, ok: engine, refusedPristine, lastMessage, statePath, layout, withFrozenClock, fixtureFrom, closingPassRead } = require('./engine-harness.cjs');
+const { cleanupFixture, commitAll, ok: engine, okSections, refusedPristine, lastMessage, statePath, layout, withFrozenClock, fixtureFrom, closingPassRead } = require('./engine-harness.cjs');
 const { writeManifest, readManifest, setup, problemScratch, SESSION, MADE, walkTo } = require('./experiment-world.cjs');
 const { DECIDED_ITEMS } = require('./pipeline-world.cjs');
 
@@ -71,6 +73,27 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
       assert.match(refusedPristine(dir, args).error, /** @type {RegExp} */ (refusal));
     }
     assert.deepStrictEqual(map().map(([id, , waiting]) => [id, waiting]), [[placement, null], [answered, null]]);
+  });
+
+  it('the discussion\'s entry names what has reported and is not yet taken in: a concluded experiment, its report\'s path, while its question stands open and no finding cites its record — and an abandoned one since the topic\'s last entry, with no path; a finding citing the report takes it in, the question answered or moved leaves it, and the next entry names an abandonment no more', () => {
+    const entered = () => okSections(dir, ['enter', 'discussion', 'lab', 'timing'], { env: SESSION }).sections.match(/^experiment: .*$/gm) ?? [];
+    const [placement, sizing, colour] = ['Where does a new window open?', 'How big is a new window?', 'What colour is a new window?'].map(ask);
+    for (const question of [placement, sizing, colour]) measure(question);
+    entered();
+    walkTo(dir, 'E1', 'running');
+    walkTo(dir, 'E3', 'running');
+    for (const id of ['E1', 'E3']) engine(dir, ['experiment', 'conclude', 'lab', 'timing', id, '--verdict', 'measured']);
+    engine(dir, ['experiment', 'abandon', 'lab', 'timing', 'E2', '--reason', 'no one will run it']);
+    const report = layout.experiment('lab', 'timing', 'E1-window-placement', 'report.md');
+
+    const reported = entered();
+    personDecides(colour);
+    const again = entered();
+    write('find', [], { ...MADE, text: 'Top left is found fastest.', how: 'E1 measured it', known: 'measured', command: 'node run.cjs', result: 'top left 0.8 s', cites: [{ path: report, section: 'Results' }] });
+
+    assert.deepStrictEqual(reported, [`experiment: E1 concluded ${statePath(dir, report)}`, 'experiment: E2 abandoned', `experiment: E3 concluded ${statePath(dir, layout.experiment('lab', 'timing', 'E3-window-placement', 'report.md'))}`]);
+    assert.deepStrictEqual([again, entered()], [[`experiment: E1 concluded ${statePath(dir, report)}`], []]);
+    assert.match(readManifest(dir, 'lab').phases.experiment.items.timing.experiments.E2.abandoned_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
 
   it('a concluded experiment keeps its question waiting until the discussion writes the result', () => {

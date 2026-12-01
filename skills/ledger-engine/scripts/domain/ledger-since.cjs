@@ -36,7 +36,11 @@
 //   it: a call only it holds shows again. The read's own unit's refuses.
 // - Only `ledger shown` moves the mark: opening the board is not looking. It
 //   answers as `ledger since` does, and adds each call it showed to the mark
-//   — on the topic named, or across the unit. The ledger is folded first,
+//   — on the topic named, or across the unit. Given the calls Claude named
+//   to the person, by `--call` and the ids `ledger since` answered, it shows
+//   and marks those alone, of the calls new there: a call landed since
+//   Claude read them stays new, and one another look marked since is passed
+//   over. An id naming no entry refuses it, nothing marked. The ledger is folded first,
 //   and its check may take the writer lock; only then is the mark's own lock
 //   taken, around reading the mark and writing it, so no look's calls are
 //   lost to another's and the writer lock is never waited on holding it.
@@ -50,7 +54,7 @@ const { messageOf } = require('../kernel/call.cjs');
 const { isObject, writeJsonAtomic, withStateLockFile } = require('../kernel/manifest-io.cjs');
 const { claudesCall } = require('./ledger-events.cjs');
 const { standingOf, inPlace, showsIn, decidedNow } = require('./ledger-fold.cjs');
-const { isId } = require('./ledger-ids.cjs');
+const { isId, resolveId } = require('./ledger-ids.cjs');
 const { heldBackIn } = require('./questions.cjs');
 
 /** @typedef {import('./ledger-fold.cjs').Folded} Folded */
@@ -168,15 +172,34 @@ function answerSince(shower, place, root, warnings) {
 }
 
 /**
- * `ledger shown`: what `ledger since` answers, each call it shows added to
- * the unit's mark under the mark's lock, taken once the ledger is folded.
- * @param {Shower} shower @param {Place} place @param {string} root @param {string[]} warnings
+ * The calls `named` names, by full id, each prefix resolved as a link is;
+ * null where none are named. Refuses a prefix naming no entry, or several.
+ * @param {Shower} shower @param {string[]|null} named
+ * @returns {Set<string>|null}
  */
-function answerShown(shower, place, root, warnings) {
+function namedCalls({ folded }, named) {
+  if (named === null) return null;
+  return new Set(named.map((prefix) => {
+    try {
+      return resolveId(prefix, folded.facts.keys());
+    } catch (err) {
+      throw new Error(`ledger shown --call: ${messageOf(err)}`);
+    }
+  }));
+}
+
+/**
+ * `ledger shown`: what `ledger since` answers — of it, the calls `named`
+ * names alone, where it names any — each call it shows added to the unit's
+ * mark under the mark's lock, taken once the ledger is folded.
+ * @param {Shower} shower @param {Place} place @param {string} root @param {string[]} warnings @param {string[]|null} [named]
+ */
+function answerShown(shower, place, root, warnings, named = null) {
   const unit = /** @type {string} */ (place.unit);
+  const only = namedCalls(shower, named);
   const calls = withMarkLock(root, unit, () => {
     const marks = marksOf(root, unit);
-    const shown = callsSince(shower, place, shownHere(root, unit, marks, warnings));
+    const shown = callsSince(shower, place, shownHere(root, unit, marks, warnings)).filter((id) => only === null || only.has(id));
     if (shown.length > 0) writeJsonAtomic(marksFile(root, unit), { shown: [...marks.shown, ...shown] });
     return shown;
   });

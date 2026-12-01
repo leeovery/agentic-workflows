@@ -10,7 +10,8 @@
 //   placed by the ledger entry each names — the line it landed, where it
 //   was made — in time order. An agreement extends it; a departure breaks
 //   it; an answer the person didn't follow, their "don't care" on a blind
-//   question, an answer to a point from before, Claude's own calls and an
+//   question or handed over with the rest, an answer to a point from
+//   before, Claude's own calls and an
 //   answer a reversal cancels do neither; answers in another topic, unit or phase never reach it. It
 //   starts again from the person's latest no to the offer, kept in the
 //   topic's cache (`convergence.json`) — so a new machine may offer once
@@ -21,11 +22,15 @@
 //   settling it started goes on (`offerDue`). The decision point asks it
 //   once the person answers a raise in a topic's discussion
 //   (decision-point.cjs `convergenceDue`, raise.cjs).
-// - `render convergence <wu>.<topic> [--asked]` (16.8.2): the offer, the
-//   topic named by its key or the title a rename gave it, under discussion
-//   in a unit in progress; drawn where it is due, or on the person's word
-//   whatever the run, `--asked` (16.S28); refused
-//   where nothing is open. Its forecast is the ask rule's (ask-rule.cjs) on
+// - `render convergence <wu>.<topic> [--asked] [--talk]` (16.8.2): the
+//   offer, the topic named by its key or the title a rename gave it, under
+//   discussion in a unit in progress; drawn where it is due, or on the
+//   person's word whatever the run, `--asked` (16.S28); refused where
+//   nothing is open. With `--talk`, said in the talk: DATA alone, for
+//   Claude to put in its own words, nothing drawn — and where nothing is
+//   open, said so in its DATA, never refused; the conversation keeps the
+//   offer said (`convergence-said.json` in its folder), the unit, the topic
+//   and when, for the person's answer to be recorded against. Its forecast is the ask rule's (ask-rule.cjs) on
 //   each open question as the counts stand now — each labelled from its
 //   wording alone, the calls put at once (labeller.cjs), one that fails
 //   coming to the person (16.19.8) — as a call sorted by its kind,
@@ -35,18 +40,22 @@
 //   asked where it is a point from before, as its raise would be: those
 //   the rule lets proceed, or sends Claude to check, Claude would settle;
 //   the rest come to the person. No blind draw enters it: at settle time a
-//   point may still be drawn blind, which the offer's DATA says
+//   point may still be asked blind, which the offer's DATA says
 //   (projections/convergence.cjs). An offer whose forecast has Claude settle
 //   none of them would settle nothing (16.8.9): due, nothing is drawn and
 //   the run starts again, as the person's no starts it, so the next answer
-//   labels nothing afresh; on the person's word, one line says so.
+//   labels nothing afresh; on the person's word, one line says so — in the
+//   talk, its DATA, due or not.
 // - `convergence accept <wu> <topic>`, the person's yes: stated intent,
 //   logged in the trust log as a `convergence` event (16.8.6, 16.13.4), its
 //   id drawn from the conversation and when the offer was shown, so a rerun
 //   is read once. `convergence decline <wu> <topic>`, their no: kept in the
 //   topic's cache, when they gave it (16.8.4). Each only on the person's
 //   answer as the conversation recorded it at the offer (gate.cjs), else it
-//   refuses, writing nothing. Neither writes the state: no writer lock.
+//   refuses, writing nothing. With `--talk`, the person's answer said in the
+//   talk, each only on an offer of that topic the conversation said there,
+//   its id drawn from when that offer was said; the no kept as given now.
+//   Neither writes the state: no writer lock.
 // - Settling is no verb of its own: Claude raises each open question as
 //   usual, and the rule decides each (16.8.5).
 // ---------------------------------------------------------------------------
@@ -71,7 +80,8 @@ const { careEntries } = require('./person.cjs');
 const { labelsAtOnce, questionText, kindOf } = require('./labeller.cjs');
 const { rule } = require('./ask-rule.cjs');
 const { answeredTo, lastShown } = require('./gate.cjs');
-const { offerScreen, nothingToSettle, OFFER_GATE } = require('./projections/convergence.cjs');
+const { conversationDir } = require('./conversation.cjs');
+const { offerScreen, offerTalk, nothingToSettle, nothingToSettleTalk, NOTHING_OPEN_TALK, OFFER_GATE } = require('./projections/convergence.cjs');
 
 /** @typedef {import('./event-fields.cjs').Kind} Kind */
 /** @typedef {import('./ledger-fold.cjs').IdFacts} IdFacts */
@@ -81,8 +91,11 @@ const { offerScreen, nothingToSettle, OFFER_GATE } = require('./projections/conv
 
 const PHASE = 'discussion';
 const DECLINED = 'convergence.json';
-const ACCEPT_USAGE = 'convergence accept <work-unit> <topic>   (the person\'s yes on the convergence offer)';
-const DECLINE_USAGE = 'convergence decline <work-unit> <topic>   (the person\'s no on it)';
+// The offer the conversation said in the talk, in its folder.
+const SAID_IN_TALK = 'convergence-said.json';
+const TALK = '--talk';
+const ACCEPT_USAGE = `convergence accept <work-unit> <topic> [${TALK}]   (the person's yes on the convergence offer)`;
+const DECLINE_USAGE = `convergence decline <work-unit> <topic> [${TALK}]   (the person's no on it)`;
 
 /** The convergence verbs' usage, a line each. */
 const CONVERGENCE_USAGE = [ACCEPT_USAGE, DECLINE_USAGE].join('\n');
@@ -236,41 +249,87 @@ function topicOf(cwd, dotpath, said) {
   return { unit, topic, manifest };
 }
 
+/** Where the conversation `session` keeps the offer it said in the talk. @param {string} session */
+const saidFile = (session) => path.join(conversationDir(session), SAID_IN_TALK);
+
 /**
- * `render convergence <wu>.<topic> [--asked]` (the header's).
- * @param {string} cwd @param {{dotpath?: string, asked?: string}} args
+ * The offer on the topic kept as said in the talk in the calling
+ * conversation, when, where Claude Code handed a session id.
+ * @param {string} unit @param {string} topic
+ */
+function sayInTalk(unit, topic) {
+  const session = handedSession();
+  if (session === null) return;
+  fs.mkdirSync(conversationDir(session), { recursive: true });
+  writeJsonAtomic(saidFile(session), { unit, topic, at: new Date().toISOString() });
+}
+
+/**
+ * `render convergence <wu>.<topic> [--asked] [--talk]` (the header's).
+ * @param {string} cwd @param {{dotpath?: string, asked?: string, talk?: string}} args
  * @returns {string}
  */
-function convergenceSurface(cwd, { dotpath, asked }) {
+function convergenceSurface(cwd, { dotpath, asked, talk }) {
   const said = 'render convergence';
+  const inTalk = talk !== undefined;
   const { unit, topic, manifest } = topicOf(cwd, dotpath, said);
   const title = topicTitle(manifest, topic);
   /** @type {string[]} */
   const warnings = [];
   const standing = topicStanding(cwd, unit, topic, warnings);
-  if (standing.open.length === 0) throw new Error(`${said}: nothing is open on ${title} to settle`);
+  if (standing.open.length === 0) {
+    if (inTalk) return NOTHING_OPEN_TALK;
+    throw new Error(`${said}: nothing is open on ${title} to settle`);
+  }
   if (asked === undefined && !dueIn(standing)) {
     throw new Error(`${said}: no offer is due on ${title} at ${standing.run} agreement${standing.run === 1 ? '' : 's'} in a row; on the person's word, --asked`);
   }
   const forecast = forecastOf(cwd, unit, topic, standing.open);
-  if (forecast.some(({ mine }) => mine)) return offerScreen({ title, unit, topic, run: asked === undefined ? standing.run : null, forecast, warnings });
-  if (asked !== undefined) return nothingToSettle(title, forecast);
-  restartRun(cwd, unit, topic, new Date().toISOString());
-  return '';
+  if (forecast.some(({ mine }) => mine)) {
+    // Required here: decided.cjs reaches this module through decision-point.cjs.
+    const { closesIntoSpec } = require('./decided.cjs');
+    const offer = { title, unit, topic, run: asked === undefined ? standing.run : null, forecast, intoSpec: closesIntoSpec(manifest), warnings };
+    if (!inTalk) return offerScreen(offer);
+    sayInTalk(unit, topic);
+    return offerTalk(offer);
+  }
+  if (asked === undefined) restartRun(cwd, unit, topic, new Date().toISOString());
+  if (inTalk) return nothingToSettleTalk(forecast, warnings);
+  return asked === undefined ? '' : nothingToSettle(title, forecast);
+}
+
+/**
+ * The offer on `unit`'s `topic` the conversation `session` said in the
+ * talk: when. Refuses, in the words of `said`, where it said none on that
+ * topic.
+ * @param {string} said @param {string} session @param {string} unit @param {string} topic
+ * @returns {string}
+ */
+function saidOffer(said, session, unit, topic) {
+  const file = saidFile(session);
+  const kept = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  if (kept === null || kept.unit !== unit || kept.topic !== topic) {
+    throw new Error(`${said}: this conversation said no offer to settle the rest of ${topic} in the talk — render convergence ${unit}.${topic} --talk says it, and nothing is written`);
+  }
+  return kept.at;
 }
 
 /**
  * The person's answer on the offer for the topic `args` names, leading to
  * `convergence {verb}`: its unit, topic and conversation, and when the offer
- * was shown and answered. Refuses another answer, or none.
+ * was shown and answered — said in the talk with `--talk`, answered now.
+ * Refuses another answer, or none.
  * @param {string} verb @param {string[]} args @param {string} usage
  */
 function answeredOffer(verb, args, usage) {
   const said = `convergence ${verb}`;
-  if (args.length !== 2 || args.some((arg) => arg === '' || arg.startsWith('--'))) throw new Error(`Usage: engine ${usage}`);
-  const [unit, topic] = args;
+  const inTalk = args.length === 3 && args[2] === TALK;
+  const named = inTalk ? args.slice(0, 2) : args;
+  if (named.length !== 2 || named.some((arg) => arg === '' || arg.startsWith('--'))) throw new Error(`Usage: engine ${usage}`);
+  const [unit, topic] = named;
   const session = handedSession();
   if (session === null) throw new Error(`${said}: no conversation to answer in — Claude Code hands every command it runs a session id, and this one has none`);
+  if (inTalk) return { unit, topic, session, shown: saidOffer(said, session, unit, topic), answered: new Date().toISOString() };
   if (!answeredTo(session, [OFFER_GATE], ['convergence', verb, unit, topic], null)) {
     throw new Error(`${said}: the person has not said ${verb === 'accept' ? 'yes' : 'no'} to settling the rest of ${topic} — only their answer on the offer, render convergence, leads here, and nothing is written`);
   }

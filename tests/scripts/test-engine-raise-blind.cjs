@@ -247,8 +247,8 @@ describe('the draw (16.17.1–16.17.5)', () => {
     const again = await raised(SPEC, ['--answers', ASKED.note], CALL, { ...env, LEDGER_GATE_SURFACE: '1' });
     const technical = okSections(dir, ['raise', 'show', res.raise, '--technical'], { env: { ...env, LEDGER_GATE_SURFACE: '1' } }).sections;
 
-    assert.deepStrictEqual([res, sections], [{ ok: true, decision: 'blind', reason: BLIND, raise: res.raise, redrawn: false }, blindScreen(res.raise)]);
-    assert.deepStrictEqual([again.res, unannounced(again.sections)], [{ ok: true, decision: 'blind', reason: BLIND, raise: res.raise, redrawn: true }, blindScreen(res.raise)]);
+    assert.deepStrictEqual([res, sections], [{ ok: true, decision: 'blind', reason: BLIND, always: false, raise: res.raise, redrawn: false }, blindScreen(res.raise)]);
+    assert.deepStrictEqual([again.res, unannounced(again.sections)], [{ ok: true, decision: 'blind', reason: BLIND, always: false, raise: res.raise, redrawn: true }, blindScreen(res.raise)]);
     const drawn = auditGate(again.sections, 'raise, blind');
     const held = await fixture('raise-blind.mjs');
     assert.deepStrictEqual(drawn, { ...held, gate: `raise — ${res.raise}` }, 'the mod\'s blind question is not the payload the engine states (6.S19)');
@@ -266,7 +266,7 @@ describe('the draw (16.17.1–16.17.5)', () => {
     const { res, sections } = await raised(NOTE, ['--answers', ASKED.note], CALL, labelledAs(CALL, 'behaviour'));
 
     assert.deepStrictEqual([res, sections], [{
-      ok: true, decision: 'blind', reason: BLIND, raise: res.raise, redrawn: false, question: CALL.question,
+      ok: true, decision: 'blind', reason: BLIND, always: false, raise: res.raise, redrawn: false, question: CALL.question,
       ways: [MAIN, CURSOR].map(({ name, text, notice }, i) => ({ pick: String(i + 1), name, text, notice })),
     }, '']);
     assert.deepStrictEqual(seals()?.[res.raise].call.lean, '2');
@@ -500,7 +500,7 @@ describe('mid-build (16.17.6, 12.13)', () => {
     const drawn = okSections(dir, ['raise', 'draw', BUILT, 'Q1'], { env: conversation() });
 
     assert.deepStrictEqual(res, {
-      ok: true, decision: 'blind', reason: BLIND, parked: 'Q1', task: null, id: res.id, committed: res.committed,
+      ok: true, decision: 'blind', reason: BLIND, always: false, parked: 'Q1', task: null, id: res.id, committed: res.committed,
       line: `Q1 waits for you, parking no task: ${CALL.question} The build carries on.`,
       landed: { id: res.landed.id, committed: res.landed.committed },
     });

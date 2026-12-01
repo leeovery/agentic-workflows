@@ -56,7 +56,10 @@
 //   conversation, or parked in the build — the event's own time is its
 //   answer's, which may come long after; and whether it was asked blind,
 //   Claude's answer held back (16.17.2), so an answer given cold reads as
-//   one on its own, wherever its draw names.
+//   one on its own, wherever its draw names; and whether a "don't care"
+//   was handed over with the rest of a topic, the call never seen
+//   (`handed`, added at version 3, false on a line before it), which weighs
+//   nothing too.
 //   Whether it was sent to check first is not logged: a call whose label
 //   says Claude could find it out never proceeds — the rule sends it to
 //   check, or asks — so a replay never counts it as one it would skip, and
@@ -122,8 +125,9 @@
 // row, read as a row though it is no free text, or a row's key answer naming
 // none; a raise followed with no entry, or not followed with an answer, a
 // reading, an entry or a "don't care"; a "don't care" whose answer is not the
-// sealed one, pressed, or free text; an entry reversing itself; and a
-// correction of both or of neither.
+// sealed one, pressed, or free text; an answer handed over that is no
+// "don't care"; an entry reversing itself; and a correction of both or of
+// neither.
 //
 // One file serves every project on the machine, and each project runs the
 // engine its own copy of Ledger installs, so engines of several
@@ -190,7 +194,7 @@ const HOW_ANSWERED = [
 
 /** @type {Schema} */
 const SCHEMA = {
-  version: 2,
+  version: 3,
   events: {
     gate: event([
       field('gate', GATE),
@@ -218,6 +222,7 @@ const SCHEMA = {
       field('raised', TIME),
       field('blind', FLAG),
       field('from_before', FLAG, { version: 2, default: false }),
+      field('handed', FLAG, { version: 3, default: false }),
     ]),
     call: event([field('entry', ID), field('kind', KIND), field('label', LABEL), field('sort', SORT), field('blocks_build', nullable(FLAG))]),
     verdict: event([field('entry', ID), field('verdict', oneOf(...VERDICTS)), field('point', oneOf(...VERDICT_POINTS))]),
@@ -251,12 +256,12 @@ function answerContradiction(row, { via, with_text: withText, reading }) {
 
 /**
  * Where a raise the person didn't follow contradicts itself: it has no
- * answer, no reading and no entry, is no "don't care", and free text came
- * from the keyboard.
+ * answer, no reading and no entry, is no "don't care", handed over or not,
+ * and free text came from the keyboard.
  * @param {Record<string, unknown>} event @returns {string|null}
  */
-function notFollowedContradiction({ entry, answer, reading, via, with_text: withText, dont_care: dontCare }) {
-  if (entry !== null || answer !== null || reading !== null || dontCare) return 'a raise not followed has no answer, no reading and no entry, and is no "don\'t care"';
+function notFollowedContradiction({ entry, answer, reading, via, with_text: withText, dont_care: dontCare, handed }) {
+  if (entry !== null || answer !== null || reading !== null || dontCare || handed) return 'a raise not followed has no answer, no reading and no entry, and is no "don\'t care"';
   return withText && via !== 'typed' ? KEYBOARD : null;
 }
 
@@ -271,11 +276,13 @@ function dontCareContradiction({ answer, sealed, via, with_text: withText, readi
 
 /**
  * Where a raise the person followed contradicts itself: it has its entry,
- * and its answer agrees with how it came — a "don't care" as one does.
+ * an answer handed over is a "don't care", and its answer agrees with how
+ * it came — a "don't care" as one does.
  * @param {Record<string, unknown>} event @returns {string|null}
  */
 function followedContradiction(event) {
   if (event.entry === null) return 'a raise answered has the ledger entry its answer landed as';
+  if (event.handed && !event.dont_care) return 'an answer handed over is a "don\'t care"';
   return event.dont_care ? dontCareContradiction(event) : answerContradiction(event.answer, event);
 }
 

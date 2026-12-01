@@ -24,8 +24,8 @@
 // one's — moved to the inbox as ideas, the receipt counting them (10.S11);
 // and `render
 // send-report`, the send report ending with the command that opens the
-// target (10.3.4, 27.S4). The waiting mail raised at a topic's opening is
-// test-engine-enter.cjs's, a closed decided worked afresh after a reopen
+// target (10.3.4, 27.S4). The waiting mail an investigation's opening draws
+// is test-engine-enter.cjs's, a closed decided worked afresh after a reopen
 // test-engine-checklist.cjs's. What a message changes in the decisions it
 // touches is the ledger's: a moved question's standing on the maps is
 // test-engine-ledger-map.cjs's (9.S17); another topic's same answer leaving the owner's entry to stand

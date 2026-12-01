@@ -68,6 +68,9 @@ const { stateRoot } = require('../kernel/state-root.cjs');
 const { carrying } = require('./ledger.cjs');
 const { linkFields } = require('./ledger-events.cjs');
 const { shortIds } = require('./ledger-ids.cjs');
+
+// The flag `ledger shown` names each call it marks by.
+const CALL = '--call';
 const { ID_FACTS, readFolded, readOnce, holding, factsOf, isLive, mergeHolds, holdsOf, keptOf, decidedNow, assetsOf, foldedBeneath, mapOf, recordOf, productOf, discoveredOf, productQuestionsOf } = require('./ledger-fold.cjs');
 const { hasTopic, manifestOf, experimentWaits, liveness } = require('./ledger-units.cjs');
 const { answerAffected } = require('./ledger-affected.cjs');
@@ -98,12 +101,15 @@ const { answerSince, answerShown } = require('./ledger-since.cjs');
  */
 
 /**
- * A read verb: its usage, how many places it names, and its answer, given
- * the project's state root, what it says on the way pushed to `warnings`.
+ * A read verb: its usage, how many places it names, whether it takes the
+ * calls it marks by `--call`, and its answer, given the project's state
+ * root, what it says on the way pushed to `warnings`, and the calls named,
+ * null where none are.
  * @typedef {{
  *   usage: string,
  *   names: number[],
- *   answer: (shower: Shower, place: Place, root: string, warnings: string[]) => Record<string, unknown>,
+ *   calls?: true,
+ *   answer: (shower: Shower, place: Place, root: string, warnings: string[], named: string[]|null) => Record<string, unknown>,
  * }} Read
  */
 
@@ -315,12 +321,28 @@ const READS = Object.freeze({
   product: { usage: 'ledger product [<work-unit> [<topic>]]', names: [0, 1, 2], answer: answerProduct },
   affected: { usage: 'ledger affected <work-unit> [<topic>]', names: [1, 2], answer: answerAffected },
   since: { usage: 'ledger since <work-unit> [<topic>]', names: [1, 2], answer: answerSince },
-  shown: { usage: 'ledger shown <work-unit> [<topic>]', names: [1, 2], answer: answerShown },
+  shown: { usage: `ledger shown <work-unit> [<topic>] [${CALL} <id> …]`, names: [1, 2], calls: true, answer: answerShown },
   earlier: { usage: 'ledger earlier <work-unit> <topic>', names: [2], answer: answerEarlier },
 });
 
 /** The read verbs' usage, a line each. */
 const LEDGER_READ_USAGE = Object.values(READS).map((read) => read.usage).join('\n');
+
+/**
+ * A read's argv split: the place it names, and the calls it names by
+ * `--call`, each once its id, null where it names none — refused as a usage
+ * error by a read that takes none, or a `--call` with no id.
+ * @param {Read} read @param {string[]} args
+ * @returns {{named: string[], calls: string[]|null}}
+ */
+function callsNamed(read, args) {
+  const at = args.indexOf(CALL);
+  if (at === -1) return { named: args, calls: null };
+  const flags = args.slice(at);
+  const pairs = flags.length % 2 === 0 && flags.every((arg, i) => (i % 2 === 0 ? arg === CALL : arg !== '' && !arg.startsWith('-')));
+  if (read.calls !== true || !pairs) throw new Error(`Usage: engine ${read.usage}`);
+  return { named: args.slice(0, at), calls: flags.filter((_, i) => i % 2 === 1) };
+}
 
 /**
  * The place a read names, checked: the unit exists and, named, the topic is
@@ -414,8 +436,9 @@ function readLedgerVerb(cwd, verb, args) {
   const warnings = [];
   try {
     const root = stateRoot(cwd);
-    const place = namedPlace(root, verb, args);
-    const answer = readShown(root, warnings, (shower) => READS[verb].answer(shower, place, root, warnings));
+    const { named, calls } = callsNamed(READS[verb], args);
+    const place = namedPlace(root, verb, named);
+    const answer = readShown(root, warnings, (shower) => READS[verb].answer(shower, place, root, warnings, calls));
     return warnings.length > 0 ? { ...answer, warnings } : answer;
   } catch (err) {
     throw carrying(err, warnings);

@@ -169,8 +169,8 @@ describe('the draw (16.S75, 16.3.8)', () => {
     const bare = await raiseFact(BARE, { answers: asked.team, at: SPEC });
 
     assert.deepStrictEqual([rowed.res, bare.res], [
-      { ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, raise: rowed.res.raise, redrawn: false },
-      { ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, raise: bare.res.raise, redrawn: false },
+      { ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, always: true, raise: rowed.res.raise, redrawn: false },
+      { ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, always: true, raise: bare.res.raise, redrawn: false },
     ]);
     assert.deepStrictEqual([rowed.sections, bare.sections], [screen(rowed.res.raise, FACT), screen(bare.res.raise, BARE)]);
     assert.strictEqual(point.mock.callCount(), 0, 'the decision point was consulted on a fact');
@@ -224,7 +224,7 @@ describe('the draw (16.S75, 16.3.8)', () => {
     const rowed = await raiseFact();
     const bare = await raiseFact(BARE, { answers: asked.team });
 
-    assert.deepStrictEqual([rowed.res, rowed.sections], [{ ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, raise: rowed.res.raise, redrawn: false, question: FACT.question, ways }, '']);
+    assert.deepStrictEqual([rowed.res, rowed.sections], [{ ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, always: true, raise: rowed.res.raise, redrawn: false, question: FACT.question, ways }, '']);
     assert.deepStrictEqual([bare.res.ways, bare.sections], [[], '']);
   });
 

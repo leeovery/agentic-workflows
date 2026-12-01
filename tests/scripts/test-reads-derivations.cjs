@@ -935,7 +935,7 @@ describe('reads + derivations', () => {
       assert.deepStrictEqual([row('refunds').mail_waiting, row('refunds').mail_queued], [false, 0]);
     });
 
-    it('mail is raised in the phase a work type talks its topics through — a bugfix\'s investigation, a quick-fix\'s none', () => {
+    it('mail waits for the phase a work type talks its topics through — a bugfix\'s investigation, a quick-fix\'s none', () => {
       assert.deepStrictEqual(['epic', 'feature', 'bugfix', 'quick-fix'].map(mailPhase), ['discussion', 'discussion', 'investigation', null]);
     });
 

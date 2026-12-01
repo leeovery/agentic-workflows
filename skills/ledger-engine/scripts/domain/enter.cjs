@@ -112,7 +112,8 @@ const { commitStateTail, noteCommitOutcome, PROJECT_MANIFEST_SPEC } = require('.
 const { sessionLogs } = require('./discovery-session.cjs');
 const { arriveAt } = require('./session-label.cjs');
 const { beatQuietly, peerHold } = require('./presence.cjs');
-const { recordEntry } = require('./place-entry.cjs');
+const { recordEntry, enteredAt } = require('./place-entry.cjs');
+const { reportsToTakeIn } = require('./experiment-question.cjs');
 const { owedAt, caughtUp } = require('./catch-up.cjs');
 const { agentsLeft } = require('./agent-state.cjs');
 const { runningTranscript } = require('./conversation.cjs');
@@ -228,8 +229,7 @@ const existing = (paths) => paths.filter((p) => fs.existsSync(p));
 
 /**
  * The mail waiting for an investigation, drawn at its opening before
- * anything else (10.4.1, 10.4.2): none where none waits. A discussion draws
- * none: its mail is named in what it reads, taken in as the talk allows.
+ * anything else (10.4.1, 10.4.2): none where none waits.
  * @param {Entering} at @returns {string[]}
  */
 function mailRaised({ cwd, unit, topic = '' }) {
@@ -349,6 +349,19 @@ function staysDecided({ manifest, topic = '' }) {
 }
 
 /**
+ * The experiments of the topic that have reported and are not yet taken in
+ * (experiment-question.cjs `reportsToTakeIn`), abandoned ones since the
+ * topic's last entry, as the place stood before this one: each its id, how
+ * it ended and, concluded, its report.
+ * @param {Entering} at @returns {Line[]}
+ */
+function experimentReads({ cwd, unit, topic = '', manifest, notes }) {
+  const since = enteredAt(cwd, { unit, phase: 'discussion', topic });
+  return reportsToTakeIn(cwd, unit, topic, manifest, since, notes)
+    .map(({ id, status, report }) => as('experiment')([id, status, ...(report === null ? [] : [statePath(cwd, report)])].join(' ')));
+}
+
+/**
  * The reports of the agents the topic was left with in its phase, landed
  * since, with those lost with a process that no longer runs (9.7.8).
  * @param {Entering} at @returns {Line[]}
@@ -370,8 +383,9 @@ function agentReads({ cwd, unit, phase, topic = '' }) {
  * Resuming adds the topic's own record (9.3.11), its map, and the entries a
  * replacement changed under it, each confirmed or replaced in the
  * conversation (9.3.6) — for a decided topic, what it is entered for
- * (`staysDecided`); then the agents the topic was left with. The log comes
- * with every entry's.
+ * (`staysDecided`); then the experiments that reported and are not yet
+ * taken in (`experimentReads`), and the agents the topic was left with.
+ * The log comes with every entry's.
  * @param {Entering} at @returns {Line[]}
  */
 function discussionReads(at) {
@@ -385,6 +399,7 @@ function discussionReads(at) {
     ...(started ? [...earlierLines(cwd, manifest, unit, topic), ...carriedBefore(at)] : []),
     ...resumedReads(at, ['record', 'map', 'affected']),
     ...staysDecided(at),
+    ...experimentReads(at),
     ...agentReads(at),
   ];
 }

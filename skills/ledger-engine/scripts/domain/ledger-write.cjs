@@ -36,7 +36,11 @@
 //   decision it would replace, and a merge naming that decision its
 //   duplicate are refused under the lock, naming its raise: the person
 //   answers it there alone (questions.cjs).
-// - What: the content comes as one JSON object on stdin, the links as flags,
+// - What: the content comes as one JSON object on stdin — `ask`'s, or a
+//   JSON array of several, each point its own question, the links its flags
+//   give linking each, every one checked before any lands, landed in one
+//   append under one hold of the lock and committed once, their ids
+//   answered in the order given — the links as flags,
 //   and the task an entry is made for, `--task {phase}.{n}`, a flag taken
 //   at the build's places alone (12.12.5), its entry's `task` null
 //   elsewhere. Content never carries a link, nor anything the engine gives. A link names
@@ -185,7 +189,7 @@ const { messageOf, stdinObject } = require('../kernel/call.cjs');
 const { VALID_PHASES, WORK_TYPE_PIPELINES, BUILD_PHASES } = require('../kernel/manifest-schema.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
 const { handedSession } = require('../kernel/process.cjs');
-const { appendEntry, carrying, commitLedger } = require('./ledger.cjs');
+const { appendEntry, appendEntries, carrying, commitLedger } = require('./ledger.cjs');
 const { HEADER, REASONS, ROADMAP, PRODUCT, entryKind, claudesCall, roadmapItemOf, eventFields } = require('./ledger-events.cjs');
 const { newId, shortId, resolveId } = require('./ledger-ids.cjs');
 const { ID_FACTS, foldLedger, readFolded, factsOf, standingOf, notCurrent, currentsOf, wordingOf, whoseDecision } = require('./ledger-fold.cjs');
@@ -576,7 +580,10 @@ function verbUsage(verb, said = `ledger ${verb}`, without = []) {
 }
 
 /** The write verbs' usage, a line each, its content as JSON on stdin. */
-const LEDGER_USAGE = Object.keys(WRITES).map((verb) => `${verbUsage(verb)}   (content as JSON on stdin)`).join('\n');
+/** What a verb takes on stdin, as its usage says: `ask` several points in one call. @param {string} verb */
+const contentUsage = (verb) => (verb === 'ask' ? '(content as JSON on stdin, or a JSON array of several)' : '(content as JSON on stdin)');
+
+const LEDGER_USAGE = Object.keys(WRITES).map((verb) => `${verbUsage(verb)}   ${contentUsage(verb)}`).join('\n');
 
 /**
  * A write's argv read: the dot-path it names, and each flag's values by
@@ -1282,7 +1289,7 @@ function writePlaced(cwd, verb, args, said, usage, warnings, without = []) {
 function requestOf(cwd, verb, args, stdin, warnings) {
   const said = `ledger ${verb}`;
   const write = WRITES[verb];
-  const { dotpath, given } = readArgs(verb, args, said, `Usage: engine ${verbUsage(verb)}   (content as JSON on stdin)`);
+  const { dotpath, given } = readArgs(verb, args, said, `Usage: engine ${verbUsage(verb)}   ${contentUsage(verb)}`);
   const at = addressOf(cwd, said, dotpath, write);
   if (write.fromTopic && at.topic === null) {
     throw new Error(TOPIC_PHASES.includes(at.phase)
@@ -1539,27 +1546,97 @@ function land(cwd, request, warnings) {
 function landed(cwd, request, warnings) {
   const { id, outcome, line, held } = withStateLock(request.at.root, () => land(cwd, request, warnings));
   refreshLedgerCopies(cwd, warnings);
-  /** @type {Landed} */
-  const result = { id, committed: outcome.committed };
+  return { landed: { id, ...committedAs(outcome, warnings) }, line, held };
+}
+
+/**
+ * What a write answers of its commit: the commit, a note where it was held
+ * or failed, and the warnings said on the way.
+ * @param {{committed: string|null, failed: boolean, held?: true}} outcome @param {string[]} warnings
+ * @returns {Omit<Landed, 'id'>}
+ */
+function committedAs(outcome, warnings) {
+  /** @type {Omit<Landed, 'id'>} */
+  const result = { committed: outcome.committed };
   if (outcome.held) result.note = HELD_NOTE;
   else if (outcome.failed) result.note = 'commit pending — the entry is in the ledger, and the next ledger write or boot commits it';
   if (warnings.length > 0) result.warnings = warnings;
-  return { landed: result, line, held };
+  return result;
+}
+
+/**
+ * Under the writer lock, the points of one `ledger ask` landed as one: the
+ * ledger folded, the place read live, each point's event built and checked
+ * against it, the close of the topic voided where one stands, every entry
+ * appended at once and the ledger committed once. Answers each entry's
+ * short id, in the order given, and the commit.
+ * @param {string} cwd @param {Request[]} requests @param {string[]} warnings
+ * @returns {{ids: string[], outcome: {committed: string|null, failed: boolean, held?: true}}}
+ */
+function landAll(cwd, requests, warnings) {
+  const [{ said, at, write, given }] = requests;
+  const ids = requests.map(() => newId());
+  const { events, shorts } = readFolded(at.root, ID_FACTS, warnings, (facts, entryAt) => {
+    const read = { facts, live: liveness(at.root) };
+    checkPlaceLive(said, at, read.live);
+    checkItemHeld(said, at, () => manifestOf(at.root, at.unit));
+    write.checkLive(said, at, given, read.live);
+    const known = [...facts.keys(), ...ids];
+    return { events: requests.map((request) => ({ ...eventOf(request, read), ...request.mints(read, entryAt) })), shorts: ids.map((id) => shortId(id, known)) };
+  });
+  const voided = voidOnQuestion(cwd, at, write, events[0]);
+  appendEntries(at.root, events.map((fields, i) => ({ fields, id: ids[i] })), warnings);
+  return { ids: shorts, outcome: commitLedger(cwd, ledgerMessage(at.unit, write.event, ids.join(', '), at.topic), warnings, voided) };
+}
+
+/**
+ * `ledger ask` with several points on stdin, `points` (the header's): each
+ * read as its own request, refused before the lock as one alone would be,
+ * then all landed as one (`landAll`), and the knowledge base's copies
+ * rendered once.
+ * @param {string} cwd @param {string[]} args @param {unknown[]} points @param {string[]} warnings
+ * @returns {{ids: string[]} & Omit<Landed, 'id'>}
+ */
+function askedMany(cwd, args, points, warnings) {
+  if (points.length === 0) throw new Error('ledger ask: the points come on stdin as a JSON array, one point at least');
+  const requests = points.map((point) => requestOf(cwd, 'ask', args, () => JSON.stringify(point), warnings));
+  const { ids, outcome } = withStateLock(requests[0].at.root, () => landAll(cwd, requests, warnings));
+  refreshLedgerCopies(cwd, warnings);
+  return { ids, ...committedAs(outcome, warnings) };
+}
+
+/**
+ * The points of a `ledger ask` on stdin as a JSON array, or null where
+ * stdin holds anything else — one point, or no JSON — which the write reads
+ * as one entry's content.
+ * @param {string} raw @returns {unknown[]|null}
+ */
+function pointsOf(raw) {
+  try {
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * `ledger <verb>`: one event appended and committed, then the knowledge
  * base's copies rendered and indexed. Answers the entry's short id, the
  * commit, and any warnings; a commit git refused is pending, and the next
- * write's commit, or boot's, takes the ledger whole.
+ * write's commit, or boot's, takes the ledger whole. `ledger ask` given an
+ * array lands each point (`askedMany`), answering their ids.
  * @param {string} cwd @param {string} verb @param {string[]} args @param {() => string} stdin
- * @returns {Landed}
+ * @returns {Landed | {ids: string[]} & Omit<Landed, 'id'>}
  */
 function writeLedger(cwd, verb, args, stdin) {
   /** @type {string[]} */
   const warnings = [];
   try {
-    return landed(cwd, checkedAndLabelled(cwd, requestOf(cwd, verb, args, stdin, warnings), warnings), warnings).landed;
+    const raw = verb === 'ask' ? stdin() : null;
+    const points = raw === null ? null : pointsOf(raw);
+    if (points !== null) return askedMany(cwd, args, points, warnings);
+    return landed(cwd, checkedAndLabelled(cwd, requestOf(cwd, verb, args, raw === null ? stdin : () => raw, warnings), warnings), warnings).landed;
   } catch (err) {
     throw carrying(err, warnings);
   }

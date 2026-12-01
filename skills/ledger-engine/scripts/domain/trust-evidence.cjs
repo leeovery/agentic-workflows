@@ -17,7 +17,8 @@
 //   (`evidenceIn`), so the counts make the same of every project's.
 // - Each answer stands, by its event:
 //   - a raise answered with Claude's sealed answer — the person's "don't
-//     care" on a question not asked blind among them, which lands it
+//     care" on a question not asked blind, nor handed over, among them,
+//     which lands it
 //     (raise.cjs) — or in the person's own words the separate call read as
 //     it (answer-reader.cjs): an agreement;
 //   - a raise answered with another row — on a replacement, keeping the
@@ -25,8 +26,10 @@
 //     words read as another row or as none: a departure (16.10.1);
 //   - a raise the person didn't follow: no weight (16.12.3); their
 //     "don't care" on a blind question, Claude's answer never shown them,
-//     so it tells nothing of Claude's judgement: no weight (16.17.1); and
-//     any answer to a point from before, its raise saying so
+//     so it tells nothing of Claude's judgement: no weight (16.17.1); their
+//     "don't care" handed over with the rest of a topic (`handed`,
+//     raise.cjs), the call never shown them, for the same reason: no
+//     weight; and any answer to a point from before, its raise saying so
 //     (`from_before`, raise.cjs): Claude's lean there is the person's own
 //     answer from before, so it too tells nothing of Claude's judgement: no
 //     weight;
@@ -86,8 +89,8 @@ const { readProjectEvents } = require('./trust-log.cjs');
 
 /** Where an answer stands, by its event's type, `drawn` the entries blind questions were drawn on and `answered` each answer's event by its entry. @type {Readonly<Record<string, StandsBy>>} */
 const STANDING = Object.freeze(/** @type {Record<string, StandsBy>} */ ({
-  raise: ({ didnt_follow: didntFollow, dont_care: dontCare, blind, from_before: fromBefore, answer, reading, sealed }) => {
-    if (didntFollow || (blind && dontCare) || fromBefore) return 'no-weight';
+  raise: ({ didnt_follow: didntFollow, dont_care: dontCare, blind, from_before: fromBefore, handed, answer, reading, sealed }) => {
+    if (didntFollow || (blind && dontCare) || handed || fromBefore) return 'no-weight';
     return (answer ?? reading) === sealed ? 'agreement' : 'departure';
   },
   call: ({ entry }, drawn) => (drawn.has(entry) ? 'no-weight' : 'call'),

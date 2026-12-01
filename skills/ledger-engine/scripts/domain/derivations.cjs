@@ -1095,8 +1095,8 @@ function computeMapSummary(items) {
 const MAIL_PHASES = /** @type {const} */ (['discussion', 'investigation']);
 
 /**
- * The phase a unit's topics are talked through, where their mail is raised
- * (10.1.3): the first of `MAIL_PHASES` its work type's pipeline holds, null
+ * The phase a unit's topics are talked through, where their mail is taken
+ * in (10.1.3): the first of `MAIL_PHASES` its work type's pipeline holds, null
  * for a quick-fix, which talks through none.
  * @param {string} workType @returns {typeof MAIL_PHASES[number]|null}
  */

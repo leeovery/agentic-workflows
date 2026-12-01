@@ -4,11 +4,13 @@
 // The person's answer to a raise (ledger-engine/scripts/domain/raise.cjs,
 // landed through domain/ledger-write.cjs, its press read as domain/gate.cjs
 // reads a gate's): `engine raise answer <id> (--pick <n> | --own |
-// --dont-care | --didnt-follow)` in the conversation that drew the raise — a
-// row or the person's own words landing as their decision at the raise's
-// id, unchecked, and its raise event in the trust log, one command writing
-// both (16.S44); their "don't care" landing Claude's lean as the builder's,
-// marked so, and cueing the drop of a care entry (16.S19, P6);
+// --dont-care [--handed] | --didnt-follow)` in the conversation that drew
+// the raise — a row or the person's own words landing as their decision at
+// the raise's id, unchecked, and its raise event in the trust log, one
+// command writing both (16.S44); their "don't care" landing Claude's lean
+// as the builder's, marked so, and cueing the drop of a care entry (16.S19,
+// P6), and handed over with the rest marked handed, refused on a call that
+// always reaches the person;
 // who moved whom the engine's alone; pressed or typed (6.6.4); "I don't
 // follow" logged in the trust log alone, the raise left open (F1); every
 // refusal writing nothing; an answer given again, after a kill at a step
@@ -304,7 +306,28 @@ describe('"don\'t care" (16.5.4, 16.S19, P6)', () => {
     assert.deepStrictEqual(ok(dir, ['verdict', 'queue'], { env: conversation() }).departures, []);
   });
 
-  it('the third in a row on a kind under a care entry in this project cues the drop, naming the entry by the project\'s name now, its kind and the run; the second cues nothing, nor the third given again', async () => {
+  it('handed over with the rest of the topic, the call never seen: Claude\'s lean lands as any "don\'t care" does, given dont-care, its raise event marked handed', async () => {
+    const id = await draw();
+
+    const res = answer(id, ['--dont-care', '--handed'], null);
+
+    assert.deepStrictEqual(res, { ok: true, raise: id, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim() });
+    assert.deepStrictEqual(lastEntry(), entryOf(id, asked.where, { by: 'claude', why: CALL.why, sealed: null, given: 'dont-care' }));
+    assert.deepStrictEqual(logged(), [raiseEvent(id, { dont_care: true, handed: true })]);
+  });
+
+  it('handed over, refused on a call that always reaches the person — a point from before, read from the ledger as it stands — naming why, nothing written; the person\'s own "don\'t care" on it lands', async () => {
+    const point = write('ask', NOTE, [], { ...MADE, text: 'Does a gift expire?', from_before: 'D5' }).id;
+    const id = await draw(point);
+
+    const refused = refusedAnswer([id, '--dont-care', '--handed'], null);
+    const res = answer(id, ['--dont-care'], null);
+
+    assert.strictEqual(refused, 'raise answer: --handed lands my answer on a call the person never saw, and this one always comes to them — It was where you had got to before, so it comes to you once. Put it to them.');
+    assert.deepStrictEqual([res.ok, logged().at(-1)?.handed, logged().at(-1)?.dont_care], [true, false, true]);
+  });
+
+  it('the third in a row on a kind under a care entry in this project cues the drop, naming the entry by the project\'s name now, its kind and the run; the second cues nothing, nor the third given again; handed over, a call on that kind is refused, as it always reaches the person', async () => {
     const here = { project: project(), name: projectName(dir) };
     fs.writeFileSync(path.join(config(), 'person.md'), `# The record of you\n\n## Care entries\n\n- Fumi: scope · ${here.project} · 2025-12-01T00:00:00.000Z\n`);
     const first = history({ project: here.project });
@@ -313,9 +336,11 @@ describe('"don\'t care" (16.5.4, 16.S19, P6)', () => {
     const second = await draw(asked.where, { env: LABELLED });
     const third = await draw(asked.size, { env: LABELLED });
 
+    const handed = refusedAnswer([second, '--dont-care', '--handed'], null);
     const answered = [answer(second, ['--dont-care'], null), answer(third, ['--dont-care'], null)].map((res) => res.care_drop ?? null);
     const again = answer(third, ['--dont-care'], null);
 
+    assert.strictEqual(handed, `raise answer: --handed lands my answer on a call the person never saw, and this one always comes to them — It's scope, and you've asked that scope always comes to you in ${here.name}. Put it to them.`);
     assert.deepStrictEqual(answered, [null, { care: `${here.name}: scope`, kind: 'scope', dont_cares: 3 }]);
     assert.deepStrictEqual([again.already, again.care_drop], [true, undefined]);
   });
@@ -565,7 +590,7 @@ describe('proceed (E7, 16.3.7)', () => {
 
     const { res, sections } = await okSectionsAsync(dir, ['raise', NOTE, '--answers', asked.where], { env: conversation(), stdin: JSON.stringify(CALL) });
 
-    assert.deepStrictEqual([res, sections], [{ ok: true, decision: 'proceed', reason, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim() }, '']);
+    assert.deepStrictEqual([res, sections], [{ ok: true, decision: 'proceed', reason, always: false, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim() }, '']);
     const id = full(res.id);
     assert.deepStrictEqual(lastEntry(), entryOf(id, asked.where, { by: 'claude', why: CALL.why, sealed: null }));
     assert.deepStrictEqual(logged(), [{ v: 1, type: 'call', project: project(), model: null, session: SESSION, entry: id, kind: null, label: null, sort: 'several', blocks_build: false }]);
@@ -591,8 +616,8 @@ describe('the answer\'s refusals, writing nothing', () => {
     fs.writeFileSync(inFolder(RAISE_SHOWN), JSON.stringify({ ...seals(), [twin]: { ...seals()[id], id: twin } }));
     assert.strictEqual(refusedAnswer([id.slice(0, 8), '--pick', '1']), `raise answer: "${id.slice(0, 8)}" begins the ids of 2 raises this conversation drew — give more of the id`);
     assert.match(refusedAnswer([id, '--pick', '1'], { why: WHY }, { CLAUDE_CODE_SESSION_ID: undefined }), /^raise answer: no conversation to raise it in/);
-    const usage = 'Usage: engine raise answer <id> (--pick <n> | --own | --dont-care | --didnt-follow)   (a pick\'s or own words\' answer as JSON on stdin)';
-    for (const args of [[], [id], ['--pick', '1'], [id, '--pick'], [id, '--pick', '--own'], [id, '--pick', '1', '--own'], [id, '--own', '1'], [id, '--dont-care', '1'], [id, '--choose', '1']]) {
+    const usage = 'Usage: engine raise answer <id> (--pick <n> | --own | --dont-care [--handed] | --didnt-follow)   (a pick\'s or own words\' answer as JSON on stdin)';
+    for (const args of [[], [id], ['--pick', '1'], [id, '--pick'], [id, '--pick', '--own'], [id, '--pick', '1', '--own'], [id, '--own', '1'], [id, '--dont-care', '1'], [id, '--dont-care', '--handed', '--handed'], [id, '--handed'], [id, '--own', '--handed'], [id, '--choose', '1']]) {
       assert.strictEqual(refusedAnswer(args), usage, args.join(' '));
     }
   });

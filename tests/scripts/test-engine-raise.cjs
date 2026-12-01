@@ -177,7 +177,7 @@ describe('the draw (16.S30, 16.9.2)', () => {
     const { res, sections } = await draw();
 
     assert.ok(isId(res.raise), `the raise's id is no ledger id: ${res.raise}`);
-    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason: UNLABELLED, raise: res.raise, redrawn: false });
+    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason: UNLABELLED, always: false, raise: res.raise, redrawn: false });
     assert.strictEqual(sections, screen(res.raise));
   });
 
@@ -459,7 +459,7 @@ describe('the decision point (29.19.2)', () => {
 
     const { res, sections } = await draw();
 
-    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason, raise: res.raise, redrawn: false });
+    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason, always: false, raise: res.raise, redrawn: false });
     assert.strictEqual(seals()[res.raise].reason, reason);
     assert.strictEqual(sections, screen(res.raise, { reason, by: 'counts' }));
     assert.strictEqual(show([res.raise, '--technical']).sections, screen(res.raise, { reason, by: 'counts', technical: true }));
@@ -508,7 +508,7 @@ describe('in a topic\'s discussion, put in the talk', () => {
   it('is sealed as any raise is and drawn on no screen: the response says the question, its ways in the order they are put, numbered as a pick reads them, each with what the person would notice, and the lean by its number, with Claude\'s why', async () => {
     const { res, sections } = await draw(CALL, { at: NOTE });
 
-    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason: UNLABELLED, raise: res.raise, redrawn: false, question: CALL.question, ways: WAYS, lean: '1', why: CALL.why });
+    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason: UNLABELLED, always: false, raise: res.raise, redrawn: false, question: CALL.question, ways: WAYS, lean: '1', why: CALL.why });
     assert.strictEqual(sections, '');
     assert.deepStrictEqual(seals()[res.raise].place, { unit: 'fumi', phase: 'discussion', topic: 'note-window' });
   });

@@ -490,7 +490,7 @@ ${SCRATCH_USAGE.replace(/^/gm, '  ')}
   render triage [--file <pick.json>]
   render archived [--file <pick.json>]
   render archived-item --path <archived path> [--file <pick.json>]
-  render convergence <wu>.<topic> [--asked]
+  render convergence <wu>.<topic> [--asked] [--talk]
   render roadmap
   render roadmap-harvest --file <items.json>
   render matrix
@@ -2040,7 +2040,7 @@ async function runRaiseDraw(call, argv) {
   try {
     const drawn = await drawRaise(call.cwd, argv, call.stdin);
     if (drawn.decision === 'proceed') {
-      respond(call, { decision: drawn.decision, reason: drawn.reason, ...drawn.landed });
+      respond(call, { decision: drawn.decision, reason: drawn.reason, always: drawn.always, ...drawn.landed });
       return;
     }
     if ('parked' in drawn) {
@@ -2048,11 +2048,11 @@ async function runRaiseDraw(call, argv) {
       return;
     }
     if (drawn.decision === 'check') {
-      respond(call, { decision: drawn.decision, reason: drawn.reason, ...(drawn.warnings.length > 0 ? { warnings: drawn.warnings } : {}) });
+      respond(call, { decision: drawn.decision, reason: drawn.reason, always: drawn.always, ...(drawn.warnings.length > 0 ? { warnings: drawn.warnings } : {}) });
       return;
     }
-    const { decision, reason, seal, redrawn, warnings } = drawn;
-    const said = { decision, reason, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) };
+    const { decision, reason, always, seal, redrawn, warnings } = drawn;
+    const said = { decision, reason, always, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) };
     if (seal.talk) {
       respond(call, { ...said, ...talkedRaise(seal) });
       return;
@@ -2566,7 +2566,7 @@ function runHandoff(call, argv) {
   }
 }
 
-const RENDER_FLAGS = ['warn', 'from-system', 'content-only', 'calls', 'sweep', 'page', 'revised', 'asked', 'alone'];
+const RENDER_FLAGS = ['warn', 'from-system', 'content-only', 'calls', 'sweep', 'page', 'revised', 'asked', 'alone', 'talk'];
 // The flags a surface takes more than once, each value its own, by surface:
 // every other surface takes each flag once.
 /** @type {Record<string, string[]>} */

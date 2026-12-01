@@ -34,7 +34,7 @@
 //   closed, and any topic once the unit has its spec, from which a change
 //   is settled where it is found (10.2.2). Each send commits what it wrote.
 // - `topic mailbox <unit> <topic>` lists what waits, lock-free, for the
-//   conversation's loop to raise (10.1.5).
+//   conversation to take in (10.1.5).
 // - `topic answered <unit> <topic> <NNN-slug> --entry <id>` removes a
 //   message, named whole since a number comes back once the highest is
 //   answered, once the topic holds the question it raised (5.3.8): the entry

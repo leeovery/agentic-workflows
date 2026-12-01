@@ -21,7 +21,7 @@
 
 const { renderTree } = require('../../kernel/render.cjs');
 const { isParentExperimentId } = require('../../kernel/manifest-schema.cjs');
-const { TREE_WIDTH, treeHeader, title, stateNote } = require('../conventions.cjs');
+const { TREE_WIDTH, treeHeader, title, stateNote, titlecase } = require('../conventions.cjs');
 const { section, menu, cmdOption, promptOption, CONTINUE_INSTRUCTION, MENU_INSTRUCTION } = require('./surfaces.cjs');
 
 /** @typedef {import('./surfaces.cjs').Next} Next */
@@ -126,21 +126,23 @@ function experimentNextGate(live, { next, leave }) {
 
 /**
  * The now-or-later gate — rendered by the spawning session right after the
- * spawn is recorded, while the conversation still holds the knowledge. Yes
+ * spawn is recorded, while the conversation still holds the knowledge, the
+ * experiment named by its title, its slug's words, never by its id. Yes
  * pauses the conversation and hands off to the laboratory for the topic, the
  * experiment it just spawned named, as every spawn worked now does; later
  * carries the conversation on, the question the experiment measures waiting
  * on its result unless the person answers it first (9.1.11).
- * @param {{phase: string, id: string, unit: string, topic: string, workType: string}} spawn
+ * @param {{phase: string, id: string, slug: string, unit: string, topic: string, workType: string}} spawn
  * @param {import('../learned-gates.cjs').GateStep} step the gate's, a learned one
  * @returns {string}
  */
-function experimentSpawnGate({ phase, id, unit, topic, workType }, step) {
+function experimentSpawnGate({ phase, id, slug, unit, topic, workType }, step) {
+  const named = `the ${titlecase(slug)} experiment`;
   return section('MENU: experiment spawn gate', MENU_INSTRUCTION, menu('', [
-    cmdOption('y', 'yes', `Pause this ${phase} here and open the laboratory for ${id}`,
+    cmdOption('y', 'yes', `Pause this ${phase} here and open the laboratory for ${named}`,
       { next: { kind: 'handoff', skill: 'ledger-experiment-process', args: [workType, unit, topic, id] } }),
-    cmdOption('l', 'later', `Keep the conversation going — the question ${id} measures waits for its result, unless you answer it first`, { next: { kind: 'continue' } }),
-  ], { question: `Work ${id} now?` }), step);
+    cmdOption('l', 'later', `Keep the conversation going — the question ${named} measures waits for its result, unless you answer it first`, { next: { kind: 'continue' } }),
+  ], { question: `Work ${named} now?` }), step);
 }
 
 module.exports = { experimentRegister, experimentApprovalGate, experimentPick, experimentNextGate, experimentSpawnGate };

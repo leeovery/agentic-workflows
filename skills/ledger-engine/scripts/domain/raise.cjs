@@ -153,8 +153,14 @@
 //   blind draw hashes — sealed beside it and logged on its raise event, so
 //   a replay of the rule over the trust log decides as it did, and draws it
 //   blind as the draw did: a task joining a park logs the first park's.
-// - The decision point's answer is the response's, with its reason. An ask
-//   draws the screen. A proceed lands Claude's call, drawing nothing and
+// - The decision point's answer is the response's, with its reason, and
+//   whether the ask rule always puts the call to the person, `always`
+//   (ask-rule.cjs `alwaysReason`): a point from before, danger, a kind
+//   under a care entry, a replacement of the person's own decision, a
+//   question an experiment still measures, Claude's mark — and a fact,
+//   which only the person holds; read for a raise drawn again, or waiting
+//   in the build, from its call as sealed, the care entries as they stand.
+//   One that proceeds or checks is never so. An ask draws the screen. A proceed lands Claude's call, drawing nothing and
 //   sealing nothing: Claude's decision answering the question — the lean
 //   row's answer, the other rows what it rules out, and its why — through
 //   the lock `ledger decide` lands through, the question checked open under
@@ -301,8 +307,8 @@
 //   affected; and where the decision is affected by the replacement the keep
 //   names as its cause, keeping it confirms it still holds against it
 //   (ledger-affected.cjs).
-// - `--dont-care`, nothing on stdin: the person's "don't care" settles this
-//   question alone (16.5.4), Claude's lean landing at the id the draw minted
+// - `--dont-care [--handed]`, nothing on stdin: the person's "don't care"
+//   settles this question alone (16.5.4), Claude's lean landing at the id the draw minted
 //   as the builder's (9.2.14) — Claude's line, given `dont-care`, holding the
 //   lean row's answer, the other rows' as what it rules out and Claude's why,
 //   as a call that proceeds lands, moving no one. A fact refuses it: its
@@ -318,6 +324,14 @@
 //   care entry in this project, and the person's "don't care" answers to it
 //   now run a multiple of three in a row, blind or not (person.cjs), the
 //   response cues Claude to propose dropping the entry (16.5.6).
+// - `--handed`: the person handed the rest of the topic over without
+//   seeing this call, so their "don't care" lands as any does, and its raise
+//   event, marked `handed`, carries no weight, as a blind one's does:
+//   Claude's answer was never shown them (trust-evidence.cjs). Refused,
+//   nothing written, on a call the ask rule always puts to the person
+//   (`always`), read as it stands — whether its question is a point from
+//   before from the ledger, and the care entries now: such a call is theirs
+//   to see, whatever they handed over.
 // - The person's own words on Claude's call are read before anything lands
 //   (answer-reader.cjs): the separate call reads their text against
 //   Claude's rows for the one it picks, so the entry and the event agree on
@@ -341,6 +355,7 @@
 //   text, typed, with the row the separate call read from them, null for
 //   none (16.19.1, 16.19.8); a "don't care", the lean's — how it came,
 //   whether the person didn't follow, whether it was their "don't care",
+//   and whether they handed it over,
 //   the sealed label and its kind, and what the call was decided
 //   from beyond its label, as sealed — whether it blocked build work
 //   (16.4.7), whose the decision it would replace was (16.5.7), Claude's
@@ -414,6 +429,7 @@ const { drawnRows, drawnNumber, rowDrawn, keepingRow, leanShown, raiseScreen, re
 const { evidenceOf } = require('./trust-evidence.cjs');
 const { alikeOn } = require('./trust-counts.cjs');
 const decisionPoint = require('./decision-point.cjs');
+const { alwaysReason } = require('./ask-rule.cjs');
 const questions = require('./questions.cjs');
 const { assertRootCauseAt } = require('./investigation-log.cjs');
 
@@ -490,16 +506,22 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
  * the conversation's open seal of the question, or of the replacement,
  * drawn again; Claude's call landed, the decision point letting it
  * proceed; or Claude sent to check.
- * @typedef {{decision: 'ask'|'blind', reason: string, seal: Seal, redrawn: boolean, warnings: string[]} | {decision: 'proceed', reason: string, landed: Landed} | Checking} Drawn
+ * @typedef {Asked & {seal: Seal, redrawn: boolean, warnings: string[]} | {decision: 'proceed', reason: string, always: false, landed: Landed} | Checking} Drawn
  */
-/** Claude sent to find the answer out, nothing drawn. @typedef {{decision: 'check', reason: string, warnings: string[]}} Checking */
+/** Claude sent to find the answer out, nothing drawn. @typedef {{decision: 'check', reason: string, always: false, warnings: string[]}} Checking */
+/**
+ * A raise that asks: asked, or asked blind, why, and whether the ask rule
+ * always puts it to the person — so no answer the person handed over
+ * without seeing it lands it (`--handed`).
+ * @typedef {{decision: 'ask'|'blind', reason: string, always: boolean}} Asked
+ */
 /**
  * What a raise in the build did that asks, or asks blind: its task parked,
  * or its question waiting parking none — the question's number, the task or
  * null, the park's short id, its commit, and the line Claude says — or found
  * parked already; and, where Claude's call went ahead while its blind
  * question waits (16.17.6), the call landed.
- * @typedef {{decision: 'ask'|'blind', reason: string, parked: string, task: string|null, id: string, committed: string|null, line: string, landed?: Landed, already?: true, note?: string, warnings?: string[]}} Parked
+ * @typedef {Asked & {parked: string, task: string|null, id: string, committed: string|null, line: string, landed?: Landed, already?: true, note?: string, warnings?: string[]}} Parked
  */
 /**
  * The person's answer as its entry and its event hold it: the entry's
@@ -519,8 +541,9 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
  * The person's answer as its raise event holds it: the row's key — `keep`
  * for a keep, null for their own words — how it came, whether it came as
  * free text, the row the separate call read from free text, null for none,
- * and whether it was their "don't care".
- * @typedef {{answer: string|null, via: Via, with_text: boolean, reading: string|null, dont_care: boolean}} Logged
+ * whether it was their "don't care", and whether that "don't care" was
+ * handed over with the rest, the call never seen.
+ * @typedef {{answer: string|null, via: Via, with_text: boolean, reading: string|null, dont_care: boolean, handed: boolean}} Logged
  */
 /** The person's answer as they gave it: the row's answer, or their own words. @typedef {{text: string, own: boolean}} Yours */
 /**
@@ -559,7 +582,8 @@ const REPLACE_USAGE = `${verbUsage('replace', SAID, NO_TASK)} ${PARKS_USAGE} ${A
 const FACT = '--fact';
 const FACT_USAGE = `${verbUsage('decide', SAID, NO_TASK)} ${FACT}   (the fact's question as JSON on stdin)`;
 const SHOW_USAGE = 'raise show <id> [--technical]';
-const ANSWER_USAGE = 'raise answer <id> (--pick <n> | --own | --dont-care | --didnt-follow)   (a pick\'s or own words\' answer as JSON on stdin)';
+const HANDED = '--handed';
+const ANSWER_USAGE = `raise answer <id> (--pick <n> | --own | --dont-care [${HANDED}] | --didnt-follow)   (a pick's or own words' answer as JSON on stdin)`;
 const DRAW_USAGE = 'raise draw <work-unit> <question>   (by its number, Q{n}, or its park\'s id)';
 const RAISE_USAGE = [QUESTION_USAGE, REPLACE_USAGE, FACT_USAGE, SHOW_USAGE, ANSWER_USAGE, DRAW_USAGE, questions.ASIDE_USAGE, questions.WAITING_USAGE].join('\n');
 // The sub-verbs, each a word where a draw names a place, `<unit>.<phase>`.
@@ -1227,6 +1251,29 @@ function decidedFrom({ task, replacedBy, always, measured, chain }) {
   return { blocks_build: questions.blocksBuild(task === null ? [] : [task]), replaced_by: replacedBy, always, measured, chain };
 }
 
+/**
+ * Why the ask rule always puts a call sealed as `sealed` to the person
+ * (ask-rule.cjs `alwaysReason`), or null: its label and what it was decided
+ * from as sealed, whether its question is a point from before,
+ * `fromBefore`, and the care entries as they stand now.
+ * @param {string} cwd @param {{label: Label|null} & DecidedFrom} sealed @param {boolean} fromBefore
+ * @returns {string|null}
+ */
+function alwaysWhy(cwd, { label, replaced_by: replacedBy, measured, always }, fromBefore) {
+  const root = stateRoot(cwd);
+  return alwaysReason({ label, replaced_by: replacedBy, measured, always, from_before: fromBefore, care: careEntries(), project: { id: projectId(root), name: projectName(cwd) } });
+}
+
+/**
+ * Whether a raise always reaches the person, as its response says
+ * (`always`): a fact, which only they hold; else as `alwaysWhy` reads its
+ * call as sealed.
+ * @param {string} cwd @param {{label: Label|null} & DecidedFrom} sealed @param {boolean} fact @param {boolean} fromBefore
+ */
+function alwaysAsked(cwd, sealed, fact, fromBefore) {
+  return fact || alwaysWhy(cwd, sealed, fromBefore) !== null;
+}
+
 /** The file of what the conversation sent to check. @param {string} session */
 function checkedFile(session) {
   return path.join(conversationDir(session), RAISE_CHECKED);
@@ -1468,9 +1515,14 @@ function talkedRaise(seal, { technical = false } = {}) {
   };
 }
 
-/** What a raise drawn from what was sealed answers: asked, or asked blind, and why. @param {{blind: boolean, reason: string}} sealed @returns {{decision: 'ask'|'blind', reason: string}} */
-function askedAs({ blind, reason }) {
-  return { decision: blind ? 'blind' : 'ask', reason };
+/**
+ * What a raise drawn from what was sealed answers: asked, or asked blind,
+ * why, and whether it always reaches the person (`alwaysAsked`).
+ * @param {{blind: boolean, reason: string}} sealed @param {boolean} always
+ * @returns {Asked}
+ */
+function askedAs({ blind, reason }, always) {
+  return { decision: blind ? 'blind' : 'ask', reason, always };
 }
 
 /**
@@ -1498,7 +1550,7 @@ function askedRaise(cwd, raising, what, asking, warnings) {
     const { type, fields, model } = drawEvent(id, asking.label, asking.model);
     record(type, fields, { cwd, warnings, model });
   }
-  return { ...askedAs(drawn.seal), ...drawn, warnings };
+  return { ...askedAs(drawn.seal, alwaysAsked(cwd, drawn.seal, drawn.seal.fact, raising.fromBefore)), ...drawn, warnings };
 }
 
 /**
@@ -1553,17 +1605,17 @@ function parkedFact({ question, rows, lean, why, mechanism, product_wide: produc
  * A task parked: the park landed, and what it answers — asked, or asked
  * blind, the question's number, the task, the park's id and commit, and
  * the line Claude says, the question as it is worded now.
- * @param {string} cwd @param {import('./ledger-write.cjs').Raised} park @param {{decision: 'ask'|'blind', reason: string}} asked @param {string[]} warnings
+ * @param {string} cwd @param {import('./ledger-write.cjs').Raised} park @param {Asked} asked @param {string[]} warnings
  * @returns {Parked}
  */
-function parkLanded(cwd, park, { decision, reason }, warnings) {
+function parkLanded(cwd, park, { decision, reason, always }, warnings) {
   const task = /** @type {string|null} */ (park.linked.task);
   const aside = task === null ? [] : setAsideFor(cwd, park.place.unit, task);
   const { landed, line } = landRaised(cwd, park, warnings);
   if (task !== null) clearStop(sessionOf(SAID), park.place.unit, task);
   const { name, asks, tasks } = questions.parkedQuestion(cwd, park.place.unit, /** @type {string} */ (/** @type {Record<string, unknown>} */ (line).id), warnings);
   const { id, committed, ...rest } = landed;
-  return { decision, reason, parked: name, task, id, committed, line: parkedLine(task, name, asks, tasks, park.place.phase, aside), ...rest, ...(aside.length === 0 ? {} : { set_aside: aside }) };
+  return { decision, reason, always, parked: name, task, id, committed, line: parkedLine(task, name, asks, tasks, park.place.phase, aside), ...rest, ...(aside.length === 0 ? {} : { set_aside: aside }) };
 }
 
 /**
@@ -1602,23 +1654,23 @@ async function parkedRaise(cwd, raising, given, warnings) {
   if (waiting !== null) {
     const { name, id, tasks, asks } = waiting;
     const sealed = questions.sealedOf(waiting.line);
-    const asked = askedAs({ blind: sealed.blind, reason: sealed.why_asking });
+    const asked = askedAs({ blind: sealed.blind, reason: sealed.why_asking }, alwaysAsked(cwd, sealed, sealed.call.sort === null, raising.fromBefore));
     if (task === null || tasks.includes(task)) return { ...asked, parked: name, task, id, committed: null, line: parkedLine(task, name, asks, tasks, place.phase, []), already: true, ...(warnings.length > 0 ? { warnings } : {}) };
     return parkLanded(cwd, parking(place, target, sealed, { task }), asked, warnings);
   }
-  if (given.fact) return parkLanded(cwd, parking(place, target, { call: parkedFact(given.call), rows_judged: [], why_asking: ONLY_YOU_KNOW, asked_by: 'rule', label: null, model: null, blind: false, ...decidedFrom(raising) }, { task }), { decision: 'ask', reason: ONLY_YOU_KNOW }, warnings);
+  if (given.fact) return parkLanded(cwd, parking(place, target, { call: parkedFact(given.call), rows_judged: [], why_asking: ONLY_YOU_KNOW, asked_by: 'rule', label: null, model: null, blind: false, ...decidedFrom(raising) }, { task }), { decision: 'ask', reason: ONLY_YOU_KNOW, always: true }, warnings);
   const { call } = given;
   const { judged, label } = await judgedAndLabelled(call, { cwd, unit: place.unit, verb: 'raise', warnings });
   const { decision, reason, by } = decided(cwd, raising, call, label);
-  if (decision === 'check') return { decision, reason, warnings };
-  if (decision === 'proceed') return { decision, reason, landed: proceeded(cwd, raising, call, label, warnings) };
+  if (decision === 'check') return { decision, reason, always: false, warnings };
+  if (decision === 'proceed') return { decision, reason, always: false, landed: proceeded(cwd, raising, call, label, warnings) };
   const blind = decision === 'blind';
   const asked = sealedCall(call, judged, decision, raising);
   const sealed = { call: asked.call, rows_judged: asked.judged, why_asking: reason, asked_by: by, label, model: raising.model, blind, ...decidedFrom(raising) };
   if (blind && goesAhead(task, label)) return wentAhead(cwd, raising, sealed, warnings);
   /** @type {import('./ledger-write.cjs').Logs|null} */
   const logs = blind ? ({ id }) => drawEvent(/** @type {string} */ (id), label, raising.model) : null;
-  return parkLanded(cwd, parking(place, target, sealed, { task, logs }), { decision, reason }, warnings);
+  return parkLanded(cwd, parking(place, target, sealed, { task, logs }), { decision, reason, always: alwaysAsked(cwd, sealed, false, raising.fromBefore) }, warnings);
 }
 
 /**
@@ -1651,7 +1703,7 @@ function wentAhead(cwd, raising, sealed, warnings) {
   /** @type {Target} */
   const asked = { answers: null, relies_on: target.relies_on, replaces: { entry, reason: ASKED_BLIND, cause: null, keep: keepRow(leanRow(sealed.call).text, false) } };
   const logs = () => drawEvent(entry, sealed.label, sealed.model);
-  const parked = parkLanded(cwd, parking(place, asked, sealed, { task: null, wentAhead: task, logs }), askedAs({ blind: true, reason: sealed.why_asking }), warnings);
+  const parked = parkLanded(cwd, parking(place, asked, sealed, { task: null, wentAhead: task, logs }), askedAs({ blind: true, reason: sealed.why_asking }, false), warnings);
   return { ...parked, landed };
 }
 
@@ -1687,7 +1739,7 @@ async function drawRaise(cwd, args, stdin) {
   const open = openSeal(readSeals(session), place, target, null);
   if (open !== null) {
     screenShown(session, open);
-    return { ...askedAs(open), seal: open, redrawn: true, warnings };
+    return { ...askedAs(open, alwaysAsked(cwd, open, open.fact, raising.fromBefore)), seal: open, redrawn: true, warnings };
   }
   if (fact) {
     const reason = migrationRuns(/** @type {string} */ (findStateRoot(cwd))) ? YOURS_TO_DECIDE : ONLY_YOU_KNOW;
@@ -1696,8 +1748,8 @@ async function drawRaise(cwd, args, stdin) {
   const call = /** @type {Call} */ (given);
   const { judged, label } = await judgedAndLabelled(call, { cwd, unit: place.unit, verb: 'raise', warnings });
   const { decision, reason, by } = decided(cwd, raising, call, label);
-  if (decision === 'check') return { decision, reason, warnings };
-  if (decision === 'proceed') return { decision, reason, landed: proceeded(cwd, raising, call, label, warnings) };
+  if (decision === 'check') return { decision, reason, always: false, warnings };
+  if (decision === 'proceed') return { decision, reason, always: false, landed: proceeded(cwd, raising, call, label, warnings) };
   const asked = sealedCall(call, judged, decision, raising);
   return askedRaise(cwd, raising, { call: asked.call, fact: false }, { rows_judged: asked.judged, label, model: raising.model, reason, by, blind: decision === 'blind' }, warnings);
 }
@@ -1776,17 +1828,18 @@ function showRaise(args) {
 
 /**
  * `raise answer`'s argv read: the raise's id or a prefix of it, how the
- * person answered, and the row a pick names.
+ * person answered, the row a pick names, and whether a "don't care" was
+ * handed over unseen.
  * @param {string[]} args
- * @returns {{prefix: string, form: 'pick'|'own'|'dont-care'|'didnt-follow', key: string|null}}
+ * @returns {{prefix: string, form: 'pick'|'own'|'dont-care'|'didnt-follow', key: string|null, handed: boolean}}
  */
 function answerArgs(args) {
   const [prefix, flag, ...rest] = args;
   if (prefix !== undefined && prefix !== '' && !prefix.startsWith('--')) {
-    if (flag === '--pick' && rest.length === 1 && rest[0] !== '' && !rest[0].startsWith('--')) return { prefix, form: 'pick', key: rest[0] };
-    if (flag === '--own' && rest.length === 0) return { prefix, form: 'own', key: null };
-    if (flag === '--dont-care' && rest.length === 0) return { prefix, form: 'dont-care', key: null };
-    if (flag === '--didnt-follow' && rest.length === 0) return { prefix, form: 'didnt-follow', key: null };
+    if (flag === '--pick' && rest.length === 1 && rest[0] !== '' && !rest[0].startsWith('--')) return { prefix, form: 'pick', key: rest[0], handed: false };
+    if (flag === '--own' && rest.length === 0) return { prefix, form: 'own', key: null, handed: false };
+    if (flag === '--dont-care' && (rest.length === 0 || (rest.length === 1 && rest[0] === HANDED))) return { prefix, form: 'dont-care', key: null, handed: rest.length === 1 };
+    if (flag === '--didnt-follow' && rest.length === 0) return { prefix, form: 'didnt-follow', key: null, handed: false };
   }
   throw new Error(`Usage: engine ${ANSWER_USAGE}`);
 }
@@ -1945,18 +1998,19 @@ function ownWordsOn({ call }, stdin, toLand) {
  * from free text; whether it was the person's "don't care"; what the call
  * was decided from beyond its label, as sealed (`DecidedFrom`); when it
  * was decided, as sealed; whether it was asked blind, so an answer given
- * cold reads as one on its own (16.17.5); and whether its question is a
- * point from before, `fromBefore`, as the ledger holds it.
+ * cold reads as one on its own (16.17.5); whether its question is a point
+ * from before, `fromBefore`, as the ledger holds it; and whether the
+ * "don't care" was handed over, the call never seen.
  * @param {CallSeal} seal @param {Logged & {entry: unknown, didnt_follow: boolean}} answer @param {boolean} fromBefore
  * @returns {{type: string, fields: Record<string, unknown>, model: string|null}}
  */
-function raiseEvent(seal, { entry, answer, via, with_text: withText, reading, didnt_follow: didntFollow, dont_care: dontCare }, fromBefore) {
+function raiseEvent(seal, { entry, answer, via, with_text: withText, reading, didnt_follow: didntFollow, dont_care: dontCare, handed }, fromBefore) {
   const { call, label, model, replaces, raised, blind } = seal;
   return {
     type: 'raise',
     fields: {
       entry, replaces: replaces?.entry ?? null, kind: kindOf(label), label, sort: call.sort, sealed: call.lean, answer,
-      via, with_text: withText, reading, didnt_follow: didntFollow, dont_care: dontCare, ...questions.decidedFromIn(seal), raised, blind, from_before: fromBefore,
+      via, with_text: withText, reading, didnt_follow: didntFollow, dont_care: dontCare, ...questions.decidedFromIn(seal), raised, blind, from_before: fromBefore, handed,
     },
     model,
   };
@@ -2039,29 +2093,47 @@ function answeredWith(seal, given) {
   const { answer, via, with_text: withText, reading } = given;
   return {
     ...answerLanding(seal, given, given.who_moved_whom, leanRow(seal.call, seal.replaces).text),
-    answer, logged: { answer, via, with_text: withText, reading, dont_care: false }, yours: { text: given.text, own: withText },
+    answer, logged: { answer, via, with_text: withText, reading, dont_care: false, handed: false }, yours: { text: given.text, own: withText },
   };
 }
 
 /**
  * The person's "don't care" on Claude's call, as it lands: Claude's lean,
  * the builder's (the header's), and its raise event naming the lean,
- * typed, marked a "don't care" — but on a blind question drawn on Claude's
- * call gone ahead, `asked-blind`, the call kept as it stands, as a keep
- * keeps it. A fact refuses it.
- * @param {Seal} seal
+ * typed, marked a "don't care", and `handed` where they handed it over
+ * with the rest — but on a blind question drawn on Claude's call gone
+ * ahead, `asked-blind`, the call kept as it stands, as a keep keeps it. A
+ * fact refuses it; handed over, so does a call that always reaches the
+ * person (`checkHanded`).
+ * @param {string} cwd @param {Seal} seal @param {boolean} handed
  * @returns {Answering}
  */
-function leftToTheBuilder(seal) {
+function leftToTheBuilder(cwd, seal, handed) {
   if (seal.fact) throw new Error(`${ANSWER_SAID}: a fact is the person's to give — "don't care" leaves the call to me, and a fact's answer is never mine to land, my lean or none`);
+  if (handed) checkHanded(cwd, seal);
   const { call, replaces } = seal;
   /** @type {Logged} */
-  const logged = { answer: call.lean, via: 'typed', with_text: false, reading: null, dont_care: true };
+  const logged = { answer: call.lean, via: 'typed', with_text: false, reading: null, dont_care: true, handed };
   const yours = { text: leanRow(call, replaces).text, own: false };
   if (replaces?.reason === ASKED_BLIND) return kept(seal, replaces, keptMove(ASKED_BLIND), LEFT_TO_THE_BUILDER, logged, yours);
   if (call.lean === KEEP) return kept(seal, /** @type {Replacing} */ (replaces), 'none', LEFT_TO_THE_BUILDER, logged, yours);
   const { lands, linked, content, checkRead } = landsAs(seal, AT_THE_ANSWER, null);
   return { lands, linked, checkRead, content: { ...claudesAnswer(call, content), given: 'dont-care' }, answer: call.lean, logged, yours };
+}
+
+/**
+ * Refuses a "don't care" handed over on a call the ask rule always puts to
+ * the person (`alwaysWhy`), whether its question is a point from before
+ * read from the ledger as it stands: such a call is theirs to see, whatever
+ * they handed Claude.
+ * @param {string} cwd @param {CallSeal} seal
+ */
+function checkHanded(cwd, seal) {
+  /** @type {string[]} */
+  const warnings = [];
+  const fromBefore = fromBeforeIn({ facts: foldLedger(stateRoot(cwd), ID_FACTS, warnings) }, subjectOf(seal));
+  const why = alwaysWhy(cwd, seal, fromBefore);
+  if (why !== null) throw new Error(`${ANSWER_SAID}: ${HANDED} lands my answer on a call the person never saw, and this one always comes to them — ${why} Put it to them.`);
 }
 
 /**
@@ -2115,7 +2187,7 @@ function kept(seal, { entry, reason, cause }, moved, why, logged, yours) {
 function keeping(session, seal, replacing, row, stdin) {
   const { why } = answerOn(seal.blind ? 'blind' : 'keep', stdin);
   const moved = seal.call.lean === KEEP ? 'none' : keptMove(replacing.reason);
-  return kept(seal, replacing, moved, why, { answer: row.key, via: cameBy(session, seal, drawnNumber(seal, row.key)), with_text: false, reading: null, dont_care: false }, { text: row.text, own: false });
+  return kept(seal, replacing, moved, why, { answer: row.key, via: cameBy(session, seal, drawnNumber(seal, row.key)), with_text: false, reading: null, dont_care: false, handed: false }, { text: row.text, own: false });
 }
 
 /** Who moved whom on the person's keep, as the departure rule holds it for the replacement's reason `reason`. @param {string} reason */
@@ -2261,7 +2333,7 @@ function didntFollow(cwd, session, seal) {
   questions.answerable(cwd, seal.parks, subjectOf(seal), ANSWER_SAID, warnings);
   if (!seal.fact) {
     const fromBefore = fromBeforeIn({ facts: foldLedger(/** @type {string} */ (findStateRoot(cwd)), ID_FACTS, warnings) }, subjectOf(seal));
-    const { type, fields, model } = raiseEvent(seal, { entry: null, answer: null, via: cameBy(session, seal, EXPLAIN), with_text: false, reading: null, didnt_follow: true, dont_care: false }, fromBefore);
+    const { type, fields, model } = raiseEvent(seal, { entry: null, answer: null, via: cameBy(session, seal, EXPLAIN), with_text: false, reading: null, didnt_follow: true, dont_care: false, handed: false }, fromBefore);
     record(type, fields, { cwd, warnings, model });
   }
   changeSeals(session, (seals, put) => {
@@ -2273,22 +2345,22 @@ function didntFollow(cwd, session, seal) {
 }
 
 /**
- * How the person's answer lands: their "don't care"; an answer to a fact;
- * their own words — on a replacement, read as the row keeping the
- * decision, a keep of it; on a replacement, a pick of that row, a keep;
- * else their pick of a row.
- * @param {string} cwd @param {string} session @param {Seal} seal @param {'pick'|'own'|'dont-care'} form @param {string|null} key @param {() => string} stdin
+ * How the person's answer lands: their "don't care", `handed` where they
+ * handed it over with the rest; an answer to a fact; their own words — on
+ * a replacement, read as the row keeping the decision, a keep of it; on a
+ * replacement, a pick of that row, a keep; else their pick of a row.
+ * @param {string} cwd @param {string} session @param {Seal} seal @param {'pick'|'own'|'dont-care'} form @param {string|null} key @param {() => string} stdin @param {boolean} handed
  * @returns {Answering}
  */
-function answering(cwd, session, seal, form, key, stdin) {
-  if (form === 'dont-care') return leftToTheBuilder(seal);
+function answering(cwd, session, seal, form, key, stdin, handed) {
+  if (form === 'dont-care') return leftToTheBuilder(cwd, seal, handed);
   if (seal.fact) return factAnswered(seal, form, key, stdin());
   const keeps = keepingRow(seal);
   if (form === 'own') {
     const given = ownWordsOn(seal, stdin(), () => stillToLand(cwd, seal));
     if (keeps === null || given.reading !== keeps.key) return answeredWith(seal, given);
     const { answer, via, with_text: withText, reading } = given;
-    return kept(seal, /** @type {Replacing} */ (seal.replaces), given.who_moved_whom, given.why, { answer, via, with_text: withText, reading, dont_care: false }, { text: given.text, own: true });
+    return kept(seal, /** @type {Replacing} */ (seal.replaces), given.who_moved_whom, given.why, { answer, via, with_text: withText, reading, dont_care: false, handed: false }, { text: given.text, own: true });
   }
   if (keeps !== null && key === keeps.key) return keeping(session, seal, /** @type {Replacing} */ (seal.replaces), keeps, stdin());
   return answeredWith(seal, picked(session, seal, /** @type {string} */ (key), stdin()));
@@ -2369,11 +2441,12 @@ function revealGiven(cwd, seal, revealed) {
 }
 
 /**
- * `raise answer <id> (--pick <n> | --own | --dont-care |
+ * `raise answer <id> (--pick <n> | --own | --dont-care [--handed] |
  * --didnt-follow)`: the person's answer to a raise this conversation drew
  * — a row, by its number or its own key (`keyPicked`), the keep row on a
- * replacement among them, their own words, their "don't care",
- * or that they didn't follow — and what a blind raise's answer reveals
+ * replacement among them, their own words, their "don't care", handed over
+ * with the rest or not, or that they didn't follow — and what a blind
+ * raise's answer reveals
  * (`revealGiven`). A "don't care" reads the care entries before anything
  * lands, so care entries that do not read refuse it with nothing
  * written. An answer to Claude's call in a topic's discussion cues the
@@ -2382,12 +2455,12 @@ function revealGiven(cwd, seal, revealed) {
  * @returns {{answered: Record<string, unknown>, screen: string|null}}
  */
 function answerRaise(cwd, args, stdin) {
-  const { prefix, form, key: pick } = answerArgs(args);
+  const { prefix, form, key: pick, handed } = answerArgs(args);
   const session = sessionOf(ANSWER_SAID);
   const seal = sealNamed(readSeals(session), prefix, ANSWER_SAID);
   if (form === 'didnt-follow') return { answered: didntFollow(cwd, session, seal), screen: null };
   const care = form === 'dont-care' ? careEntries() : null;
-  const given = answering(cwd, session, seal, form, pick === null ? null : keyPicked(seal, pick), stdin);
+  const given = answering(cwd, session, seal, form, pick === null ? null : keyPicked(seal, pick), stdin, handed);
   const recorded = recordAnswer(cwd, session, seal, given);
   const { said, screen } = revealGiven(cwd, seal, revealedOn(cwd, seal, form, given, recorded));
   return { answered: { ...recorded, ...(care === null ? {} : dropCued(cwd, seal, recorded, care)), ...convergenceCued(cwd, seal, recorded), ...said }, screen };

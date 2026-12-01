@@ -77,7 +77,7 @@ const DRAWN = Object.freeze({
   'import reprompt': (step) => importReprompt(['/notes/sketch.png'], step),
   'wait for agents': (step) => waitAgents('fumi', 'note-window', 'Note Window', ['review'], step),
   'plan gate': (step) => planScreen({ title: 'Crash', order: [{ hypothesis: { name: 'H1', title: 'The save writes a null', state: 'suspected', by: null, body: [] }, check: 'Trace the save' }], settled: [], changed: null }, step),
-  'experiment spawn gate': (step) => experimentSpawnGate({ phase: 'discussion', id: 'E1', unit: 'lab', topic: 'timing', workType: 'epic' }, step),
+  'experiment spawn gate': (step) => experimentSpawnGate({ phase: 'discussion', id: 'E1', slug: 'cold-start', unit: 'lab', topic: 'timing', workType: 'epic' }, step),
 });
 
 /** The step run on the gate `gate`'s row `row`, on `showing`. @param {string} gate @param {string} row @param {string} [showing] @returns {GateStep} */

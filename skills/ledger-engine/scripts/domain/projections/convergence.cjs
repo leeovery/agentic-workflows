@@ -8,13 +8,21 @@
 // open, how many Claude would settle and which still come to the person by
 // the rule, by kind, the most first, kinds tied in the order the labeller
 // composes them and a question of no kind last; then `y/yes`, settling the
-// rest — `convergence accept` — and `n/no`, not yet — `convergence
-// decline`. Its DATA, for Claude alone: that the forecast is the rule's as
-// the counts stand now, so at settle time a point may still be drawn blind
-// and come to the person, its reveal saying why; and each open question by
-// its short id, with what the rule forecasts for it and its kind. Where
-// Claude would settle none, on the person's word, a line says so in its
-// place, its forecast with it.
+// rest — Claude's in the ledger, the person's one at a time, then the
+// close: an epic's topic's decided screen, a feature's close into its spec
+// — `convergence accept`, and `n/no`, not yet — `convergence decline`. Its
+// DATA, for Claude alone: that the forecast is the rule's as the counts
+// stand now, so at settle time a point may still be asked blind and come to
+// the person, its reveal saying why; and each open question by its short
+// id, with what the rule forecasts for it and its kind. Where Claude would
+// settle none, on the person's word, a line says so in its place, its
+// forecast with it.
+//
+// Said in the talk (`--talk`), the offer is DATA alone, for Claude to put
+// in its own words: the counts, what yes and no each do and the verbs that
+// record the person's answer said in the talk, then the DATA above; where
+// Claude would settle none, `nothing_to_settle: true` with the counts and
+// the forecast; where nothing is open, `nothing_open: true`.
 // ---------------------------------------------------------------------------
 
 const { section, dataSection, menu, cmdOption, MENU_INSTRUCTION, CONTINUE_INSTRUCTION } = require('./surfaces.cjs');
@@ -67,48 +75,100 @@ function forecastLine(open, mine, yours) {
   return mine === 0 ? `${open} open: ${all} ${come}.` : `${open} open: I'd settle ${mine}; ${yours.length} ${come}.`;
 }
 
-/** What settling the rest does, as its row says. @param {number} mine @param {number} yours */
-function settled(mine, yours) {
+/**
+ * What settling the rest does, as its row says, the close it comes to:
+ * `intoSpec`, a feature's topic closing into its spec, else the decided
+ * screen.
+ * @param {number} mine @param {number} yours @param {boolean} intoSpec
+ */
+function settled(mine, yours, intoSpec) {
   const parts = [
     ...(mine === 0 ? [] : [`my ${mine} ${agreeing(mine, 'goes', 'go')} in the ledger`]),
     ...(yours === 0 ? [] : [`your ${yours} ${agreeing(yours, 'comes', 'come')} one at a time`]),
-    'then the decided screen',
+    intoSpec ? 'then the topic closes into its spec' : 'then the decided screen',
   ];
   return `Settle the rest — ${parts.join(', ')}`;
 }
 
+const NOT_YET = 'Not yet — keep going point by point; I\'ll offer again after the next run';
+
 /**
- * The offer's DATA (the header's): why it comes, what the forecast is, each
- * open question's forecast, and what the reads said.
+ * The offer's DATA lines (the header's): why it comes, what the forecast
+ * is, each open question's forecast, and what the reads said.
  * @param {number|null} run @param {Forecast[]} forecast @param {string[]} warnings
  */
-function offerData(run, forecast, warnings) {
-  return dataSection([
+function offerLines(run, forecast, warnings) {
+  return [
     `offer: ${run === null ? 'on the person\'s word' : `after ${run} agreements in a row`}`,
     'forecast: the ask rule\'s as the counts stand now, never binding — settling raises each open question as any call, and the rule decides each; at settle time a point may still be asked blind and come to the person, its reveal saying why',
     ...forecast.map(({ short, kind, mine }) => `open ${short}: ${mine ? 'mine' : 'yours'}, ${kind ?? 'no kind'}`),
     ...warnings.map((warning) => `warning: ${warning}`),
+  ];
+}
+
+/**
+ * The convergence offer as `render convergence` read it: the topic by its
+ * title, the unit and the topic's key, the run it comes after — null on the
+ * person's word — each open question's forecast, whether the topic closes
+ * into its spec, and what the reads said.
+ * @typedef {{title: string, unit: string, topic: string, run: number|null, forecast: Forecast[], intoSpec: boolean, warnings: string[]}} Offer
+ */
+
+/** The offer's questions split: how many Claude would settle, and those that come to the person. @param {Forecast[]} forecast */
+function splitOf(forecast) {
+  const yours = forecast.filter(({ mine }) => !mine);
+  return { mine: forecast.length - yours.length, yours };
+}
+
+/**
+ * The convergence offer (the header's).
+ * @param {Offer} offer
+ * @returns {string}
+ */
+function offerScreen({ title, unit, topic, run, forecast, intoSpec, warnings }) {
+  const { mine, yours } = splitOf(forecast);
+  const why = run === null ? `You've asked me to settle the rest of ${title}.` : `${run} agreements in a row on ${title}.`;
+  const rows = [
+    cmdOption('y', 'yes', settled(mine, yours.length, intoSpec), { next: engine('convergence', 'accept', unit, topic) }),
+    cmdOption('n', 'no', NOT_YET, { next: engine('convergence', 'decline', unit, topic) }),
+  ];
+  return dataSection(offerLines(run, forecast, warnings))
+    + section(`MENU: ${OFFER_GATE}`, MENU_INSTRUCTION, menu([why, '', forecastLine(forecast.length, mine, yours)].join('\n'), rows, { question: 'Settle the rest?' }));
+}
+
+/**
+ * The convergence offer said in the talk (the header's): DATA alone.
+ * @param {Offer} offer
+ * @returns {string}
+ */
+function offerTalk({ unit, topic, run, forecast, intoSpec, warnings }) {
+  const { mine, yours } = splitOf(forecast);
+  return dataSection([
+    `counts: ${forecastLine(forecast.length, mine, yours)}`,
+    `yes: ${settled(mine, yours.length, intoSpec)} — convergence accept ${unit} ${topic} --talk`,
+    `no: ${NOT_YET} — convergence decline ${unit} ${topic} --talk`,
+    ...offerLines(run, forecast, warnings),
   ]);
 }
 
 /**
- * The convergence offer (the header's): the topic by its title, the unit
- * and the topic's key its rows name, the run it comes after — null on the
- * person's word — each open question's forecast, and what the reads said.
- * @param {{title: string, unit: string, topic: string, run: number|null, forecast: Forecast[], warnings: string[]}} offer
+ * In the talk offer's place, where Claude would settle none of the topic's
+ * open questions: that nothing is Claude's to settle, with the counts and
+ * the forecast.
+ * @param {Forecast[]} forecast @param {string[]} warnings
  * @returns {string}
  */
-function offerScreen({ title, unit, topic, run, forecast, warnings }) {
-  const yours = forecast.filter(({ mine }) => !mine);
-  const mine = forecast.length - yours.length;
-  const why = run === null ? `You've asked me to settle the rest of ${title}.` : `${run} agreements in a row on ${title}.`;
-  const rows = [
-    cmdOption('y', 'yes', settled(mine, yours.length), { next: engine('convergence', 'accept', unit, topic) }),
-    cmdOption('n', 'no', 'Not yet — keep going point by point; I\'ll offer again after the next run', { next: engine('convergence', 'decline', unit, topic) }),
-  ];
-  return offerData(run, forecast, warnings)
-    + section(`MENU: ${OFFER_GATE}`, MENU_INSTRUCTION, menu([why, '', forecastLine(forecast.length, mine, yours)].join('\n'), rows, { question: 'Settle the rest?' }));
+function nothingToSettleTalk(forecast, warnings) {
+  return dataSection([
+    'nothing_to_settle: true',
+    `counts: ${forecastLine(forecast.length, 0, forecast)}`,
+    ...forecast.map(({ short, kind }) => `open ${short}: yours, ${kind ?? 'no kind'}`),
+    ...warnings.map((warning) => `warning: ${warning}`),
+  ]);
 }
+
+/** In the talk offer's place, where nothing is open on the topic. */
+const NOTHING_OPEN_TALK = dataSection(['nothing_open: true']);
 
 /** The topic's open questions as one line names them, by how many. @param {number} open */
 const openQuestions = (open) => (open === 1 ? 'The one open question' : `${open === 2 ? 'Both' : `All ${open}`} open questions`);
@@ -125,4 +185,4 @@ function nothingToSettle(title, forecast) {
   return section('DISPLAY: convergence', CONTINUE_INSTRUCTION, `${openQuestions(forecast.length)} on ${title} ${come} to you by the rule, so nothing there is mine to settle.`);
 }
 
-module.exports = { OFFER_GATE, offerScreen, nothingToSettle };
+module.exports = { OFFER_GATE, offerScreen, offerTalk, nothingToSettle, nothingToSettleTalk, NOTHING_OPEN_TALK };
