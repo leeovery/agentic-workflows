@@ -34,14 +34,19 @@
 //   it to the person (ask-rule.cjs), Claude's own close of it is refused
 //   (ledger-write.cjs), and the convergence forecast has it wait
 //   (convergence.cjs).
+// - A result waiting to be taken in on a topic (`reportedOn`), the one rule
+//   `topic waiting` and the close share: each experiment of the unit
+//   concluded, its result not yet taken in, whose question, in any of its
+//   wordings, stands on the topic, open or closed there — so a question
+//   the person closed before a break took its result in still names it.
 // - What has reported and is not yet taken in, for `topic waiting`
-//   (topic-waiting.cjs): each top-level experiment of the topic's series
-//   reported while its question still stands open on the topic's map, with
-//   its report's path; and each abandoned while it marks its question, open
-//   again, since `markedSince`.
+//   (topic-waiting.cjs, `reportsToTakeIn`): each result waiting on the
+//   topic, with its report's path; and each top-level experiment of the
+//   topic's series abandoned while it marks its question, open again,
+//   since `markedSince`.
 // - What a topic's close waits on (`resultsWaiting`, checklist.cjs): each
-//   question standing on the topic, open or closed there, whose
-//   experiment reported and is not yet taken in.
+//   result waiting on the topic. Both name a record of another topic's
+//   series `{topic}/{id}`.
 // ---------------------------------------------------------------------------
 
 const { messageOf } = require('../kernel/call.cjs');
@@ -133,7 +138,7 @@ function reportRoute(cwd, unit, topic, id, warnings) {
  * its full id, and how it stands.
  * @typedef {{experiment: string, question: string, stands: Stands}} Mark
  */
-/** An experiment that has reported and is not yet taken in: its id, its title, how it ended, and its report's path, state-relative, null where abandoned. @typedef {{id: string, title: string, status: 'concluded'|'abandoned', report: string|null}} Reported */
+/** An experiment that has reported and is not yet taken in: its id, `{topic}/{id}` where another topic's series holds it, its title, how it ended, and its report's path, state-relative, null where abandoned. @typedef {{id: string, title: string, status: 'concluded'|'abandoned', report: string|null}} Reported */
 /**
  * An experiment holding a question from Claude's call: its id, its title,
  * and how it stands — running, or reported with its result not yet taken
@@ -267,57 +272,66 @@ function experimentMarks(cwd, unit, manifest, folded, entryAt) {
   });
 }
 
+/** How a map's row stands where its question stands off the map's topic, or it is an answer whose question was set aside. */
+const STANDING_ELSEWHERE = Object.freeze(['moved-away', 'elsewhere', 'question-set-aside']);
+
 /**
- * What of the topic's series has reported and is not yet taken in (the
- * header's), in the series' order, its top-level records alone: concluded,
- * its question still open on the topic's map; or abandoned since
+ * The records of `records` whose result waits to be taken in on the topic
+ * whose map is `rows` (the header's): concluded, no finding of the unit
+ * citing a file in its folder, and its question, in any of its wordings,
+ * standing on the topic, open or closed there — the one rule `topic
+ * waiting` and the close share.
+ * @param {string} unit @param {SeriesRecord[]} records @param {Folded} folded @param {MapRow[]} rows
+ * @param {(place: import('./ledger.cjs').EntryPlace) => Record<string, unknown>} entryAt
+ * @returns {SeriesRecord[]}
+ */
+function reportedOn(unit, records, folded, rows, entryAt) {
+  const here = new Set(rows.filter(({ stands }) => !STANDING_ELSEWHERE.includes(stands)).map(({ id }) => factsOf(folded, id).root));
+  const takenIn = takenInBy(folded, entryAt, unit);
+  return records.filter(({ record }) => record.status === 'concluded' && typeof record.question === 'string')
+    .filter((at) => folded.facts.has(at.record.question) && here.has(factsOf(folded, at.record.question).root) && !takenIn(folderOf(unit, at)));
+}
+
+/** A record named from `topic`: by its id, `{topic}/{id}` where another topic's series holds it. @param {string} topic @param {SeriesRecord} at */
+const namedFrom = (topic, at) => (at.topic === topic ? at.id : `${at.topic}/${at.id}`);
+
+/**
+ * What has reported and is not yet taken in on the topic (the header's), in
+ * the series' order: each record whose result waits (`reportedOn`), with its
+ * report; and each top-level record of the topic's series abandoned since
  * `markedSince`.
  * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest
  * @param {string[]} warnings
  * @returns {Reported[]}
  */
 function reportsToTakeIn(cwd, unit, topic, manifest, warnings) {
-  const records = seriesRecords(manifest).filter((at) => at.topic === topic && isParentExperimentId(at.id));
+  const records = seriesRecords(manifest);
   if (records.length === 0) return [];
   const since = markedSince(cwd, unit, topic);
   return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => {
-    const takenIn = takenInBy(folded, entryAt, unit);
-    const open = (/** @type {Record<string, any>} */ { question }) => folded.facts.has(question) && standsOpen(folded, rows, question);
-    return records.flatMap((at) => {
-      const { id, record } = at;
-      const folder = folderOf(unit, at);
-      const stands = standsOf(record, folder, takenIn, since);
-      const title = titleOf(record);
-      /** @type {Reported[]} */
-      const reported = [];
-      if (stands === 'reported' && open(record)) reported.push({ id, title, status: 'concluded', report: `${folder}/report.md` });
-      if (stands === 'abandoned') reported.push({ id, title, status: 'abandoned', report: null });
-      return reported;
-    });
+    const waiting = new Set(reportedOn(unit, records, folded, rows, entryAt));
+    const abandoned = (/** @type {SeriesRecord} */ at) => at.topic === topic && isParentExperimentId(at.id) && standsOf(at.record, folderOf(unit, at), () => false, since) === 'abandoned';
+    /** @type {(at: SeriesRecord) => Reported[]} */
+    const reported = (at) => {
+      const head = { id: namedFrom(topic, at), title: titleOf(at.record) };
+      if (waiting.has(at)) return [{ ...head, status: 'concluded', report: `${folderOf(unit, at)}/report.md` }];
+      return abandoned(at) ? [{ ...head, status: 'abandoned', report: null }] : [];
+    };
+    return records.flatMap(reported);
   });
 }
 
-/** How a map's row stands where its question stands off the map's topic, or it is an answer whose question was set aside. */
-const STANDING_ELSEWHERE = Object.freeze(['moved-away', 'elsewhere', 'question-set-aside']);
-
 /**
- * What the topic's close waits on (the header's): each experiment of the
- * unit concluded with its result not yet taken in whose question, in any of
- * its wordings, stands on the topic — named by its id, `{topic}/{id}`
- * where another topic's series holds it — in the series' order.
+ * What the topic's close waits on (the header's): each record whose result
+ * waits to be taken in on the topic (`reportedOn`), named from the topic, in
+ * the series' order.
  * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest @param {string[]} warnings
  * @returns {string[]}
  */
 function resultsWaiting(cwd, unit, topic, manifest, warnings) {
-  const concluded = seriesRecords(manifest).filter(({ record }) => record.status === 'concluded' && typeof record.question === 'string');
-  if (concluded.length === 0) return [];
-  return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => {
-    const here = new Set(rows.filter(({ stands }) => !STANDING_ELSEWHERE.includes(stands)).map(({ id }) => factsOf(folded, id).root));
-    const takenIn = takenInBy(folded, entryAt, unit);
-    return concluded
-      .filter((at) => folded.facts.has(at.record.question) && here.has(factsOf(folded, at.record.question).root) && !takenIn(folderOf(unit, at)))
-      .map((at) => (at.topic === topic ? at.id : `${at.topic}/${at.id}`));
-  });
+  const records = seriesRecords(manifest);
+  if (records.length === 0) return [];
+  return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => reportedOn(unit, records, folded, rows, entryAt).map((at) => namedFrom(topic, at)));
 }
 
 module.exports = {

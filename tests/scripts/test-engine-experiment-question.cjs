@@ -76,7 +76,7 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     assert.deepStrictEqual(map().map(([id, , waiting]) => [id, waiting]), [[placement, null], [answered, null]]);
   });
 
-  it('topic waiting names, at each entry, what has reported and is not yet taken in: a concluded experiment by its title, its report\'s path, while its question stands open and no finding cites its record — and an abandoned one since the topic\'s last entry, with no path; a finding citing the report takes it in, its question answered leaves it, and the entry after the next names an abandonment no more', () => {
+  it('topic waiting names, at each entry, what has reported and is not yet taken in: a concluded experiment by its title, its report\'s path, while its question stands on the topic and no finding cites its record — and an abandoned one since the topic\'s last entry, with no path; its question answered still names it, as the close waits on it, a finding citing the report takes it in, and the entry after the next names an abandonment no more', () => {
     const entered = () => {
       okSections(dir, ['enter', 'discussion', 'lab', 'timing'], { env: SESSION });
       return engine(dir, ['topic', 'waiting', 'lab', 'timing']).experiments.map((/** @type {Record<string, unknown>} */ { id, title, status, report }) => [id, title, status, report]);
@@ -96,8 +96,9 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     write('find', [], { ...MADE, text: 'Top left is found fastest.', how: 'E1 measured it', known: 'measured', command: 'node run.cjs', result: 'top left 0.8 s', cites: [{ path: report, section: 'Results' }] });
 
     const e1 = ['E1', 'Window Placement', 'concluded', statePath(dir, report)];
-    assert.deepStrictEqual(reported, [e1, ['E2', 'Window Placement', 'abandoned', null], ['E3', 'Window Placement', 'concluded', statePath(dir, layout.experiment('lab', 'timing', 'E3-window-placement', 'report.md'))]]);
-    assert.deepStrictEqual([again, entered()], [[e1], []]);
+    const e3 = ['E3', 'Window Placement', 'concluded', statePath(dir, layout.experiment('lab', 'timing', 'E3-window-placement', 'report.md'))];
+    assert.deepStrictEqual(reported, [e1, ['E2', 'Window Placement', 'abandoned', null], e3]);
+    assert.deepStrictEqual([again, entered()], [[e1, e3], [e3]]);
     assert.match(readManifest(dir, 'lab').phases.experiment.items.timing.experiments.E2.abandoned_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
 

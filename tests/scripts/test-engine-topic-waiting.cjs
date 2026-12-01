@@ -115,6 +115,23 @@ describe('topic waiting', () => {
     ], [['E1', 'E2'], ['E2'], ['E2'], []]);
   });
 
+  it('names a result reported on a question the topic has closed since, as its close waits on it, until a finding citing its report takes it in; and none whose question has moved elsewhere', () => {
+    const [opens, moved] = [ask(NOTE, 'Where does a note open?'), ask(NOTE, 'Does a note sync?')];
+    experiments({
+      E1: { slug: 'open-place', status: 'concluded', question: full(opens) },
+      E2: { slug: 'sync-cost', status: 'concluded', question: full(moved) },
+    });
+    written('decide', NOTE, ['--answers', opens], { by: 'person', who_moved_whom: 'none', text: 'Top left.', why: 'The person said so.' });
+    written('move', NOTE, ['--question', moved, '--to', 'space-homing'], { by: 'person', who_moved_whom: 'none' });
+    const report = layout.experiment(UNIT, TOPIC, 'E1-open-place', 'report.md');
+    const named = () => waiting().experiments.map((/** @type {{id: string}} */ { id }) => id);
+
+    const closed = named();
+    written('find', NOTE, [], { ...MADE, text: 'Top left is found fastest.', how: 'Its report.', known: 'measured', command: 'node run.cjs', result: 'Top left.', cites: [{ path: report, section: 'Results' }] });
+
+    assert.deepStrictEqual([closed, named()], [['E1'], []]);
+  });
+
   it('answers each part empty where nothing waits', () => {
     assert.deepStrictEqual(waiting(), { unit: UNIT, topic: TOPIC, mail: [], affected: [], experiments: [], calls: [] });
   });

@@ -10,7 +10,8 @@
 // message taken in as any report is, a measured finding citing it; a
 // result reported on a question still open and not yet taken in, which the
 // handover puts to the person, the talk turning to it until a break takes
-// it in; and
+// it in, or which the person settles first, the close waiting on it until
+// a break takes it in; and
 // the laboratory left for the menu landing on the start menu, never the
 // laboratory again. Each spawn is handed over as the discussion hands it —
 // its problem, the record, the log, then the spawn gate — and a result is
@@ -229,6 +230,34 @@ describe('pipeline simulation: experiments, in a feature', () => {
     resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
     sim.run(['raise', 'answer', first.raised[budget].raise, '--pick', leansTo(first.raised[budget], call)], null, JSON.stringify({ why: 'The report measured it.' }));
     await settledEach(sim, wu, wu, { handed: 'all', landed: first.landed });
+    intoTheSpec(sim, wu);
+  });
+
+  it('a result reported on a question the person closes before a break takes it in: the close refused for it, the break the talk comes back to reads it from what waits and takes it in, weighed against their decision, and the topic closes into its spec', () => {
+    const wu = 'cold-sync';
+    const at = `${wu}.discussion.${wu}`;
+    sim.run(['workunit', 'create', wu, 'feature', '--description', 'Sync on launch', '--session-log-file', sessionLog(sim, wu)]);
+    continueUnit(sim, wu);
+    topicEntered(sim, wu, wu);
+    const budget = askedOn(sim, wu, wu, 'How long may sync hold the launch?');
+    const e1 = spawned(sim, wu, budget, 'sync-hold', 'l');
+    const lab = sim.session('lab');
+    lab.run(['enter', 'experiment', wu, wu, '--record', e1.made.id]);
+    for (const step of ['advance', 'approve', 'advance']) lab.run(['experiment', step, wu, wu, e1.made.id]);
+    lab.write(path.relative(sim.dir, path.join(e1.made.dir, 'report.md')), '# Report — E1\n\n## Results\n\nSync holds the launch 0.2 s.\n');
+    lab.run(['experiment', 'conclude', wu, wu, e1.made.id, '--verdict', 'a fifth of a second']);
+
+    // The person settles the question in the talk before a break takes the
+    // result in, and asks to close: the close is refused for the result. The
+    // talk comes back for it; the break reads it from what waits and takes it
+    // in, weighed against their decision, which it bears out; the close is
+    // offered again and taken, into the spec.
+    sim.run(['ledger', 'decide', at, '--answers', budget], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'No more than half a second.', why: 'It must feel instant.' }));
+    closingPass(sim, wu, wu);
+    payloadWritten(sim, wu, wu, { lines: [], candidates: [] });
+    sim.refuses(['checklist', 'close', 'decided', wu, wu], /has reported, its result not yet taken in/);
+    const { experiments: [{ report }] } = aBreak(sim, wu, wu);
+    resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
     intoTheSpec(sim, wu);
   });
 });
