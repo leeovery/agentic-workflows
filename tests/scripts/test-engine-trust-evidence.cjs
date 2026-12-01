@@ -48,7 +48,7 @@ const { logPath, logText, project } = useTrustWorld('trust-evidence-');
 // row 2 — or not followed.
 const RAISE = Object.freeze({
   replaces: null, kind: null, label: null, sort: 'several', sealed: '1', via: 'pressed', with_text: false, reading: null, didnt_follow: false, dont_care: false, blocks_build: false, replaced_by: null, always: null,
-  measured: null, chain: idOf('Asked'), raised: '2026-01-01T00:00:00.000Z', blind: false, from_before: false, handed: false,
+  measured: null, chain: idOf('Asked'), raised: '2026-01-01T00:00:00.000Z', blind: false, from_before: false, handed: false, soft: false,
 });
 const AGREES = Object.freeze({ ...RAISE, answer: '1' });
 const DEPARTS = Object.freeze({ ...RAISE, answer: '2' });
@@ -77,15 +77,16 @@ const raised = (dir, entry, fields) => record('raise', { ...fields, entry }, fro
 const reversal = (dir, entry, reverses) => record('reversal', { entry, reverses }, from(dir));
 
 describe('where each answer stands (16.12.1, 16.10.1)', () => {
-  it('stands a raise answered with Claude\'s sealed answer, in the person\'s own words read as it, or with their "don\'t care", as an agreement, with another row or in the person\'s own words read as another or as none as a departure, one not followed, a "don\'t care" handed over with the rest unseen and any answer to a point from before, as its raise says, as no weight, and a call as Claude\'s call; the departures their entries; a gate, a verdict, a blind draw, a learned gate run as a step and a care entry dropped no answer', () => {
+  it('stands a raise answered with Claude\'s sealed answer, in the person\'s own words read as it, or with their "don\'t care", as an agreement, with another row or in the person\'s own words read as another or as none as a departure, one not followed, a "don\'t care" handed over unseen and any answer to a point from before or a soft decision, as its raise says, as no weight, and a call as Claude\'s call; the departures their entries; a gate, a verdict, a blind draw, a learned gate run as a step and a care entry dropped no answer', () => {
     const dir = project('fumi');
-    const [agreed, departed, own, ownAgreed, ownDeparted, called, careless, before, beforeChanged, handed] = ['Agreed', 'Departed', 'Own', 'OwnAgreed', 'OwnDeparted', 'Called', 'Careless', 'Before', 'BeforeChanged', 'Handed'].map(idOf);
+    const [agreed, departed, own, ownAgreed, ownDeparted, called, careless, before, beforeChanged, handed, soft, softChanged] = ['Agreed', 'Departed', 'Own', 'OwnAgreed', 'OwnDeparted', 'Called', 'Careless', 'Before', 'BeforeChanged', 'Handed', 'Soft', 'SoftChanged'].map(idOf);
     const answers = [
       raised(dir, agreed, AGREES), raised(dir, departed, DEPARTS), raised(dir, own, OWN_WORDS), raised(dir, ownAgreed, OWN_WORDS_AGREEING), raised(dir, ownDeparted, OWN_WORDS_DEPARTING),
       record('raise', NOT_FOLLOWED, from(dir)), record('call', { entry: called, kind: null, label: null, sort: 'one', blocks_build: false }, from(dir)),
       raised(dir, careless, { ...AGREES, via: 'typed', dont_care: true }),
       raised(dir, before, { ...AGREES, from_before: true }), raised(dir, beforeChanged, { ...DEPARTS, from_before: true }),
       raised(dir, handed, { ...AGREES, via: 'typed', dont_care: true, handed: true }),
+      raised(dir, soft, { ...AGREES, soft: true }), raised(dir, softChanged, { ...DEPARTS, soft: true }),
     ];
     record('gate', { gate: 'state lost gate', recommended: 'y', picked: 'n', via: 'pressed', with_text: false, reading: null, showing: null }, from(dir));
     record('verdict', { entry: departed, verdict: 'skip', point: 'decided' }, from(dir));
@@ -96,7 +97,7 @@ describe('where each answer stands (16.12.1, 16.10.1)', () => {
     const read = evidence(dir);
 
     assert.deepStrictEqual(read.answers, answers.map((event, i) => ({
-      event, standing: ['agreement', 'departure', 'departure', 'agreement', 'departure', 'no-weight', 'call', 'agreement', 'no-weight', 'no-weight', 'no-weight'][i], cancelled_by: null, kind: null, sort: i === 6 ? 'one' : 'several', model: null,
+      event, standing: ['agreement', 'departure', 'departure', 'agreement', 'departure', 'no-weight', 'call', 'agreement', 'no-weight', 'no-weight', 'no-weight', 'no-weight', 'no-weight'][i], cancelled_by: null, kind: null, sort: i === 6 ? 'one' : 'several', model: null,
     })));
     assert.deepStrictEqual(read.departures, new Set([departed, own, ownDeparted]));
   });
@@ -153,14 +154,14 @@ describe('where each answer stands (16.12.1, 16.10.1)', () => {
     assert.deepStrictEqual([logText(), fs.readFileSync(waitingPath(), 'utf8')], written);
   });
 
-  it('stands a reversal of an answer to a point from before as no weight, as that answer is, though it cancels it: the person changing their mind from before tells nothing of Claude\'s judgement', () => {
+  it('stands a reversal of an answer to a point from before or a soft decision as no weight, as that answer is, though it cancels it: the person changing their own mind tells nothing of Claude\'s judgement', () => {
     const dir = project('fumi');
-    const [before, plain, reversedBefore, reversedPlain] = ['Before', 'Plain', 'RevBefore', 'RevPlain'].map(idOf);
-    const answers = [raised(dir, before, { ...AGREES, from_before: true }), raised(dir, plain, AGREES)];
-    const [first, second] = [reversal(dir, reversedBefore, before), reversal(dir, reversedPlain, plain)];
+    const [before, soft, plain, reversedBefore, reversedSoft, reversedPlain] = ['Before', 'Soft', 'Plain', 'RevBefore', 'RevSoft', 'RevPlain'].map(idOf);
+    const answers = [raised(dir, before, { ...AGREES, from_before: true }), raised(dir, soft, { ...AGREES, soft: true }), raised(dir, plain, AGREES)];
+    const [first, second, third] = [reversal(dir, reversedBefore, before), reversal(dir, reversedSoft, soft), reversal(dir, reversedPlain, plain)];
 
     assert.deepStrictEqual(standings(dir), [
-      [answers[0].id, 'no-weight', first.id], [answers[1].id, 'agreement', second.id], [first.id, 'no-weight', null], [second.id, 'departure', null],
+      [answers[0].id, 'no-weight', first.id], [answers[1].id, 'no-weight', second.id], [answers[2].id, 'agreement', third.id], [first.id, 'no-weight', null], [second.id, 'no-weight', null], [third.id, 'departure', null],
     ]);
     assert.deepStrictEqual(evidence(dir).departures, new Set([reversedPlain]));
   });

@@ -135,7 +135,7 @@ const world = fixtureFrom('raise-blind-', (template) => {
   /** @param {string} at @param {string} id @param {string} text */
   const plant = (at, id, text) => {
     const [unit, phase, topic = null] = at.split('.');
-    appendEntry(statePath(template), { event: 'asked', unit, topic, phase, session: SESSION_ID, ...MADE, text, part_of: null, relies_on: [], cites: [], task: null, from_before: null }, [], id);
+    appendEntry(statePath(template), { event: 'asked', unit, topic, phase, session: SESSION_ID, ...MADE, text, part_of: null, relies_on: [], cites: [], task: null, from_before: null, lean: null }, [], id);
   };
   plant(NOTE, ASKED.note, 'Where does a new note open?');
   plant(BUILD, ASKED.where, 'Where does a new note open on a second screen?');

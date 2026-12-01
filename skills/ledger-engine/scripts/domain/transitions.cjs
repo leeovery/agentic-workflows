@@ -400,6 +400,16 @@ function restoreItems(items, hold) {
 }
 
 /**
+ * An experiment record ended abandoned now, with its one-line `reason`: the
+ * one way a record is abandoned, so each holds when (`abandoned_at`), which
+ * the map and the entry read (experiment-question.cjs). Mutates `record`.
+ * @param {Record<string, any>} record @param {string} reason
+ */
+function abandonRecord(record, reason) {
+  Object.assign(record, { status: 'abandoned', reason: reason.trim(), abandoned_at: new Date().toISOString() });
+}
+
+/**
  * What a cancel ends of a topic's experiments (18.4.22), whether it takes
  * the topic or the whole unit: every evidence wait its conversations hold
  * released, each of `ids` — its open records — ended abandoned with `reason`,
@@ -414,7 +424,7 @@ function abandonExperiments(manifest, topic, ids, reason) {
   const released = releaseExperimentWaits(manifest, topic);
   const series = itemOf(manifest, 'experiment', topic);
   if (series) {
-    for (const id of ids) Object.assign(series.experiments[id], { status: 'abandoned', reason });
+    for (const id of ids) abandonRecord(series.experiments[id], reason);
     settleItemStatus(series);
   }
   return released;
@@ -793,4 +803,4 @@ function cancelPostponedUnit(cwd, workUnit, topic, item) {
   });
 }
 
-module.exports = { startTopic, parkMessageItem, cancelTopic, reactivateTopic, postponeTopic, restorePostponedUnit, cancelPostponedUnit, releaseExperimentWaits, abandonExperiments, assertLegalTopicName };
+module.exports = { startTopic, parkMessageItem, cancelTopic, reactivateTopic, postponeTopic, restorePostponedUnit, cancelPostponedUnit, releaseExperimentWaits, abandonRecord, abandonExperiments, assertLegalTopicName };

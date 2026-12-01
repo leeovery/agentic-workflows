@@ -18,6 +18,10 @@
 //   answer too; and each question moved, on the topic it left and on the
 //   topic it went to. A rewording, a finding, a confirmation, a keep and a
 //   merge move nothing.
+// - What a topic opened since a mark, which arms another closing pass
+//   (11.2.1): each question asked on it, by the same measure as a move, and
+//   each question moved to it; and each answer on it replaced. A call
+//   landed, a decision first made, and a question moved away open nothing.
 // - A topic's last decision: where the latest decision made on it sits, a
 //   replaced answer among them, which a gap review is measured against
 //   (9.9.6); 0 where it has none.
@@ -65,14 +69,41 @@ function movesSince(facts, unit, topic, mark) {
 }
 
 /**
+ * What `topic` of `unit` opened since `mark` (the header's): how many lines.
+ * @param {Facts} facts @param {string} unit @param {string} topic @param {unknown} mark
+ */
+function openedSince(facts, unit, topic, mark) {
+  const after = lineOf(facts, mark);
+  const ownCalls = ownCallQuestions(facts);
+  let opened = 0;
+  for (const [id, fact] of facts) {
+    if (fact.place.number > after && fact.unit === unit && opens(id, fact, topic, ownCalls)) opened += 1;
+  }
+  return opened;
+}
+
+/** Whether the line `id` asks a question on `topic`, by the measure of a move. @param {string} id @param {IdFacts} fact @param {string} topic @param {Set<string>} ownCalls */
+const asksHere = (id, { event, by, topic: madeOn }, topic, ownCalls) => event === 'asked' && madeOn === topic && by !== 'review' && !ownCalls.has(id);
+
+/**
  * Whether the line `id` is a move on `topic`.
  * @param {string} id @param {IdFacts} fact @param {string} topic @param {Set<string>} ownCalls
  */
-function isMove(id, { event, kind, by, topic: madeOn, to }, topic, ownCalls) {
-  const here = madeOn === topic;
-  if (event === 'asked') return here && by !== 'review' && !ownCalls.has(id);
-  if (event === 'moved') return here || to === topic;
-  return kind === 'decision' && here;
+function isMove(id, fact, topic, ownCalls) {
+  const { event, kind, topic: madeOn, to } = fact;
+  if (event === 'asked') return asksHere(id, fact, topic, ownCalls);
+  if (event === 'moved') return madeOn === topic || to === topic;
+  return kind === 'decision' && madeOn === topic;
+}
+
+/**
+ * Whether the line `id` opens something on `topic`.
+ * @param {string} id @param {IdFacts} fact @param {string} topic @param {Set<string>} ownCalls
+ */
+function opens(id, fact, topic, ownCalls) {
+  const { event, kind, topic: madeOn, to } = fact;
+  if (event === 'moved') return to === topic;
+  return asksHere(id, fact, topic, ownCalls) || (event === 'replaced' && kind === 'decision' && madeOn === topic);
 }
 
 /** Where the last decision made on `topic` of `unit` sits; 0 where none is. @param {Facts} facts @param {string} unit @param {string} topic */
@@ -84,4 +115,4 @@ function lastDecisionLine(facts, unit, topic) {
   return last;
 }
 
-module.exports = { markOf, lineOf, movesSince, lastDecisionLine };
+module.exports = { markOf, lineOf, movesSince, openedSince, lastDecisionLine };

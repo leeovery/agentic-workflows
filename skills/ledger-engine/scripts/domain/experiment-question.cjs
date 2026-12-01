@@ -16,22 +16,30 @@
 //   to the roadmap as later.
 // - A question matches across its wordings, by the first entry of its
 //   chain, as the map matches it.
+// - How an experiment stands on its question, the one test the map and the
+//   entry share: running until it concludes or is abandoned; concluded,
+//   reported until its result is taken in — a finding of the unit citing a
+//   file in its record's folder, as taking a result in is a measured
+//   finding citing its report; abandoned, marked from its `abandoned_at`
+//   until the topic's next entry has said so, and with no entry recorded
+//   there, never.
+// - The marks on the map (ledger-read.cjs): each experiment of the unit
+//   whose question the ledger holds, as it stands, while it marks it.
 // - What has reported and is not yet taken in, for a discussion's entry to
 //   name (enter.cjs): each top-level experiment of the topic's series
-//   concluded while its question still stands open on the topic's map and
-//   no finding of the unit cites a file in its record's folder — taking a
-//   result in is a measured finding citing its report — with its report's
-//   path; and each abandoned since the topic's last entry, its question
-//   open again.
+//   reported while its question still stands open on the topic's map, with
+//   its report's path; and each abandoned since the topic's last entry, its
+//   question open again.
 // ---------------------------------------------------------------------------
 
 const { messageOf } = require('../kernel/call.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
-const { isParentExperimentId } = require('../kernel/manifest-schema.cjs');
+const { isParentExperimentId, EXPERIMENT_TERMINAL_STATUSES } = require('../kernel/manifest-schema.cjs');
 const { recordDir } = require('./experiment-paths.cjs');
 const { resolveId, shortId } = require('./ledger-ids.cjs');
 const { ID_FACTS, readFolded, factsOf, isCurrent, mapOf, standingOf } = require('./ledger-fold.cjs');
 const { liveness } = require('./ledger-units.cjs');
+const { enteredAt } = require('./place-entry.cjs');
 
 /** @typedef {import('./ledger-fold.cjs').Folded} Folded */
 /** @typedef {import('./ledger-fold.cjs').MapRow} MapRow */
@@ -100,30 +108,72 @@ function reportRoute(cwd, unit, topic, id, warnings) {
   });
 }
 
+/**
+ * How an experiment stands on the question it measures (the header's):
+ * still running; reported, its result not yet taken in; or abandoned since
+ * its topic was last entered, not yet said.
+ * @typedef {'running'|'reported'|'abandoned'} Stands
+ */
+/**
+ * An experiment's mark on the question it measures: its id, the question by
+ * its full id, and how it stands.
+ * @typedef {{experiment: string, question: string, stands: Stands}} Mark
+ */
 /** An experiment that has reported and is not yet taken in: its id, how it ended, and its report's path, state-relative, null where abandoned. @typedef {{id: string, status: 'concluded'|'abandoned', report: string|null}} Reported */
 
 /**
- * The paths the unit's findings cite, every finding it ever recorded.
+ * Whether a record's result is taken in (the header's): a finding of the
+ * unit cites a file in its folder — every finding it ever recorded read.
  * @param {Folded} folded @param {(place: import('./ledger.cjs').EntryPlace) => Record<string, unknown>} entryAt @param {string} unit
- * @returns {string[]}
+ * @returns {(folder: string) => boolean}
  */
-function citedByFindings({ facts }, entryAt, unit) {
-  return [...facts.values()].filter((fact) => fact.kind === 'finding' && fact.unit === unit)
+function takenInBy({ facts }, entryAt, unit) {
+  const cited = [...facts.values()].filter((fact) => fact.kind === 'finding' && fact.unit === unit)
     .flatMap(({ place }) => /** @type {{path: string}[]} */ (entryAt(place).cites ?? []).map(({ path }) => path));
+  return (folder) => cited.some((path) => path.startsWith(`${folder}/`));
 }
 
 /**
- * Whether the record was abandoned since `since`, the topic's last entry —
- * ever, where none is known.
- * @param {Record<string, any>} record @param {string|null} since
+ * How a record stands on its question (`Stands`), or null where it marks it
+ * no longer: concluded and taken in, its folder `folder`; or abandoned
+ * before `since`, its topic's last entry, or with no entry recorded there.
+ * @param {Record<string, any>} record @param {string} folder @param {(folder: string) => boolean} takenIn @param {string|null} since
+ * @returns {Stands|null}
  */
-function abandonedSince({ status, abandoned_at: at }, since) {
-  return status === 'abandoned' && at !== undefined && (since === null || at > since);
+function standsOf({ status, abandoned_at: at }, folder, takenIn, since) {
+  if (!EXPERIMENT_TERMINAL_STATUSES.includes(status)) return 'running';
+  if (status === 'concluded') return takenIn(folder) ? null : 'reported';
+  return since !== null && at > since ? 'abandoned' : null;
+}
+
+/**
+ * Every mark the unit's experiments make on the questions the ledger holds
+ * they measure (the header's), each series' topic read for its last entry.
+ * @param {string} cwd @param {string} unit @param {Record<string, any>} manifest the unit's
+ * @param {Folded} folded @param {(place: import('./ledger.cjs').EntryPlace) => Record<string, unknown>} entryAt
+ * @returns {Mark[]}
+ */
+function experimentMarks(cwd, unit, manifest, folded, entryAt) {
+  /** @type {Record<string, Record<string, any>>} */
+  const items = manifest.phases?.experiment?.items ?? {};
+  const takenIn = takenInBy(folded, entryAt, unit);
+  return Object.entries(items).flatMap(([topic, item]) => {
+    /** @type {Record<string, Record<string, any>>} */
+    const experiments = item?.experiments ?? {};
+    const since = enteredAt(cwd, { unit, phase: 'discussion', topic });
+    return Object.entries(experiments).flatMap(([experiment, record]) => {
+      if (typeof record.question !== 'string' || !folded.facts.has(record.question)) return [];
+      const stands = standsOf(record, recordDir(unit, topic, experiment, /** @type {Record<string, {slug: string}>} */ (experiments)), takenIn, since);
+      return stands === null ? [] : [{ experiment, question: record.question, stands }];
+    });
+  });
 }
 
 /**
  * What of the topic's series has reported and is not yet taken in (the
- * header's), in the series' order.
+ * header's), in the series' order, its top-level records alone, as the
+ * topic stood at `since`, its last entry before this one: concluded, its
+ * question still open on the topic's map; or abandoned since.
  * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest @param {string|null} since the topic's last entry
  * @param {string[]} warnings
  * @returns {Reported[]}
@@ -134,18 +184,18 @@ function reportsToTakeIn(cwd, unit, topic, manifest, since, warnings) {
   const records = Object.entries(experiments).filter(([id]) => isParentExperimentId(id));
   if (records.length === 0) return [];
   return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => {
-    const cited = citedByFindings(folded, entryAt, unit);
-    const takenIn = (/** @type {string} */ folder) => cited.some((path) => path.startsWith(`${folder}/`));
+    const takenIn = takenInBy(folded, entryAt, unit);
     const open = (/** @type {Record<string, any>} */ { question }) => folded.facts.has(question) && standsOpen(folded, rows, question);
-    /** @type {Reported[]} */
-    const reported = [];
-    for (const [id, record] of records) {
+    return records.flatMap(([id, record]) => {
       const folder = recordDir(unit, topic, id, /** @type {Record<string, {slug: string}>} */ (experiments));
-      if (record.status === 'concluded' && open(record) && !takenIn(folder)) reported.push({ id, status: 'concluded', report: `${folder}/report.md` });
-      else if (abandonedSince(record, since)) reported.push({ id, status: 'abandoned', report: null });
-    }
-    return reported;
+      const stands = standsOf(record, folder, takenIn, since);
+      /** @type {Reported[]} */
+      const reported = [];
+      if (stands === 'reported' && open(record)) reported.push({ id, status: 'concluded', report: `${folder}/report.md` });
+      if (stands === 'abandoned') reported.push({ id, status: 'abandoned', report: null });
+      return reported;
+    });
   });
 }
 
-module.exports = { measuredQuestion, reportRoute, reportsToTakeIn };
+module.exports = { measuredQuestion, reportRoute, experimentMarks, reportsToTakeIn };

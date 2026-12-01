@@ -55,7 +55,7 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     const full = ledgerIds().find((id) => id.startsWith(placement));
     assert.deepStrictEqual(readManifest(dir, 'lab').phases.experiment.items.timing.experiments.E1,
       { slug: 'window-placement', status: 'conceived', question: full });
-    assert.deepStrictEqual(map(), [[placement, 'open', { experiment: 'E1', running: true }], [sizing, 'open', null]]);
+    assert.deepStrictEqual(map(), [[placement, 'open', { experiment: 'E1', stands: 'running' }], [sizing, 'open', null]]);
   });
 
   it('refuses a question that is no open question of the topic, writing nothing', () => {
@@ -96,15 +96,45 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     assert.match(readManifest(dir, 'lab').phases.experiment.items.timing.experiments.E2.abandoned_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
 
-  it('a concluded experiment keeps its question waiting until the discussion writes the result', () => {
+  it('the map marks a question as its experiment stands, by the entry\'s own test: reported until a finding cites the report, then ordinary open ground; abandoned from the abandonment until the topic\'s next entry has said so, and with no entry recorded there, not at all', () => {
+    const enter = () => okSections(dir, ['enter', 'discussion', 'lab', 'timing'], { env: SESSION });
+    const [placement, sizing, colour] = ['Where does a new window open?', 'How big is a new window?', 'What colour is a new window?'].map(ask);
+    for (const question of [placement, sizing, colour]) measure(question);
+    engine(dir, ['experiment', 'abandon', 'lab', 'timing', 'E2', '--reason', 'no one will run it']);
+    const unentered = map();
+    enter();
+    engine(dir, ['experiment', 'abandon', 'lab', 'timing', 'E3', '--reason', 'the colour is the theme\'s']);
+    walkTo(dir, 'E1', 'running');
+    const res = engine(dir, ['experiment', 'conclude', 'lab', 'timing', 'E1', '--verdict', 'top left wins']);
+    const reported = map();
+    write('find', [], { ...MADE, text: 'Top left is found fastest.', how: 'E1 measured it', known: 'measured', command: 'node run.cjs', result: 'top left 0.8 s', cites: [{ path: layout.experiment('lab', 'timing', 'E1-window-placement', 'report.md'), section: 'Results' }] });
+    const takenIn = map();
+    enter();
+
+    assert.strictEqual(res.report_sent, undefined, 'an open question takes the report in the discussion, never as a message');
+    assert.deepStrictEqual([unentered, reported, takenIn, map()], [
+      [[placement, 'open', { experiment: 'E1', stands: 'running' }], [sizing, 'open', null], [colour, 'open', { experiment: 'E3', stands: 'running' }]],
+      [[placement, 'open', { experiment: 'E1', stands: 'reported' }], [sizing, 'open', null], [colour, 'open', { experiment: 'E3', stands: 'abandoned' }]],
+      [[placement, 'open', null], [sizing, 'open', null], [colour, 'open', { experiment: 'E3', stands: 'abandoned' }]],
+      [[placement, 'open', null], [sizing, 'open', null], [colour, 'open', null]],
+    ]);
+  });
+
+  it('a question an experiment marks, once answered, is marked no more', () => {
     const placement = ask('Where does a new window open?');
     measure(placement);
     walkTo(dir, 'E1', 'running');
-    const res = engine(dir, ['experiment', 'conclude', 'lab', 'timing', 'E1', '--verdict', 'top left wins']);
-    assert.strictEqual(res.report_sent, undefined, 'an open question takes the report in the discussion, never as a message');
-    assert.deepStrictEqual(map(), [[placement, 'open', { experiment: 'E1', running: false }]]);
+    engine(dir, ['experiment', 'conclude', 'lab', 'timing', 'E1', '--verdict', 'top left wins']);
     write('decide', ['--answers', placement], { ...MADE, text: 'Top left.', why: 'E1 measured it.' });
-    assert.deepStrictEqual(map().map(([id, stands, waiting]) => [id, stands, waiting]), [[placement, 'answered', null]]);
+    assert.deepStrictEqual(map(), [[placement, 'answered', null]]);
+  });
+
+  it('the discussion\'s first entry names no abandonment, no entry recorded before it', () => {
+    const placement = ask('Where does a new window open?');
+    measure(placement);
+    engine(dir, ['experiment', 'abandon', 'lab', 'timing', 'E1', '--reason', 'no one will run it']);
+    const entered = okSections(dir, ['enter', 'discussion', 'lab', 'timing'], { env: SESSION }).sections.match(/^experiment: .*$/gm);
+    assert.strictEqual(entered, null);
   });
 
   it('a report concluding after the person closed its question reaches the topic as a message, the topic held in progress while it ran', () => {
@@ -132,7 +162,7 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     walkTo(dir, 'E1', 'running');
     engine(dir, ['ledger', 'move', 'lab.discussion.timing', '--question', placement, '--to', 'sizing'], { env: SESSION, stdin: JSON.stringify({ by: 'person', who_moved_whom: 'none' }) });
     const sizingMap = () => engine(dir, ['ledger', 'map', 'lab', 'sizing']).questions.map((/** @type {Record<string, unknown>} */ r) => [r.id, r.stands, r.waiting_on]);
-    assert.deepStrictEqual(sizingMap(), [[placement, 'open', { experiment: 'E1', running: true }]]);
+    assert.deepStrictEqual(sizingMap(), [[placement, 'open', { experiment: 'E1', stands: 'running' }]]);
     engine(dir, ['ledger', 'decide', 'lab.discussion.sizing', '--answers', placement], { env: SESSION, stdin: JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'Top left.', why: 'Where the eye lands.' }) });
     const decided = readManifest(dir, 'lab');
     decided.phases.discussion.items.sizing.status = 'completed';

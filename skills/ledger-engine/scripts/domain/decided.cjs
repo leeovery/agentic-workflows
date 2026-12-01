@@ -4,7 +4,8 @@
 // Domain ring: a topic's close (9.7) — the decided screen, `render decided`,
 // and the answers its gates lead to, `decided yes|strike`; a feature's close
 // into its spec, `decided stage`; and the wait for the topic's agents still
-// running, `render wait-agents` (9.7.8). Its screens are drawn by
+// running but the closing pass's reader, which the close waits for itself,
+// `render wait-agents` (9.7.8). Its screens are drawn by
 // projections/decided.cjs.
 //
 // - A feature's topic closes into its spec with no gate (11.2.1): once its
@@ -642,7 +643,8 @@ function decidedStrikeSurface(cwd, { dotpath, page }) {
  * `render wait-agents <unit>.<topic>`: the wait for the topic's agents still
  * running — a learned gate, drawn as the decision point steps it at the
  * topic's discussion — or, where none is, nothing, the wait no longer due
- * and its showing's hold ended.
+ * and its showing's hold ended. The closing pass's reader is never among
+ * them: the close waits for it itself.
  * @param {string} cwd @param {{dotpath?: string}} args
  * @returns {string}
  */
@@ -651,7 +653,7 @@ function waitAgentsSurface(cwd, { dotpath }) {
   const { unit, topic, manifest } = topicAddress(root, dotpath, 'wait-agents');
   if (itemOf(manifest, PHASE, topic) === undefined) throw new Error(`render wait-agents: ${unit} has no discussion of "${topic}"`);
   const place = { unit, phase: PHASE, topic };
-  const running = runningAgents(cwd, unit, PHASE, topic);
+  const running = runningAgents(cwd, unit, PHASE, topic).filter(({ kind }) => kind !== 'closing-pass');
   if (running.length === 0) {
     endShowing(root, WAIT, place);
     return '';

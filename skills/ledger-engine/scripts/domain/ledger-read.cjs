@@ -48,10 +48,11 @@
 //   as its record shows it, those standing elsewhere that it shows for what
 //   was made on it, and each current answer placed on it that no current
 //   question answers, a row headed by the answer as a row shows one; an
-//   open question one of the unit's experiments measures is marked waiting
-//   on it, running or concluded, until the discussion writes the result;
-//   an abandoned one leaves it open (9.1.11). A unit or topic that is not
-//   live has no current entry to show.
+//   open question one of the unit's experiments measures is marked with it
+//   as it stands — running, reported until a finding cites its report, or
+//   abandoned since the topic was last entered, until an entry has said so
+//   (experiment-question.cjs, `experimentMarks`; 9.1.11). A unit or topic
+//   that is not live has no current entry to show.
 // - Every id is shown in its short form (5.2.1), and an entry shows its line
 //   as written but its schema version, a decision decided as it stands —
 //   whose and how given, through the person's latest keep of it
@@ -72,7 +73,8 @@ const { shortIds } = require('./ledger-ids.cjs');
 // The flag `ledger shown` names each call it marks by.
 const CALL = '--call';
 const { ID_FACTS, readFolded, readOnce, holding, factsOf, isLive, mergeHolds, holdsOf, keptOf, decidedNow, assetsOf, foldedBeneath, mapOf, recordOf, productOf, discoveredOf, productQuestionsOf } = require('./ledger-fold.cjs');
-const { hasTopic, manifestOf, experimentWaits, liveness } = require('./ledger-units.cjs');
+const { hasTopic, manifestOf, liveness } = require('./ledger-units.cjs');
+const { experimentMarks } = require('./experiment-question.cjs');
 const { answerAffected } = require('./ledger-affected.cjs');
 const { answerSince, answerShown } = require('./ledger-since.cjs');
 
@@ -250,28 +252,33 @@ function rowHead(shower, row) {
   return row.stands === 'question-set-aside' ? { ...rowAnswer(shower, row.id), at } : { id, text, by, at };
 }
 
+/** Which mark a question shows where several experiments mark it: the first of these. */
+const MARK_ORDER = Object.freeze(['running', 'reported', 'abandoned']);
+
 /**
- * The questions the unit's experiments measure, none abandoned, by the
- * first entry of each question's chain, with the experiment's id and
- * whether it still runs: a question the ledger lacks is passed over.
- * @param {Folded} folded @param {string} root @param {string} unit
- * @returns {Map<string, {experiment: string, running: boolean}>}
+ * The marks the unit's experiments make on the questions they measure, by
+ * the first entry of each question's chain, with the experiment's id and
+ * how it stands; where several mark one question, the one running first,
+ * then one reported.
+ * @param {Shower} shower @param {string} root @param {string} unit
+ * @returns {Map<string, {experiment: string, stands: import('./experiment-question.cjs').Stands}>}
  */
-function waitingOn(folded, root, unit) {
+function waitingOn({ folded, entryAt }, root, unit) {
   const manifest = /** @type {Record<string, any>} */ (manifestOf(root, unit));
-  return new Map(experimentWaits(manifest).filter(({ question }) => folded.facts.has(question))
-    .map(({ experiment, question, running }) => [factsOf(folded, question).root, { experiment, running }]));
+  const marks = experimentMarks(root, unit, manifest, folded, entryAt)
+    .sort((a, b) => MARK_ORDER.indexOf(b.stands) - MARK_ORDER.indexOf(a.stands));
+  return new Map(marks.map(({ experiment, question, stands }) => [factsOf(folded, question).root, { experiment, stands }]));
 }
 
 /**
  * `ledger map`: a topic's questions, each with where it stands, its current
  * answers and where it stands in the talk, and an open one an experiment
- * measures marked waiting on it.
+ * measures marked with it.
  * @param {Shower} shower @param {Place} place @param {string} root
  */
 function answerMap(shower, { unit, topic }, root) {
   const rows = mapOf(shower.folded, /** @type {string} */ (unit), /** @type {string} */ (topic));
-  const waiting = waitingOn(shower.folded, root, /** @type {string} */ (unit));
+  const waiting = waitingOn(shower, root, /** @type {string} */ (unit));
   return {
     unit,
     topic,

@@ -56,6 +56,7 @@ const { sequenceMap, addTopic, addTopics, editTopic, renameTopic, removeTopic, r
 const { cancelTopic, reactivateTopic, postponeTopic } = require('./domain/transitions.cjs');
 const { mailboxDir, mailPhase } = require('./domain/derivations.cjs');
 const { SEND_USAGE, MAILBOX_USAGE, ANSWERED_USAGE, sendMessage, mailboxOf, answerMessage } = require('./domain/mail.cjs');
+const { WAITING_USAGE, topicWaiting } = require('./domain/topic-waiting.cjs');
 const { loadWorkUnitManifest } = require('./kernel/manifest.cjs');
 const { createExperiment, advanceExperiment, approveExperiment, amendExperiment, recordRuns, concludeExperiment, abandonExperiment } = require('./domain/experiment.cjs');
 const { seriesDir } = require('./domain/experiment-paths.cjs');
@@ -306,6 +307,7 @@ ${HUNT_USAGE.replace(/^/gm, '  ')}
 ${Object.values(MAP_USAGE).map((usage) => `  ${usage}`).join('\n')}
   ${SEND_USAGE}
   ${MAILBOX_USAGE}
+  ${WAITING_USAGE}
   ${ANSWERED_USAGE}
   presence beat <work-unit> <phase> <topic>
   presence clear <work-unit> <phase> <topic>
@@ -490,7 +492,7 @@ ${SCRATCH_USAGE.replace(/^/gm, '  ')}
   render triage [--file <pick.json>]
   render archived [--file <pick.json>]
   render archived-item --path <archived path> [--file <pick.json>]
-  render convergence <wu>.<topic> [--asked] [--talk]
+  render convergence <wu>.<topic>
   render roadmap
   render roadmap-harvest --file <items.json>
   render matrix
@@ -633,7 +635,7 @@ function runPerson(call, argv) {
 // convergence — the person's answer on the offer to settle the rest of a
 // topic (domain/convergence.cjs): `accept` logs it in the trust log, under
 // that log's own lock; `decline` keeps it in the topic's cache, which the
-// state ignores; each only on the person's answer as the gate recorded it.
+// state ignores; each only on an offer the conversation said in the talk.
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */
@@ -951,7 +953,8 @@ function runInvestigation(call, argv) {
 //
 // Heartbeats ride the self-referential verbs — the session acting on its own
 // topic: `answered` (taking a message out of its own mailbox), and `mailbox`
-// (the loop checks it every turn, so a turn with no writes still registers).
+// and `waiting` (the loop checks one at a break, so a turn with no writes
+// still registers).
 // `send` never beats — delivery acts on the TARGET topic from the origin's
 // session, and a beat there would stamp the origin process onto a topic it
 // does not hold. Nor do `cancel` or `reactivate`: those are analysis and
@@ -1137,6 +1140,15 @@ function runTopic(call, argv) {
       respond(call, mailbox);
       return;
     }
+    if (command === 'waiting') {
+      const [workUnit, topic] = rest;
+      if (!workUnit || !topic || rest.length !== 2) throw new Error(`Usage: engine ${WAITING_USAGE}`);
+      const waiting = topicWaiting(call.cwd, workUnit, topic);
+      const phase = mailPhaseOf(call.cwd, workUnit);
+      if (phase !== null) refreshQuietly(call.cwd, workUnit, phase, topic);
+      respond(call, waiting);
+      return;
+    }
     if (command === 'send') {
       const { opts, positional } = parseArgs(rest);
       const [workUnit, topic] = positional;
@@ -1171,7 +1183,7 @@ function runTopic(call, argv) {
       return;
     }
     if (!UNIT_VERBS.includes(command)) {
-      throw new Error(`Usage: engine topic <send|cancel|reactivate|postpone|mailbox|answered|${Object.keys(MAP_VERBS).join('|')}> <work-unit> … — its forms: engine help topic`);
+      throw new Error(`Usage: engine topic <send|cancel|reactivate|postpone|mailbox|waiting|answered|${Object.keys(MAP_VERBS).join('|')}> <work-unit> … — its forms: engine help topic`);
     }
     const [workUnit, phase, topic] = rest;
     if (!workUnit || !phase || !topic || rest.length !== 3) {
@@ -2566,7 +2578,7 @@ function runHandoff(call, argv) {
   }
 }
 
-const RENDER_FLAGS = ['warn', 'from-system', 'content-only', 'calls', 'sweep', 'page', 'revised', 'asked', 'alone', 'talk'];
+const RENDER_FLAGS = ['warn', 'from-system', 'content-only', 'calls', 'sweep', 'page', 'revised', 'alone'];
 // The flags a surface takes more than once, each value its own, by surface:
 // every other surface takes each flag once.
 /** @type {Record<string, string[]>} */
@@ -2748,7 +2760,7 @@ const COMMANDS = Object.freeze({
 // and its commit alone, its question and reads taking none; an `asset` link holds it as a
 // `ledger` write does, and a spike around taking its number; `presence`,
 // `session label`, `repair`, `cleanup` and `resume`, and the hold
-// `topic mailbox` refreshes write only the session files the state ignores,
+// `topic mailbox` and `topic waiting` refresh write only the session files the state ignores,
 // as `enter` does beside its start; a conversation's folder is outside the
 // project; `gate` writes the trust log, under its own lock, and the
 // conversation's folder; `scratch` lays out and takes apart a reviewer's
@@ -2779,7 +2791,7 @@ const WRITER_LOCK_EXEMPT = /** @type {Readonly<Record<string, '*'|string[]>>} */
   code: '*',
   render: '*',
   handoff: '*',
-  topic: ['mailbox'],
+  topic: ['mailbox', 'waiting'],
   roadmap: ['state'],
   inbox: ['capture'],
   session: ['label', 'repair', 'cleanup', 'resume'],

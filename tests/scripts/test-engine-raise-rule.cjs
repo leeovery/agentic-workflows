@@ -188,9 +188,9 @@ describe('what the decision point is given (E1)', () => {
     const look = { labeller: LABELLER, answers: labelled('look').answers };
     const inBuild = { unit: BUILT, phase: 'implementation', topic: null };
     assert.deepStrictEqual(given.map(([call, { now: _now, ...rest }]) => [call, rest]), [
-      [CALL, { ...common, label: look, place: { unit: UNIT, phase: 'discussion', topic: 'note-window' }, blocks_build: false, replaced_by: null, always: null, from_before: false, model: MODEL, chain: full(made.note) }],
-      [FRAMED, { ...common, label: { labeller: LABELLER, answers: labelled('contract', { hardToUndo: true }).answers }, place: inBuild, blocks_build: true, replaced_by: 'person', always: 'live-server', from_before: false, model: null, chain: null }],
-      [CALL, { ...common, label: look, place: inBuild, blocks_build: false, replaced_by: null, always: null, from_before: false, model: null, chain: full(made.size) }],
+      [CALL, { ...common, label: look, place: { unit: UNIT, phase: 'discussion', topic: 'note-window' }, blocks_build: false, replaced_by: null, always: null, from_before: false, lean: null, model: MODEL, chain: full(made.note) }],
+      [FRAMED, { ...common, label: { labeller: LABELLER, answers: labelled('contract', { hardToUndo: true }).answers }, place: inBuild, blocks_build: true, replaced_by: 'person', always: 'live-server', from_before: false, lean: null, model: null, chain: null }],
+      [CALL, { ...common, label: look, place: inBuild, blocks_build: false, replaced_by: null, always: null, from_before: false, lean: null, model: null, chain: full(made.size) }],
     ]);
     const none = `It's look, and you haven't answered any look questions in ${projectName(dir)} yet, so it comes to you.`;
     assert.deepStrictEqual([topic.res.decision, topic.res.reason, build.res.decision, build.res.reason, build.res.parked, taskless.res.parked, taskless.res.task], ['ask', none, 'ask', 'You decided this yourself, so changing it always comes to you.', 'Q1', 'Q2', null]);

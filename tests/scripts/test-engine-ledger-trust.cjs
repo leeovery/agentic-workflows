@@ -123,6 +123,19 @@ describe('calls and reversals (16.13.3, 16.13.4, 16.12.1)', () => {
     assert.deepStrictEqual(logged(), [callOf(call), reversalOf(reversal, call)]);
   });
 
+  it('logs a call for each of Claude\'s decisions written at once, in their order, in the one command that writes them, and none for the person\'s among them', () => {
+    const sized = ask('How big is a note?').id;
+    const snaps = ask('Does a note snap?').id;
+
+    const { ids } = ok(dir, ['ledger', 'decide', NOTE], { env: SESSION, stdin: JSON.stringify([
+      { ...MADE, answers: question, text: 'A panel.', why: 'It floats.' },
+      { by: 'person', who_moved_whom: 'none', answers: sized, text: 'Small.', why: 'Out of the way.' },
+      { ...MADE, answers: snaps, text: 'It snaps.', why: 'Tidy.' },
+    ]) });
+
+    assert.deepStrictEqual(logged(), [callOf(ids[0]), callOf(ids[2])]);
+  });
+
   it('tells the trust log under the writer lock, after the ledger\'s append and before its commit', (t) => {
     const tip = head(dir);
     const append = fs.appendFileSync;

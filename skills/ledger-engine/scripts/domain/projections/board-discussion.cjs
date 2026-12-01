@@ -37,7 +37,7 @@ const path = require('path');
 const { readShown, answerMap } = require('../ledger-read.cjs');
 const { answerSince } = require('../ledger-since.cjs');
 const { carrying } = require('../ledger.cjs');
-const { rowStanding, claudesCalls } = require('../topic-map.cjs');
+const { rowStanding, waitedOn, claudesCalls } = require('../topic-map.cjs');
 const { waitingMessages } = require('../mail.cjs');
 const { agentRows, agentDir, inFlightStandings } = require('../agent-state.cjs');
 const { sentMail, takenIn } = require('../state-history.cjs');
@@ -125,7 +125,7 @@ function discussionView(at, said = /** @type {string} */ (at.place.topic)) {
   let moved = 0;
   for (const row of rows) {
     const standing = rowStanding(row);
-    if (standing === 'open') open.push({ id: row.id, text: row.text, from: row.moved_from === null ? null : topicTitle(at.manifest, row.moved_from), experiment: row.waiting_on === null ? null : { id: row.waiting_on.experiment, running: row.waiting_on.running } });
+    if (standing === 'open') open.push({ id: row.id, text: row.text, from: row.moved_from === null ? null : topicTitle(at.manifest, row.moved_from), experiment: waitedOn(row) });
     else if (standing === 'moved') moved += 1;
     else decided.push({ id: row.id, text: row.text, who: standing === 'claudes' ? 'claude' : standing });
   }

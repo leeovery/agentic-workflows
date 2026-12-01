@@ -66,7 +66,7 @@ const SAMPLES = Object.freeze({
   gate: { gate: 'state lost gate', recommended: 'y', picked: 'n', via: 'pressed', with_text: false, reading: null, showing: 'ec91f2a928f07b80' },
   raise: {
     entry: ENTRY, replaces: null, kind: 'behaviour', label: { labeller: 'claude-sonnet-5', answers: ANSWERS }, sort: null, sealed: '1', answer: '2', via: 'pressed', with_text: false, reading: null, didnt_follow: false, dont_care: false,
-    blocks_build: false, replaced_by: null, always: null, measured: 'E1.2', chain: QUESTION, raised: '2026-10-28T09:58:00.000Z', blind: false, from_before: false, handed: false,
+    blocks_build: false, replaced_by: null, always: null, measured: 'E1.2', chain: QUESTION, raised: '2026-10-28T09:58:00.000Z', blind: false, from_before: false, handed: false, soft: false,
   },
   call: { entry: ENTRY, kind: null, label: null, sort: 'one', blocks_build: false },
   verdict: { entry: ENTRY, verdict: 'skip', point: 'decided' },
@@ -590,14 +590,14 @@ describe('an append that fails (16.13.3, 16.S74)', () => {
 });
 
 describe('reading', () => {
-  it('reads a raise written before version 2 as no point from before, from_before false, one before version 3 as no handover, handed false, and one at version 3 as it holds them; never a later version\'s field on an earlier line', () => {
+  it('reads a raise written before version 2 as no point from before, from_before false, one before version 3 as no handover and no soft decision, handed and soft false, and one at version 3 as it holds them; never a later version\'s field on an earlier line', () => {
     const dir = project('fumi');
-    const raise = record('raise', { ...SAMPLES.raise, from_before: true, dont_care: true, handed: true, answer: SAMPLES.raise.sealed, via: 'typed', with_text: false, reading: null }, from(dir));
-    const { handed: _handed, ...second } = { ...raise, v: 2, id: idOf('Second') };
+    const raise = record('raise', { ...SAMPLES.raise, from_before: true, dont_care: true, handed: true, soft: true, answer: SAMPLES.raise.sealed, via: 'typed', with_text: false, reading: null }, from(dir));
+    const { handed: _handed, soft: _soft, ...second } = { ...raise, v: 2, id: idOf('Second') };
     const { from_before: _added, ...first } = { ...second, v: 1, id: idOf('First') };
-    fs.appendFileSync(logPath(), lines(second, first, { ...second, id: idOf('Stray'), handed: true }, { ...first, id: idOf('Strayed'), from_before: true }));
+    fs.appendFileSync(logPath(), lines(second, first, { ...second, id: idOf('Stray'), handed: true }, { ...second, id: idOf('Softened'), soft: true }, { ...first, id: idOf('Strayed'), from_before: true }));
 
-    assert.deepStrictEqual(readAll(dir), [raise, { ...second, handed: false }, { ...first, from_before: false, handed: false }]);
+    assert.deepStrictEqual(readAll(dir), [raise, { ...second, handed: false, soft: false }, { ...first, from_before: false, handed: false, soft: false }]);
   });
 
   it('skips each line it cannot read — a newer release\'s version, a type it does not know, a line no event, one of the wrong shape, a time that is none, a session that is no session id, one followed by words or one in capitals, words for a model, an unterminated last line — and never stops', () => {

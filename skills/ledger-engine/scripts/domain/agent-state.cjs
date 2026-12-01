@@ -30,8 +30,9 @@
 // review's mark (9.8.14), and a gap review has run since the topic's last
 // decision where a review or a closing pass dispatched after it has reported
 // (9.9.6). The decided checklist's closing pass reads how many closing passes
-// reported and the topic's moves since the latest one's mark
-// (`closingPasses`, checklist.cjs). A validation has been taken in for an
+// reported and what the topic opened since the latest one's mark — a
+// question asked or moved to it, an answer replaced (ledger-moves.cjs,
+// `openedSince`; `closingPasses`, checklist.cjs). A validation has been taken in for an
 // entry where one of its kind dispatched after the entry was made reported
 // and was incorporated (19.4.7): a root cause or a fix replaced since is
 // validated afresh.
@@ -73,7 +74,7 @@ const { VALID_PHASES } = require('../kernel/manifest-schema.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
 const { callerIdentity, handedSession, ownerAlive, ownsRow, startTimeReader } = require('../kernel/process.cjs');
 const { ID_FACTS, foldLedger } = require('./ledger-fold.cjs');
-const { markOf, lineOf, movesSince, lastDecisionLine } = require('./ledger-moves.cjs');
+const { markOf, lineOf, movesSince, openedSince, lastDecisionLine } = require('./ledger-moves.cjs');
 const { resolveId } = require('./ledger-ids.cjs');
 const { REASONS } = require('./ledger-events.cjs');
 const { pairProblem } = require('./lenses.cjs');
@@ -352,18 +353,23 @@ function gapReviewSince(cwd, workUnit, topic) {
 }
 
 /**
- * The closing passes run on a discussion topic: how many reported, and the
- * topic's moves since the latest one's mark — what its close changed of
- * what the topic decides after that pass read it — null where none has.
+ * The closing passes run on a discussion topic: how many reported; how many
+ * were lost, dispatched and in flight with the process that dispatched them
+ * gone and no report; and what the topic opened since the latest
+ * reported one's mark — a question asked or moved to it, an answer
+ * replaced, which another pass would read — null where none has reported.
  * Read without promoting or saving anything, tolerant of the store.
  * @param {string} cwd @param {string} workUnit @param {string} topic
- * @returns {{run: number, moves: number|null}}
+ * @returns {{run: number, lost: number, opened: number|null}}
  */
 function closingPasses(cwd, workUnit, topic) {
   const dir = agentDir(cwd, workUnit, 'discussion', topic);
-  const passes = derivationRows(dir).filter((r) => r.kind === 'closing-pass' && reportBacked(r, dir)).sort(byDispatch);
+  const rows = derivationRows(dir).filter((r) => r.kind === 'closing-pass').sort(byDispatch);
+  const passes = rows.filter((r) => reportBacked(r, dir));
+  const standing = inFlightStanding(cwd, workUnit);
+  const lost = rows.filter((r) => r.status === 'in-flight' && standing(r) === 'lost').length;
   const latest = passes.at(-1);
-  return { run: passes.length, moves: latest === undefined ? null : movesSince(ledgerFacts(cwd), workUnit, topic, latest.ledger_mark) };
+  return { run: passes.length, lost, opened: latest === undefined ? null : openedSince(ledgerFacts(cwd), workUnit, topic, latest.ledger_mark) };
 }
 
 /**

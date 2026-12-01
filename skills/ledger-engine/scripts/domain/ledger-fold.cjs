@@ -200,6 +200,7 @@ const { PRODUCT, entryKind, decidedBy, claudesCall, roadmapItemOf } = require('.
  *   replaces: string|null,
  *   product_wide: boolean|null,
  *   from_before: string|null,
+ *   lean: string|null,
  *   question: string|null,
  *   to: string|null,
  *   into: string|null,
@@ -289,6 +290,17 @@ function fromBeforeOf(facts, event) {
   return own ?? (event.event === 'replaced' ? named(facts, event.replaces).from_before : null);
 }
 
+/**
+ * Discovery's lean on the soft decision a question is, null for none: a
+ * rewording's its own, or else the wording's it replaces, so every wording
+ * of the point keeps it.
+ * @param {Map<string, IdFacts>} facts @param {Record<string, unknown>} event @returns {string|null}
+ */
+function leanOf(facts, event) {
+  if (typeof event.lean === 'string') return event.lean;
+  return event.event === 'replaced' ? named(facts, event.replaces).lean : null;
+}
+
 /** The facts of every id, by id, in the ledger's order. @type {Fold<Map<string, IdFacts>>} */
 const ID_FACTS = {
   start: () => new Map(),
@@ -313,6 +325,7 @@ const ID_FACTS = {
       replaces: idOrNull(event.replaces),
       product_wide: typeof event.product_wide === 'boolean' ? event.product_wide : null,
       from_before: fromBeforeOf(facts, event),
+      lean: leanOf(facts, event),
       question: idOrNull(event.question),
       to: idOrNull(event.to),
       into: event.event === 'merged' ? idOrNull(event.into) : null,

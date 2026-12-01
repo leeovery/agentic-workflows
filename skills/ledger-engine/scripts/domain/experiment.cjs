@@ -79,7 +79,7 @@ const {
   isTopicPhase,
 } = require('../kernel/manifest-schema.cjs');
 const { settleItemStatus, mailboxDir } = require('./derivations.cjs');
-const { releaseExperimentWaits, assertLegalTopicName } = require('./transitions.cjs');
+const { releaseExperimentWaits, abandonRecord, assertLegalTopicName } = require('./transitions.cjs');
 const { sendMessage } = require('./mail.cjs');
 const { pastItsSpec, assertBeforeSpec } = require('./spec-standing.cjs');
 const { commitStateTail, noteCommitOutcome } = require('./commit.cjs');
@@ -116,7 +116,7 @@ function assertOneLine(label, value) {
  * @property {string} status   one of VALID_EXPERIMENT_STATUSES
  * @property {string} [verdict]  one line, recorded at conclusion
  * @property {string} [reason]   one line, recorded at abandonment
- * @property {string} [abandoned_at] when it was abandoned, an instant
+ * @property {string} [abandoned_at] when it was abandoned, an instant, held by every abandoned record
  * @property {string} [question] the full ledger id of the question on the topic's map it measures
  * @property {string} [approved] the day the person approved its design, `YYYY-MM-DD`
  * @property {ConditionRuns[]} [runs]  the tally of its runs, by condition
@@ -675,9 +675,7 @@ function abandonExperiment(cwd, workUnit, topic, id, { reason }) {
         throw new Error(`experiment ${id} ("${topic}") has live sub-experiments (${open.join(', ')}) — conclude or abandon each before abandoning the parent`);
       }
     }
-    record.status = 'abandoned';
-    record.reason = reason.trim();
-    record.abandoned_at = new Date().toISOString();
+    abandonRecord(record, reason);
     return { reason: record.reason, ...ended(workUnit, topic, id, item, manifest) };
   });
   return committedStep(cwd, workUnit, abandoned, `${id} abandoned`);

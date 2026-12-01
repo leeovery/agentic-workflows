@@ -20,8 +20,10 @@
 // - asked: a question goes on a topic's map — the question, the question
 //   whose unsettled part it is (5.3.11), and what it relies on; and where it
 //   is a point of the record the person brought from before, its id there,
-//   `from_before`, which every raise of it always asks by (raise.cjs). A
-//   review's finding is a question the review asked (5.3.9).
+//   `from_before`, which every raise of it always asks by (raise.cjs); and
+//   where it is a soft decision, discovery's lean on it, `lean`, which every
+//   raise of it always asks by too, the person's to confirm. A review's
+//   finding is a question the review asked (5.3.9).
 // - found: a fact, how it is known, what it relies on, and whether it is
 //   product-wide (5.2.5). How it is known is said in words, `how`, and
 //   by its kind, `known` (9.2.12): measured, or exploratory — measured in
@@ -273,6 +275,7 @@ const CONTENT = {
     CITES,
     FOR_TASK,
     field('from_before', nullable(TEXT), { version: 2, default: null }),
+    field('lean', nullable(TEXT), { version: 3, default: null }),
   ],
   finding: [
     field('text', TEXT),
