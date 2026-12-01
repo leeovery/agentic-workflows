@@ -18,7 +18,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs enter discussion {work_unit
 
 Another session already has the topic open: the entry asks the person first, and enters nothing.
 
-**If the person took the topic over, its `next` running the entry again with `--take`, and it answered `entered` true:**
+**If the person took the topic over, its `next` running the entry again with `--take`:**
 
 → Proceed to **B. Read What the Opening Needs**.
 

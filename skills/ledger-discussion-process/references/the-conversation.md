@@ -73,17 +73,7 @@ Where something sent the talk back, `back` says why, and no opening is replayed:
 
 #### If `back` is `waiting`
 
-Something came in as the topic was closing, or the closing reader's findings are still to raise.
-
-**If the person is talking a point through:**
-
-The point comes first: where more is waiting, say so in a line, to take up once it settles.
-
-→ Proceed to **D. The Session Loop**.
-
-**Otherwise:**
-
-The line is the break that takes it in, straight away and without asking.
+Something came in as the topic was closing, or the closing reader's findings are still to raise. The line is the break that takes it in, straight away and without asking.
 
 → Proceed to **I. What Is Waiting**.
 
@@ -469,7 +459,7 @@ When unsure, it is not a break. Waiting a turn costs nothing; interrupting a thr
 
 #### If the topic is still decided
 
-It was entered only for its decisions resting on something since replaced, and nothing has opened it again: it has nothing to close. The session ends back at the epic's menu, and a decision it was entered for that is still to settle waits for its next entry.
+It was entered only for its decisions resting on something since replaced, and nothing has opened it again: it has nothing to close. The session ends back at the epic's menu.
 
 Bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
 

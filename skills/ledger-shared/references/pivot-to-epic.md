@@ -10,10 +10,6 @@ It takes, from its caller's load:
 
 - `work_unit` — the feature.
 
-After return, the caller reads:
-
-- `result` — `pivoted`, or `refused` where something holds the feature.
-
 → Proceed to **A. The Topic's Row**.
 
 ## A. The Topic's Row
@@ -28,14 +24,6 @@ Draft what the topic's row on the epic's map says of it, from its record and its
 node .claude/skills/ledger-engine/scripts/engine.cjs workunit pivot {work_unit} --summary "{summary}" --description "{description}"
 ```
 
-#### If the pivot is refused
-
-The refusal names what holds the feature: say it in a line. `result` is `refused`.
-
-→ Return to caller.
-
-#### Otherwise
-
-It answers its receipt. `result` is `pivoted`.
+It answers its receipt.
 
 → Return to caller.

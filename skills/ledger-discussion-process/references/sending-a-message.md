@@ -128,14 +128,6 @@ The work is made an epic first, so the point can be a topic of its own.
 
 Load **[pivot-to-epic.md](../../ledger-shared/references/pivot-to-epic.md)** with work_unit = `{work_unit}`, and follow its instructions as written.
 
-#### If the pivot was refused
-
-What holds the feature was said in a line. The point is work no topic owns, which the close puts to the person as a candidate: note it in the log, where the close's payload takes it up. `result` is `taken`.
-
-→ Return to caller.
-
-#### Otherwise
-
 It is an epic from here: `work_type` is `epic`.
 
 → Proceed to **D. A New Topic**.
@@ -195,7 +187,7 @@ JSON
 
 ## G. The Report
 
-Draw the report from the path the send answered, its `message_path`, or its `inbox_path` where the target is cancelled:
+Draw the report from the path the send answered, its `message_path`:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render send-report {work_unit}.{target} --sent "{path}"

@@ -48,38 +48,14 @@ Its `next` takes the work on.
 
 Stop the task behind each one you dispatched, with the TaskStop tool.
 
-→ Proceed to **D. Experiments**.
+Its `next` takes the work on.
 
 #### If the cancel ran and its `closed_agents` names none
 
-→ Proceed to **D. Experiments**.
+Its `next` takes the work on.
 
 #### Otherwise
 
 The topic stays.
 
 → Return to caller.
-
-## D. Experiments
-
-#### If its `abandoned` names experiments
-
-Say in a line which experiments went with it.
-
-→ Proceed to **E. Waits Released**.
-
-#### Otherwise
-
-→ Proceed to **E. Waits Released**.
-
-## E. Waits Released
-
-#### If its `released_waits` names any
-
-Say where each stands, in a line: the point it held is open again, raised when the topic is reactivated.
-
-Its `next` takes the work on.
-
-#### Otherwise
-
-Its `next` takes the work on.
