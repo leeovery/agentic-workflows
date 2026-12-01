@@ -4,9 +4,13 @@
 
 ---
 
-Taking the talk up from the topic to where it now belongs: the epic's discovery, or the product's conversation, the only place a single-topic unit's talk moves up to.
+Taking the talk up from the topic to where it now belongs, or where a point that came up belongs: the epic's discovery, or the product's conversation, the only place a single-topic unit's talk moves up to.
 
 Suggest going there in a line; only the person's word moves it.
+
+→ Proceed to **A. Their Word**.
+
+## A. Their Word
 
 **STOP.** Wait for the person's answer.
 
@@ -16,7 +20,9 @@ Suggest going there in a line; only the person's word moves it.
 
 **If it moves to the epic's discovery:**
 
-Bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written. Then move, in this conversation:
+Before the talk moves, bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Then move, in this conversation:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs enter discovery {work_unit} --move
@@ -26,9 +32,11 @@ Once it enters, the conversation carries on there.
 
 Invoke `/ledger-discovery none {work_unit}`.
 
-**Otherwise:**
+**If it moves to the product's conversation:**
 
-It moves to the product's conversation. Bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written. Then move, in this conversation:
+Before the talk moves, bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Then move, in this conversation:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs enter discovery product --move
@@ -37,3 +45,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs enter discovery product --m
 Once it enters, the conversation carries on there.
 
 Invoke `/ledger-discovery none none`.
+
+**Otherwise:**
+
+Their words take neither way: ask plainly whether to move the talk, and where.
+
+→ Return to **A. Their Word**.

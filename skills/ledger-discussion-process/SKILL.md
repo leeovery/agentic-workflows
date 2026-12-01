@@ -7,9 +7,11 @@ allowed-tools: Bash(node .claude/skills/ledger-engine/scripts/engine.cjs *)
 
 # Discussion
 
-This is where one topic of the product is designed. You and the person talk it through as two senior engineers would: exploring it, pushing on each other's ideas, weighing approaches, following false paths and finding the edges the product's user will meet, until what the product does here is clear and decided. It is a conversation first. Ledger sits beside it and keeps the record: the steps below write down what the conversation settles, at the points where it settles, so the person never has to manage it. Nothing here plans or builds; code comes in as evidence.
+This is where one topic of the product is designed. You and the person talk it through as two senior engineers would: exploring it, pushing on each other's ideas, weighing approaches, following false paths and finding the edges the product's user will meet, until what the product does here is clear and decided. It is a conversation first. Ledger sits beside it and keeps the record: the steps below write down what the conversation settles, at the points where it settles, so the person never has to manage it.
 
-It starts from the topic's brief, the product record and the topics already decided, with the messages other topics send it. What it settles is the topic's record, which the spec is written from and every later topic reads; its log is read by the next session on the topic and by the reviewers.
+It starts from the topic's brief, the topics already decided, the messages other topics send it, and the product record, with the views the person stated in the product's conversation. A view of theirs that bears on this topic, and that the product record holds no decision for, is your position here, and is decided here. What it settles is the topic's record, which the spec is written from and every later topic reads; its log is read by the next session on the topic and by the reviewers.
+
+**Stay in your lane.** Decide what the product does here and why: the decisions, the ways weighed, the edges and the false paths. Nothing here plans or builds; code comes in as evidence.
 
 ## Arguments
 
@@ -39,7 +41,9 @@ Load **[entering.md](references/entering.md)** and follow its instructions as wr
 
 ## Step 2: The Conversation
 
-Load **[the-conversation.md](references/the-conversation.md)** and follow its instructions as written.
+`back` is what the close sent back into the talk, where it did: `none` on the way in from **Step 1**.
+
+Load **[the-conversation.md](references/the-conversation.md)** with back = `{back}`, and follow its instructions as written.
 
 → On return, proceed to **Step 3**.
 
@@ -53,19 +57,19 @@ Load **[closing.md](references/closing.md)** and follow its instructions as writ
 
 ## At Any Point
 
-These can come up anywhere in the conversation. Each is taken when it comes; then the conversation carries on where it was, unless the request ends the session.
+These can come up anywhere in the conversation. Each is taken when it comes, never held for a break; then the conversation carries on where it was, unless the request ends the session.
 
 ### Points That Belong Elsewhere
 
-A point comes up whose home is another topic, the epic or the product, or work no topic owns.
+A point comes up whose home is not this topic, or the talk itself rises past it: another topic's, the epic's or the product's, or work no topic owns.
 
-Load **[sending-a-message.md](references/sending-a-message.md)** and follow its instructions as written.
+Where its home is the epic or the product: load **[moving-up.md](references/moving-up.md)** and follow its instructions as written.
+
+Any other: load **[sending-a-message.md](references/sending-a-message.md)** and follow its instructions as written.
 
 ### Settling What Is Left
 
-The person asks to settle what is still open ("settle what's left"): load **[filling-gaps.md](references/filling-gaps.md)** from **C. The Offer**, with asked = `yes`, and follow its instructions as written.
-
-The person hands every open point to you ("decide the rest", "your call on the rest"): load **[filling-gaps.md](references/filling-gaps.md)** from **D. The Handover**, and follow its instructions as written.
+The person hands what is still open to you ("settle what's left", "decide the rest", "your call on the rest"): load **[filling-gaps.md](references/filling-gaps.md)** from **The Handover**, and follow its instructions as written.
 
 ### Backlogging
 
@@ -84,12 +88,6 @@ Load **[postponing-the-topic.md](references/postponing-the-topic.md)** and follo
 The person calls the topic off, or you agree it is not worth pursuing; one wanted later is postponed instead.
 
 Load **[cancelling-the-topic.md](references/cancelling-the-topic.md)** and follow its instructions as written.
-
-### Moving Up
-
-The talk rises past the topic, to the epic or the product.
-
-Load **[moving-up.md](references/moving-up.md)** and follow its instructions as written.
 
 ### A Shared File
 

@@ -31,6 +31,6 @@ Then make the Agent call, its `subagent_type` the agent `brief` names and its pr
 
 ## When It Comes Back
 
-Read the report in full, then `agent ack {work_unit} discussion {topic} {agent} --clean`. What it learnt is recorded as findings, each saying how it is known as the report does, at the next pause; the log keeps what came back. Tell the person what was asked, what came back and what it opened. Weigh each line under its Opened: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
+Read the report in full, then `agent ack {work_unit} discussion {topic} {agent} --clean`. What it learnt is recorded as findings, each saying how it is known as the report does, at the next pause; the log keeps what came back. Tell the person what was asked, what came back, what it opened, and its answers in full. Weigh each line under its Opened: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
 
 → Return to caller.

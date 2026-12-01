@@ -14,7 +14,7 @@ Each call's content is one JSON object on stdin in a quoted heredoc, `<<'JSON'`,
 
 ## A New Point
 
-It goes on the map as a question, pending until it is talked about. A point that an answer leaves unsettled is a question of its own, under the first:
+It goes on the map as a question, pending until it is talked about. A point that an answer leaves unsettled is a question of its own, under the first. A point from before, which a brief or a message marks with its id, adds `"from_before": "{id}"`, so it always comes to the person. Several at once go as one JSON array, which answers their ids in order.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.discussion.{topic} [--part-of {id}] <<'JSON'
@@ -39,15 +39,15 @@ Once the person agrees the topic's shape, what it covers and how it broadly work
 A question with a raise open on it is answered through that raise, never through `ledger decide`, a "your call" or "don't care" said to it among them.
 
 On a point with no raise open:
-- **The person makes one, or takes up yours:** it is theirs, `"by": "person", "given": "own"`.
-- **"Your call" said of this one point:** it is handed over and lands as yours, `"by": "claude", "given": "your-call"`; "don't care" lands as yours too, `"given": "dont-care"`. Said of every point left, it is the handover (the skill's **Settling What Is Left**), which raises each.
-- **The code or a run answers the question:** it is yours, `"by": "claude", "given": "own"`, relying on the finding.
+- **"Your call" or "don't care" said of this one point:** it is handed to you, and raised, so a kind that always comes to the person still does and the rest land as yours, handed over. Said of every point left, it is the handover (the skill's **Settling What Is Left**), which raises each. To raise it: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--answers {id}`, put = `talk`, handed = `yes`, and follow its instructions as written.
+- **The person makes one, or takes up yours:** it is theirs, `"by": "person"`.
+- **The code or a run answers the question:** it is yours, `"by": "claude"`, relying on the finding.
 
 A decision holds one rule.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger decide {work_unit}.discussion.{topic} --answers {id} [--relies-on {entry_id} …] <<'JSON'
-{"text": "{decision}", "why": "{why}", "rules_out": ["{ruled out}"], "by": "{by:[person|claude]}", "given": "{given:[own|your-call|dont-care]}", "who_moved_whom": "none"}
+{"text": "{decision}", "why": "{why}", "rules_out": ["{ruled out}"], "by": "{by:[person|claude]}", "given": "own", "who_moved_whom": "none"}
 JSON
 ```
 
@@ -63,9 +63,9 @@ JSON
 
 ## A Changed Answer
 
-The person changes their own decision, or overrules a call of yours: it is theirs, `"by": "person", "given": "own"`. A decision you would change yourself is never replaced here: it is raised as its replacement (**[filling-gaps.md](filling-gaps.md)**). A finding shown wrong is replaced here by you, `"by": "claude"`, `--reason was-wrong`.
+The person changes their own decision, or overrules a call of yours: it is theirs, `"by": "person", "given": "own"`. A decision you would change yourself is never replaced here: it is raised as its replacement, a gap of yours to fill. A finding shown wrong is replaced here by you, `"by": "claude"`, `--reason was-wrong`.
 
-`drops` lists each part of the old answer it no longer holds. The cause is the finding behind a new fact, or the other topic's decision:
+`drops` lists each part of the old answer it no longer holds. The cause is the finding behind a new fact, the other topic's decision, or the question a message raised:
 - **A new fact or another topic's decision caused it:** `"who_moved_whom": "none"`.
 - **They changed their mind or found a mistake:** leave `who_moved_whom` out and the engine works it out, unless they came round to your earlier lean, `"claude-moved-person"`, or still stand against it, `"person-moved-claude"`.
 

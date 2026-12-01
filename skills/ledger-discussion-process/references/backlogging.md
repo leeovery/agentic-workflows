@@ -8,31 +8,65 @@ Putting something off for later: on the roadmap, or in the inbox.
 
 The roadmap is the person's timeline: placed on it, on a horizon they name, the item goes there now, from an epic's topic or a single-topic unit's alike. The inbox holds what is not yet decided, an idea, a bug or a quick-fix, for the person to triage later. A point of this topic goes on the roadmap: its question on the map, asked first where it is not, moves there, closing here.
 
-**If their words say where it goes:**
-
 → Proceed to **A. Where It Goes**.
 
-**Otherwise:**
+## A. Where It Goes
+
+#### If their words say the roadmap
+
+→ Proceed to **B. The Item**.
+
+#### If their words say the inbox
+
+→ Proceed to **D. In the Inbox**.
+
+#### Otherwise
 
 Ask them: the roadmap, or the inbox.
 
 **STOP.** Wait for the person's answer.
 
-→ Proceed to **A. Where It Goes**.
+**If they say the roadmap:**
 
-## A. Where It Goes
+→ Proceed to **B. The Item**.
 
-#### If it goes on the roadmap
+**If they say the inbox:**
 
-→ Proceed to **B. On the Roadmap**.
+→ Proceed to **D. In the Inbox**.
+
+**If they leave it where it is:**
+
+Nothing is put off.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words take neither way: answer what they said.
+
+→ Return to **A. Where It Goes**.
+
+## B. The Item
+
+Name the item: a kebab-case `{item}`, one the roadmap does not hold yet, and a one-line `{summary}` saying it in the product's terms; `--kind` where it is a bug or a quick-fix. The horizon is the person's.
+
+#### If they named a horizon
+
+→ Proceed to **C. On the Roadmap**.
 
 #### Otherwise
 
-→ Proceed to **C. In the Inbox**.
+Offer the roadmap's horizons:
 
-## B. On the Roadmap
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick --park {item}
+```
 
-Name the item: a kebab-case `{item}`, one the roadmap does not hold yet, and a one-line `{summary}` saying it in the product's terms; `--kind` where it is a bug or a quick-fix. The horizon is the person's: take it from their words; where they named none, fetch `render horizon-pick --park {item}` and take the horizon picked, or the one the person names.
+The horizon is the one picked, or the one the person names.
+
+→ Proceed to **C. On the Roadmap**.
+
+## C. On the Roadmap
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs roadmap add {item} --horizon "{horizon}" --summary "{summary}" [--kind {kind:[bug|quick-fix]}] --origin park:{work_unit} --source {work_unit}/topics/{topic}
@@ -56,7 +90,7 @@ JSON
 
 → Return to caller.
 
-## C. In the Inbox
+## D. In the Inbox
 
 An H1 title over what it is, where it came up and why it matters, on stdin:
 

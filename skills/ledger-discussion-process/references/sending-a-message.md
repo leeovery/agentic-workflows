@@ -4,9 +4,9 @@
 
 ---
 
-A point whose home is not this topic: where it belongs, and, on the person's word, sending it there as a message, for that topic's session to decide in its own frame. Never visit the target: its record and log stay out of this conversation, and no agent carries the message.
+A point whose home is not this topic: where it belongs, and, on the person's word, sending it there as a message, for that topic's session to decide in its own frame, or making it a topic of its own. Never visit the target: its record and log stay out of this conversation, and no agent carries the message.
 
-A detail that informs a decision here stays here: token refresh in an auth topic is this topic's point. A point whose home is another topic, such as the caching strategy that comes up because tokens need caching, is that topic's, and a decision another topic owns changes only through its mailbox. Say where it belongs at a natural break, never mid-thread.
+A detail that informs a decision here stays here: token refresh in an auth topic is this topic's point. A point whose home is another topic, such as the caching strategy that comes up because tokens need caching, is that topic's, and a decision another topic owns changes only through its mailbox. Say where it belongs as it comes up, plainly and in a line; it is never held for a break.
 
 → Proceed to **A. Where It Belongs**.
 
@@ -17,6 +17,28 @@ A detail that informs a decision here stays here: token refresh in an auth topic
 Say which topic it belongs to and why, and that you would send it there.
 
 → Proceed to **B. Their Word**.
+
+#### If the unit is an epic and the point needs decisions of its own that no topic owns
+
+Say so, and offer to add it to the epic's map as a topic of its own, with its brief.
+
+**STOP.** Wait for the person's answer.
+
+**If they say yes:**
+
+→ Proceed to **C. A New Topic**.
+
+**If they put it off for later:**
+
+Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
+
+→ Return to caller.
+
+**Otherwise:**
+
+It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
+
+→ Return to caller.
 
 #### If the unit is a single topic and the point needs decisions of its own
 
@@ -30,15 +52,21 @@ Load **[pivot-to-epic.md](../../ledger-shared/references/pivot-to-epic.md)** wit
 
 → On return, proceed to **C. A New Topic**.
 
+**If they put it off for later:**
+
+Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
+
+→ Return to caller.
+
 **Otherwise:**
 
-It is work no topic owns: put off, it is backlogged (the skill's **Backlogging**); otherwise it becomes a candidate at the close.
+It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
 
 → Return to caller.
 
 #### Otherwise
 
-Work no topic owns is no message: say so. Put off, it is backlogged (the skill's **Backlogging**); otherwise it becomes a candidate at the close.
+Work no topic owns: say plainly where it goes. Put off for later, it goes on the roadmap or in the inbox (the skill's **Backlogging**); otherwise the close puts it to the person as a candidate, and it is noted in the log, where the close's payload takes it up.
 
 → Return to caller.
 
@@ -60,21 +88,29 @@ It stays where they put it: a point of this topic on its map, or nowhere.
 
 #### If the pivot was refused
 
-What holds the feature was said in a line; the point is work no topic owns, and becomes a candidate at the close.
+`result` was `refused`: what holds the feature was said in a line. The point is work no topic owns, which the close puts to the person as a candidate: note it in the log, where the close's payload takes it up.
 
 → Return to caller.
 
 #### Otherwise
 
-The point is a new topic on the epic's map, `{new_topic}`. Draft its brief at `.ledger/.cache/{work_unit}/discussion/{topic}/brief-{new_topic}.md`: what the point is, where it came up, why it matters, and its open questions. Then add it:
+Where the work was pivoted, it is an epic from here: `work_type` is `epic`. The point is a new topic on the epic's map, `{new_topic}`. Draft its brief at `.ledger/.cache/{work_unit}/discussion/{topic}/brief-{new_topic}.md`: what the point is, where it came up, why it matters, and its open questions. Then add it:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic add {work_unit} {new_topic} --summary "{summary}" --brief .ledger/.cache/{work_unit}/discussion/{topic}/brief-{new_topic}.md
 ```
 
-The conversation carries on in this topic; the message goes to the new one, `{target}`.
+Its brief holds the point, and the conversation carries on in this topic.
+
+**If a question on this topic's map is the new topic's to decide:**
+
+It goes there with a message, `{target}` the new topic.
 
 → Proceed to **D. The Message**.
+
+**Otherwise:**
+
+→ Return to caller.
 
 ## D. The Message
 

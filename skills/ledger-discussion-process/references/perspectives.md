@@ -24,13 +24,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs brief perspective {work_uni
 
 → Return to caller.
 
-## When Both Have Reported
+## When the Pair Has Reported
 
-The perspectives feed the synthesis, never the conversation; the person may ask to read a lens's report, and it is theirs to read.
+No half of the pair is still running. The perspectives feed the synthesis, never the conversation; the person may ask to read a lens's report, and it is theirs to read.
 
 #### If one of the pair was lost
 
-The synthesis has no whole pair to read: close both, `agent incorporate {work_unit} discussion {topic} {agent}` for each, and offer the perspectives again.
+It closed without a report, with the session that dispatched it. The synthesis has no whole pair to read: close the other, `agent incorporate {work_unit} discussion {topic} {agent}`, say in a line that one side was lost, and offer the perspectives again.
 
 → Return to caller.
 
@@ -49,8 +49,36 @@ Then close each perspective, `agent incorporate {work_unit} discussion {topic} {
 
 ## When the Synthesis Comes Back
 
-Read the report, then record the tensions it holds by the ids its headings carry, `agent ack {work_unit} discussion {topic} {agent} --findings {T1,T2}`, or `--clean` where it found none.
+Its tensions are told one at a break: the first ends the break, and the rest wait on its row for later ones.
 
-Tell the person the tensions it found one at a time, the one that bears most on the point in hand first, each explained from scratch: the plain context, what pulls each way, and where you stand. One they take up becomes a question on the map, recorded against the tension, `agent surface {work_unit} discussion {topic} {agent} {tension} --question {id}`. Once the person has heard them, close the rest, `agent incorporate {work_unit} discussion {topic} {agent}`. Weigh each of its unresolved questions: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
+#### If the report is `pending`
+
+Read the report, then record the tensions it holds by the ids its headings carry:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs agent ack {work_unit} discussion {topic} {agent} --findings {T1,T2}
+```
+
+Where it found none, `--clean` in place of `--findings`, which closes the row.
+
+→ Proceed to **The Next Tension**.
+
+#### Otherwise
+
+Its row is `acknowledged`, with tensions `remaining`.
+
+→ Proceed to **The Next Tension**.
+
+## The Next Tension
+
+#### If no tension is left
+
+Every tension has been heard: close the report, `agent incorporate {work_unit} discussion {topic} {agent}`. Weigh each of its unresolved questions: a new question for the map, a point another topic owns, a number a decision would rest on (an experiment's cue), or nothing worth carrying.
+
+→ Return to caller.
+
+#### Otherwise
+
+Tell the person the next tension, the one that bears most on the point in hand first. Explain it from scratch: the plain context, what pulls each way, and where you stand. Mark it heard as you tell it, `agent surface {work_unit} discussion {topic} {agent} {tension}`. One they take up becomes a question on the map, at the next pause.
 
 → Return to caller.

@@ -4,7 +4,7 @@
 
 ---
 
-The review that reads the topic cold, beside the conversation: dispatching it, and taking in what it finds. The closing reader's findings are taken in the same way.
+The review that reads the topic cold, beside the conversation: dispatching it, and taking in what it finds, one break at a time. The closing reader's findings are taken in the same way.
 
 `{agent}` is the `id` a dispatch answered; for an agent an earlier session left, the one its row shows in `agent scan`.
 
@@ -34,23 +34,106 @@ node .claude/skills/ledger-engine/scripts/engine.cjs brief discussion-reviewer {
 
 ## The Review's Findings
 
-Read the report, then record which findings it holds, `agent ack {work_unit} discussion {topic} {agent} --findings {F1,F2}`, or `--clean` where it found none.
+Taking in a report's findings at a break: most settle as your calls without stopping the conversation, and the first that reaches the person ends the break, the rest waiting on the report's row for a later one.
 
-Each finding comes with a lane, the reader's guess at where it goes. Start from the lane, but check each against the record before acting on it:
+After return, the caller reads:
 
-- **apply:** the record or a fact settles it. Where a current decision states the answer, the question merges into it, nothing decided again. Where the code or a run answers it, it closes as your decision on the finding. Where the record only leaves one answer, or contradicts the finding, it is a call.
-- **call:** before the topic's shape is agreed, work it through with the person; after, it is a gap of yours to fill, and most of them land as yours.
-- **route:** another topic's: say where it belongs, and it is sent there on the person's word (the skill's **Points That Belong Elsewhere**).
-- **product:** the closing reader's alone: a line for the product record, carried into the close's payload and written nowhere before the person's yes.
+- `remaining` — `yes` where findings are still to raise at a later break; `no` once every finding is taken.
 
-A finding that a later decision has made moot is dropped, with a line saying so. No finding is cut to keep the count down.
+#### If the report is `pending`
 
-Most settle as your calls, without stopping the conversation.
+Read the report, then record which findings it holds:
 
-Where a finding becomes a call, or a decision you would replace: load **[filling-gaps.md](filling-gaps.md)** from **A. Raise the Next Gap**, and follow its instructions as written.
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs agent ack {work_unit} discussion {topic} {agent} --findings {F1,F2}
+```
 
-What reaches the person comes one at a time, explained from scratch: the plain context, the real example, then the problem, and what you would do about it. A finding they wave off is answered, as "don't care" or as their own decision, never left open.
+Where it found none, `--clean` in place of `--findings`, which closes the row.
 
-Record what each finding became as you take it: a question the review asked, `ledger ask` with `"by": "review"`, or a decision raised for replacement. Then `agent surface {work_unit} discussion {topic} {agent} {finding}`, adding `--question {id}` for the question it was asked as, or `--replaces {decision_id} --reason {reason}` for the decision it was raised to replace; one that asked nothing takes neither.
+→ Proceed to **The Next Finding**.
+
+#### Otherwise
+
+Its row is `acknowledged`, with findings `remaining`.
+
+→ Proceed to **The Next Finding**.
+
+## The Next Finding
+
+Take the next finding the row has not surfaced: the one that bears most on the point in hand first, then the broadest. Each comes with a lane, the reader's guess at where it goes: start from it, but check the finding against the record before acting on it. No finding is cut to keep the count down. What reaches the person is explained from scratch: the plain context, the real example, then the problem.
+
+Each is marked surfaced once taken, `agent surface {work_unit} discussion {topic} {agent} {finding}`, adding `--question {id}` for the question it was asked as, or `--replaces {decision_id} --reason {reason}` for the decision it was raised to replace; one that asked nothing takes neither. The last closes the row.
+
+#### If no finding is left
+
+`remaining` is `no`.
+
+→ Return to caller.
+
+#### If a later decision has made it moot
+
+Drop it with a line saying so, and mark it surfaced.
+
+→ Return to **The Next Finding**.
+
+#### If another topic owns it
+
+Its lane is `route`. Say where it belongs; it goes there only on the person's word. Mark it surfaced; it reached the person, so the break ends here.
+
+Load **[sending-a-message.md](sending-a-message.md)** and follow its instructions as written.
+
+→ On return, proceed to **The Rest**.
+
+#### If it is a line for the product record
+
+Its lane is `product`, the closing reader's alone: a decision of the topic's that holds as a rule for the whole product. Note it in the log, where the close's payload takes it up; it reaches the product record only on the person's yes at the close. Mark it surfaced.
+
+→ Return to **The Next Finding**.
+
+#### If a current decision states its answer, or the code or a run answers it
+
+Its lane is `apply`. Where a decision states the answer, the question merges into it, nothing decided again; where the code or a run answers it, it closes as your decision on the finding. To record: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Mark it surfaced.
+
+→ Return to **The Next Finding**.
+
+#### If it is a call and the topic's shape is not yet agreed
+
+Work it through with the person: it goes on the map as a question, `"by": "review"`, and is talked through, never raised. Record it, `{id}` the question it was asked as: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Mark it surfaced, `--question {id}`; it reached the person, so the break ends here.
+
+→ Proceed to **The Rest**.
+
+#### Otherwise
+
+A call once the shape is agreed, one the record leaves a single answer to or that contradicts the record among them, or a decision you would replace: a gap of yours to fill, and most land as yours. Its question goes on the map with `"by": "review"`. A fix you cannot stand behind is raised as a call with several defensible answers.
+
+Load **[filling-gaps.md](filling-gaps.md)** from **A Gap**, with gap = `{finding}`, and follow its instructions as written.
+
+**If `result` is `fact` or `landed`:**
+
+Mark it surfaced, as the question it answered or the decision it replaced.
+
+→ Return to **The Next Finding**.
+
+**Otherwise:**
+
+It reached the person: mark it surfaced, as the question it was asked as or the decision it was raised to replace. A finding they wave off is their "don't care", recorded through its raise, never left open. The break ends here.
+
+→ Proceed to **The Rest**.
+
+## The Rest
+
+#### If findings are left on the row
+
+`remaining` is `yes`.
+
+→ Return to caller.
+
+#### Otherwise
+
+`remaining` is `no`.
 
 → Return to caller.

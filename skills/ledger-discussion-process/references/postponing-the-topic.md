@@ -4,7 +4,7 @@
 
 ---
 
-Pushing a topic back to the roadmap: this one, or another of the epic.
+Pushing a topic back to the roadmap: this one, or another of the epic. The topic postponed is `{postponed}`.
 
 **If the unit is a single topic:**
 
@@ -14,10 +14,60 @@ It has nothing to postpone: its topic is the unit, and its "not now" is a cancel
 
 **Otherwise:**
 
-The topic postponed, `{postponed}`, is this one or another of the epic. Postponing another topic of the epic leaves this conversation where it is; postponing this one, bring the log up to date first: load **[recording.md](recording.md)** and follow its instructions as written.
+→ Proceed to **A. The Topic**.
 
-Where the person named a horizon, fetch the confirm, `render postpone-gate {work_unit}.discovery.{postponed} --horizon "{horizon}"`; otherwise the pick over the roadmap's horizons, `render horizon-pick {work_unit}.discovery.{postponed}`. A horizon named in words, or a Comment changing it, leads to the confirm again with it.
+## A. The Topic
 
-The postpone answers `closed_agents`: stop the task behind each one you dispatched with the TaskStop tool.
+#### If it is this topic
+
+Before it goes, bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
+
+→ On return, proceed to **B. The Confirm**.
+
+#### Otherwise
+
+Another of the epic's topics: this conversation stays where it is.
+
+→ Proceed to **B. The Confirm**.
+
+## B. The Confirm
+
+#### If the person named a horizon
+
+Fetch the confirm with it:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs render postpone-gate {work_unit}.discovery.{postponed} --horizon "{horizon}"
+```
+
+→ Proceed to **C. Their Answer**.
+
+#### Otherwise
+
+Offer the roadmap's horizons:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick {work_unit}.discovery.{postponed}
+```
+
+→ Proceed to **C. Their Answer**.
+
+## C. Their Answer
+
+#### If they named a horizon in words, or a Comment changed it
+
+The confirm comes again with it.
+
+→ Return to **B. The Confirm**.
+
+#### If the postpone ran and its `closed_agents` names any
+
+Stop the task behind each one you dispatched, with the TaskStop tool.
+
+→ Return to caller.
+
+#### Otherwise
+
+The postpone ran with no agent to close, or the person kept the topic.
 
 → Return to caller.
