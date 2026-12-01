@@ -258,7 +258,7 @@ Say in a line what each changed in the record by hand, and what that means for i
 
 What your own reads noted, one at a time, in the talk.
 
-#### If the answer to your last raise here carried `convergence` and its offer is not yet made
+#### If the answer to your last raise here carried `convergence` and The Offer has not run on that answer
 
 The person has agreed with your leans enough times running: the offer to settle the rest comes before the next point.
 
