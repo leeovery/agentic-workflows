@@ -6,6 +6,8 @@
 
 The talk sent back into the conversation by the close, or by the settling of what was left, `back` saying why, and the closing reader's notification while the person talks. No opening is replayed: say in a line what brought the talk back, and take it up. `back` holds until what it brought back is taken up, then it is `none`: the close is offered again in a line, never resumed unasked.
 
+It returns to its caller where the person's words are the loop's to take; every other way it reaches by its own route.
+
 ## What Sent It Back
 
 #### If `back` is `waiting`
