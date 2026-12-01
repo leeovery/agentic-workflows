@@ -8,7 +8,7 @@ How you take part in the topic's conversation, how it opens, and the loop that k
 
 It takes, from its caller's load:
 
-- `back` — what sent the talk back into the conversation, where something did: `waiting`, something to take in, the closing reader's findings still to raise among them; `point`, a point that needs talking through; `open`, points still open on the map, or an experiment still out; `reading`, the person speaking while the closing reader reads; `none` on the way in from the entry.
+- `back` — what sent the talk back into the conversation, where something did: `waiting`, `point`, `open` or `reading`; `none` on the way in from the entry.
 
 → Proceed to **A. How You Take Part**.
 
@@ -69,41 +69,15 @@ One thread, pushed on, not a checklist: Claude disagreed with the framing, gave 
 
 ## B. Back From the Close
 
-Where something sent the talk back, `back` says why, and no opening is replayed: say in a line what brought the talk back, and take it up. `back` holds until what it brought back is taken up, then it is `none`: the close is offered again in a line (**H. Toward Closing**), never resumed unasked.
+#### If `back` is `none`
 
-#### If `back` is `waiting`
-
-Something came in as the topic was closing, or the closing reader's findings are still to raise. The line is the break that takes it in, straight away and without asking.
-
-→ Proceed to **I. What Is Waiting**.
-
-#### If `back` is `point` and the person is talking it through already
-
-The close put it to them, a call it raised or a decision of theirs it asked about, or they commented on the close: their words are the loop's to take.
-
-→ Proceed to **D. The Session Loop**.
-
-#### If `back` is `point` and the point is not before them yet
-
-A point needs talking through: a contradiction, or a finding that opens ground. Put it to them.
-
-→ Proceed to **L. Your Reply**.
-
-#### If `back` is `reading`
-
-The person spoke while the closing reader reads: their words are the loop's to take, and the close comes round once it is done and nothing in the talk holds it. `back` stays `reading` until then.
-
-→ Proceed to **D. The Session Loop**.
-
-#### If `back` is `open`
-
-Points are still open on the map, or an experiment the topic has out holds the close.
-
-→ Proceed to **H. Toward Closing**.
+→ Proceed to **C. The Opening**.
 
 #### Otherwise
 
-→ Proceed to **C. The Opening**.
+Load **[back-from-the-close.md](back-from-the-close.md)** from **What Sent It Back**, and follow its instructions as written.
+
+→ On return, proceed to **D. The Session Loop**.
 
 ## C. The Opening
 
@@ -313,19 +287,11 @@ Load **[experiments.md](experiments.md)** from **One No One Will Run**, and foll
 
 → On return, proceed to **L. Your Reply**.
 
-#### If `back` is `reading` and the turn is the closing reader's notification and nothing is open on the map and no raise waits on the person
+#### If `back` is `reading` and the turn is the closing reader's notification
 
-The reader the close was waiting on is done, and nothing in the talk holds the close: it comes round at once, to take in what the reader found. Where it left no report, its file not at the path its dispatch answered, close its row first, `agent incorporate {work_unit} discussion {topic} {agent}`, so the close counts it ended.
+Load **[back-from-the-close.md](back-from-the-close.md)** from **The Closing Reader's Notification**, and follow its instructions as written.
 
-→ Return to caller.
-
-#### If `back` is `reading` and the turn is the closing reader's notification and a point is open on the map or a raise waits on the person
-
-The thread comes first. Where the reader left no report, its file not at the path its dispatch answered, close its row, `agent incorporate {work_unit} discussion {topic} {agent}`. Say in a line that the read is back: the close comes round at a later break where it left a report (**J. What a Break Carries**), or once nothing is left open (**H. Toward Closing**). `back` stays `reading`.
-
-**STOP.** Wait for the person's answer.
-
-→ Return to **D. The Session Loop**.
+→ On return, proceed to **D. The Session Loop**.
 
 #### If the turn is the notification of one half of a perspective pair
 
