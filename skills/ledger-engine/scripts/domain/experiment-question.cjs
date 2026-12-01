@@ -16,10 +16,19 @@
 //   to the roadmap as later.
 // - A question matches across its wordings, by the first entry of its
 //   chain, as the map matches it.
+// - What has reported and is not yet taken in, for a discussion's entry to
+//   name (enter.cjs): each top-level experiment of the topic's series
+//   concluded while its question still stands open on the topic's map and
+//   no finding of the unit cites a file in its record's folder — taking a
+//   result in is a measured finding citing its report — with its report's
+//   path; and each abandoned since the topic's last entry, its question
+//   open again.
 // ---------------------------------------------------------------------------
 
 const { messageOf } = require('../kernel/call.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
+const { isParentExperimentId } = require('../kernel/manifest-schema.cjs');
+const { recordDir } = require('./experiment-paths.cjs');
 const { resolveId, shortId } = require('./ledger-ids.cjs');
 const { ID_FACTS, readFolded, factsOf, isCurrent, mapOf, standingOf } = require('./ledger-fold.cjs');
 const { liveness } = require('./ledger-units.cjs');
@@ -28,19 +37,20 @@ const { liveness } = require('./ledger-units.cjs');
 /** @typedef {import('./ledger-fold.cjs').MapRow} MapRow */
 
 /**
- * `answer` given the ledger folded against liveness and the topic's map;
- * what a landing the read's check finished said pushed to `warnings`.
+ * `answer` given the ledger folded against liveness, the topic's map and
+ * each entry's line by its place; what a landing the read's check finished
+ * said pushed to `warnings`.
  * @template T
  * @param {string} cwd @param {string} unit @param {string} topic @param {string[]} warnings
- * @param {(folded: Folded, rows: MapRow[]) => T} answer
+ * @param {(folded: Folded, rows: MapRow[], entryAt: (place: import('./ledger.cjs').EntryPlace) => Record<string, unknown>) => T} answer
  * @returns {T}
  */
 function withMap(cwd, unit, topic, warnings, answer) {
   const root = stateRoot(cwd);
   const live = liveness(root);
-  return readFolded(root, ID_FACTS, warnings, (facts) => {
+  return readFolded(root, ID_FACTS, warnings, (facts, entryAt) => {
     const folded = { facts, live };
-    return answer(folded, mapOf(folded, unit, topic));
+    return answer(folded, mapOf(folded, unit, topic), entryAt);
   });
 }
 
@@ -90,4 +100,52 @@ function reportRoute(cwd, unit, topic, id, warnings) {
   });
 }
 
-module.exports = { measuredQuestion, reportRoute };
+/** An experiment that has reported and is not yet taken in: its id, how it ended, and its report's path, state-relative, null where abandoned. @typedef {{id: string, status: 'concluded'|'abandoned', report: string|null}} Reported */
+
+/**
+ * The paths the unit's findings cite, every finding it ever recorded.
+ * @param {Folded} folded @param {(place: import('./ledger.cjs').EntryPlace) => Record<string, unknown>} entryAt @param {string} unit
+ * @returns {string[]}
+ */
+function citedByFindings({ facts }, entryAt, unit) {
+  return [...facts.values()].filter((fact) => fact.kind === 'finding' && fact.unit === unit)
+    .flatMap(({ place }) => /** @type {{path: string}[]} */ (entryAt(place).cites ?? []).map(({ path }) => path));
+}
+
+/**
+ * Whether the record was abandoned since `since`, the topic's last entry —
+ * ever, where none is known.
+ * @param {Record<string, any>} record @param {string|null} since
+ */
+function abandonedSince({ status, abandoned_at: at }, since) {
+  return status === 'abandoned' && at !== undefined && (since === null || at > since);
+}
+
+/**
+ * What of the topic's series has reported and is not yet taken in (the
+ * header's), in the series' order.
+ * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest @param {string|null} since the topic's last entry
+ * @param {string[]} warnings
+ * @returns {Reported[]}
+ */
+function reportsToTakeIn(cwd, unit, topic, manifest, since, warnings) {
+  /** @type {Record<string, Record<string, any>>} */
+  const experiments = manifest.phases?.experiment?.items?.[topic]?.experiments ?? {};
+  const records = Object.entries(experiments).filter(([id]) => isParentExperimentId(id));
+  if (records.length === 0) return [];
+  return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => {
+    const cited = citedByFindings(folded, entryAt, unit);
+    const takenIn = (/** @type {string} */ folder) => cited.some((path) => path.startsWith(`${folder}/`));
+    const open = (/** @type {Record<string, any>} */ { question }) => folded.facts.has(question) && standsOpen(folded, rows, question);
+    /** @type {Reported[]} */
+    const reported = [];
+    for (const [id, record] of records) {
+      const folder = recordDir(unit, topic, id, /** @type {Record<string, {slug: string}>} */ (experiments));
+      if (record.status === 'concluded' && open(record) && !takenIn(folder)) reported.push({ id, status: 'concluded', report: `${folder}/report.md` });
+      else if (abandonedSince(record, since)) reported.push({ id, status: 'abandoned', report: null });
+    }
+    return reported;
+  });
+}
+
+module.exports = { measuredQuestion, reportRoute, reportsToTakeIn };

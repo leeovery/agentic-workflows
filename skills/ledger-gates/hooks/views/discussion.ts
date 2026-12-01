@@ -79,7 +79,7 @@ function openLines(view: Discussion, width: number): Line[] {
 }
 
 function messageLines(view: Discussion, width: number): Line[] {
-  const summary = `${view.messages.length}${view.live ? ' · taken in at the next pause' : ''}`
+  const summary = `${view.messages.length}${view.live ? ' · taken in at a natural break' : ''}`
 
   return section(
     heading('talk:mail', { text: 'MESSAGES WAITING', bold: true, color: COLOUR.needs }, [{ text: summary, color: COLOUR.secondary }], width),

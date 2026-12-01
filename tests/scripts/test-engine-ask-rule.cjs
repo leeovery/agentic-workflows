@@ -34,7 +34,7 @@ const { idOf, PROJECT_ID, DRAWN, NARROW, UNDRAWN, MODEL, lines, useTrustWorld, h
 const { labelled } = require('./labels.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
-const { rule } = require(path.join(SCRIPTS, 'domain/ask-rule.cjs'));
+const { rule, alwaysReason } = require(path.join(SCRIPTS, 'domain/ask-rule.cjs'));
 const { DEFAULTS, trustSettings } = require(path.join(SCRIPTS, 'domain/trust-settings.cjs'));
 const { decide } = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { TRUST_USAGE } = require(path.join(SCRIPTS, 'domain/trust-verbs.cjs'));
@@ -205,6 +205,17 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
       ...Array(2).fill({ decision: 'ask', reason: 'The code was built otherwise than a decision from before Ledger, so it always comes to you.', by: 'rule' }),
       { decision: 'ask', reason: 'It was where you had got to before, so it comes to you once.', by: 'rule' },
     ]);
+  });
+
+  it('what always reaches the person, whatever the counts and whatever they hand Claude, says why — the person\'s own entry replaced, an experiment still measuring the question, a point from before, Claude\'s mark, danger, a care entry on its kind here — and no label, or a quiet kind, gives none: the rule asks with no label for want of a judgement, not because the call is theirs', () => {
+    const always = (/** @type {Partial<Context>} */ more) => alwaysReason(contextOf(QUIET, more));
+
+    assert.deepStrictEqual([
+      always({ replaced_by: 'person' }), always({ measured: 'E1' }), always({ from_before: true }), always({ always: 'live-server' }),
+      always({ label: labelled('behaviour', { yes: ['danger'] }) }), always({ label: labelled('look'), care: [{ project: PROJECT_ID, kind: 'look' }] }),
+    ], [YOURS, MEASURED, 'It was where you had got to before, so it comes to you once.', LIVE, DANGER, 'It\'s look, and you\'ve asked that look always comes to you in Mint.']);
+    assert.deepStrictEqual([always({ label: null }), always({}), always({ label: CHECKABLE }), always({ replaced_by: 'dont-care' })], [null, null, null, null]);
+    assert.deepStrictEqual([ruling(QUIET, { label: null }), ruling(QUIET, { label: CHECKABLE, checked: true })], [asked(UNLABELLED), asked('Checking couldn\'t settle it, so it comes to you.')]);
   });
 
   it('16.S71: Claude\'s one-answer calls proceed with no overrule however few they are — none at all among them (16.S50) — and once overrules lift that count\'s bound past the threshold the next asks, though still sorted one; sorted several, the same call follows its quiet kind', () => {

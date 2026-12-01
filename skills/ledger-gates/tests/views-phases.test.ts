@@ -229,7 +229,7 @@ STILL OPEN ───────────────────────
   once a licence is in
      yours · from Commercialization's message           ▸ read
 
-MESSAGES WAITING ────────────── 1 · taken in at the next pause
+MESSAGES WAITING ───────────── 1 · taken in at a natural break
 » The licence window carries a "Lost your key?" link
      from Commercialization · 16 Oct                    ▸ read
 
@@ -421,7 +421,7 @@ MESSAGES WAITING ─────────────────────
 })
 
 describe('a discussion\'s pages (20.7.3)', () => {
-  test('an entry opens in full, saying whose it is; a message waiting says it waits to be raised', () => {
+  test('an entry opens in full, saying whose it is; a message waiting says it waits to be taken in', () => {
     expect(
       drawn(ENTRY, { kind: 'entry', unit: 'fumi', id: 'c1', entry: 'decision', by: 'claude', text: 'No price line in first run.', why: 'The licence step is the only commercial moment.', question: 'Pricing mention' }).text,
     ).toEqual(['Pricing mention', "◇ Claude's call", ` ${'─'.repeat(60)}`, 'No price line in first run.', 'The licence step is the only commercial moment.'])

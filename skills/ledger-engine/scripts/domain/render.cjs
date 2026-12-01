@@ -282,7 +282,8 @@ function experimentSpawnGateSurface(cwd, { dotpath, id }) {
     throw new Error(`render experiment-spawn-gate: ${phase} "${topic}" holds no evidence wait on ${id} — the gate follows the recorded spawn (experiment create)`);
   }
   const step = decisionPoint.gateStep('experiment spawn gate', { cwd, place: { unit: workUnit, phase, topic }, key: id });
-  return experimentSpawnGate({ phase, id: /** @type {string} */ (id), unit: workUnit, topic, workType: manifest.work_type }, step);
+  const { slug } = /** @type {Record<string, any>} */ (manifest).phases.experiment.items[topic].experiments[/** @type {string} */ (id)];
+  return experimentSpawnGate({ phase, id: /** @type {string} */ (id), slug, unit: workUnit, topic, workType: manifest.work_type }, step);
 }
 
 // ---------------------------------------------------------------------------
@@ -952,7 +953,7 @@ const SURFACES = {
   triage: (cwd, { file }) => triageSurface(cwd, file),
   archived: (cwd, { file }) => archivedSurface(cwd, file),
   'archived-item': (cwd, { path: given, file }) => archivedItemSurface(cwd, given, file),
-  convergence: (cwd, { dotpath, asked }) => convergenceSurface(cwd, { dotpath, asked }),
+  convergence: (cwd, { dotpath, asked, talk }) => convergenceSurface(cwd, { dotpath, asked, talk }),
   roadmap: (cwd) => roadmapSurface(cwd),
   'roadmap-harvest': (cwd, { file }) => roadmapHarvestSurface(cwd, file),
   matrix: (cwd) => matrixSurface(cwd),

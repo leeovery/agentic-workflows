@@ -4,8 +4,8 @@
 // The ledger's write verbs (ledger-engine/scripts/domain/ledger-write.cjs)
 // around what each writes: `engine ledger ask|find|decide|replace|hold|move|
 // merge` tagging each event with its unit, topic, phase and session, and
-// committing the ledger to the state branch; its content as JSON on stdin
-// and its links as flags, each naming an entry by a prefix of its id that the
+// committing the ledger to the state branch; its content as JSON on stdin,
+// several questions asked at once as an array, and its links as flags, each naming an entry by a prefix of its id that the
 // engine resolves to the full id; the writer lock taken by the verb itself, a
 // refusal it needs no ledger for answering while a peer holds it; a topic
 // cancelled or removed while a write waited on the lock taking nothing; and a
@@ -34,7 +34,7 @@ const { createManifest } = require('./discovery-test-utils.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
 const { LEDGER_VERSION, validEvent } = require(path.join(SCRIPTS, 'domain/ledger-events.cjs'));
-const { newId } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
+const { newId, shortIds } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
 const { withStateLock, commitState } = require(path.join(SCRIPTS, 'domain/state-worktree.cjs'));
 const { processStartTime } = require(path.join(SCRIPTS, 'kernel/process.cjs'));
 
@@ -193,6 +193,37 @@ describe('content and links', () => {
     refused('hold', NOTE, ['--entry', f, '--after', d], MADE, new RegExp(`^ledger hold --after names ${d}, a decision — it must name a replacement$`));
     refused('merge', NOTE, ['--question', q, '--into', q], MADE, new RegExp(`^ledger merge --into names ${q}, a question — it must name a decision$`));
     refused('merge', NOTE, ['--question', q, '--into', r, '--duplicate', f], MADE, new RegExp(`^ledger merge --duplicate names ${f}, a finding — it must name a decision$`));
+  });
+});
+
+describe('several questions asked at once', () => {
+  /** `ledger ask` at the note window given `points` on stdin, `flags` beside it: its response. @param {unknown} points @param {string[]} [flags] */
+  const askAll = (points, flags = []) => ok(dir, ['ledger', 'ask', NOTE, ...flags], { env: SESSION, stdin: JSON.stringify(points) });
+
+  it('takes an array of points, landing each as its own question in the order given, one commit carrying them all, the links\' flags on every one; one point alone stays one object', () => {
+    const whole = ask('What is a note?').id;
+    const tip = head(dir);
+    const texts = ['Where does a new note open?', 'How big is a new note?', 'Does a note keep its place?'];
+
+    const res = askAll(texts.map((text) => ({ ...MADE, text })), ['--part-of', whole]);
+
+    const landed = entries().slice(-3);
+    assert.deepStrictEqual(Object.keys(res), ['ok', 'ids', 'committed']);
+    assert.deepStrictEqual(landed.map((e) => [e.event, e.text, e.part_of]), texts.map((text) => ['asked', text, full(whole)]));
+    assert.deepStrictEqual(res.ids, landed.map((e) => shortIds(entries().map(({ id }) => id)).get(e.id)));
+    assert.deepStrictEqual([stateGit(dir, ['rev-list', '--count', `${tip}..HEAD`]).trim(), res.committed], ['1', stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim()]);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): asked ${landed.map((e) => e.id).join(', ')} in note-window`);
+    assert.strictEqual(stateGit(dir, ['show', `HEAD:${layout.ledger}`]), ledgerText());
+    assert.deepStrictEqual(Object.keys(ask('One alone?')), ['ok', 'id', 'committed']);
+  });
+
+  it('refuses, writing nothing, an empty array and an array any of whose points one alone would refuse — another verb\'s array among them, read as one object', () => {
+    ask();
+
+    refused('ask', NOTE, [], [], /^ledger ask: the points come on stdin as a JSON array, one point at least$/);
+    refused('ask', NOTE, [], [{ ...MADE, text: 'Fine?' }, { ...MADE }], /^ledger ask: the content needs text$/);
+    refused('ask', NOTE, [], [{ ...MADE, text: 'Fine?' }, 'Bare words?'], /^ledger ask: the entry's content comes on stdin as a JSON object, not "Bare words\?"$/);
+    refused('find', NOTE, [], [{ ...MADE, text: 'A fact.', how: 'by hand', known: 'read' }], /^ledger find: the entry's content comes on stdin as a JSON object, not \[/);
   });
 });
 

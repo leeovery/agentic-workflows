@@ -16,8 +16,11 @@
 // 9.1.11); the yes logged in the trust log as stated intent, keyed by the
 // project, each yes its own event (16.8.6, 16.S26, 16.S45), and the no kept
 // in the topic's cache, no offer coming until the next run (16.8.4,
-// 16.S27), each only on the person's answer; settling leaving the rule in
-// force, a danger point and a measured question still coming to the person
+// 16.S27), each only on the person's answer; the offer said in the talk,
+// DATA alone, nothing open or nothing to settle said there too, and the
+// person's answer said in the talk recorded against it; the close the yes
+// comes to, a feature's into its spec; settling leaving the rule in force,
+// a danger point and a measured question still coming to the person
 // (16.8.5, 16.S29); and a fresh install's defaults, the offer after 8
 // agreements among them (16.20.1, 16.S60).
 //
@@ -29,7 +32,7 @@
 // own, the log written with the answers the run counts, each naming the
 // entry it landed as. The separate call is the stub binary, labelling the
 // open questions where a test arms it; the decision point forced in
-// process onto a question never drawn blind where a test settles a point.
+// process onto a question never asked blind where a test settles a point.
 // ---------------------------------------------------------------------------
 
 require('./hermetic-env.cjs');
@@ -51,6 +54,7 @@ const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
 const decisionPoint = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { SHOWN } = require(path.join(SCRIPTS, 'domain/gate.cjs'));
 const { offerDue } = require(path.join(SCRIPTS, 'domain/convergence.cjs'));
+const { offerScreen, offerTalk } = require(path.join(SCRIPTS, 'domain/projections/convergence.cjs'));
 const { appendEntry } = require(path.join(SCRIPTS, 'domain/ledger.cjs'));
 const { newId, shortIds } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
 const { TRUST_LOG } = require(path.join(SCRIPTS, 'domain/trust-log.cjs'));
@@ -255,6 +259,17 @@ describe('the run (16.8.7)', () => {
       agreeing(h, 4);
       h.answered(made.here[4], '1', 'behaviour', { fromBefore: true });
       h.answered(made.here[5], '2', 'behaviour', { fromBefore: true });
+      agreeing(h, 4, 6);
+    });
+
+    assert.strictEqual(due(), 8);
+  });
+
+  it('a "don\'t care" handed over with the rest of the topic, on calls the person never saw, neither extends nor breaks it', () => {
+    logOf((h) => {
+      agreeing(h, 4);
+      h.answered(made.here[4], '1', 'behaviour', { handed: true });
+      h.answered(made.here[5], '1', 'behaviour', { handed: true });
       agreeing(h, 4, 6);
     });
 
@@ -467,10 +482,90 @@ describe('the person\'s answer (16.8.3, 16.8.4, 16.8.6)', () => {
       `convergence accept: the person has not said yes to settling the rest of ${TOPIC} — only their answer on the offer, render convergence, leads here, and nothing is written`,
       `convergence accept: the person has not said yes to settling the rest of ${TOPIC} — only their answer on the offer, render convergence, leads here, and nothing is written`,
       `convergence decline: the person has not said no to settling the rest of ${SPACE} — only their answer on the offer, render convergence, leads here, and nothing is written`,
-      'Usage: engine convergence accept <work-unit> <topic>   (the person\'s yes on the convergence offer)',
-      'Usage: engine convergence <accept|decline> …\nconvergence accept <work-unit> <topic>   (the person\'s yes on the convergence offer)\nconvergence decline <work-unit> <topic>   (the person\'s no on it)',
+      'Usage: engine convergence accept <work-unit> <topic> [--talk]   (the person\'s yes on the convergence offer)',
+      'Usage: engine convergence <accept|decline> …\nconvergence accept <work-unit> <topic> [--talk]   (the person\'s yes on the convergence offer)\nconvergence decline <work-unit> <topic> [--talk]   (the person\'s no on it)',
     ]);
     assert.deepStrictEqual([accepted(), fs.existsSync(declinedFile())], [[], false]);
+  });
+});
+
+describe('in the talk (--talk)', () => {
+  /** The offer said in the talk, `flags` beside it, the gate mod announced. @param {string[]} [flags] @param {Record<string, string>} [env] */
+  const talked = (flags = [], env = { CLAUDE_STUB_ANSWERS: LABELS }) => offer(['--talk', ...flags], env);
+
+  /** The offer the conversation keeps as said in the talk, null where none. */
+  const saidInTalk = () => (fs.existsSync(inFolder('convergence-said.json')) ? JSON.parse(fs.readFileSync(inFolder('convergence-said.json'), 'utf8')) : null);
+
+  it('due, the offer is DATA alone — the counts, what yes and no each do and the verbs that record each said in the talk, then the forecast — nothing drawn, and the conversation keeps the offer said', () => {
+    logOf((h) => settling(h, 8));
+
+    const out = talked();
+
+    assert.deepStrictEqual(out.match(/^=== [A-Z]+/gm), ['=== DATA']);
+    assert.deepStrictEqual(sectionOf(out, 'DATA').split('\n').slice(0, 5), [
+      'counts: 8 open: I\'d settle 3; 5 come to you — 2 looks, 1 danger, 1 contract, 1 of a kind I couldn\'t tell.',
+      `yes: Settle the rest — my 3 go in the ledger, your 5 come one at a time, then the decided screen — convergence accept ${UNIT} ${TOPIC} --talk`,
+      `no: Not yet — keep going point by point; I'll offer again after the next run — convergence decline ${UNIT} ${TOPIC} --talk`,
+      'offer: after 8 agreements in a row',
+      'forecast: the ask rule\'s as the counts stand now, never binding — settling raises each open question as any call, and the rule decides each; at settle time a point may still be asked blind and come to the person, its reveal saying why',
+    ]);
+    assert.deepStrictEqual(Object.keys(saidInTalk() ?? {}), ['unit', 'topic', 'at']);
+    assert.deepStrictEqual([saidInTalk()?.unit, saidInTalk()?.topic], [UNIT, TOPIC]);
+  });
+
+  it('nothing open says so in its DATA, never refused; nothing Claude would settle says so with the counts and the forecast, on the person\'s word or due — due, the run starts again', () => {
+    logOf((h) => agreeing(h, 8));
+    const space = output(dir, ['render', 'convergence', `${UNIT}.${SPACE}`, '--talk', '--asked'], { env: conversation() });
+    const asked = talked(['--asked'], {});
+
+    const due = talked([], {});
+
+    assert.strictEqual(sectionOf(space, 'DATA'), 'nothing_open: true\n');
+    assert.deepStrictEqual(sectionOf(asked, 'DATA').split('\n').slice(0, 3), ['nothing_to_settle: true', 'counts: 8 open: all 8 come to you — 8 of a kind I couldn\'t tell.', `open ${shortOf('opens')}: yours, no kind`]);
+    assert.deepStrictEqual([sectionOf(due, 'DATA').split('\n')[0], notDue(), saidInTalk()], ['nothing_to_settle: true', 'render convergence: no offer is due on Note Window at 0 agreements in a row; on the person\'s word, --asked', null]);
+  });
+
+  it('the person\'s answer said in the talk is recorded against the offer said there: the yes logged once however often recorded, its id drawn from when the offer was said; the no kept in the topic\'s cache', () => {
+    logOf((h) => settling(h, 8));
+    talked();
+
+    const yes = ok(dir, ['convergence', 'accept', UNIT, TOPIC, '--talk'], { env: conversation() });
+    ok(dir, ['convergence', 'accept', UNIT, TOPIC, '--talk'], { env: conversation() });
+    talked(['--asked']);
+    const no = ok(dir, ['convergence', 'decline', UNIT, TOPIC, '--talk'], { env: conversation() });
+
+    assert.deepStrictEqual([yes, no], [{ ok: true, convergence: 'accepted', unit: UNIT, topic: TOPIC }, { ok: true, convergence: 'declined', unit: UNIT, topic: TOPIC }]);
+    const [first, ...again] = accepted();
+    assert.deepStrictEqual([first.unit, first.topic, again.map(({ id }) => id === first.id)], [UNIT, TOPIC, [true]]);
+    assert.ok(fs.existsSync(declinedFile()), 'the no was not kept');
+  });
+
+  it('refuses, writing nothing, an answer said in the talk on no offer this conversation said there — none said, or another topic\'s — and --talk anywhere but last', () => {
+    logOf((h) => settling(h, 8));
+    const refused = (/** @type {string[]} */ args) => refusedPristine(dir, ['convergence', ...args], { env: conversation() }).error;
+    const before = refused(['accept', UNIT, TOPIC, '--talk']);
+    talked();
+
+    assert.deepStrictEqual([before, refused(['decline', UNIT, SPACE, '--talk']), refused(['accept', '--talk', UNIT, TOPIC])], [
+      `convergence accept: this conversation said no offer to settle the rest of ${TOPIC} in the talk — render convergence ${UNIT}.${TOPIC} --talk says it, and nothing is written`,
+      `convergence decline: this conversation said no offer to settle the rest of ${SPACE} in the talk — render convergence ${UNIT}.${SPACE} --talk says it, and nothing is written`,
+      'Usage: engine convergence accept <work-unit> <topic> [--talk]   (the person\'s yes on the convergence offer)',
+    ]);
+    assert.deepStrictEqual([accepted(), fs.existsSync(declinedFile())], [[], false]);
+  });
+
+  it('the yes says the close it comes to: an epic\'s topic\'s decided screen, a feature\'s close into its spec — on the screen and in the talk', () => {
+    const forecast = [{ short: 'a1b2', kind: /** @type {const} */ ('look'), mine: true }];
+    const said = (/** @type {boolean} */ intoSpec) => {
+      const given = { title: 'Pay', unit: 'pay', topic: 'pay', run: 8, forecast, intoSpec, warnings: [] };
+      const row = screenOf(offerScreen(given), 'MENU: convergence offer').join(' ').replace(/\s+/g, ' ').match(/y\/yes → (.*) n\/no/)?.[1];
+      return [row, sectionOf(offerTalk(given), 'DATA').split('\n')[1]];
+    };
+
+    assert.deepStrictEqual([said(false), said(true)], [
+      ['Settle the rest — my 1 goes in the ledger, then the decided screen', 'yes: Settle the rest — my 1 goes in the ledger, then the decided screen — convergence accept pay pay --talk'],
+      ['Settle the rest — my 1 goes in the ledger, then the topic closes into its spec', 'yes: Settle the rest — my 1 goes in the ledger, then the topic closes into its spec — convergence accept pay pay --talk'],
+    ]);
   });
 });
 
@@ -499,8 +594,8 @@ describe('settling (16.8.5)', () => {
     const out = offer(['--asked'], { CLAUDE_STUB_ANSWERS: LABELS });
     const measured = (await raised(NOTE, ['--answers', made.open.opens], callOn(OPEN.opens), conversation({ CLAUDE_STUB_ANSWERS: LABELS }))).res;
 
-    assert.deepStrictEqual([forecastFor(out, 'opens'), forecastFor(out, 'scrolls'), measured.decision, measured.reason], [
-      `open ${shortOf('opens')}: yours, behaviour`, `open ${shortOf('scrolls')}: mine, behaviour`, 'ask', `Experiment ${experiment}, still running, measures this question, so it comes to you.`,
+    assert.deepStrictEqual([forecastFor(out, 'opens'), forecastFor(out, 'scrolls'), measured.decision, measured.reason, measured.always], [
+      `open ${shortOf('opens')}: yours, behaviour`, `open ${shortOf('scrolls')}: mine, behaviour`, 'ask', `Experiment ${experiment}, still running, measures this question, so it comes to you.`, true,
     ]);
   });
 });

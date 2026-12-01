@@ -10,10 +10,10 @@
 //
 // The record lifecycle is the design-before-data invariant made mechanical:
 // conceived → designed → approved (the briefing's freeze) → running →
-// concluded (with its one-line verdict) | abandoned (with its reason, from
-// any pre-terminal status). `advance` walks the mechanical steps; `approve`
-// is deliberately its own verb — the user-confirmed freeze, never a step a
-// loop drifts past. The spawn (`create`) is the phase's one door: it
+// concluded (with its one-line verdict) | abandoned (with its reason and
+// when, from any pre-terminal status). `advance` walks the mechanical
+// steps; `approve` is deliberately its own verb — the user-confirmed
+// freeze, never a step a loop drifts past. The spawn (`create`) is the phase's one door: it
 // allocates the id, installs the spawning session's problem statement
 // (moved from a cache scratch — the engine still never writes prose),
 // records the question on the topic's map it measures, required — every
@@ -116,6 +116,7 @@ function assertOneLine(label, value) {
  * @property {string} status   one of VALID_EXPERIMENT_STATUSES
  * @property {string} [verdict]  one line, recorded at conclusion
  * @property {string} [reason]   one line, recorded at abandonment
+ * @property {string} [abandoned_at] when it was abandoned, an instant
  * @property {string} [question] the full ledger id of the question on the topic's map it measures
  * @property {string} [approved] the day the person approved its design, `YYYY-MM-DD`
  * @property {ConditionRuns[]} [runs]  the tally of its runs, by condition
@@ -676,6 +677,7 @@ function abandonExperiment(cwd, workUnit, topic, id, { reason }) {
     }
     record.status = 'abandoned';
     record.reason = reason.trim();
+    record.abandoned_at = new Date().toISOString();
     return { reason: record.reason, ...ended(workUnit, topic, id, item, manifest) };
   });
   return committedStep(cwd, workUnit, abandoned, `${id} abandoned`);

@@ -353,7 +353,7 @@ describe('a question parked in the build (12.13.2–12.13.4, 12.13.9, 12.S28, 12
 
     const line = lastEntry();
     assert.deepStrictEqual([res, sections], [{
-      ok: true, decision: 'ask', reason: UNLABELLED, parked: 'Q1', task: '2.3', id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim(),
+      ok: true, decision: 'ask', reason: UNLABELLED, always: false, parked: 'Q1', task: '2.3', id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim(),
       line: 'Task 2.3 parks on Q1, waiting for you: When you make a new note, where should its window open? The other tasks carry on.',
     }, '']);
     assert.deepStrictEqual(line, { ...parkedLine({ relies_on: [made.frameless] }), id: full(res.id) });
@@ -382,7 +382,7 @@ describe('a question parked in the build (12.13.2–12.13.4, 12.13.9, 12.S28, 12
 
     const again = (await park(made.where, '2.3')).res;
     assert.deepStrictEqual(again, {
-      ok: true, decision: 'ask', reason: UNLABELLED, parked: 'Q1', task: '2.3', id: short(first), committed: null, already: true,
+      ok: true, decision: 'ask', reason: UNLABELLED, always: false, parked: 'Q1', task: '2.3', id: short(first), committed: null, already: true,
       line: 'Task 2.3 parks on Q1, waiting for you: When you make a new note, where should its window open? The other tasks carry on.',
     });
     assert.strictEqual(ledgerText(), text, 'a park raised again appended a line');
@@ -419,7 +419,7 @@ describe('a question parked in the build (12.13.2–12.13.4, 12.13.9, 12.S28, 12
     const { res, sections } = await outsideTask(made.where, REVIEW);
 
     assert.deepStrictEqual([res, sections], [{
-      ok: true, decision: 'ask', reason: UNLABELLED, parked: 'Q1', task: null, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim(),
+      ok: true, decision: 'ask', reason: UNLABELLED, always: false, parked: 'Q1', task: null, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim(),
       line: 'Q1 waits for you, parking no task: When you make a new note, where should its window open? The review carries on.',
     }, '']);
     assert.deepStrictEqual(lastEntry(), { ...parkedLine({ phase: 'review', task: null }), id: full(res.id) });
@@ -439,7 +439,7 @@ describe('a question parked in the build (12.13.2–12.13.4, 12.13.9, 12.S28, 12
     const { res, sections } = await parkFact(made.where, '2.3');
 
     assert.deepStrictEqual([res, sections], [{
-      ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, parked: 'Q1', task: '2.3', id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim(),
+      ok: true, decision: 'ask', reason: ONLY_YOU_KNOW, always: true, parked: 'Q1', task: '2.3', id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim(),
       line: 'Task 2.3 parks on Q1, waiting for you: Which iCloud account does a new note sync to? The other tasks carry on.',
     }, '']);
     assert.deepStrictEqual(lastEntry(), { ...parkedLine({ why_asking: ONLY_YOU_KNOW, call: FACT_CALL }), id: full(res.id) });

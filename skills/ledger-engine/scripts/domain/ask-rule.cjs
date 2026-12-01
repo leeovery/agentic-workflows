@@ -21,11 +21,11 @@
 //   that can only make it ask; and a question that is a point of the
 //   record the person brought from before, as the question says
 //   (`from_before`, raise.cjs), so it comes to them once.
-// - With no label — the labeller's call failed, or no login serves it —
-//   ask (16.19.8).
 // - Always ask where the label tells: a danger question, read from the
 //   label's ninth answer whatever kind it composes (16.5.1); its kind under a
 //   care entry in this project (16.5.2).
+// - With no label — the labeller's call failed, or no login serves it —
+//   ask (16.19.8).
 // - A question Claude could find the answer to (the label's second answer):
 //   check, drawing nothing; raised again once sent to check, ask (16.3.1,
 //   16.11.7). A check settles a fact, never the person's consent, so it
@@ -50,6 +50,13 @@
 // says why it asks only where a rule always asks it — every reason above
 // the counts — its counts' reason kept behind its toggle: each answer says
 // which of the two gave it, `by`, for the raise's seal to keep.
+//
+// A call always reaches the person (`alwaysReason`) by the first two rules
+// alone: an entry of the person's replaced, an experiment still measuring
+// its question, a point from before, Claude's mark, danger, a care entry.
+// No label, or a check that could not settle it, asks too, for want of a
+// judgement, not because the call is the person's: they may hand it to
+// Claude.
 // ---------------------------------------------------------------------------
 
 const { kindOf, hardToUndo, checkable, danger } = require('./labeller.cjs');
@@ -145,29 +152,45 @@ function lineOf({ settings, blocks_build: blocks }, hard) {
 }
 
 /**
+ * What `alwaysReason` reads of a call.
+ * @typedef {Pick<Context, 'replaced_by'|'measured'|'from_before'|'always'|'label'|'care'> & {project: Pick<Context['project'], 'id'|'name'>}} AlwaysContext
+ */
+
+/**
  * Why the call asks before its label is read — replacing an entry of the
  * person's, on a question an experiment still running measures, on a point
- * from before, under Claude's mark, or with no label — or null.
- * @param {Pick<Context, 'replaced_by'|'measured'|'from_before'|'always'|'label'>} context
+ * from before, or under Claude's mark — or null.
+ * @param {AlwaysContext} context
  * @returns {string|null}
  */
-function asksUnread({ replaced_by: by, measured, from_before: fromBefore, always, label }) {
+function asksUnread({ replaced_by: by, measured, from_before: fromBefore, always }) {
   if (by === 'person') return YOURS;
   if (measured !== null) return `Experiment ${measured}, still running, measures this question, so it comes to you.`;
   if (fromBefore) return FROM_BEFORE;
-  if (always !== null) return ALWAYS[always];
-  return label === null ? UNLABELLED : null;
+  return always === null ? null : ALWAYS[always];
 }
 
 /**
  * Why the label makes the question always ask — danger, or a care entry on
- * its kind in this project — or null.
- * @param {Pick<Context, 'label'|'care'|'project'>} context @param {Kind} kind
+ * its kind in this project — or null; none with no label.
+ * @param {AlwaysContext} context
  * @returns {string|null}
  */
-function asksByLabel({ label, care, project }, kind) {
-  if (danger(/** @type {Label} */ (label))) return DANGER;
+function asksByLabel({ label, care, project }) {
+  if (label === null) return null;
+  if (danger(label)) return DANGER;
+  const kind = kindOf(label);
   return care.some((entry) => entry.project === project.id && entry.kind === kind) ? `It's ${kind}, and you've asked that ${kind} always comes to you in ${project.name}.` : null;
+}
+
+/**
+ * Why the call always reaches the person, whatever the counts and whatever
+ * they hand Claude (the header's), or null.
+ * @param {AlwaysContext} context
+ * @returns {string|null}
+ */
+function alwaysReason(context) {
+  return asksUnread(context) ?? asksByLabel(context);
 }
 
 /**
@@ -211,25 +234,23 @@ function byKind({ counts, project }, kind, { limit, said }) {
 }
 
 /**
- * Whether the call goes to the person, and why: replacing an entry of the
- * person's, on a question an experiment measures, under Claude's mark, or
- * with no label, ask; danger
- * or a care entry, ask; a question Claude could find out, check, and ask
- * once sent to check; else as the count of one-answer calls stands for a
- * call sorted `one`, and as its kind's count stands for any other.
+ * Whether the call goes to the person, and why: where it always reaches
+ * them (`alwaysReason`), ask; with no label, ask; a question Claude could
+ * find out, check, and ask once sent to check; else as the count of
+ * one-answer calls stands for a call sorted `one`, and as its kind's count
+ * stands for any other.
  * @param {{sort: 'one'|'several'}} call @param {Context} context
  * @returns {Answer}
  */
 function rule({ sort }, context) {
-  const unread = asksUnread(context);
-  if (unread !== null) return ruled(unread);
-  const label = /** @type {Label} */ (context.label);
-  const kind = /** @type {Kind} */ (kindOf(label));
-  const always = asksByLabel(context, kind);
+  const always = alwaysReason(context);
   if (always !== null) return ruled(always);
+  if (context.label === null) return ruled(UNLABELLED);
+  const { label } = context;
+  const kind = /** @type {Kind} */ (kindOf(label));
   if (checkable(label)) return context.checked ? ruled(CHECKED) : { decision: 'check', reason: CHECK_IT, by: 'rule' };
   const line = lineOf(context, /** @type {boolean} */ (hardToUndo(label)));
   return sort === 'one' ? oneAnswer(context, line) : byKind(context, kind, line);
 }
 
-module.exports = { rule, percent, against };
+module.exports = { rule, alwaysReason, percent, against };

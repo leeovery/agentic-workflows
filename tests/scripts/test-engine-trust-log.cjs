@@ -66,7 +66,7 @@ const SAMPLES = Object.freeze({
   gate: { gate: 'state lost gate', recommended: 'y', picked: 'n', via: 'pressed', with_text: false, reading: null, showing: 'ec91f2a928f07b80' },
   raise: {
     entry: ENTRY, replaces: null, kind: 'behaviour', label: { labeller: 'claude-sonnet-5', answers: ANSWERS }, sort: null, sealed: '1', answer: '2', via: 'pressed', with_text: false, reading: null, didnt_follow: false, dont_care: false,
-    blocks_build: false, replaced_by: null, always: null, measured: 'E1.2', chain: QUESTION, raised: '2026-10-28T09:58:00.000Z', blind: false, from_before: false,
+    blocks_build: false, replaced_by: null, always: null, measured: 'E1.2', chain: QUESTION, raised: '2026-10-28T09:58:00.000Z', blind: false, from_before: false, handed: false,
   },
   call: { entry: ENTRY, kind: null, label: null, sort: 'one', blocks_build: false },
   verdict: { entry: ENTRY, verdict: 'skip', point: 'decided' },
@@ -92,7 +92,7 @@ function readAll(dir) {
 }
 
 describe('record (16.13.4)', () => {
-  it('records every event, a line each ended by LF, its own fields in the schema\'s order after the fields the engine sets, at the version its shape last changed in — a raise\'s at 2, which added from_before, every other at 1', () => {
+  it('records every event, a line each ended by LF, its own fields in the schema\'s order after the fields the engine sets, at the version its shape last changed in — a raise\'s at 3, which added handed, every other at 1', () => {
     assert.deepStrictEqual(Object.keys(SAMPLES), Object.keys(SCHEMA.events), 'a sample of every event the schema holds');
     const dir = project('fumi');
 
@@ -105,7 +105,7 @@ describe('record (16.13.4)', () => {
       const { id, at, ...rest } = recorded[i];
       assert.ok(isId(id), `${type}: ${id}`);
       assert.match(/** @type {string} */ (at), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/, `${type}: to the millisecond`);
-      assert.deepStrictEqual(rest, { v: type === 'raise' ? 2 : 1, type, project: PROJECT_ID, project_name: 'fumi', model: null, session: null, ...fields }, type);
+      assert.deepStrictEqual(rest, { v: type === 'raise' ? 3 : 1, type, project: PROJECT_ID, project_name: 'fumi', model: null, session: null, ...fields }, type);
       assert.deepStrictEqual(Object.keys(recorded[i]), [...HEADER_FIELDS, ...Object.keys(fields)], `${type}: in the schema's order`);
     }
     assert.strictEqual(new Set(recorded.map((event) => event.id)).size, recorded.length, 'each its own id');
@@ -177,7 +177,7 @@ describe('record (16.13.4)', () => {
     const recorded = [
       ['gate', typedKey], ['gate', freeText], ['gate', { ...freeText, reading: 'b' }],
       ['raise', { ...SAMPLES.raise, via: 'typed' }], ['raise', freeRaise], ['raise', { ...freeRaise, reading: '2' }],
-      ['raise', notFollowed], ['raise', { ...notFollowed, via: 'typed', with_text: true }], ['raise', dontCare],
+      ['raise', notFollowed], ['raise', { ...notFollowed, via: 'typed', with_text: true }], ['raise', dontCare], ['raise', { ...dontCare, handed: true }],
     ].map(([type, fields]) => record(/** @type {string} */ (type), /** @type {Record<string, unknown>} */ (fields), from(dir)));
     const disagree = (/** @type {string} */ type, /** @type {string} */ why) => `a ${type} event cannot be recorded: its fields disagree: ${why}`;
     /** @type {(type: string) => Record<string, string>} */
@@ -191,6 +191,7 @@ describe('record (16.13.4)', () => {
     const unfollowed = disagree('raise', 'a raise not followed has no answer, no reading and no entry, and is no "don\'t care"');
     const careless = disagree('raise', 'a "don\'t care" lands the sealed answer, typed, as no free text');
     const unlanded = disagree('raise', 'a raise answered has the ledger entry its answer landed as');
+    const unhanded = disagree('raise', 'an answer handed over is a "don\'t care"');
     /** @type {[string, Record<string, unknown>, string][]} */
     const refusals = [
       ['gate', { ...freeText, via: 'pressed' }, gate.keyboard],
@@ -210,6 +211,8 @@ describe('record (16.13.4)', () => {
       ['raise', { ...notFollowed, reading: '2' }, unfollowed],
       ['raise', { ...notFollowed, with_text: true }, raise.keyboard],
       ['raise', { ...notFollowed, dont_care: true }, unfollowed],
+      ['raise', { ...notFollowed, handed: true }, unfollowed],
+      ['raise', { ...SAMPLES.raise, handed: true }, unhanded],
       ['raise', { ...dontCare, answer: '2' }, careless],
       ['raise', { ...dontCare, via: 'pressed' }, careless],
       ['raise', { ...dontCare, answer: null, with_text: true }, careless],
@@ -587,13 +590,14 @@ describe('an append that fails (16.13.3, 16.S74)', () => {
 });
 
 describe('reading', () => {
-  it('reads a raise written before version 2 as no point from before, from_before false, and one at version 2 as it holds it; never a version-2 field on a version-1 line', () => {
+  it('reads a raise written before version 2 as no point from before, from_before false, one before version 3 as no handover, handed false, and one at version 3 as it holds them; never a later version\'s field on an earlier line', () => {
     const dir = project('fumi');
-    const raise = record('raise', { ...SAMPLES.raise, from_before: true }, from(dir));
-    const { from_before: _added, ...before } = { ...raise, v: 1, id: idOf('Before') };
-    fs.appendFileSync(logPath(), lines(before, { ...before, id: idOf('Stray'), from_before: true }));
+    const raise = record('raise', { ...SAMPLES.raise, from_before: true, dont_care: true, handed: true, answer: SAMPLES.raise.sealed, via: 'typed', with_text: false, reading: null }, from(dir));
+    const { handed: _handed, ...second } = { ...raise, v: 2, id: idOf('Second') };
+    const { from_before: _added, ...first } = { ...second, v: 1, id: idOf('First') };
+    fs.appendFileSync(logPath(), lines(second, first, { ...second, id: idOf('Stray'), handed: true }, { ...first, id: idOf('Strayed'), from_before: true }));
 
-    assert.deepStrictEqual(readAll(dir), [raise, { ...before, from_before: false }]);
+    assert.deepStrictEqual(readAll(dir), [raise, { ...second, handed: false }, { ...first, from_before: false, handed: false }]);
   });
 
   it('skips each line it cannot read — a newer release\'s version, a type it does not know, a line no event, one of the wrong shape, a time that is none, a session that is no session id, one followed by words or one in capitals, words for a model, an unterminated last line — and never stops', () => {
