@@ -36,6 +36,7 @@ const {
 } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 const { labelling } = require('./labels.cjs');
+const { ledgerHelpers } = require('./ledger-world.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
 const { SPEC_FILE } = require(path.join(SCRIPTS, 'domain/spec-sections.cjs'));
@@ -195,7 +196,9 @@ const world = fixtureFrom('review-', (dir) => {
   const atBuild = `${UNIT}.implementation`;
   calls.token = decided(dir, atSpec, 'How is a card kept?', { by: 'claude', text: 'A card is tokenised.', why: 'No number is kept.', kind: 'danger' });
   calls.copy = decided(dir, atSpec, 'What does the receipt say?', { by: 'claude', text: 'The receipt names the shop.', why: 'Customers know it.', kind: 'words' });
-  calls.pdf = decided(dir, atBuild, 'What form is the receipt?', { by: 'claude', text: 'The receipt is a PDF.', why: 'Customers print it.', kind: 'behaviour', given: 'your-call' }, { task: '1.2' });
+  calls.pdf = ledgerHelpers(() => dir).handedOver(atBuild, {
+    answers: write(dir, 'ask', atBuild, ['--task', '1.2'], { by: 'claude', text: 'What form is the receipt?' }), text: 'The receipt is a PDF.', why: 'Customers print it.', kind: 'behaviour', task: '1.2',
+  });
   calls.retry = decided(dir, atBuild, 'How often is a charge retried?', { by: 'claude', text: 'A charge is retried twice.', why: 'The gateway drops one in a hundred.' }, { task: '1.1' });
   calls.byHand = decided(dir, atSpec, 'How are refunds made?', { by: 'person', text: 'Refunds by hand.', why: 'They are rare.' });
   calls.api = write(dir, 'replace', atSpec, ['--replaces', calls.byHand, '--reason', 'changed-mind'], {

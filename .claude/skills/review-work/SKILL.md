@@ -1,6 +1,6 @@
 ---
 name: review-work
-description: Adversarially review work just built on this project — strict adherence to CLAUDE.md and CONVENTIONS.md, broken logic, dead ends, invalid paths, regressions, and historical artefacts left in the prose. Dispatches finder agents, verifies what they return, lands fixes as new stack layers or into the PR still under review. Use whenever the user asks to review the work, do a review pass, check for regressions or convention adherence, or dispatch review sub-agents.
+description: Adversarially review work just built on this project — strict adherence to CLAUDE.md and CONVENTIONS.md, broken logic, dead ends, invalid paths, regressions, historical artefacts left in the prose, and a skill's shape, walk and design against design/soul.md. Dispatches finder agents, verifies what they return, lands fixes as new stack layers or into the PR still under review. Use whenever the user asks to review the work, do a review pass, check for regressions or convention adherence, or dispatch review sub-agents.
 ---
 
 # Review Work
@@ -11,8 +11,9 @@ built and before the user reviews it by hand.
 What it looks for, every time: **strict adherence to CLAUDE.md and
 CONVENTIONS.md; no broken logic; no dead ends or invalid paths; no
 regressions; no historical artefacts or meta-information left in the
-prose.** Changes are additive or leave the surface better — never worse,
-never quietly narrowed.
+prose.** For a skill, also: **July's shape, the person's walk, and the
+design in `design/soul.md`.** Changes are additive or leave the surface
+better — never worse, never quietly narrowed.
 
 Findings are found by sub-agents, verified by you, and fixed by you.
 The user reads the chat reply and nothing else.
@@ -39,6 +40,11 @@ from, plus what was agreed in this session. The review tests the work
 against **what was agreed**, not against what reads plausibly. "Everything's
 implemented as we discussed" is one of the checks, and it cannot be run
 without the source.
+
+For a skill rewritten to `design/soul.md`, the intent is that document,
+the rulings made since it was last written, and the commit the rewrite
+started from, which the July's-shape finder needs to recognise what was
+carried over from the skill it replaced.
 
 **The review state.** Which layers has the user already reviewed and
 signed off? Which are still unread? Is a review live on a PR right now?
@@ -106,6 +112,12 @@ Scale the fleet to the blast radius. A one-file prose fix warrants two
 dimensions; a change touching the engine, the prose, and the tests
 warrants the full set and a second pass afterwards from a fresh angle.
 
+**A skill rewrite always gets every prose dimension and every soul
+dimension** — A to E, and I to K — whatever its size, with the rest added
+as the diff touches code, state or tests. The soul finders' prompts carry
+the rulings from Step 1 whole, and the July's-shape finder the commit the
+rewrite started from.
+
 Never invoke `/ledger` or a `ledger-*` skill and never use the Workflow tool — this
 project authors the workflow system, it does not run it.
 
@@ -118,6 +130,15 @@ before it becomes a fix. Finders routinely misread a conditional, report a
 line the diff never touched, cite a path that does not exist, or invent a
 convention the project does not hold. Applying an unverified finding is how
 a review pass manufactures the regression it was run to catch.
+
+**Re-judge each confirmed finding against the design before it becomes a
+fix.** Read it against `design/soul.md` and the latest rulings — the
+session's, and any made since the document was last written. A finding
+that holds the work to an earlier design, a convention inferred from a
+sibling file, or a shape the rulings retired is dropped. A finding whose
+fix would add a counter-rule, a guard or a step the person meets is
+re-shaped: a behaviour is fixed by deleting the prose that causes it, and
+a mechanism lives inside the moment that calls for it.
 
 Sort what survives:
 

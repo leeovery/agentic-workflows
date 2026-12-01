@@ -56,6 +56,7 @@ const { sequenceMap, addTopic, addTopics, editTopic, renameTopic, removeTopic, r
 const { cancelTopic, reactivateTopic, postponeTopic } = require('./domain/transitions.cjs');
 const { mailboxDir, mailPhase } = require('./domain/derivations.cjs');
 const { SEND_USAGE, MAILBOX_USAGE, ANSWERED_USAGE, sendMessage, mailboxOf, answerMessage } = require('./domain/mail.cjs');
+const { WAITING_USAGE, topicWaiting } = require('./domain/topic-waiting.cjs');
 const { loadWorkUnitManifest } = require('./kernel/manifest.cjs');
 const { createExperiment, advanceExperiment, approveExperiment, amendExperiment, recordRuns, concludeExperiment, abandonExperiment } = require('./domain/experiment.cjs');
 const { seriesDir } = require('./domain/experiment-paths.cjs');
@@ -68,6 +69,7 @@ const { BOOT_STOPS, boot } = require('./domain/boot.cjs');
 const { MIGRATION_OWED, unbootedRefusal, owesMigration } = require('./domain/boot-stamp.cjs');
 const { stateMergeCommand } = require('./domain/state-merge.cjs');
 const { LEDGER_USAGE, WRITE_VERBS, writeLedger } = require('./domain/ledger-write.cjs');
+const { STATE_VERB, STATE_USAGE, stateLedger } = require('./domain/ledger-states.cjs');
 const { LEDGER_READ_USAGE, READ_VERBS, readLedgerVerb } = require('./domain/ledger-read.cjs');
 const { LATE_CHECK_VERB, LATE_CHECK_USAGE, lateCheck } = require('./domain/ledger-late-check.cjs');
 const { ASSET_USAGE, runAssetVerb } = require('./domain/asset.cjs');
@@ -80,7 +82,7 @@ const { TRUST_USAGE, runTrustVerb } = require('./domain/trust-verbs.cjs');
 const { followingLiveness } = require('./domain/ledger-copies.cjs');
 const { answerGithubRule, answerGithubSquash } = require('./domain/github-setup.cjs');
 const { answerGate, recordGateShown } = require('./domain/gate.cjs');
-const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf } = require('./domain/raise.cjs');
+const { RAISE_USAGE, drawRaise, drawParked, showRaise, answerRaise, raiseWaits, raiseScreenOf, talkedRaise } = require('./domain/raise.cjs');
 const { numbered, waitingQuestions, asideQuestions } = require('./domain/questions.cjs');
 const { openGate } = require('./domain/projections/surfaces.cjs');
 const { mapReceipt } = require('./domain/projections/transactions.cjs');
@@ -91,7 +93,7 @@ const { MIGRATING_USAGE, cutMigrating } = require('./domain/cut-migrating.cjs');
 const { SPEC_USAGE, landSpec } = require('./domain/spec-land.cjs');
 const { MARKS_USAGE, storeMarks } = require('./domain/spec-review.cjs');
 const { PAGE_USAGE, PUBLISHED_USAGE, PUSH_USAGE, buildPage, recordPublished, pushPage } = require('./domain/spec-page.cjs');
-const { CHECKLIST_USAGE, runChecklistVerb } = require('./domain/checklist.cjs');
+const { CHECKLIST_USAGE, CHECKLIST_BOOLEANS, runChecklistVerb } = require('./domain/checklist.cjs');
 const { DECIDED_USAGE, runDecidedVerb } = require('./domain/decided.cjs');
 const { runStartThisWorkVerb } = require('./domain/start-this-work.cjs');
 const { APPROVE_MAP_USAGE, runApproveMapVerb } = require('./domain/approve-map.cjs');
@@ -278,6 +280,7 @@ ${RAISE_USAGE.replace(/^/gm, '  ')}
   manifest list   [--status <s>] [--work-type <t>]
   manifest key-of <dotpath> <field.path> <value>
 ${LEDGER_USAGE.replace(/^/gm, '  ')}
+  ${STATE_USAGE}
 ${LEDGER_READ_USAGE.replace(/^/gm, '  ')}
   ${LATE_CHECK_USAGE}
   ${CARRY_USAGE}
@@ -304,6 +307,7 @@ ${HUNT_USAGE.replace(/^/gm, '  ')}
 ${Object.values(MAP_USAGE).map((usage) => `  ${usage}`).join('\n')}
   ${SEND_USAGE}
   ${MAILBOX_USAGE}
+  ${WAITING_USAGE}
   ${ANSWERED_USAGE}
   presence beat <work-unit> <phase> <topic>
   presence clear <work-unit> <phase> <topic>
@@ -438,7 +442,7 @@ ${SCRATCH_USAGE.replace(/^/gm, '  ')}
   render map <work-unit>.<topic>
   render decided <work-unit>.<topic> [--file <payload.json>] [--calls] [--alone]
   render decided-strike <work-unit>.<topic> [--page]
-  render wait-agents <work-unit>.<topic>   (empty when no agent of the topic is running)
+  render wait-agents <work-unit>.<topic>   (empty when no agent of the topic but its closing pass's reader is running)
   render start-this-work [--file <payload.json>]
   render approve-map <work-unit> [--file <payload.json> | --sweep]
   render approve-map-strike <work-unit>
@@ -488,7 +492,7 @@ ${SCRATCH_USAGE.replace(/^/gm, '  ')}
   render triage [--file <pick.json>]
   render archived [--file <pick.json>]
   render archived-item --path <archived path> [--file <pick.json>]
-  render convergence <wu>.<topic> [--asked]
+  render convergence <wu>.<topic>
   render roadmap
   render roadmap-harvest --file <items.json>
   render matrix
@@ -540,17 +544,19 @@ function runManifest(call, argv) {
 // ledger — the project's stream of questions, findings and decisions. Each
 // write verb (domain/ledger-write.cjs) appends one event and commits the
 // ledger to the state branch: its content as JSON on stdin, its links as
-// flags naming entries by short id. A write holds the writer lock itself,
-// never runCli's: around its fold of the ledger, the append and the commit
-// alone, so what its request alone refuses never waits on a peer. Each read
-// verb (domain/ledger-read.cjs) answers a projection of the ledger as JSON,
-// holding no lock but `shown`, which holds the last-looked mark's, in the
-// cache. The late one-decision check (domain/ledger-late-check.cjs) is
-// boot's detached job, taking the lock for each result it records. `carry`
-// (domain/ledger-carry.cjs) is the migration's, a topic's whole record
-// appended in one write under the lock it takes itself; so is `settle`
-// (domain/ledger-settle.cjs), the session passing a record a late verifier
-// round still finds against, which writes beside the record alone.
+// flags naming entries by short id; `state` (domain/ledger-states.cjs)
+// appends a line for each open question it names, where it stands in the
+// talk. A write holds the writer lock itself, never runCli's: around its fold
+// of the ledger, the append and the commit alone, so what its request alone
+// refuses never waits on a peer. Each read verb (domain/ledger-read.cjs)
+// answers a projection of the ledger as JSON, holding no lock but `shown`,
+// which holds the last-looked mark's, in the cache. The late one-decision
+// check (domain/ledger-late-check.cjs) is boot's detached job, taking the
+// lock for each result it records. `carry` (domain/ledger-carry.cjs) is the
+// migration's, a topic's whole record appended in one write under the lock it
+// takes itself; so is `settle` (domain/ledger-settle.cjs), the session
+// passing a record a late verifier round still finds against, which writes
+// beside the record alone.
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */
@@ -559,10 +565,11 @@ function runLedger(call, argv) {
   try {
     if (READ_VERBS.includes(verb)) respond(call, readLedgerVerb(call.cwd, verb, rest));
     else if (WRITE_VERBS.includes(verb)) respond(call, writeLedger(call.cwd, verb, rest, call.stdin));
+    else if (verb === STATE_VERB) respond(call, stateLedger(call.cwd, rest));
     else if (verb === LATE_CHECK_VERB) respond(call, lateCheck(call.cwd, rest));
     else if (verb === CARRY_VERB) respond(call, carryRecord(call.cwd, rest));
     else if (verb === SETTLE_VERB) respond(call, settleRecord(call.cwd, rest, call.stdin));
-    else throw new Error(`Usage: engine ledger <${[...WRITE_VERBS, ...READ_VERBS, LATE_CHECK_VERB, CARRY_VERB, SETTLE_VERB].join('|')}> …\n${LEDGER_USAGE}\n${LEDGER_READ_USAGE}\n${LATE_CHECK_USAGE}\n${CARRY_USAGE}\n${SETTLE_USAGE}`);
+    else throw new Error(`Usage: engine ledger <${[...WRITE_VERBS, STATE_VERB, ...READ_VERBS, LATE_CHECK_VERB, CARRY_VERB, SETTLE_VERB].join('|')}> …\n${LEDGER_USAGE}\n${STATE_USAGE}\n${LEDGER_READ_USAGE}\n${LATE_CHECK_USAGE}\n${CARRY_USAGE}\n${SETTLE_USAGE}`);
   } catch (err) {
     failJson(call, err);
   }
@@ -628,7 +635,7 @@ function runPerson(call, argv) {
 // convergence — the person's answer on the offer to settle the rest of a
 // topic (domain/convergence.cjs): `accept` logs it in the trust log, under
 // that log's own lock; `decline` keeps it in the topic's cache, which the
-// state ignores; each only on the person's answer as the gate recorded it.
+// state ignores; each only on an offer the conversation said in the talk.
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */
@@ -946,7 +953,8 @@ function runInvestigation(call, argv) {
 //
 // Heartbeats ride the self-referential verbs — the session acting on its own
 // topic: `answered` (taking a message out of its own mailbox), and `mailbox`
-// (the loop checks it every turn, so a turn with no writes still registers).
+// and `waiting` (the loop checks one at a break, so a turn with no writes
+// still registers).
 // `send` never beats — delivery acts on the TARGET topic from the origin's
 // session, and a beat there would stamp the origin process onto a topic it
 // does not hold. Nor do `cancel` or `reactivate`: those are analysis and
@@ -1132,6 +1140,14 @@ function runTopic(call, argv) {
       respond(call, mailbox);
       return;
     }
+    if (command === 'waiting') {
+      const [workUnit, topic] = rest;
+      if (!workUnit || !topic || rest.length !== 2) throw new Error(`Usage: engine ${WAITING_USAGE}`);
+      const waiting = topicWaiting(call.cwd, workUnit, topic);
+      refreshQuietly(call.cwd, workUnit, /** @type {string} */ (mailPhaseOf(call.cwd, workUnit)), topic);
+      respond(call, waiting);
+      return;
+    }
     if (command === 'send') {
       const { opts, positional } = parseArgs(rest);
       const [workUnit, topic] = positional;
@@ -1166,7 +1182,7 @@ function runTopic(call, argv) {
       return;
     }
     if (!UNIT_VERBS.includes(command)) {
-      throw new Error(`Usage: engine topic <send|cancel|reactivate|postpone|mailbox|answered|${Object.keys(MAP_VERBS).join('|')}> <work-unit> … — its forms: engine help topic`);
+      throw new Error(`Usage: engine topic <send|cancel|reactivate|postpone|mailbox|waiting|answered|${Object.keys(MAP_VERBS).join('|')}> <work-unit> … — its forms: engine help topic`);
     }
     const [workUnit, phase, topic] = rest;
     if (!workUnit || !phase || !topic || rest.length !== 3) {
@@ -1411,9 +1427,9 @@ function runSpec(call, argv) {
 /** @param {Call} call @param {string[]} argv */
 function runChecklist(call, argv) {
   const [verb, ...rest] = argv;
-  const { opts, positional } = parseArgs(rest);
+  const { opts, flags, positional } = parseArgs(rest, CHECKLIST_BOOLEANS);
   try {
-    respond(call, runChecklistVerb(call.cwd, verb, positional, opts));
+    respond(call, runChecklistVerb(call.cwd, verb, positional, opts, flags));
   } catch (err) {
     failJson(call, err);
   }
@@ -2019,14 +2035,15 @@ function runGate(call, argv) {
 // raise — a call Claude has a lean on, answering a question or replacing a
 // decision, put through the decision point and, where it asks, sealed in the
 // conversation and drawn (domain/raise.cjs, its screen
-// domain/projections/raise.cjs), or, where it proceeds, landed as Claude's,
-// or, where it checks, nothing drawn —
-// answering once its rows' one-decision checks have; with --fact, a fact
-// only the person holds, always sealed and drawn; in the build, parking its
-// task where it asks; `show` draws a sealed raise again; `answer` records
-// the person's answer to it, a keep of the decision among them; `draw`
-// raises a question waiting in the build, `aside` sets questions aside and
-// `waiting` lists a unit's (domain/questions.cjs).
+// domain/projections/raise.cjs) — in a topic's discussion put in the talk,
+// its ways answered for Claude to say — or, where it proceeds, landed as
+// Claude's, or, where it checks, nothing drawn — answering once its rows'
+// one-decision checks have; with --fact, a fact only the person holds, always
+// sealed and drawn; in the build, parking its task where it asks; `show`
+// draws a sealed raise again; `answer` records the person's answer to it, a
+// keep of the decision among them; `draw` raises a question waiting in the
+// build, `aside` sets questions aside and `waiting` lists a unit's
+// (domain/questions.cjs).
 // ---------------------------------------------------------------------------
 
 /** @param {Call} call @param {string[]} argv */
@@ -2034,7 +2051,7 @@ async function runRaiseDraw(call, argv) {
   try {
     const drawn = await drawRaise(call.cwd, argv, call.stdin);
     if (drawn.decision === 'proceed') {
-      respond(call, { decision: drawn.decision, reason: drawn.reason, ...drawn.landed });
+      respond(call, { decision: drawn.decision, reason: drawn.reason, always: drawn.always, ...drawn.landed });
       return;
     }
     if ('parked' in drawn) {
@@ -2042,12 +2059,17 @@ async function runRaiseDraw(call, argv) {
       return;
     }
     if (drawn.decision === 'check') {
-      respond(call, { decision: drawn.decision, reason: drawn.reason, ...(drawn.warnings.length > 0 ? { warnings: drawn.warnings } : {}) });
+      respond(call, { decision: drawn.decision, reason: drawn.reason, always: drawn.always, ...(drawn.warnings.length > 0 ? { warnings: drawn.warnings } : {}) });
       return;
     }
-    const { decision, reason, seal, redrawn, warnings } = drawn;
+    const { decision, reason, always, seal, redrawn, warnings } = drawn;
+    const said = { decision, reason, always, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) };
+    if (seal.talk) {
+      respond(call, { ...said, ...talkedRaise(seal) });
+      return;
+    }
     const screen = raiseScreenOf(call.cwd, seal);
-    respond(call, { decision, reason, raise: seal.id, redrawn, ...(warnings.length > 0 ? { warnings } : {}) });
+    respond(call, said);
     respondSections(call, screen);
   } catch (err) {
     failJson(call, err);
@@ -2057,6 +2079,10 @@ async function runRaiseDraw(call, argv) {
 /** @param {Call} call @param {string[]} argv */
 function runRaiseShow(call, argv) {
   const { seal, technical } = showRaise(argv);
+  if (seal.talk) {
+    respond(call, { raise: seal.id, ...talkedRaise(seal, { technical }) });
+    return;
+  }
   const screen = raiseScreenOf(call.cwd, seal, { technical });
   respond(call, { raise: seal.id });
   respondSections(call, screen);
@@ -2073,9 +2099,9 @@ function runRaiseDrawParked(call, argv) {
 
 /** @param {Call} call @param {string[]} argv */
 function runRaiseAnswer(call, argv) {
-  const { answered, reveal } = answerRaise(call.cwd, argv, call.stdin);
+  const { answered, screen } = answerRaise(call.cwd, argv, call.stdin);
   respond(call, answered);
-  if (reveal !== null) respondSections(call, reveal);
+  if (screen !== null) respondSections(call, screen);
 }
 
 /** @param {Call} call @param {string[]} argv @returns {void|Promise<void>} */
@@ -2551,7 +2577,7 @@ function runHandoff(call, argv) {
   }
 }
 
-const RENDER_FLAGS = ['warn', 'from-system', 'content-only', 'calls', 'sweep', 'page', 'revised', 'asked', 'alone'];
+const RENDER_FLAGS = ['warn', 'from-system', 'content-only', 'calls', 'sweep', 'page', 'revised', 'alone'];
 // The flags a surface takes more than once, each value its own, by surface:
 // every other surface takes each flag once.
 /** @type {Record<string, string[]>} */
@@ -2733,7 +2759,7 @@ const COMMANDS = Object.freeze({
 // and its commit alone, its question and reads taking none; an `asset` link holds it as a
 // `ledger` write does, and a spike around taking its number; `presence`,
 // `session label`, `repair`, `cleanup` and `resume`, and the hold
-// `topic mailbox` refreshes write only the session files the state ignores,
+// `topic mailbox` and `topic waiting` refresh write only the session files the state ignores,
 // as `enter` does beside its start; a conversation's folder is outside the
 // project; `gate` writes the trust log, under its own lock, and the
 // conversation's folder; `scratch` lays out and takes apart a reviewer's
@@ -2764,7 +2790,7 @@ const WRITER_LOCK_EXEMPT = /** @type {Readonly<Record<string, '*'|string[]>>} */
   code: '*',
   render: '*',
   handoff: '*',
-  topic: ['mailbox'],
+  topic: ['mailbox', 'waiting'],
   roadmap: ['state'],
   inbox: ['capture'],
   session: ['label', 'repair', 'cleanup', 'resume'],

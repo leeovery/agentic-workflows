@@ -90,7 +90,7 @@ const world = fixtureFrom('sweep-', (dir) => {
   made.kind = ask('note-model', 'What is a note?');
   made.text = decide('note-model', made.kind, 'Plain text with a title.');
   made.font = ask('note-model', 'Which font does a note show?');
-  made.system = decide('note-model', made.font, 'The system font.', UNIT, { ...MADE, given: 'dont-care' });
+  made.system = ledgerHelpers(() => dir).handedOver(`${UNIT}.discussion.note-model`, { answers: made.font, text: 'The system font.', why: 'Because.', given: 'dont-care' });
   made.where = ask('storage-and-sync', 'Where do notes live?');
   made.folder = decide('storage-and-sync', made.where, 'A folder the person picks.\nEach note one file.');
   made.files = write('find', `${UNIT}.discovery`, [], { ...MADE, text: 'Notes are files on disk today.', how: 'read in the code', known: 'read' }).id;

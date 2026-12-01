@@ -23,9 +23,9 @@
 // mail — a topic's, and each of a cancelled unit's topics' but a postponed
 // one's — moved to the inbox as ideas, the receipt counting them (10.S11);
 // and `render
-// send-report`, the send report ending with the command that opens the
-// target (10.3.4, 27.S4). The waiting mail raised at a topic's opening is
-// test-engine-enter.cjs's, a closed decided worked afresh after a reopen
+// send-report`, the send report saying where the message landed
+// (10.3.4, 27.S4). The waiting mail an investigation's opening draws
+// is test-engine-enter.cjs's, a closed decided worked afresh after a reopen
 // test-engine-checklist.cjs's. What a message changes in the decisions it
 // touches is the ledger's: a moved question's standing on the maps is
 // test-engine-ledger-map.cjs's (9.S17); another topic's same answer leaving the owner's entry to stand
@@ -522,14 +522,12 @@ describe('render send-report (10.3.4)', () => {
   /** The report for a send's response. @param {string} address @param {Record<string, any>} res */
   const report = (address, res) => output(dir, ['render', 'send-report', address, '--sent', res.message_path ?? res.inbox_path]);
 
-  it('says where the message landed, its title beneath, and ends with the command that opens the target (10.S1, 27.S4)', () => {
+  it('says where the message landed, its title beneath, and no command: the person stays in the conversation they sent it from (10.S1, 27.S4)', () => {
     assert.strictEqual(report(`${EPIC}.commercialization`, send(EPIC, 'commercialization', 'lost-key')), [
       '=== DISPLAY: send report (emit verbatim as a text code block (```text fence) — do not stop; continue as the skill instructs) ===',
       'Sent to Commercialization, on Fumi',
       '  The licence window carries a "Lost your key?" link',
       '  ↳ Waiting in its mailbox, with my reasoning',
-      '',
-      `/ledger ${EPIC} commercialization`,
       '',
     ].join('\n'));
   });

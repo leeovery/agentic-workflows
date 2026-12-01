@@ -6,9 +6,17 @@
 // back into the conversation by the unit's Continue, decided over a concluded
 // experiment and on to its specification; the question on the map an
 // experiment measures, and its report reaching the topic as a message once
-// that question closed, the topic held from its spec until it is read; and
+// that question closed, the close waiting on it while it is out, the
+// message taken in as any report is, a measured finding citing it, and
+// answered by the question it measured; a result reported on a question
+// still open and not yet taken in, which the handover reads before raising
+// that question, or which the person settles first, asking to close
+// reading it first and the break taking it in; and
 // the laboratory left for the menu landing on the start menu, never the
-// laboratory again. An epic's are test-pipeline-simulation-experiments.cjs's.
+// laboratory again. Each spawn is handed over as the discussion hands it —
+// its problem, the record, the log, then the spawn gate — and a result is
+// taken in at the next entry, a measured finding citing the report. An
+// epic's are test-pipeline-simulation-experiments.cjs's.
 //
 // Layer: simulation. World: the project every scenario starts from
 // (pipeline-world.cjs), a copy per scenario; each replays the engine calls
@@ -20,19 +28,21 @@ require('./hermetic-env.cjs');
 
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs');
 const path = require('path');
 const {
-  Sim, sessionLog, continueUnit, startMenu, handoffEntry, enterEntry, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, DECIDED_ITEMS,
+  Sim, sessionLog, continueUnit, startMenu, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, topicEntered, experimentHanded, resultTakenIn, settledEach, closingPass, payloadWritten, aBreak, askedToClose,
 } = require('./pipeline-world.cjs');
+const { leaningCall } = require('./ledger-world.cjs');
 
 /**
- * The now-or-later gate after a spawn, answered `pick`: its next.
- * @param {Sim} sim @param {string} wu @param {string} id @param {'y'|'l'} pick
+ * An experiment handed over on the feature's question `question`, and the
+ * spawn gate it shows answered `pick`: what the create answered, and the
+ * gate's next.
+ * @param {Sim} sim @param {string} wu @param {string} question @param {string} slug @param {'y'|'l'} pick
  */
-function spawnGate(sim, wu, id, pick) {
-  sim.render(['experiment-spawn-gate', `${wu}.discussion.${wu}`, '--id', id], { expect: 'content' });
-  return answerGate(sim, 'experiment spawn gate', '--pick', pick).next;
+function spawned(sim, wu, question, slug, pick) {
+  const made = experimentHanded(sim, wu, wu, question, slug);
+  return { made, next: answerGate(sim, 'experiment spawn gate', '--pick', pick).next };
 }
 
 /** The laboratory's leave, an end's next once its series has nothing left to work: the unit's Continue. @param {Sim} sim @param {string} wu @param {{next: import('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs').Next}} ended */
@@ -65,14 +75,8 @@ describe('pipeline simulation: experiments, in a feature', () => {
     const wu = 'frame-rate';
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Frame pacing', '--session-log-file', sessionLog(sim, wu)]);
     continueUnit(sim, wu);
-    handoffEntry(sim, wu, 'discussion', wu);
-    enterEntry(sim, wu, 'discussion', wu);
-    sim.write(`.ledger/${wu}/topics/${wu}/log.md`, `# Discussion — ${wu}\n`);
-    for (const slug of ['vsync-cost', 'jank-budget']) {
-      sim.run(['experiment', 'create', wu, wu, '--slug', slug, '--from', 'discussion', '--question', askedOn(sim, wu, wu, `What does ${slug} settle?`),
-        '--problem', sim.write(`.ledger/.cache/${wu}/discussion/${wu}/problem.md`, `# Problem — ${slug}\n`)]);
-    }
-    assert.deepStrictEqual(spawnGate(sim, wu, 'E2', 'l'), { kind: 'continue' });
+    topicEntered(sim, wu, wu);
+    for (const slug of ['vsync-cost', 'jank-budget']) assert.deepStrictEqual(spawned(sim, wu, askedOn(sim, wu, wu, `What does ${slug} settle?`), slug, 'l').next, { kind: 'continue' });
     // 24.S18: put off for later, the laboratory is reached by the feature's
     // Continue while a record waits unrun.
     assert.strictEqual(continueUnit(sim, wu).text, `Invoke \`/ledger-experiment-process feature ${wu} ${wu}\`.`);
@@ -102,35 +106,32 @@ describe('pipeline simulation: experiments, in a feature', () => {
     const wu = 'render-path';
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Rendering decisions', '--session-log-file', sessionLog(sim, wu)]);
     continueUnit(sim, wu);
-    handoffEntry(sim, wu, 'discussion', wu);
-    enterEntry(sim, wu, 'discussion', wu);
-    sim.write(`.ledger/${wu}/topics/${wu}/log.md`, `# Discussion — ${wu}\n`);
+    topicEntered(sim, wu, wu);
 
     // The spawn holds the conversation behind its evidence: the unit's
-    // Continue goes to the laboratory until the wait releases — the
-    // now-and-later exits land on the same state.
+    // Continue goes to the laboratory until the wait releases. 24.S18:
+    // worked now, the spawn gate's yes hands off to the laboratory, which
+    // starts in a fresh context.
     const budget = askedOn(sim, wu, wu, 'What frame budget do we hold to?');
-    const e1 = sim.run(['experiment', 'create', wu, wu, '--slug', 'frame-budget', '--from', 'discussion', '--question', budget,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/${wu}/problem.md`, '# Problem — frame budget\n')]);
-    assert.ok(fs.existsSync(path.join(e1.dir, 'problem.md')), 'the spawn installs the problem statement');
-    sim.refuses(['ledger', 'decide', `${wu}.discussion.${wu}`, '--answers', budget], /is measured by experiment E1, still running/, null,
-      JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: '60fps.', why: 'A guess.' }));
-
-    // 24.S18: worked now, the spawn gate's yes hands off to the
-    // laboratory, which starts in a fresh context.
-    follow(sim, spawnGate(sim, wu, 'E1', 'y'));
-    assert.strictEqual(labEntry(sim, wu, wu, 'E1'), 'E1');
+    const e1 = spawned(sim, wu, budget, 'frame-budget', 'y');
+    follow(sim, e1.next);
+    assert.strictEqual(labEntry(sim, wu, wu, e1.made.id), 'E1');
     sim.run(['experiment', 'advance', wu, wu, 'E1']);
     sim.run(['experiment', 'approve', wu, wu, 'E1']);
     sim.run(['experiment', 'advance', wu, wu, 'E1']);
     sim.run(['experiment', 'runs', wu, wu, 'E1', '--file', sim.write(`.ledger/.cache/${wu}/experiment/${wu}/E1-runs.json`,
       JSON.stringify([{ condition: 'a full scroll', of: 3, values: [16.1, 16.4, 15.9], unit: 'ms' }]))]);
+    sim.write(path.relative(sim.dir, path.join(e1.made.dir, 'report.md')), '# Report — E1\n\n## Results\n\nA full scroll holds 16 ms.\n');
     const concluded = sim.run(['experiment', 'conclude', wu, wu, 'E1', '--verdict', 'budget holds at 60fps']);
 
     // The series has nothing left to work: the conclusion's next is the
-    // laboratory's leave, the unit's Continue, back into the conversation.
+    // laboratory's leave, the unit's Continue, back into the conversation,
+    // whose entry names the report not yet taken in; taken in, it is a
+    // measured finding citing the report, which the question it measured is
+    // settled on.
     assert.strictEqual(leaveTheLab(sim, wu, concluded), `/ledger-discussion-process feature ${wu}`);
-    handoffEntry(sim, wu, 'discussion', wu);
+    const { waiting: { experiments: [{ report }] } } = topicEntered(sim, wu, wu);
+    const measured = resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
 
     // A second spawn holds the conversation again; the record's abandon, the
     // conversation's own for one no one will run, is the release — the wait
@@ -139,10 +140,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     // feature's topic is its work unit, so the topic-level cancel is the
     // epic's; the work-unit cancel abandons a feature whole.
     const latency = askedOn(sim, wu, wu, 'What input latency do we hold to?');
-    sim.run(['experiment', 'create', wu, wu, '--slug', 'input-latency', '--from', 'discussion', '--question', latency,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/${wu}/problem.md`, '# Problem — input latency\n')]);
-    sim.refuses(['ledger', 'decide', `${wu}.discussion.${wu}`, '--answers', latency], /is measured by experiment E2, still running/, null,
-      JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'What 60fps leaves.', why: 'A guess.' }));
+    spawned(sim, wu, latency, 'input-latency', 'l');
     const dropped = sim.run(['experiment', 'abandon', wu, wu, 'E2', '--reason', 'settled by E1']);
     assert.deepStrictEqual([dropped.released_waits, dropped.next], [[{ phase: 'discussion', released: ['E2'], remaining: [] }], { kind: 'continue' }]);
     assert.strictEqual(sim.manifest(wu).phases.experiment.items[wu].experiments.E2.reason, 'settled by E1');
@@ -153,47 +151,102 @@ describe('pipeline simulation: experiments, in a feature', () => {
     // The conversation writes what the experiments settled, then, decided
     // over them, the feature goes on to its specification — no conclusion
     // routes it back.
-    for (const [question, text] of [[budget, '60fps.'], [latency, 'What 60fps leaves.']]) claudeDecides(sim, wu, wu, question, text);
+    sim.run(['ledger', 'decide', `${wu}.discussion.${wu}`, '--answers', budget, '--relies-on', measured], null,
+      JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: '60fps.', why: 'E1 measured it.' }));
+    claudeDecides(sim, wu, wu, latency, 'What 60fps leaves.');
     intoTheSpec(sim, wu);
   });
 
-  it('the question an experiment measures: waiting on the map while it runs, held from Claude\'s close, and once the person closed it first, the topic held from its spec until the report, a message, is read', () => {
+  it('the question an experiment measures, closed by the person first, the rest handed over with nothing open: the close refused for the experiment still out, the talk carrying on while it runs, then its report, a message, taken in at a break, and the topic closed into its spec, another closing pass taken', async () => {
     const wu = 'cold-start';
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Launch time', '--session-log-file', sessionLog(sim, wu)]);
     continueUnit(sim, wu);
-    handoffEntry(sim, wu, 'discussion', wu);
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     const at = `${wu}.discussion.${wu}`;
-    const made = { by: 'claude', who_moved_whom: 'none' };
+    const person = { by: 'person', who_moved_whom: 'none' };
     const ledger = (/** @type {string[]} */ args, /** @type {Record<string, unknown>} */ content) => sim.run(['ledger', ...args], null, JSON.stringify(content)).id;
 
-    // The spawn names the map's question it measures; the oracle holds the
-    // map's waiting mark to the record after every call.
-    const budget = ledger(['ask', at], { ...made, text: 'What launch time do we hold to?' });
-    const e1 = sim.run(['experiment', 'create', wu, wu, '--slug', 'launch-budget', '--from', 'discussion', '--question', budget,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/${wu}/problem.md`, '# Problem — launch budget\n')]);
-    sim.refuses(['ledger', 'decide', at, '--answers', budget], /is measured by experiment E1, still running/, null,
-      JSON.stringify({ ...made, text: 'Under a second.', why: 'It feels instant.' }));
+    // The spawn names the map's question it measures, worked later in a
+    // conversation of the laboratory's own; the oracle holds the map's
+    // waiting mark to the record after every call.
+    const budget = ledger(['ask', at], { by: 'claude', who_moved_whom: 'none', text: 'What launch time do we hold to?' });
+    const e1 = spawned(sim, wu, budget, 'launch-budget', 'l');
+    const lab = sim.session('lab');
+    lab.run(['enter', 'experiment', wu, wu, '--record', e1.made.id]);
+    for (const step of ['advance', 'approve', 'advance']) lab.run(['experiment', step, wu, wu, e1.made.id]);
 
-    // The laboratory runs while the person closes the question themselves:
-    // the topic does not close into its spec while the experiment is out,
-    // its report owed (11.2.1). Once concluded, the report reaches the topic
-    // as a message; raised and answered there, the topic closes into its
-    // spec.
-    follow(sim, spawnGate(sim, wu, 'E1', 'y'));
-    labEntry(sim, wu, wu, 'E1');
-    for (const step of ['advance', 'approve', 'advance']) sim.run(['experiment', step, wu, wu, 'E1']);
-    ledger(['decide', at, '--answers', budget], { by: 'person', who_moved_whom: 'none', text: 'Under a second.', why: 'It feels instant.' });
-    for (const item of DECIDED_ITEMS) sim.run(['checklist', 'done', 'decided', wu, wu, item]);
-    sim.refuses(['checklist', 'close', 'decided', wu, wu], /^checklist close: cold-start's experiment E1 is still out — the topic closes once each has concluded or been abandoned/);
-    sim.write(path.relative(sim.dir, path.join(e1.dir, 'report.md')), '# Report — E1\n\nCold launch lands at 0.8 s.\n');
-    const concluded = sim.run(['experiment', 'conclude', wu, wu, 'E1', '--verdict', 'under a second holds']);
-    assert.strictEqual(concluded.report_sent.topic, wu, 'the question closed where it was asked, so the report goes back there');
-    assert.ok(fs.existsSync(concluded.report_sent.message_path), 'the report waits in the topic\'s mailbox');
-    const report = path.basename(concluded.report_sent.message_path, '.md');
-    const raised = ledger(['ask', at], { by: 'claude', who_moved_whom: 'none', text: 'Does the report change the budget?' });
-    sim.run(['topic', 'answered', wu, wu, report, '--entry', raised]);
-    ledger(['decide', at, '--answers', raised], { by: 'person', who_moved_whom: 'none', text: 'No — 0.8 s holds it.', why: 'The report measured it.' });
+    // The person closes the question themselves and hands the rest over:
+    // nothing is left open to settle, so the topic goes to its close, which
+    // the experiment still out refuses (11.2.1); the talk takes it, and they
+    // wait on it. Once concluded, its report reaches the topic as a message,
+    // taken in at a break: it asks no question, the report's result a
+    // measured finding citing it, weighed against their decision, which it
+    // bears out, and the message answered by the question it measured;
+    // nothing then holds the close, and the topic closes into its spec.
+    ledger(['decide', at, '--answers', budget], { ...person, text: 'Under a second.', why: 'It feels instant.' });
+    await settledEach(sim, wu, wu, { handed: 'all' });
+    closingPass(sim, wu, wu);
+    payloadWritten(sim, wu, wu, { lines: [], candidates: [] });
+    sim.refuses(['checklist', 'close', 'decided', wu, wu], /experiment E1 is still out/);
+    const report = path.join(e1.made.dir, 'report.md');
+    lab.write(path.relative(sim.dir, report), '# Report — E1\n\n## Results\n\nCold launch lands at 0.8 s.\n');
+    lab.run(['experiment', 'conclude', wu, wu, e1.made.id, '--verdict', 'under a second holds']);
+    const { mail: [sent] } = aBreak(sim, wu, wu);
+    resultTakenIn(sim, wu, wu, report);
+    sim.run(['topic', 'answered', wu, wu, path.basename(sent, '.md'), '--entry', budget]);
+    intoTheSpec(sim, wu);
+  });
+
+  it('a reported result not yet taken in: the handover reads it first, a measured finding citing it, before the question it measured is raised; that question, no longer waiting on its result, is settled with the rest, and the topic closes into its spec', async () => {
+    const wu = 'warm-start';
+    const at = `${wu}.discussion.${wu}`;
+    sim.run(['workunit', 'create', wu, 'feature', '--description', 'Warm launch time', '--session-log-file', sessionLog(sim, wu)]);
+    continueUnit(sim, wu);
+    topicEntered(sim, wu, wu);
+    const shape = askedOn(sim, wu, wu, 'What does warm launch cover?');
+    sim.run(['ledger', 'decide', at, '--answers', shape], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'A relaunch from memory.', why: 'The person said so.' }));
+
+    // The experiment, worked later in the laboratory's own conversation,
+    // reports on the question while it is still open.
+    const budget = askedOn(sim, wu, wu, 'What warm launch time do we hold to?');
+    const e1 = spawned(sim, wu, budget, 'warm-budget', 'l');
+    const lab = sim.session('lab');
+    lab.run(['enter', 'experiment', wu, wu, '--record', e1.made.id]);
+    for (const step of ['advance', 'approve', 'advance']) lab.run(['experiment', step, wu, wu, e1.made.id]);
+    lab.write(path.relative(sim.dir, path.join(e1.made.dir, 'report.md')), '# Report — E1\n\n## Results\n\nWarm launch lands at 0.3 s.\n');
+    lab.run(['experiment', 'conclude', wu, wu, e1.made.id, '--verdict', 'a third of a second holds']);
+
+    // Before a break takes the result in, the person hands the rest over:
+    // the settling reads the result first, then raises the question it
+    // measured, which waits on nothing now, and the topic goes to its close.
+    const call = { ...leaningCall('Under half a second.', 'Under a second.'), question: 'What warm launch time do we hold to?' };
+    const { read: [measured], raised } = await settledEach(sim, wu, wu, { handed: 'all', calls: { [budget]: call } });
+    assert.ok(measured !== undefined && raised[budget] !== undefined, 'the result is read before its question is raised');
+    intoTheSpec(sim, wu);
+  });
+
+  it('a result reported on a question the person closes before a break takes it in: asking to close reads what waits first, and the result is the break\'s one item, taken in and weighed against their decision; asked again, nothing waits, and the topic closes into its spec', () => {
+    const wu = 'cold-sync';
+    const at = `${wu}.discussion.${wu}`;
+    sim.run(['workunit', 'create', wu, 'feature', '--description', 'Sync on launch', '--session-log-file', sessionLog(sim, wu)]);
+    continueUnit(sim, wu);
+    topicEntered(sim, wu, wu);
+    const budget = askedOn(sim, wu, wu, 'How long may sync hold the launch?');
+    const e1 = spawned(sim, wu, budget, 'sync-hold', 'l');
+    const lab = sim.session('lab');
+    lab.run(['enter', 'experiment', wu, wu, '--record', e1.made.id]);
+    for (const step of ['advance', 'approve', 'advance']) lab.run(['experiment', step, wu, wu, e1.made.id]);
+    lab.write(path.relative(sim.dir, path.join(e1.made.dir, 'report.md')), '# Report — E1\n\n## Results\n\nSync holds the launch 0.2 s.\n');
+    lab.run(['experiment', 'conclude', wu, wu, e1.made.id, '--verdict', 'a fifth of a second']);
+
+    // The person settles the question in the talk before a break takes the
+    // result in, and asks to close: what waits is read first, and the result
+    // is the break's one item, taken in and weighed against their decision,
+    // which it bears out. Asked again, nothing waits: the close, into the spec.
+    sim.run(['ledger', 'decide', at, '--answers', budget], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'No more than half a second.', why: 'It must feel instant.' }));
+    const { experiments: [{ report }] } = askedToClose(sim, wu, wu);
+    resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
+    assert.deepStrictEqual(askedToClose(sim, wu, wu).experiments, [], 'nothing waits once the result is taken in');
     intoTheSpec(sim, wu);
   });
 });

@@ -52,7 +52,7 @@ Work comes in four shapes, each with a pipeline sized to it. An epic has many to
 | Bugfix | Discovery → Investigation → Specification → Implementation → Review |
 | Quick-fix | Discovery → Implementation → Review (on request) |
 
-**Discussion.** Each topic gets a conversation of its own. Claude pushes back, finds the questions nobody has answered yet, and records each decision as it's made. When a decision rests on a number nobody has measured, the discussion can run an experiment, designed before it runs. [Discussion](docs/discussion.md)
+**Discussion.** Each topic gets a conversation of its own. Claude pushes back, finds the questions nobody has answered yet, and records what the talk settles at its natural pauses. When a decision rests on a number nobody has measured, the discussion can run an experiment, designed before it runs. [Discussion](docs/discussion.md)
 
 **The spec.** The decided topics become one spec, every statement citing the ledger entries it comes from. It's cut into phases, and you approve it at its last step, ready to build. There you pick how the build runs. Auto runs on its own and stops only for what needs you; step also stops after each task for you to try it. [Specification](docs/specification.md)
 

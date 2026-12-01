@@ -147,6 +147,6 @@ describe('a decision from before Ledger, the person\'s by its line (21.6.16)', (
       'ask', { key: 'keep', name: 'Keep it as decided', text: CARRIED, notice: 'the build changes the code to match' },
       'ask', { key: 'keep', name: 'Keep it as it stands', text: SIZED, notice: 'nothing changes' },
     ]);
-    assert.ok(drifted.sections.includes('Keep it as decided'), 'the screen draws the keep row as sealed');
+    assert.deepStrictEqual(drifted.res.ways.at(-1), { pick: '3', name: 'Keep it as decided', text: CARRIED, notice: 'the build changes the code to match' }, 'the talk puts the keep row as sealed, last');
   });
 });

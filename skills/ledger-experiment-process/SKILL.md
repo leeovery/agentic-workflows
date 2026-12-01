@@ -36,7 +36,9 @@ A refusal names the way on: say it in a line. Where another session holds the la
 
 Then read what the DATA names. Its `experiment`, `status` and `folder` are the experiment this conversation works, `{id}` and `{folder}` below. Read its `problem`, its `design` and its `report` where written, and the documents in each `split`'s folder. Until the design is approved, the design is built on the spawning topic: read its `topic record`, its `topic log`, its `brief`, and for a unit's one topic each `discovery log` and `seed`. They are inherited ground, never a list of questions to ask again. From the approval, the record's own documents are the ground, never the conversation's memory.
 
-Where a `split` is live, the run is part way through its splits. Load **[splitting.md](references/splitting.md)** and follow its instructions as written.
+Where a `split` is live, the run is part way through its splits.
+
+Load **[splitting.md](references/splitting.md)** and follow its instructions as written.
 
 Then say in your own words, in a line, which experiment this is and where it stands, and carry on from there.
 
@@ -46,7 +48,9 @@ An experiment walks conceived, designed, approved, running, and then concluded o
 
 ### The Design
 
-The conversation does the designing: the exact question and the decision it feeds, the prediction and why, the rule that settles it, and how it will be measured, which is the method, the instruments and their versions, the sample, the environment and the shape the run will take. Depth scales with the problem, a few lines a section for a ten-minute local test and pages for a multi-day run, but the skeleton never scales away. Load **[design-template.md](references/design-template.md)** and follow its instructions as written.
+The conversation does the designing: the exact question and the decision it feeds, the prediction and why, the rule that settles it, and how it will be measured, which is the method, the instruments and their versions, the sample, the environment and the shape the run will take. Depth scales with the problem, a few lines a section for a ten-minute local test and pages for a multi-day run, but the skeleton never scales away.
+
+Load **[design-template.md](references/design-template.md)** and follow its instructions as written.
 
 - **One primary question.** Anything else measured is labelled secondary. A second primary question is another experiment.
 - **A pre-registered rule**, "if X, we do A; if Y, B", concrete enough for a third party to apply to the results without judgment.
@@ -89,7 +93,7 @@ Once results are visible, the design is frozen for good. A flaw found then goes 
 
 Complete the report: the reading, kept apart from the results it reads; the conclusion, applying the pre-registered rule, which branch fired and what it triggers, never a fresh judgment; and how to reproduce the run. A measure thought of after seeing the data is labelled exploratory: it can motivate the next experiment, never settle this one. A disproven hypothesis is examined run first, since only a clean run indicts the belief. A parent's conclusion brings its splits' verdicts together.
 
-Walk the person through what was measured and what the rule says it means, then record the verdict, the conclusion's one line, with `experiment conclude`. Say in a line where the result goes: a split's to its parent, whose conclusion brings it in; the series' own back to the spawning conversation, which takes it in when it next opens, or, where the response's `report_sent` names a topic, into that topic's mail, reopening it where `reopened` says so. Then follow its `next`.
+Walk the person through what was measured and what the rule says it means, then record the verdict, the conclusion's one line, with `experiment conclude`. Say in a line where the result goes: a split's to its parent, whose conclusion brings it in; the series' own back to the topic it was spawned from, whose conversation takes it in at a natural break, or, where the response's `report_sent` names a topic, into that topic's mail, reopening it where `reopened` says so. Then follow its `next`.
 
 ## Doors
 

@@ -4,11 +4,13 @@
 // The person's answer to a raise (ledger-engine/scripts/domain/raise.cjs,
 // landed through domain/ledger-write.cjs, its press read as domain/gate.cjs
 // reads a gate's): `engine raise answer <id> (--pick <n> | --own |
-// --dont-care | --didnt-follow)` in the conversation that drew the raise — a
-// row or the person's own words landing as their decision at the raise's
-// id, unchecked, and its raise event in the trust log, one command writing
-// both (16.S44); their "don't care" landing Claude's lean as the builder's,
-// marked so, and cueing the drop of a care entry (16.S19, P6);
+// --dont-care [--handed] | --didnt-follow)` in the conversation that drew
+// the raise — a row or the person's own words landing as their decision at
+// the raise's id, unchecked, and its raise event in the trust log, one
+// command writing both (16.S44); their "don't care" landing Claude's lean
+// as the builder's, marked so, and cueing the drop of a care entry (16.S19,
+// P6), and handed over landing Claude's lean as its call, given your-call,
+// marked handed, landing whatever always puts it to them;
 // who moved whom the engine's alone; pressed or typed (6.6.4); "I don't
 // follow" logged in the trust log alone, the raise left open (F1); every
 // refusal writing nothing; an answer given again, after a kill at a step
@@ -98,12 +100,17 @@ function conversationState() {
   return { seals: read(inFolder(RAISE_SHOWN)), waiting: read(inFolder(PENDING)), log: logText() };
 }
 
+// Where a raise is drawn on a screen, its rows pressed: the unit's
+// specification, which answers the questions its topics asked.
+const SPEC = `${UNIT}.specification`;
+
 /**
- * A raise of `call` drawn on `question`: its id.
- * @param {string} [question] @param {{call?: Record<string, unknown>, flags?: string[], env?: Record<string, string>}} [opts]
+ * A raise of `call` drawn on `question`, put in the talk at the note
+ * window unless `at` names another place: its id.
+ * @param {string} [question] @param {{call?: Record<string, unknown>, flags?: string[], env?: Record<string, string>, at?: string}} [opts]
  */
-async function draw(question = asked.where, { call = CALL, flags = [], env = {} } = {}) {
-  const { res } = await okSectionsAsync(dir, ['raise', NOTE, '--answers', question, ...flags], { env: conversation(env), stdin: JSON.stringify(call) });
+async function draw(question = asked.where, { call = CALL, flags = [], env = {}, at = NOTE } = {}) {
+  const { res } = await okSectionsAsync(dir, ['raise', at, '--answers', question, ...flags], { env: conversation(env), stdin: JSON.stringify(call) });
   return /** @type {string} */ (res.raise);
 }
 
@@ -218,7 +225,7 @@ describe('the answer recorded (16.S44, 6.1.5)', () => {
   });
 
   it('"I don\'t follow" logs a raise event in the trust log alone — no entry, no answer, no reading — and no ledger line; the seal counts it and the raise stays open, shown again and answered after (F1, 16.9.3)', async () => {
-    const id = await draw();
+    const id = await draw(asked.where, { at: SPEC });
     const [ledger, tip] = [ledgerText(), stateGit(dir, ['rev-parse', 'HEAD'])];
 
     assert.deepStrictEqual(answer(id, ['--didnt-follow'], null), { ok: true, raise: id, open: true });
@@ -299,6 +306,41 @@ describe('"don\'t care" (16.5.4, 16.S19, P6)', () => {
     assert.deepStrictEqual(ok(dir, ['verdict', 'queue'], { env: conversation() }).departures, []);
   });
 
+  it('handed over with the rest of the topic, the call never seen: Claude\'s lean lands as its call, given your-call, its raise event marked handed', async () => {
+    const id = await draw();
+
+    const res = answer(id, ['--dont-care', '--handed'], null);
+
+    assert.deepStrictEqual(res, { ok: true, raise: id, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim() });
+    assert.deepStrictEqual(lastEntry(), entryOf(id, asked.where, { by: 'claude', why: CALL.why, sealed: null, given: 'your-call' }));
+    assert.deepStrictEqual(logged(), [raiseEvent(id, { dont_care: true, handed: true })]);
+  });
+
+  it('handed over on a call that always reaches the person, as one point they name: it lands, given your-call, its raise event marked handed', async () => {
+    const point = write('ask', NOTE, [], { ...MADE, text: 'Does a gift expire?', from_before: 'D5' }).id;
+    const id = await draw(point);
+
+    const res = answer(id, ['--dont-care', '--handed'], null);
+
+    assert.deepStrictEqual([res.ok, lastEntry().given, lastEntry().by], [true, 'your-call', 'claude']);
+    assert.deepStrictEqual(logged(), [raiseEvent(id, { dont_care: true, handed: true, from_before: true, chain: full(point) })]);
+  });
+});
+
+describe('a soft decision', () => {
+  it('always comes to the person, the reason naming discovery\'s lean; their answer lands as theirs, its raise event marked soft, weighing nothing; Claude\'s own decision of it is refused, naming the raise', async () => {
+    const point = write('ask', NOTE, [], { ...MADE, text: 'Does a note keep its colour?', lean: 'it keeps the colour it was made with' }).id;
+    const drawn = (await okSectionsAsync(dir, ['raise', NOTE, '--answers', point], { env: conversation(), stdin: JSON.stringify(CALL) })).res;
+
+    const own = refusedPristine(dir, ['ledger', 'decide', NOTE, '--answers', point], { env: conversation(), stdin: JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'It keeps it.', why: 'Simple.' }) }).error;
+    answer(drawn.raise, ['--pick', '1'], { why: WHY });
+
+    const reason = 'Discovery leaned to it keeps the colour it was made with, and it\'s yours to confirm, so it always comes to you.';
+    assert.deepStrictEqual([drawn.decision, drawn.reason, drawn.always], ['ask', reason, true]);
+    assert.strictEqual(own, `ledger decide: ${point} is a soft decision, discovery leaning to it keeps the colour it was made with — Claude never closes one with a call of its own; it comes to the person: raise ${NOTE} --answers ${point}`);
+    assert.deepStrictEqual([lastEntry().by, logged().at(-1)?.soft], ['person', true]);
+  });
+
   it('the third in a row on a kind under a care entry in this project cues the drop, naming the entry by the project\'s name now, its kind and the run; the second cues nothing, nor the third given again', async () => {
     const here = { project: project(), name: projectName(dir) };
     fs.writeFileSync(path.join(config(), 'person.md'), `# The record of you\n\n## Care entries\n\n- Fumi: scope · ${here.project} · 2025-12-01T00:00:00.000Z\n`);
@@ -375,8 +417,18 @@ describe('who moved whom, the engine\'s alone (5.3.10)', () => {
 });
 
 describe('pressed or typed (6.6.4)', () => {
+  it('a raise put in the talk is answered by the number its ways give each, typed: a pick of the second way lands that row, standing over the lean', async () => {
+    const { res } = await okSectionsAsync(dir, ['raise', NOTE, '--answers', asked.where], { env: conversation(), stdin: JSON.stringify(CALL) });
+    const second = res.ways.find((/** @type {{text: string}} */ way) => way.text === MAIN.text);
+
+    answer(res.raise, ['--pick', second.pick], { why: WHY }, ANNOUNCED);
+
+    assert.deepStrictEqual([second.pick, lastEntry()], ['2', entryOf(res.raise, asked.where, { who_moved_whom: 'person-moved-claude', text: MAIN.text, rules_out: [CURSOR.text, LAST.text] })]);
+    assert.deepStrictEqual(logged(), [raiseEvent(res.raise, { answer: 'main' })]);
+  });
+
   it('a pick is pressed where the mod announced itself and its last press sent this row from this raise\'s menu after the raise was drawn', async () => {
-    const id = await draw();
+    const id = await draw(asked.where, { at: SPEC });
     pressed(`raise — ${id}`, '2');
 
     answer(id, ['--pick', '2'], { why: WHY }, ANNOUNCED);
@@ -385,8 +437,8 @@ describe('pressed or typed (6.6.4)', () => {
   });
 
   it('anything else is typed: a press from another raise\'s menu, a press of another row, a press with the mod not announced, and a press made before the raise was drawn', async () => {
-    const id = await draw();
-    const other = await draw(asked.size);
+    const id = await draw(asked.where, { at: SPEC });
+    const other = await draw(asked.size, { at: SPEC });
     const [after, before] = [1000, -1000].map((by) => new Date(Date.parse(seals()[id].at) + by).toISOString());
     /** @type {[string, string, Record<string, string>, string][]} */
     const presses = [
@@ -550,7 +602,7 @@ describe('proceed (E7, 16.3.7)', () => {
 
     const { res, sections } = await okSectionsAsync(dir, ['raise', NOTE, '--answers', asked.where], { env: conversation(), stdin: JSON.stringify(CALL) });
 
-    assert.deepStrictEqual([res, sections], [{ ok: true, decision: 'proceed', reason, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim() }, '']);
+    assert.deepStrictEqual([res, sections], [{ ok: true, decision: 'proceed', reason, always: false, id: res.id, committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim() }, '']);
     const id = full(res.id);
     assert.deepStrictEqual(lastEntry(), entryOf(id, asked.where, { by: 'claude', why: CALL.why, sealed: null }));
     assert.deepStrictEqual(logged(), [{ v: 1, type: 'call', project: project(), model: null, session: SESSION, entry: id, kind: null, label: null, sort: 'several', blocks_build: false }]);
@@ -576,8 +628,8 @@ describe('the answer\'s refusals, writing nothing', () => {
     fs.writeFileSync(inFolder(RAISE_SHOWN), JSON.stringify({ ...seals(), [twin]: { ...seals()[id], id: twin } }));
     assert.strictEqual(refusedAnswer([id.slice(0, 8), '--pick', '1']), `raise answer: "${id.slice(0, 8)}" begins the ids of 2 raises this conversation drew — give more of the id`);
     assert.match(refusedAnswer([id, '--pick', '1'], { why: WHY }, { CLAUDE_CODE_SESSION_ID: undefined }), /^raise answer: no conversation to raise it in/);
-    const usage = 'Usage: engine raise answer <id> (--pick <n> | --own | --dont-care | --didnt-follow)   (a pick\'s or own words\' answer as JSON on stdin)';
-    for (const args of [[], [id], ['--pick', '1'], [id, '--pick'], [id, '--pick', '--own'], [id, '--pick', '1', '--own'], [id, '--own', '1'], [id, '--dont-care', '1'], [id, '--choose', '1']]) {
+    const usage = 'Usage: engine raise answer <id> (--pick <n> | --own | --dont-care [--handed] | --didnt-follow)   (a pick\'s or own words\' answer as JSON on stdin)';
+    for (const args of [[], [id], ['--pick', '1'], [id, '--pick'], [id, '--pick', '--own'], [id, '--pick', '1', '--own'], [id, '--own', '1'], [id, '--dont-care', '1'], [id, '--dont-care', '--handed', '--handed'], [id, '--dont-care', '--handed', '--own'], [id, '--handed'], [id, '--own', '--handed'], [id, '--choose', '1']]) {
       assert.strictEqual(refusedAnswer(args), usage, args.join(' '));
     }
   });

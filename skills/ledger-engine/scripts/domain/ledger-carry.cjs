@@ -148,8 +148,8 @@ const EVENT_WRITES = Object.freeze({ asked: 'ask', found: 'find', decided: 'deci
 /** The kind of entry each event writes, as the write's own checks name it. @type {Readonly<Record<string, import('./ledger-events.cjs').EntryKind>>} */
 const EVENT_KINDS = Object.freeze({ asked: 'question', found: 'finding', decided: 'decision' });
 
-/** What a carried entry never holds: the migration's record is carried as it stands, never asked as a point from before. */
-const CARRIED_WITHOUT = Object.freeze(['from_before']);
+/** What a carried entry never holds: the migration's record is carried as it stands, never asked as a point from before or a soft decision. */
+const CARRIED_WITHOUT = Object.freeze(['from_before', 'lean']);
 
 /** What a record holds: its entries, and the line saying what its topic is about. */
 const RECORD_FIELDS = Object.freeze(['entries', 'description']);

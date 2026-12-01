@@ -203,11 +203,41 @@ function holdsSeveral(verb, { answers, replaces }, rules) {
  * @returns {Request}
  */
 function checkOneDecision(cwd, request, named, warnings) {
-  const verb = /** @type {'decide'|'replace'} */ (request.verb);
-  const found = judgeDecision(request.content, { cwd, unit: request.at.unit, verb, warnings });
+  return settled(request, named, judgeDecision(request.content, runOf(cwd, request, warnings)));
+}
+
+/**
+ * `checkOneDecision` started without waiting on it, so several decisions
+ * are judged at once: its wait answers as `checkOneDecision` does, its
+ * cancel ends a call no longer wanted.
+ * @param {string} cwd @param {Request} request @param {string[]} warnings
+ * @returns {{wait: (named: Named) => Request, cancel: () => void}}
+ */
+function startOneDecision(cwd, request, warnings) {
+  const started = claudeCall.startClaude(askOf(request.content));
+  const answer = () => {
+    try {
+      return rulesOf(started.wait());
+    } catch (err) {
+      return /** @type {Judged} */ ({ cannot: 'failed', detail: messageOf(err) });
+    }
+  };
+  return { wait: (named) => settled(request, named, logged(runOf(cwd, request, warnings), answer())), cancel: started.cancel };
+}
+
+/** The run a decision's check logs, from `cwd`. @param {string} cwd @param {Request} request @param {string[]} warnings @returns {Run} */
+function runOf(cwd, request, warnings) {
+  return { cwd, unit: request.at.unit, verb: /** @type {'decide'|'replace'} */ (request.verb), warnings };
+}
+
+/**
+ * A decision as the check `found` it (`checkOneDecision`).
+ * @param {Request} request @param {Named} named @param {Judged} found @returns {Request}
+ */
+function settled(request, named, found) {
   if ('cannot' in found) return request;
   if (found.rules.length > 1) throw holdsSeveral(request.verb, named, found.rules);
   return { ...request, unchecked: false };
 }
 
-module.exports = { DECISION_CHECKS, PROMPT, SCHEMA, TIMEOUT_MS, judgeDecision, judgeDecisionAsync, checkOneDecision };
+module.exports = { DECISION_CHECKS, PROMPT, SCHEMA, TIMEOUT_MS, judgeDecision, judgeDecisionAsync, checkOneDecision, startOneDecision };

@@ -227,8 +227,8 @@ function discoveryLogs(cwd, unit) {
 const existing = (paths) => paths.filter((p) => fs.existsSync(p));
 
 /**
- * The mail waiting for a topic, raised at its opening before anything else
- * (10.4.1, 10.4.2): none where none waits.
+ * The mail waiting for an investigation, drawn at its opening before
+ * anything else (10.4.1, 10.4.2): none where none waits.
  * @param {Entering} at @returns {string[]}
  */
 function mailRaised({ cwd, unit, topic = '' }) {
@@ -315,9 +315,9 @@ function groundReads({ cwd, unit, topic = '', manifest }) {
 }
 
 /**
- * What a topic reads first at its opening (9.3.2): each message waiting,
- * its name the one `topic answered` takes, then what it stands on from
- * discovery.
+ * What an investigation reads first at its opening (9.3.2): each message
+ * waiting, its name the one `topic answered` takes, then what it stands on
+ * from discovery.
  * @param {Entering} at @returns {Line[]}
  */
 function openingReads(at) {
@@ -331,7 +331,7 @@ const productRead = ({ unit, topic = '' }) => as('product')(`\`${productCall(uni
 /**
  * The calls a resumed topic reads its views of the ledger by, `views` those
  * its phase reads; none at a first opening.
- * @param {Entering} at @param {readonly ('record'|'map'|'affected')[]} views @returns {Line[]}
+ * @param {Entering} at @param {readonly ('record'|'map')[]} views @returns {Line[]}
  */
 function resumedReads({ unit, topic = '', started }, views) {
   return started ? [] : views.map((view) => as(view)(`\`${ledgerView(view, unit, topic)}\``));
@@ -358,39 +358,40 @@ function agentReads({ cwd, unit, phase, topic = '' }) {
 }
 
 /**
- * What a discussion reads before its opening (9.3.2–9.3.6, 8.7.7): what a
- * topic reads first; the record of every other topic decided so far, never
- * its log; the product record, with what discovery found of the product and
- * of the unit, which no topic's record shows, and of the topic, which a
- * first opening reads no record for (9.3.6, 9.3.12); the unit's spikes; and,
- * at a first opening, the earlier record of a topic postponed elsewhere, and
- * what a move carried to the topic from the type the unit was
- * (`carriedBefore`).
- * Resuming adds the topic's own record (9.3.11), its map, and the entries a
- * replacement changed under it, each confirmed or replaced in the
- * conversation (9.3.6) — for a decided topic, what it is entered for
- * (`staysDecided`); then the agents the topic was left with. The log comes
- * with every entry's.
+ * What a discussion reads before its opening (9.3.2–9.3.6, 8.7.7): what it
+ * stands on from discovery; the record of every other topic decided so far,
+ * never its log; the product record, with what discovery found of the
+ * product and of the unit, which no topic's record shows, and of the topic,
+ * which a first opening reads no record for (9.3.6, 9.3.12); the unit's
+ * spikes; and, at a first opening, the earlier record of a topic postponed
+ * elsewhere, and what a move carried to the topic from the type the unit
+ * was (`carriedBefore`). Resuming adds the topic's own record (9.3.11) and
+ * its map — for a decided topic, what it is entered for (`staysDecided`);
+ * then the agents the topic was left with. What came in since the topic
+ * was last open — its mail, the entries a replacement changed under it,
+ * its experiments' reports — is `topic waiting`'s one read
+ * (topic-waiting.cjs), never the entry's. The log comes with every
+ * entry's.
  * @param {Entering} at @returns {Line[]}
  */
 function discussionReads(at) {
   const { cwd, unit, topic = '', manifest, started } = at;
   const decided = liveTopics(unit, manifest).filter((other) => other !== topic && computeTopicLifecycle(manifest, other).lifecycle === 'decided');
   return [
-    ...openingReads(at),
+    ...groundReads(at),
     ...decided.map((other) => as('decided')(`\`${recordCall(unit, other)}\``)),
     productRead(at),
     ...filesIn(statePath(cwd, unit, 'spikes')).map(as('spike')),
     ...(started ? [...earlierLines(cwd, manifest, unit, topic), ...carriedBefore(at)] : []),
-    ...resumedReads(at, ['record', 'map', 'affected']),
+    ...resumedReads(at, ['record', 'map']),
     ...staysDecided(at),
     ...agentReads(at),
   ];
 }
 
 /**
- * What an investigation reads before its opening (8.7.7): what a topic
- * reads first, and the product record; at a first opening, what a move
+ * What an investigation reads before its opening (8.7.7): what it reads
+ * first (`openingReads`), and the product record; at a first opening, what a move
  * carried to the topic from the quick-fix the unit was (`carriedBefore`);
  * resuming adds its record and its map; then the agents it was left with.
  * The log, the investigation itself (19.4.3), comes with every entry's.
@@ -402,18 +403,19 @@ function investigationReads(at) {
 
 /**
  * The row of a phase talked through at a topic, whose item it starts
- * (startTopic), raising waiting mail first and keeping the topic's log:
+ * (startTopic), asking `questions` first and keeping the topic's log:
  * discussion's, and a bugfix's investigation, its one topic the unit.
- * @param {'discussion'|'investigation'} phase @param {(at: Entering) => Line[]} reads @returns {Entry}
+ * @param {'discussion'|'investigation'} phase @param {(at: Entering) => Line[]} reads @param {Entry['questions']} questions
+ * @returns {Entry}
  */
-function topicRow(phase, reads) {
+function topicRow(phase, reads, questions) {
   return {
     level: 'topic',
     standing: phaseStanding(phase),
     unstarted: ({ manifest, topic = '' }) => ['unstarted', undefined].includes(itemOf(manifest, phase, topic)?.status),
     start: (cwd, unit, topic = '') => { startTopic(cwd, unit, phase, topic); },
     voids: (/** @type {Standing} */ { manifest }) => closedFrom(manifest, phase),
-    questions: mailRaised,
+    questions,
     reads,
     log: ({ unit, topic = '' }) => topicLog(unit, topic),
   };
@@ -421,12 +423,12 @@ function topicRow(phase, reads) {
 
 /** @type {Readonly<Record<string, Entry>>} */
 const ENTRIES = Object.freeze({
-  discussion: topicRow('discussion', discussionReads),
+  discussion: topicRow('discussion', discussionReads, () => []),
   discovery: DISCOVERY,
   specification: SPECIFICATION,
   implementation: IMPLEMENTATION,
   review: REVIEW,
-  investigation: topicRow('investigation', investigationReads),
+  investigation: topicRow('investigation', investigationReads, mailRaised),
   experiment: experimentRow(groundReads),
 });
 

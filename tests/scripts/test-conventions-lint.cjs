@@ -17,17 +17,23 @@ require('./hermetic-env.cjs');
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { RENDER_FORMS: FORMS } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
 const { HANDOFF_TARGETS } = require('../../skills/ledger-engine/scripts/domain/handoff.cjs');
 const { STOPS } = require('../../skills/ledger-engine/scripts/domain/boot.cjs');
+const {
+  readLines, parseFences, flowMarks, isBranch, lastContentLine, holdsAnEnd,
+  HEADING, H4_BRANCH, BOLD_BRANCH, GLOSSED_BRANCH, checkEndings, checkRouteGraph,
+} = require('./route-graph.cjs');
+const {
+  LOAD_TARGET, STEP_HEADING, loadsOf, checkLoadLines, checkLoadFooters, checkInertLoadChrome,
+} = require('./load-checks.cjs');
+const { checkRaisingLoads } = require('./raise-checks.cjs');
+const { tempSkills } = require('./lint-world.cjs');
 
 const REPO = path.resolve(__dirname, '..', '..');
 const DOT = '·'; // MIDDLE DOT (U+00B7)
 const MENU_FRAME = Array(12).fill(DOT).join(' '); // "· · · · · · · · · · · ·"
-const FENCE = /^\s*(?:\d+\.\s+)?```/; // a fence delimiter, a numbered list item's included
-const FENCE_RUN = /^\s*(?:\d+\.\s+)?(`{3,})(.*)$/; // its backtick run and what follows
 // A rendering instruction's opening, a numbered list item's included — checks
 // 13 and 24 recognise the instruction by this one prefix.
 const RENDER_INSTRUCTION_HEAD = /^\s*(?:\d+\.\s+)?> \*Output the next fenced block as /;
@@ -64,44 +70,8 @@ function corpusFiles() {
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-function readLines(file) {
-  return fs.readFileSync(file, 'utf8').split('\n').map((l) => l.replace(/\r$/, ''));
-}
-
 function rel(file) {
   return path.relative(REPO, file);
-}
-
-// Parse fenced code blocks. Returns { blocks, inFence } where `blocks` is an
-// array of { open, close, lines: [{ n, text }] } and `inFence` is a boolean
-// array indexed by 0-based line number (true inside a fence, excluding the
-// ``` delimiter lines themselves). A fence closes on a bare run of at least
-// as many backticks as opened it, so a ```` fence holds ``` lines as content.
-function parseFences(lines) {
-  const blocks = [];
-  const inFence = new Array(lines.length).fill(false);
-  let open = -1;
-  let run = 0;
-  let content = [];
-  for (let i = 0; i < lines.length; i++) {
-    const fence = FENCE_RUN.exec(lines[i]);
-    if (fence && open === -1) {
-      open = i;
-      run = fence[1].length;
-      content = [];
-      continue;
-    }
-    if (fence && fence[1].length >= run && fence[2].trim() === '') {
-      blocks.push({ open, close: i, lines: content });
-      open = -1;
-      continue;
-    }
-    if (open !== -1) {
-      inFence[i] = true;
-      content.push({ n: i, text: lines[i] });
-    }
-  }
-  return { blocks, inFence };
 }
 
 // First non-blank content line index after any YAML frontmatter.
@@ -202,45 +172,62 @@ function checkBannedNav(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 6 — Internal routing-target existence. For "→ Proceed to **X**." and
-// "→ Return to **X**." where X is "Step N" or a lettered section ("B. Name"),
-// the same file must contain the matching heading. Skips caller returns,
-// backbone-escape links, and parameterised ({…}) targets.
+// Check 6 — Routing-target existence. A route, "→ Proceed to **X**." or
+// "→ Return to **X**.", names a heading of its own file: "Step N" matches a
+// step's heading by its number, any other target a heading word for word.
+// The route to a step of the skill, "→ Return to **[the skill](../SKILL.md)**
+// for **Step N**.", names a heading of the file its link resolves to, its
+// anchor aside; the bare route to the skill names none. Skips caller returns,
+// parameterised ({…}) targets, and a link that resolves to no file, which is
+// check 7's finding.
 // ---------------------------------------------------------------------------
+
+/** Each heading's text in a file's lines. @param {string[]} lines */
+function headingsOf(lines) {
+  return lines.flatMap((line) => {
+    const hm = line.match(/^#{1,6}\s+(.+?)\s*$/);
+    return hm ? [hm[1]] : [];
+  });
+}
+
+/** Whether a route's target names one of the headings. @param {string} target @param {string[]} headings */
+function namesHeading(target, headings) {
+  const step = /^Step\s+(\S+)$/.exec(target.trim());
+  if (!step) return headings.includes(target);
+  const nre = new RegExp('^Step ' + step[1].replace(/\./g, '\\.') + '(?=[:\\s]|$)');
+  return headings.some((h) => nre.test(h));
+}
 
 function checkRouting(files) {
   const out = [];
-  const routeRe = /→\s*(?:Proceed to|On return, proceed to|Return to)\s+\*\*([^*]+)\*\*/g;
+  const routeRe = /→\s*(?:Proceed to|On return, proceed to|Return to)\s+\*\*([^*]+)\*\*(?:\s+for\s+\*\*([^*]+)\*\*)?/g;
   for (const file of files) {
     const lines = readLines(file);
     // Headings are collected from every line (not fence-filtered): a heading
     // shown inside a fenced example could only ever mask a broken route (a
     // harmless false negative), whereas fence-parity parsing is fragile and
     // could produce false positives — which this linter must never do.
-    const headings = [];
-    lines.forEach((line) => {
-      const hm = line.match(/^#{1,6}\s+(.+?)\s*$/);
-      if (hm) headings.push(hm[1]);
-    });
+    const headings = headingsOf(lines);
     lines.forEach((line, i) => {
       routeRe.lastIndex = 0;
       let m;
       while ((m = routeRe.exec(line))) {
-        const tgt = m[1];
-        if (tgt.includes('{')) continue; // parameterised
-        if (/^\[.*\]\(.*\)$/.test(tgt)) continue; // backbone-escape link
-        if (/^Step \d/.test(tgt)) {
-          const n = tgt.replace(/^Step\s+/, '').trim();
-          const nre = new RegExp('^Step ' + n.replace(/\./g, '\\.') + '(?=[:\\s]|$)');
-          if (!headings.some((h) => nre.test(h))) {
-            out.push({ file, line: i + 1, message: `routing target **${tgt}** has no matching heading in file` });
+        const [, tgt, onward] = m;
+        const link = /^\[.*\]\((.*)\)$/.exec(tgt);
+        if (link) {
+          const linkPath = link[1].split('#')[0];
+          if (!onward) continue; // up to SKILL.md, where the work was
+          const linked = path.resolve(path.dirname(file), linkPath);
+          if (onward.includes('{') || linkPath.includes('{') || !fs.existsSync(linked) || !fs.statSync(linked).isFile()) continue;
+          if (!namesHeading(onward, headingsOf(readLines(linked)))) {
+            out.push({ file, line: i + 1, message: `routing target **${onward}** has no matching heading in ${linkPath}` });
           }
-        } else if (/^[A-Z]\.\s/.test(tgt)) {
-          if (!headings.some((h) => h === tgt)) {
-            out.push({ file, line: i + 1, message: `routing target **${tgt}** has no matching heading in file` });
-          }
+          continue;
         }
-        // else: not a Step/lettered target (e.g. "Invoke the Agent") — skip
+        if (tgt.includes('{')) continue; // parameterised
+        if (!namesHeading(tgt, headings)) {
+          out.push({ file, line: i + 1, message: `routing target **${tgt}** has no matching heading in file` });
+        }
       }
     });
   }
@@ -345,31 +332,6 @@ function checkLinks(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 7b — a load is its own line (CONVENTIONS: The Reference File, loaded
-// by one line): a `Load **[…](…)**` directive opens its line — bare, after an
-// arrow or a list marker — or follows a sentence's end on it, never carried
-// mid-sentence ("…, else Load …"). Loads inside fences are exempt.
-// ---------------------------------------------------------------------------
-
-/** What may stand before a load on its line: nothing, an arrow or a list marker, or a sentence's end. */
-const LOAD_OPENS = /^\s*(?:(?:→|[-*]|\d+\.)\s+)?$|[.:?!]\**\s+$/;
-
-function checkLoadLines(files) {
-  const out = [];
-  for (const file of files) {
-    const lines = readLines(file);
-    const { inFence } = parseFences(lines);
-    lines.forEach((line, i) => {
-      if (inFence[i]) return;
-      for (const at of [...line.matchAll(/Load \*\*\[/g)].map(({ index }) => index)) {
-        if (!LOAD_OPENS.test(line.slice(0, at))) out.push({ file, line: i + 1, message: 'a load carried mid-sentence — end the sentence and give the load its own line' });
-      }
-    });
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
 // Check 8 — H1 category rule (scoped to the `ledger` and `ledger-*` SKILL.md backbones).
 // Processing backbones (ledger-*-process, plus discovery — a phase that
 // talks — and the engine) open with a title H1; every other backbone of
@@ -447,44 +409,6 @@ function checkAttribution(files) {
     if (!ATTR_REFERENCE.test(attr) && !ATTR_SHARED.test(attr)) {
       out.push({ file, line: j + 1, message: 'reference file must open with a sanctioned italic attribution line' });
     }
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
-// Check 11 — Load-directive footers state the return condition. Within a
-// heading-delimited segment (fences excluded), a Load **[...]** directive
-// followed by a bare "→ Proceed to **" footer must use the conditional
-// "→ On return, proceed to **" form — the bare form reads as the immediate
-// next action and overshoots the reference. An intervening **STOP.** gate or
-// bold conditional breaks the seam: the routing there is keyed to the user's
-// response or a sibling branch, so the bare form is sanctioned.
-// ---------------------------------------------------------------------------
-
-function checkLoadFooters(files) {
-  const out = [];
-  for (const file of files) {
-    const lines = readLines(file);
-    const { inFence } = parseFences(lines);
-    let loadSeen = false;
-    lines.forEach((line, i) => {
-      if (inFence[i] || FENCE.test(line)) return;
-      if (/^#{1,6}\s/.test(line) || /\*\*STOP\.\*\*/.test(line) || /^\*\*(If |Otherwise)/.test(line)) {
-        loadSeen = false;
-        return;
-      }
-      if (/Load \*\*\[/.test(line)) {
-        loadSeen = true;
-        return;
-      }
-      if (loadSeen && /^\s*→ Proceed to \*\*/.test(line)) {
-        out.push({
-          file,
-          line: i + 1,
-          message: 'bare "→ Proceed to" after a Load directive — use "→ On return, proceed to"',
-        });
-      }
-    });
   }
   return out;
 }
@@ -761,14 +685,6 @@ function checkBashGrantsCarryWildcard(files) {
 // ---------------------------------------------------------------------------
 
 const FRAMEWORK_FILE = /\/skills\/ledger-shared\/references\/framework\.md$/;
-const LOAD_TARGET = /[Ll]oad \*\*\[[^\]]+\]\(([^)]+)\)\*\*/g;
-
-// Each file a Load directive outside a fence names, resolved, with its line.
-function loadsOf(file) {
-  const lines = readLines(file);
-  const { inFence } = parseFences(lines);
-  return lines.flatMap((line, i) => (inFence[i] ? [] : [...line.matchAll(LOAD_TARGET)].map(([, target]) => ({ target: path.resolve(path.dirname(file), target), line: i + 1 }))));
-}
 
 function checkFrameworkLoadsOnce(files) {
   const framework = files.find((file) => FRAMEWORK_FILE.test(posix(file)));
@@ -1080,27 +996,6 @@ function checkNoResumeSections(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 39 — no skill paces the conversation (CONVENTIONS.md, The Phase
-// Skill): the decidable part of it, a line keeping the person out of the
-// work, running it without them, or holding a question until they say they
-// are ready for it.
-// ---------------------------------------------------------------------------
-
-const PACING = /\bkeep (?:the person|them) out\b|\bruns?(?: start to finish)? without the person\b|\b(?:once|until|when) (?:the person|they) (?:says? (?:they are|they're) |(?:is|are) )ready to (?:discuss|talk)\b/i;
-
-function checkNoPacing(files) {
-  const out = [];
-  for (const file of files) {
-    const lines = readLines(file);
-    const { inFence } = parseFences(lines);
-    lines.forEach((line, i) => {
-      if (!inFence[i] && PACING.test(line)) out.push({ file, line: i + 1, message: 'paces the person out of the work — a skill never says how Claude converses or paces itself' });
-    });
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
 // Check 36 — a skill that draws a menu whose back draws the start menu loads
 // the start menu's reference, so the start menu's rows have their prose when
 // that `next` draws it in the skill's conversation. The start skill owns the
@@ -1139,54 +1034,132 @@ function checkBackToStartLoads(files, menus = BACK_TO_START_MENUS) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 40 — the ask rule loads with the framework in every skill that raises
-// (CONVENTIONS' The Framework Load). A skill raises where its backbone or one
-// of its references names the raise's draw: `raise` alone or with its place
-// or a flag, in a code span or an engine call — never the verbs that answer,
-// show or queue one. Such a skill loads raising-a-call.md on the line after the
-// framework load, and nothing else loads it: a skill that never draws a raise
-// carries no load, and no reference loads it. The shared references belong to
-// no skill, and a skill's scripts and content are no prose it loads.
+// Check 41 — the stop markers take their two forms (CONVENTIONS' Display):
+// `**STOP.** Wait for the person's answer.` where a skill's own step ends the
+// turn on a question, and `**STOP.** Do not proceed — terminal condition.`
+// where a path ends with no handoff. A released migration's directive is
+// frozen, so a skill's scripts are out of scope; fenced content is too.
 // ---------------------------------------------------------------------------
 
-const ASK_RULE_FILE = /\/skills\/ledger-shared\/references\/raising-a-call\.md$/;
-const ASK_RULE_LOAD = 'Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.';
-const RAISE_AFTER = '(?!(?:answer|show|draw|aside|waiting)\\b)';
-const RAISE_DRAW = new RegExp(`\`raise(?:\`| ${RAISE_AFTER}[^\`]*\`)|engine\\.cjs raise ${RAISE_AFTER}`);
+const STOP_LINE = /\*\*STOP\b/;
+const STOP_FORMS = /\*\*STOP\.\*\* (?:Wait for the person's answer\.|Do not proceed — terminal condition\.)$/;
 
-/** Whether a file is prose a skill loads: its backbone, or one of its references. @param {string} file */
-function isSkillProse(file) {
-  return /\/skills\/[^/]+\/(?:SKILL\.md|references\/.+\.md)$/.test(posix(file));
-}
-
-/** The lines written beneath a backbone's `## Instructions`, up to the next heading, blank ones aside, each with its index. */
-function instructionsLines(lines, inFence) {
-  const heading = lines.findIndex((l, i) => !inFence[i] && INSTRUCTIONS.test(l));
-  if (heading === -1) return { heading, written: [] };
-  const written = [];
-  for (let i = heading + 1; i < lines.length && !(!inFence[i] && /^#{1,6}\s/.test(lines[i])); i++) {
-    if (lines[i].trim() !== '') written.push({ text: lines[i], index: i });
-  }
-  return { heading, written };
-}
-
-function checkAskRuleLoad(files) {
+function checkStopMarkers(files) {
   const out = [];
-  const raising = new Set(files.filter((file) => isSkillProse(file) && readLines(file).some((line) => RAISE_DRAW.test(line))).map(skillFolderOf));
-  /** @type {Map<string, number>} */
-  const head = new Map();
-  for (const file of files) {
-    const name = skillNameOf(file);
-    if (!name || !isOurs(name) || !raising.has(name)) continue;
+  for (const file of files.filter((f) => !/\/scripts\//.test(posix(f)))) {
     const lines = readLines(file);
-    const { heading, written } = instructionsLines(lines, parseFences(lines).inFence);
-    const second = written[1];
-    if (written[0]?.text.startsWith(FRAMEWORK_LOAD) && second?.text === ASK_RULE_LOAD) head.set(file, second.index + 1);
-    else out.push({ file, line: (heading === -1 ? firstContentIndex(lines) : heading) + 1, message: `${name} raises — its \`## Instructions\` section loads raising-a-call.md on the line after the framework load` });
+    const { inFence } = parseFences(lines);
+    lines.forEach((line, i) => {
+      if (!inFence[i] && STOP_LINE.test(line) && !STOP_FORMS.test(line.trimEnd())) {
+        out.push({ file, line: i + 1, message: "a stop marker in neither form — `**STOP.** Wait for the person's answer.` or `**STOP.** Do not proceed — terminal condition.`, ending its line" });
+      }
+    });
   }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Check 42 — a skill's steps and a reference's lettered sections run in order
+// (CONVENTIONS' Headings): `## Step N: {Name}` numbered from 1 with no gap and
+// no decimal, and `## A. {Name}` lettered from A with no gap. Fenced content
+// is out of scope.
+// ---------------------------------------------------------------------------
+
+const LETTER_HEADING = /^##\s+([A-Z])\.\s/;
+
+function checkOrderedSections(files) {
+  const out = [];
   for (const file of files) {
-    for (const { target, line } of loadsOf(file)) {
-      if (ASK_RULE_FILE.test(posix(target)) && head.get(file) !== line) out.push({ file, line, message: 'raising-a-call.md loads after the framework load of a skill that raises, and nowhere else' });
+    const lines = readLines(file);
+    const { inFence } = parseFences(lines);
+    let step = 0;
+    let letter = 0;
+    lines.forEach((line, i) => {
+      if (inFence[i]) return;
+      const sm = STEP_HEADING.exec(line);
+      if (sm) {
+        step += 1;
+        if (sm[1] !== String(step)) out.push({ file, line: i + 1, message: `step ${sm[1]} out of order — steps are numbered from 1 in order, never decimal (expected Step ${step})` });
+      }
+      const lm = LETTER_HEADING.exec(line);
+      if (lm) {
+        const expected = String.fromCharCode(65 + letter);
+        letter += 1;
+        if (lm[1] !== expected) out.push({ file, line: i + 1, message: `section ${lm[1]}. out of order — lettered sections run from A in order (expected ${expected}.)` });
+      }
+    });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Checks 43 and 44 — conditional routing (CONVENTIONS' Conditional Routing).
+// A top-level branch is an H4, `#### If {condition}` or `#### Otherwise`; a
+// nested one a bold line of its own, `**If {condition}:**` or
+// `**Otherwise:**`, its colon inside the bold, which also opens a top-level
+// branch in a file's prelude or right after a `**STOP.**`. A bold
+// conditional opening while the bold branch above has met no end — a route,
+// a load, a stop, a handoff or an invoke — is nested in it. Fenced content
+// is out of scope. How each branch ends is check 20's (route-graph.cjs).
+// ---------------------------------------------------------------------------
+
+const ELSE_IF = /^(?:Else\b|Otherwise,?\s+if\b|Or if\b)/i;
+const BOLD_LINE = /^\*\*(.+?)(?::\*\*|\*\*:)$/;
+// A capitalised function word after "If" is sentence case; a name such as
+// Claude or DATA stays as it is written.
+const CAPITALISED_IF = /^(?:#{4}\s+|\*\*)If\s+(?:The|A|An|This|That|These|Those|There|It|Its|Any|No|All|Each|Every|Some)\b/;
+
+function checkConditionalHeadings(files) {
+  const out = [];
+  for (const file of files) {
+    const lines = readLines(file);
+    const { inFence } = parseFences(lines);
+    lines.forEach((line, i) => {
+      if (inFence[i]) return;
+      const hm = HEADING.exec(line);
+      const bold = BOLD_LINE.exec(line.trimEnd());
+      if ((hm && hm[1].length >= 4 && ELSE_IF.test(hm[2])) || (bold && ELSE_IF.test(bold[1]))) {
+        out.push({ file, line: i + 1, message: 'an else-if chain — each condition gets its own `#### If` heading, the else branch `#### Otherwise`' });
+      } else if (hm && hm[1].length > 4) {
+        out.push({ file, line: i + 1, message: 'an H5 or H6 heading — headings stop at H4, and a conditional nested in an H4 is bold, `**If {condition}:**`' });
+      } else if (hm && hm[1].length === 4 && !H4_BRANCH.test(hm[2])) {
+        out.push({ file, line: i + 1, message: 'an H4 heading that is no conditional — H4 is `#### If {condition}` or `#### Otherwise` only' });
+      } else if (GLOSSED_BRANCH.test(line.trimEnd())) {
+        out.push({ file, line: i + 1, message: 'a bold conditional with a gloss outside the bold — it is `**If {condition}:**`, the gloss folded into the condition' });
+      } else if (CAPITALISED_IF.test(line) && (hm || BOLD_BRANCH.test(line.trimEnd()))) {
+        out.push({ file, line: i + 1, message: 'a capital after "If" — lowercase after "If"' });
+      }
+    });
+  }
+  return out;
+}
+
+function checkBoldConditionalPlacement(files) {
+  const out = [];
+  for (const file of files) {
+    const lines = readLines(file);
+    const { blocks, inFence } = parseFences(lines);
+    const marks = flowMarks(lines, inFence);
+    let heading = null; // the nearest heading above, or null in the prelude
+    let sawSection = false;
+    let afterStop = false; // a run of bold branches opened right after a stop
+    let openBold = null; // the bold branch above in this section
+    for (const mark of marks) {
+      if (mark.level > 0) {
+        heading = mark;
+        if (mark.level >= 2) sawSection = true;
+        afterStop = false;
+        openBold = null;
+        continue;
+      }
+      const prev = lastContentLine(lines, heading ? heading.i + 1 : 0, mark.i);
+      if (prev !== -1 && !inFence[prev] && /\*\*STOP\.\*\*/.test(lines[prev])) afterStop = true;
+      if (openBold && !holdsAnEnd(lines, inFence, blocks, openBold.i + 1, mark.i)) {
+        out.push({ file, line: mark.i + 1, message: 'a bold conditional nested in the bold branch above, which has met no end — flatten it by combining the conditions, and end each branch on its own route' });
+      } else if (sawSection && !afterStop && !(heading && heading.level === 4 && isBranch(heading))) {
+        out.push({ file, line: mark.i + 1, message: 'a top-level conditional in a step or section takes an H4 — bold `**If {condition}:**` is for a branch nested in an H4, the prelude, or right after a `**STOP.**`' });
+      }
+      openBold = mark;
     }
   }
   return out;
@@ -1205,10 +1178,12 @@ const CHECKS = [
   ['7b: a load is its own line, never carried mid-sentence', checkLoadLines],
   ['8: H1 category rule', checkH1Category],
   ['10: reference-file attribution', checkAttribution],
-  ['11: load-directive footers (On return)', checkLoadFooters],
+  ['11: the route beneath a load states its return', checkLoadFooters],
+  ['12: a marker is earned, never on a step that only loads a reference showing the person nothing', checkInertLoadChrome],
   ['13: nothing rendered from prose varies', checkNoTemplatedRenders],
   ['14: buried invocation imperatives', checkBuriedInvoke],
   ['15: cross-file section references', checkCrossFileSections],
+  ['20: every step, section and branch ends on its route, a stop, a handoff or an invoke, never on a load', checkEndings],
   ['21: an engine section\'s form is its marker\'s alone', checkSectionFormsAreTheMarkers],
   ['22: free-text flag values are quoted', checkQuotedFreeTextFlags],
   ['24: rendering instructions name one of four forms over a fence carrying its tag', checkRenderForms],
@@ -1222,8 +1197,12 @@ const CHECKS = [
   ['36: a skill drawing a menu whose back is the start menu loads start-menu.md', checkBackToStartLoads],
   ['37: the start skill\'s description opens with its trigger, and every other skill a handoff lands on says it is reached only through one', checkDescriptions],
   ['38: no skill keeps a section of its own on resuming', checkNoResumeSections],
-  ['39: no skill paces the person out of the work', checkNoPacing],
-  ['40: the ask rule loads with the framework in every skill that raises, and nowhere else', checkAskRuleLoad],
+  ['40: a call is raised by loading raising-a-call.md with its parameters, at its point, in a phase that raises — never a raw raise', checkRaisingLoads],
+  ['41: the stop markers take their two forms', checkStopMarkers],
+  ['42: steps and lettered sections run in order', checkOrderedSections],
+  ['43: H4 is for conditionals alone, never H5 or H6, never an else-if', checkConditionalHeadings],
+  ['44: a bold conditional is nested in an H4, or opens the prelude or a stop\'s answer, never nested in another', checkBoldConditionalPlacement],
+  ['46: every section is reached, and every load and return to the caller lands on a heading', checkRouteGraph],
 ];
 
 function report(violations) {
@@ -1234,27 +1213,55 @@ function report(violations) {
 // Temp-fixture harness for negative tests
 // ---------------------------------------------------------------------------
 
-function withTemp(fn) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'conv-lint-'));
-  try {
-    return fn(dir);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-  }
-}
-
-function write(dir, relPath, content) {
-  const p = path.join(dir, relPath);
-  fs.mkdirSync(path.dirname(p), { recursive: true });
-  fs.writeFileSync(p, content);
-  return p;
-}
+const { withTemp, write } = tempSkills('conv-lint-');
 
 // ---------------------------------------------------------------------------
-// Corpus tests — every check must find zero violations on the audited tree.
+// Corpus tests — every check must find zero violations on the audited tree,
+// but for what a skill not yet rewritten to CONVENTIONS still carries
+// (CONVENTIONS: a skill keeps its shape until its rewrite), held here by file
+// and check. An entry comes off as its skill is rewritten, and one whose file
+// the check no longer flags fails, so the list only shrinks.
 // ---------------------------------------------------------------------------
+
+const NOT_YET_REWRITTEN = [
+  ['skills/ledger-discovery/references/a-message-to-a-topic.md', '20'],
+  ['skills/ledger-discovery/references/approving-the-map.md', '20'],
+  ['skills/ledger-discovery/references/changing-the-map.md', '20'],
+  ['skills/ledger-discovery/references/ending-the-session.md', '20'],
+  ['skills/ledger-discovery/references/researching-the-code.md', '20'],
+  ['skills/ledger-discovery/references/starting-this-work.md', '20'],
+  ['skills/ledger-discovery/references/writing-a-brief.md', '20'],
+  ['skills/ledger-experiment-process/references/design-template.md', '20'],
+  ['skills/ledger-experiment-process/references/report-template.md', '20'],
+  ['skills/ledger-experiment-process/references/splitting.md', '20'],
+  ['skills/ledger-implementation-process/references/outside-the-plan.md', '20'],
+  ['skills/ledger-implementation-process/references/phase-close.md', '20'],
+  ['skills/ledger-implementation-process/references/phase-start.md', '20'],
+  ['skills/ledger-implementation-process/references/questions-waiting.md', '20'],
+  ['skills/ledger-implementation-process/references/the-task-loop.md', '20'],
+  ['skills/ledger-implementation-process/references/waiting-on-the-person.md', '20'],
+  ['skills/ledger-shared/references/answering-how-it-works.md', '20'],
+  ['skills/ledger-shared/references/environment-setup.md', '20'],
+  ['skills/ledger-shared/references/glossary.md', '20'],
+  ['skills/ledger-shared/references/handing-off.md', '20'],
+  ['skills/ledger-specification-process/references/phase-cut.md', '20'],
+  ['skills/ledger-specification-process/references/ready-to-build.md', '20'],
+  ['skills/ledger-specification-process/references/review-page.md', '20'],
+  ['skills/ledger-specification-process/references/the-sweep.md', '20'],
+  ['skills/ledger/references/absorb-into-epic.md', '20'],
+  ['skills/ledger/references/boot.md', '20'],
+  ['skills/ledger/references/brownfield-offer.md', '20'],
+  ['skills/ledger/references/knowledge-gate.md', '20'],
+  ['skills/ledger/references/manage-work-unit.md', '20'],
+  ['skills/ledger/references/session-label-prompt.md', '20'],
+  ['skills/ledger/references/start-menu.md', '20'],
+  ['skills/ledger/references/triage.md', '20'],
+  ['skills/ledger/references/walk.md', '20'],
+];
 
 const CORPUS = corpusFiles();
+const checkNumber = (label) => label.split(':')[0];
+const held = (label, v) => NOT_YET_REWRITTEN.some(([file, check]) => check === checkNumber(label) && rel(v.file) === file);
 
 test('corpus is non-empty and covers both scan roots', () => {
   assert.ok(CORPUS.length > 100, `expected a large corpus, found ${CORPUS.length}`);
@@ -1264,8 +1271,11 @@ test('corpus is non-empty and covers both scan roots', () => {
 
 for (const [label, fn] of CHECKS) {
   test(`check ${label} — corpus is clean`, () => {
-    const violations = fn(CORPUS);
+    const all = fn(CORPUS);
+    const violations = all.filter((v) => !held(label, v));
     assert.strictEqual(violations.length, 0, `expected 0 violations, found ${violations.length}:\n${report(violations)}`);
+    const cleared = NOT_YET_REWRITTEN.filter(([file, check]) => check === checkNumber(label) && !all.some((v) => rel(v.file) === file));
+    assert.deepStrictEqual(cleared, [], 'a held file the check no longer flags — take its entry off NOT_YET_REWRITTEN');
   });
 }
 
@@ -1352,7 +1362,7 @@ test('check 5 (banned nav) — catches banned verbs, permits Proceed/Return', ()
   });
 });
 
-test('check 6 (routing) — catches dangling targets, skips exempt shapes', () => {
+test('check 6 (routing) — catches dangling step, lettered and named targets, and a route to the skill naming a step it lacks; skips caller returns, the bare route to the skill, parameterised targets and a link resolving to no file', () => {
   withTemp((dir) => {
     const badStep = write(dir, 'skills/x/a.md', '## Step 1: Start\n\n→ Proceed to **Step 9**.\n');
     assert.strictEqual(checkRouting([badStep]).length, 1, 'dangling Step target must be caught');
@@ -1363,12 +1373,21 @@ test('check 6 (routing) — catches dangling targets, skips exempt shapes', () =
     const badLettered = write(dir, 'skills/x/b.md', '## A. First\n\n→ Proceed to **Z. Missing**.\n');
     assert.strictEqual(checkRouting([badLettered]).length, 1, 'dangling lettered target must be caught');
 
+    const badNamed = write(dir, 'skills/x/n.md', '## The Log\n\n→ Proceed to **The Lgo**.\n');
+    assert.strictEqual(checkRouting([badNamed]).length, 1, 'dangling named target must be caught');
+
+    write(dir, 'skills/y/SKILL.md', '# Y\n\n## Step 1: Entering\n\n## Step 3: Closing\n');
+    const toSkill = write(dir, 'skills/y/references/talk.md', '## A. Talk\n\n→ Return to **[the skill](../SKILL.md)** for **Step 3**.\n→ Return to **[the skill](../SKILL.md)** for **Step 2**.\n→ Return to **[the skill](../SKILL.md#step-3-closing)** for **Step 3**.\n→ Return to **[the skill](../SKILL.md)**.\n');
+    const v = checkRouting([toSkill]);
+    assert.deepStrictEqual(v.map(({ line }) => line), [4], `a route to the skill naming a step it lacks is caught, an anchored link read without its anchor, the bare route to the skill passed, got ${report(v)}`);
+    assert.match(v[0].message, /^routing target \*\*Step 2\*\* has no matching heading in \.\.\/SKILL\.md$/);
+
     const good = write(
       dir,
       'skills/x/c.md',
-      '## Step 1: Start\n→ Proceed to **Step 2**.\n\n## Step 2: Next\n\n## B. Second Section\n→ Return to **B. Second Section**.\n→ Return to caller.\n→ Return to **[the skill](../SKILL.md)** for **Step 7**.\n→ Proceed to **{next_section}**.\n'
+      '## Step 1: Start\n→ Proceed to **Step 2**.\n\n## Step 2: Next\n\n## B. Second Section\n→ Return to **B. Second Section**.\n\n## The Log\n→ Proceed to **The Log**.\n→ Return to caller.\n→ Return to **[the skill](../NONE.md)** for **Step 7**.\n→ Return to **[the skill](../y)** for **Step 7**.\n→ Proceed to **{next_section}**.\n'
     );
-    assert.strictEqual(checkRouting([good]).length, 0, 'resolvable / caller / escape / param targets must pass');
+    assert.strictEqual(checkRouting([good]).length, 0, 'resolvable / named / caller / unresolved-link / directory-link / param targets must pass');
   });
 });
 
@@ -1421,17 +1440,6 @@ test('check 7 (links) — catches broken links, skips fenced/external/placeholde
   });
 });
 
-test('check 7b (load lines) — catches a load carried mid-sentence, permits one opening its line, after an arrow or a list marker, or after a sentence\'s end, and skips fences', () => {
-  withTemp((dir) => {
-    const load = 'Load **[choosing-a-horizon.md](choosing-a-horizon.md)** with names = `{name}` and follow its instructions as written.';
-    const bad = write(dir, 'skills/x/a.md', `The horizon is the one they named, else ${load}\nFor each they gave none, ${load}\n`);
-    assert.deepStrictEqual(checkLoadLines([bad]).map(({ line }) => line), [1, 2]);
-
-    const good = write(dir, 'skills/x/b.md', `${load}\n→ ${load}\n- ${load}\n2. ${load}\nThe person shares a file. ${load}\nOnce it is drawn: ${load}\n**If the answer is yes.** ${load}\n\`\`\`\nsay so, then ${load}\n\`\`\`\n`);
-    assert.strictEqual(checkLoadLines([good]).length, 0, 'a load opening its line, after an arrow, a list marker or a sentence\'s end, or in a fence, must pass');
-  });
-});
-
 test('check 8 (H1 category) — enforces the processing/backbone split', () => {
   withTemp((dir) => {
     const procNoH1 = write(dir, 'skills/ledger-foo-process/SKILL.md', 'One-liner purpose.\n\n## Step 0\n');
@@ -1466,52 +1474,6 @@ test('check 10 (attribution) — catches missing/wrong attribution', () => {
     const refForm = write(dir, 'skills/x/references/c.md', '# C\n\n*Reference for **[skill-name](../SKILL.md)***\n\n---\n');
     const sharedForm = write(dir, 'skills/x/references/d.md', '# D\n\n*Shared reference for all Ledger skills.*\n');
     assert.strictEqual(checkAttribution([refForm, sharedForm]).length, 0, 'sanctioned forms must pass');
-  });
-});
-
-test('check 11 (load footers) — catches bare proceed after a load, permits gated/branch/fenced shapes', () => {
-  withTemp((dir) => {
-    const bad = write(
-      dir,
-      'skills/x/SKILL.md',
-      '## Step 1: A\n\nLoad **[a.md](references/a.md)** and follow its instructions as written.\n\n→ Proceed to **Step 2**.\n\n## Step 2: B\n'
-    );
-    assert.strictEqual(checkLoadFooters([bad]).length, 1, 'bare proceed after a load must be caught');
-
-    const good = write(
-      dir,
-      'skills/x/ok.md',
-      '## Step 1: A\n\nLoad **[a.md](references/a.md)** and follow its instructions as written.\n\n→ On return, proceed to **Step 2**.\n\n## Step 2: B\n\n→ Proceed to **Step 1**.\n'
-    );
-    assert.strictEqual(checkLoadFooters([good]).length, 0, 'conditional footer and load-free proceed must pass');
-
-    const gated = write(
-      dir,
-      'skills/x/gated.md',
-      '## A. First\n\nLoad **[a.md](a.md)** and follow its instructions as written.\n\n**STOP.** Wait for user response.\n\n→ Proceed to **B. Next**.\n\n## B. Next\n'
-    );
-    assert.strictEqual(checkLoadFooters([gated]).length, 0, 'STOP between load and proceed re-keys the footer — bare must pass');
-
-    const branch = write(
-      dir,
-      'skills/x/branch.md',
-      '## A. First\n\nLoad **[a.md](a.md)** and follow its instructions as written.\n\n**If nothing to recover:**\n\n→ Proceed to **B. Next**.\n\n## B. Next\n'
-    );
-    assert.strictEqual(checkLoadFooters([branch]).length, 0, 'bold conditional between load and proceed must pass');
-
-    const otherwise = write(
-      dir,
-      'skills/x/otherwise.md',
-      '## A. First\n\n**If shaped:**\n\nLoad **[a.md](a.md)** and follow its instructions as written.\n\n→ On return, proceed to **B. Next**.\n\n**Otherwise:**\n\n→ Proceed to **B. Next**.\n\n## B. Next\n'
-    );
-    assert.strictEqual(checkLoadFooters([otherwise]).length, 0, 'bold Otherwise between load and proceed must pass');
-
-    const fenced = write(
-      dir,
-      'skills/x/fenced.md',
-      '```\nLoad **[a.md](a.md)** and follow its instructions as written.\n\n→ Proceed to **Step 2**.\n```\n'
-    );
-    assert.strictEqual(checkLoadFooters([fenced]).length, 0, 'fenced illustrative seam must be exempt');
   });
 });
 
@@ -1999,13 +1961,6 @@ test('check 38 (no resume section) — 24.S14: catches a heading on resuming aft
   });
 });
 
-test('check 39 (no pacing) — catches a line keeping the person out of the work, running it without them, or holding a question until they say they are ready to discuss it; passes the person turning to the questions themselves, a note Claude follows without the person typing, and a fenced example', () => {
-  withTemp((dir) => {
-    const skill = write(dir, 'skills/ledger-x/SKILL.md', ['# X', '', 'You land what the agents find, and keep the person out of it except where the engine stops for them.', '', 'The build runs start to finish without the person.', '', 'A question is drawn only once the person says they are ready to discuss it.', '', 'The person says they are ready to talk about a waiting question.', '', 'Claude follows the note without the person typing anything.', '', '```markdown', 'Hold it until they are ready to talk.', '```', ''].join('\n'));
-    assert.deepStrictEqual(checkNoPacing([skill]).map((x) => x.line), [3, 5, 7], `got ${report(checkNoPacing([skill]))}`);
-  });
-});
-
 test('check 36 (the start menu\'s load) — catches a skill drawing a menu whose back is the start menu with no load of start-menu.md in any of its files; passes a skill that loads it from a reference, the start skill, and a menu whose back is another', () => {
   withTemp((dir) => {
     const fetch = (menu) => `\`\`\`bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs render ${menu} {work_unit}\n\`\`\`\n`;
@@ -2085,40 +2040,72 @@ test('check 28 (Bash grants carry a wildcard) — catches a bare grant inline or
   });
 });
 
-test('check 40 (the ask rule\'s load) — catches a skill that raises with no load, with the load anywhere but the line after the framework load, a skill that never raises carrying it, and a reference loading it; permits the load in its place, a skill naming only the verbs that answer or show a raise, a draw in a shared reference, a migration\'s directive, and fenced content', () => {
+test('check 41 (stop markers) — catches a stop marker in any other wording, or with text after it on its line; permits the two forms, fenced content and a skill\'s scripts', () => {
   withTemp((dir) => {
-    const FRAMEWORK = 'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.';
-    const ASK = 'Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.';
-    const backbone = (...body) => ['# Phase', '', '## Instructions', '', ...body, '', '## Doors', ''];
-    write(dir, 'skills/ledger-shared/references/raising-a-call.md', '# Raising a Call\n');
-    const inPlace = write(dir, 'skills/ledger-a-process/SKILL.md', [...backbone(FRAMEWORK, '', ASK), '- A call → `raise {place} --answers {id}`.', ''].join('\n'));
-    const byReference = write(dir, 'skills/ledger-b-process/SKILL.md', backbone(FRAMEWORK, '', ASK).join('\n'));
-    const reference = write(dir, 'skills/ledger-b-process/references/gaps.md', '# Gaps\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs raise {place} --replaces {id} --reason {reason}\n```\n');
-    const answers = write(dir, 'skills/ledger/SKILL.md', [...backbone(FRAMEWORK), 'Its answer → `raise answer {id} --pick {key}`, then `raise show {id}`; the queue → `raise waiting|draw|aside {work_unit} …`.', '', '```markdown', ASK, '```', ''].join('\n'));
-    const shared = write(dir, 'skills/ledger-shared/references/decisions-from-before.md', '# Decisions\n\n- Your call → `raise {place} --replaces {decision}`.\n');
-    const directive = write(dir, 'skills/ledger-migrate/SKILL.md', '# Migrate\n');
-    const records = write(dir, 'skills/ledger-migrate/scripts/migrations/079-records.md', 'Raise each with `raise`.\n');
-    const ok = checkAskRuleLoad([inPlace, byReference, reference, answers, shared, directive, records]);
-    assert.strictEqual(ok.length, 0, `the load in its place, the answering verbs, a shared reference's draw, a directive and fenced content are clean, got ${report(ok)}`);
-
-    const none = write(dir, 'skills/ledger-c-process/SKILL.md', [...backbone(FRAMEWORK), 'A call goes to `raise`.', ''].join('\n'));
-    const late = write(dir, 'skills/ledger-d-process/SKILL.md', [...backbone(FRAMEWORK, '', 'Read the map first.', '', ASK), 'A fact → `raise --fact`.', ''].join('\n'));
-    const never = write(dir, 'skills/ledger-discovery/SKILL.md', backbone(FRAMEWORK, '', ASK).join('\n'));
-    const loading = write(dir, 'skills/ledger-a-process/references/closing.md', `# Closing\n\n${ASK.replace('../ledger-shared', '../../ledger-shared')}\n`);
-    const v = checkAskRuleLoad([inPlace, none, late, never, loading]);
-    assert.deepStrictEqual(v.map((x) => [rel(x.file).split(path.sep).slice(-2).join('/'), x.line]), [
-      ['ledger-c-process/SKILL.md', 3],
-      ['ledger-d-process/SKILL.md', 3],
-      ['ledger-d-process/SKILL.md', 9],
-      ['ledger-discovery/SKILL.md', 7],
-      ['references/closing.md', 3],
-    ], `each missing, misplaced and stray load is caught at its line, got ${report(v)}`);
-    assert.match(v[0].message, /^ledger-c-process raises — its `## Instructions` section loads raising-a-call\.md on the line after the framework load$/);
-    assert.match(v[3].message, /^raising-a-call\.md loads after the framework load of a skill that raises, and nowhere else$/);
+    const skill = write(dir, 'skills/ledger-x/SKILL.md', [
+      '# X', '', "**STOP.** Wait for the person's answer.", '', '**STOP.** Do not proceed — terminal condition.', '',
+      '**STOP.** Wait for user response.', '', "Ask, and **STOP.** Wait for the person's answer. Then record it.", '',
+      '```markdown', '**STOP.** Anything.', '```', '',
+    ].join('\n'));
+    const directive = write(dir, 'skills/ledger-migrate/scripts/migrations/080-x.md', '**STOP.** Wait for user response.\n');
+    const v = checkStopMarkers([skill, directive]);
+    assert.deepStrictEqual(v.map((x) => x.line), [7, 9], `each stray form is caught at its line, got ${report(v)}`);
   });
 });
 
-test('fence parsing — a numbered list item may open a fence', () => {
-  const { inFence } = parseFences(['3. ```bash', 'engine render x', '   ```', 'after']);
-  assert.deepStrictEqual(inFence, [false, true, false, false]);
+test('check 42 (ordered sections) — catches a step out of order, a decimal step and a lettered section out of order; permits steps from 1 and letters from A in order, named sections and fenced content', () => {
+  withTemp((dir) => {
+    const skill = write(dir, 'skills/ledger-x/SKILL.md', ['# X', '', '## Step 1: Enter', '', '## Step 2: Work', '', '## At Any Point', '', '```markdown', '## Step 9: Example', '```', '', '## Step 4: Close', ''].join('\n'));
+    const decimal = write(dir, 'skills/ledger-x/references/old.md', ['# Old', '', '## Step 1: A', '', '## Step 1.1: B', ''].join('\n'));
+    const letters = write(dir, 'skills/ledger-x/references/work.md', ['# Work', '', '## A. First', '', '## B. Second', '', '## A Case', '', '## D. Fourth', ''].join('\n'));
+    const v = checkOrderedSections([skill, decimal, letters]);
+    assert.deepStrictEqual(v.map((x) => [path.basename(x.file), x.line]), [['SKILL.md', 13], ['old.md', 5], ['work.md', 9]], `each out-of-order heading is caught at its line, got ${report(v)}`);
+  });
+});
+
+test('check 43 (conditional headings) — catches an H4 that is no conditional, an H5 or H6, an else-if as a heading or a bold line, a bold conditional glossed outside its bold, and a capital after If; permits `#### If`, `#### Otherwise`, a bold `**Otherwise:**`, a name after If, a bold label and fenced content', () => {
+  withTemp((dir) => {
+    const file = write(dir, 'skills/ledger-x/references/work.md', [
+      '# Work', '', '## A. First', '',
+      '#### If the call was refused', '', '#### If DATA reads `handoff: mod`', '', '#### If Claude made the call', '', '#### Otherwise', '',
+      '**Otherwise:**', '', '**Else nothing changes.** A bold label.', '',
+      '#### Notes', '', '##### If deeper', '', '###### Deepest', '',
+      '#### Else if the answer is no', '', '#### Otherwise if it is new', '', '**Else if `inbox`:**', '',
+      '#### If The answer is yes', '', '**If A file is named:**', '',
+      '**If work_type is set** (feature, bugfix, or epic):', '',
+      '```markdown', '#### Notes', '##### If deeper', '```', '',
+    ].join('\n'));
+    const v = checkConditionalHeadings([file]);
+    assert.deepStrictEqual(v.map((x) => x.line), [17, 19, 21, 23, 25, 27, 29, 31, 33], `each fault is caught at its line, got ${report(v)}`);
+    assert.match(v[0].message, /^an H4 heading that is no conditional/);
+    assert.match(v[1].message, /^an H5 or H6 heading/);
+    assert.match(v[3].message, /^an else-if chain/);
+    assert.match(v[6].message, /^a capital after "If"/);
+    assert.match(v[8].message, /^a bold conditional with a gloss outside the bold/);
+  });
+});
+
+test('check 44 (bold conditional placement) — catches a top-level bold conditional in a step or section, glossed or not, and one nested in a bold branch that has met no end; permits one nested in an H4, in the prelude, a run right after a stop, and a sibling after a bold branch ending on a stop', () => {
+  withTemp((dir) => {
+    const file = write(dir, 'skills/ledger-x/references/work.md', [
+      '# Work', '', '*Reference for **[ledger-x](../SKILL.md)***', '', '---', '',
+      '**If the prelude branches:**', '', '→ Proceed to **A. First**.', '',
+      '## A. First', '',
+      '#### If the words name a horizon', '', '**If `roadmap`:**', '', '→ Proceed to **B. Second**.', '', '**Otherwise:**', '', '→ Proceed to **B. Second**.', '',
+      '## B. Second', '',
+      '**If the section branches in bold:**', '', '→ Return to caller.', '',
+      'Ask which.', '', "**STOP.** Wait for the person's answer.", '',
+      '**If they name one:**', '', '→ Return to caller.', '', '**Otherwise:**', '', '→ Return to caller.', '',
+      '## C. Third', '',
+      '#### If nested', '', '**If the outer holds:**', '', 'Shared content.', '', '**If the inner holds:**', '', '→ Return to caller.', '',
+      '#### If it ends', '', '**If `closed`:**', '', '**STOP.** Do not proceed — terminal condition.', '', '**Otherwise:**', '', '→ Return to caller.', '',
+      '## D. Fourth', '',
+      '**If work_type is set** (feature or epic):', '', '→ Return to caller.', '',
+    ].join('\n'));
+    const v = checkBoldConditionalPlacement([file]);
+    assert.deepStrictEqual(v.map((x) => x.line), [25, 49, 65], `the bold top-level branches and the nested bold branch are caught, got ${report(v)}`);
+    assert.match(v[0].message, /^a top-level conditional in a step or section takes an H4/);
+    assert.match(v[1].message, /^a bold conditional nested in the bold branch above/);
+    assert.match(v[2].message, /^a top-level conditional in a step or section takes an H4/);
+  });
 });

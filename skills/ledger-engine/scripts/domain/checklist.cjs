@@ -48,31 +48,40 @@
 // landed, its scenarios proven or reported, its notes consolidated and its
 // stack merged; finish's, the review phase over, no question waiting on
 // the person, no item the build's log claims resolved left live in the
-// inbox, and the unit's records indexed (finish-checks.cjs); and a
-// directive's check passing (directives.cjs). What a call reads for them
-// is read once (`reads`). Whether every engine item of a checklist holds
-// is read beside the verbs too, as the build's stop asks it of a phase's
-// start (`engineItemsHold`). An open engine item may name
-// its way on: the phase review's, what stands in the way of it, its
-// settlement among them (phase-settlement.cjs). Phase 1's close is refused
-// beyond its items until the verify setup is recorded (12.3.3). The first
-// phase start's close of a build decides whether the unit has a branch of
-// its own and makes it, once nothing refuses the close and before it
-// records itself, recording it as `build.branch` beside its close and
-// answering it as `branch`; each later one brings the default branch into
-// that branch, readied first where this clone lacks it (unit-branch.cjs,
-// 6.4.13, 7.2.36) — a refusal of either writing nothing, a conflict's
-// leaving the merge begun in a worktree it names. A phase's
-// close commits, beside the manifest, every record its folder holds — the
-// reports its items read, its consolidation report, its settlement
-// (round-report.cjs, `phaseRecords`) — so a second clone reads
-// the phase as this one did.
-// An item applies only where the unit has its step: the sweep between
-// topics where it has more than one live topic; the review passed where it
-// has a review phase; the records indexed where the checkout's knowledge
-// base is set up. No phase starts before
-// ready to build's yes begins the build (11.8.3), so a phase's start has no
-// checklist until then.
+// inbox, and the unit's records indexed (finish-checks.cjs); a directive's
+// check passing (directives.cjs); and a topic's record kept as the doors keep
+// it (record-kept.cjs) — what the engine cannot see of that, a call made
+// without a raise or a file written by hand where a door writes it, left to
+// Claude's own `compliance` item. One of Claude's items the engine sees part
+// of, and refuses its mark while it finds it wanting: decided's closing
+// pass, done or skipped only once a pass has reported on the topic, or
+// skipped once two readers went out since the topic's last close and were
+// lost and the person closes without one; done while the topic has opened
+// nothing since the latest pass's mark — no question asked or moved to it,
+// no answer replaced (agent-state.cjs, `closingPasses`) — or where it has
+// and the person declined another, the mark recording `declined`. What a
+// call reads for them is read once (`reads`). Whether every engine item of
+// a checklist holds is read
+// beside the verbs too, as the build's stop asks it of a phase's start
+// (`engineItemsHold`). An open engine item may name its way on: the phase
+// review's, what stands in the way of it, its settlement among them
+// (phase-settlement.cjs). Phase 1's close is refused beyond its items until
+// the verify setup is recorded (12.3.3). The first phase start's close of a
+// build decides whether the unit has a branch of its own and makes it, once
+// nothing refuses the close and before it records itself, recording it as
+// `build.branch` beside its close and answering it as `branch`; each later
+// one brings the default branch into that branch, readied first where this
+// clone lacks it (unit-branch.cjs, 6.4.13, 7.2.36) — a refusal of either
+// writing nothing, a conflict's leaving the merge begun in a worktree it
+// names. A phase's close commits, beside the manifest, every record its
+// folder holds — the reports its items read, its consolidation report, its
+// settlement (round-report.cjs, `phaseRecords`) — so a second clone reads the
+// phase as this one did.
+// An item applies only where the unit has its step: the sweep between topics
+// where it has more than one live topic; the review passed where it has a
+// review phase; the records indexed where the checkout's knowledge base is
+// set up. No phase starts before ready to build's yes begins the build
+// (11.8.3), so a phase's start has no checklist until then.
 //
 // A mark counts only once made after the record's last close, so a point
 // closed again — a decided topic a message set back in progress (10.2.7,
@@ -83,7 +92,9 @@
 // does, so the topic is worked afresh and closed again before its gate shows
 // again, every engine item holding still. A decision changed since voids
 // nothing. A topic is refused its close while an experiment of its own is
-// still out. Ready to build stands on the landed spec alone
+// still out, and while a question standing on it, open or closed there, has
+// an experiment's result not yet taken in (experiment-question.cjs,
+// `resultsWaiting`). Ready to build stands on the landed spec alone
 // (spec-landed.cjs): its close is refused while `spec.md` holds changes that
 // have not landed, and keeps `spec_hash` and `cut_hash`, what the landed spec
 // and the cut held as it closed; its gate stands on a close neither has
@@ -122,13 +133,16 @@ const { canonicalAssets } = require('./ledger-read.cjs');
 const { logLinks } = require('./log-links.cjs');
 const { directiveOf, checkDirective, recordDirective } = require('./directives.cjs');
 const { confirmedAt } = require('./environment.cjs');
+const { closingPasses } = require('./agent-state.cjs');
+const { recordFaults } = require('./record-kept.cjs');
+const { resultsWaiting } = require('./experiment-question.cjs');
 const { commitStateTail, noteCommitOutcome, PROJECT_MANIFEST_SPEC } = require('./commit.cjs');
 const { messageOf } = require('../kernel/call.cjs');
 const { fingerprint } = require('../kernel/fingerprint.cjs');
 const unitBranch = require('./unit-branch.cjs');
 
 /** @typedef {import('./phase-checks.cjs').Reading} PhaseReading */
-/** @typedef {{state: 'done'|'skipped', reason?: string, at: string}} Mark */
+/** @typedef {{state: 'done'|'skipped', reason?: string, declined?: true, at: string}} Mark */
 /** @typedef {{items: Record<string, Mark>, closed?: string, ledger_at?: number, voided?: string, taken?: string, spec_hash?: string, cut_hash?: string}} Checklist */
 
 /**
@@ -143,11 +157,17 @@ const unitBranch = require('./unit-branch.cjs');
  * }} Named
  */
 
+/** A mark of Claude's as given: done or skipped, and whether the person declined a further pass. @typedef {{state: Mark['state'], declined: boolean}} Marking */
+
 /**
  * An item of a point: its key and text; how the engine checks it, where it
- * does, and the way on it names while open, where it names one; and where
- * it applies, where not everywhere.
- * @typedef {{key: string, text: string, check?: (named: Named) => boolean, way?: (named: Named) => string, applies?: (named: Named) => boolean}} Item
+ * does, and the way on it names while open, where it names one; where it
+ * applies, where not everywhere; and of Claude's, why the engine refuses a
+ * mark of it, where it sees part of it.
+ * @typedef {{
+ *   key: string, text: string, check?: (named: Named) => boolean, way?: (named: Named) => string, applies?: (named: Named) => boolean,
+ *   refuses?: (named: Named, marking: Marking) => string|null,
+ * }} Item
  */
 
 /** @typedef {{checklist: string, item: string, text: string, reason: string, at: string}} Skip */
@@ -225,6 +245,50 @@ function experimentsOut({ unit, manifest, topic }) {
   if (out.length === 0) return null;
   const abandons = out.map((id) => `engine experiment abandon ${unit} ${topic} ${id} --reason "<one line>"`).join(', ');
   return `${topic}'s experiment ${out.join(', ')} is still out — the topic closes once each has concluded or been abandoned, and its report is read; one no one will run is abandoned: ${abandons}`;
+}
+
+/**
+ * Why a topic cannot close yet: a question standing on it whose experiment
+ * has reported and its result is not yet taken in, so the measured result
+ * would be lost (experiment-question.cjs, `resultsWaiting`); or null where
+ * none is.
+ * @param {Named} named
+ */
+function resultsUntaken({ cwd, unit, manifest, topic, warnings }) {
+  const waiting = resultsWaiting(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), manifest, warnings);
+  if (waiting.length === 0) return null;
+  return `${topic}'s experiment ${waiting.join(', ')} has reported, its result not yet taken in — the topic closes once each report is read and its result taken in, a measured finding citing it`;
+}
+
+/**
+ * Why a mark of the closing pass is refused: no pass has reported on the
+ * topic, the first being owed, but a skip once two readers went out since
+ * the topic's last close and ended with no report; or, done, the topic
+ * opened something since the latest pass was dispatched — a question asked
+ * or moved to it, an answer replaced — and the person has not declined
+ * another.
+ * @param {Named} named @param {Marking} marking
+ */
+function passRefusal({ cwd, unit, topic, manifest }, { state, declined }) {
+  const since = recordAt(manifest, ['decided', /** @type {string} */ (topic)])?.closed ?? null;
+  const { run, lost, opened } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), since);
+  if (run === 0) {
+    return state === 'skipped' && lost >= 2 ? null : `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
+  }
+  if (state === 'skipped' || declined || opened === 0) return null;
+  return `${topic} has opened a question or replaced an answer since its latest closing pass was dispatched — offer the person another: mark it once a pass opens nothing, or with --declined where they decline one`;
+}
+
+/**
+ * What stands between the topic's record and its being kept as the doors
+ * keep it, as record-kept.cjs finds it, read once a call.
+ * @param {Named} named
+ * @returns {string[]}
+ */
+function recordFaultsOf({ cwd, unit, topic, warnings, reads }) {
+  const key = `record-kept ${unit} ${topic}`;
+  if (!reads.has(key)) reads.set(key, recordFaults(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), warnings));
+  return reads.get(key);
 }
 
 /** No message waiting in the topic's mail (10.2.7). @param {Named} named */
@@ -365,15 +429,24 @@ const POINTS = Object.freeze({
     }),
     items: [
       { key: 'questions-closed', text: 'every question of the person\'s closed', check: questionsClosed },
-      { key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing' },
-      { key: 'decisions-entered', text: 'every decision in the conversation has an entry' },
+      {
+        key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing or another declined', refuses: passRefusal,
+      },
+      { key: 'decisions-entered', text: 'the record read against the conversation and the log, both ways' },
       { key: 'conflicts-read', text: 'the read for conflicting answers run within the topic' },
       { key: 'findings-rerun', text: 'each measured finding the topic\'s decisions rest on re-run' },
-      { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message raised and answered', check: mailboxEmpty },
+      { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message taken in and answered', check: mailboxEmpty },
+      {
+        key: 'record-kept',
+        text: 'the record kept as the doors keep it: every file the topic\'s log links linked from an entry',
+        check: (named) => recordFaultsOf(named).length === 0,
+        way: (named) => recordFaultsOf(named).join('; '),
+      },
+      { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door does it' },
       { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close' },
     ],
     shows: ownSkips,
-    refuses: experimentsOut,
+    refuses: (named) => experimentsOut(named) ?? resultsUntaken(named),
     seals: ({ cwd, unit, topic, warnings }) => ({ ledger_at: ledgerPast(stateRoot(cwd), /** @type {string} */ (unit), /** @type {string} */ (topic), Infinity, warnings).last }),
   },
   'ready-to-build': {
@@ -490,7 +563,7 @@ const itemsOf = (named) => POINTS[named.point].items.filter((item) => item.appli
  * them now, an open one with the way on it names, and Claude's by the marks
  * made since the last close.
  * @param {Named} named
- * @returns {Array<{key: string, text: string, by: 'engine'|'claude', state: 'done'|'skipped'|'open', reason?: string, at?: string, way?: string}>}
+ * @returns {Array<{key: string, text: string, by: 'engine'|'claude', state: 'done'|'skipped'|'open', reason?: string, declined?: true, at?: string, way?: string}>}
  */
 function itemStates(named) {
   const record = recordAt(named.manifest, named.path);
@@ -512,18 +585,21 @@ const CHECKLISTS = Object.entries(POINTS).map(([point, { takes }]) => [point, ..
 
 const CHECKLIST_USAGE = [
   'checklist show <checklist>',
-  'checklist done <checklist> <item>',
+  'checklist done <checklist> <item> [--declined]',
   'checklist skip <checklist> <item> --reason "<text>"',
   'checklist close <checklist>',
   `  <checklist>: ${CHECKLISTS}`,
 ].join('\n');
 
-/** What each verb takes after its checklist: an item or none, and its flags, joined. */
-const VERBS = /** @type {Readonly<Record<string, {item: boolean, flags: string}>>} */ (Object.freeze({
-  show: { item: false, flags: '' },
-  done: { item: true, flags: '' },
-  skip: { item: true, flags: 'reason' },
-  close: { item: false, flags: '' },
+/** The flags of `checklist` that take no value. */
+const CHECKLIST_BOOLEANS = ['declined'];
+
+/** What each verb takes after its checklist: an item or none, its flags, joined, and those of `CHECKLIST_BOOLEANS` it may take. */
+const VERBS = /** @type {Readonly<Record<string, {item: boolean, flags: string, booleans: string[]}>>} */ (Object.freeze({
+  show: { item: false, flags: '', booleans: [] },
+  done: { item: true, flags: '', booleans: ['declined'] },
+  skip: { item: true, flags: 'reason', booleans: [] },
+  close: { item: false, flags: '', booleans: [] },
 }));
 
 /** @returns {never} */
@@ -619,23 +695,27 @@ function show(checklist) {
 }
 
 /**
- * Claude's mark of an item: done, or skipped with its reason. Refuses an
- * item the checklist lacks, and one the engine checks.
- * @param {Named} checklist @param {string} key @param {Mark['state']} state @param {string} [reason]
+ * Claude's mark of an item: done, saying where it may that the person
+ * declined a further pass, or skipped with its reason. Refuses an item the
+ * checklist lacks, one the engine checks, and a mark the engine refuses for
+ * what it sees of the item.
+ * @param {Named} checklist @param {string} key @param {Mark['state']} state @param {{reason?: string, declined?: boolean}} [given]
  */
-function mark(checklist, key, state, reason) {
+function mark(checklist, key, state, { reason, declined = false } = {}) {
   const items = itemsOf(checklist);
   const item = items.find((candidate) => candidate.key === key);
   if (item === undefined) throw new Error(`${nameOf(checklist)} has no item "${key}" — its items are ${items.map((each) => each.key).join(', ')}`);
   if (item.check !== undefined) throw new Error(`${key} is the engine's to check, never marked — it reads done once it holds`);
+  const refused = item.refuses?.(checklist, { state, declined }) ?? null;
+  if (refused !== null) throw new Error(`${key} is not ${state}: ${refused}`);
   const at = new Date().toISOString();
   /** @type {Mark} */
-  const made = state === 'done' ? { state, at } : { state, reason: /** @type {string} */ (reason), at };
+  const made = state === 'done' ? { state, ...(declined ? { declined: true } : {}), at } : { state, reason: /** @type {string} */ (reason), at };
   return changeRecord(checklist, `${key} ${state}`, (record) => { record.items[key] = made; }, { ...answering(checklist), item: key, ...made });
 }
 
 /**
- * Refuse a checklist's close while any item is open (6.4.4), then as its
+ * Refuse a checklist's close while any item is open (6.4.4); then as its
  * point refuses it beyond them.
  * @param {Named} checklist
  */
@@ -675,21 +755,21 @@ function close(checklist) {
  * `checklist <show|done|skip|close> <checklist> …`: the verb's answer.
  * Refuses arguments of another shape with the usage, and every refusal of
  * the checklist named or its item, opening `checklist {verb}: `.
- * @param {string} cwd @param {string|undefined} verb @param {string[]} positional @param {Record<string, string>} opts
+ * @param {string} cwd @param {string|undefined} verb @param {string[]} positional @param {Record<string, string>} opts @param {Set<string>} [flags] those given of `CHECKLIST_BOOLEANS`
  * @returns {Record<string, unknown>}
  */
-function runChecklistVerb(cwd, verb, positional, opts) {
+function runChecklistVerb(cwd, verb, positional, opts, flags = new Set()) {
   const takes = verb !== undefined && Object.hasOwn(VERBS, verb) ? VERBS[verb] : null;
-  if (takes === null || Object.keys(opts).join() !== takes.flags) usage();
+  if (takes === null || Object.keys(opts).join() !== takes.flags || [...flags].some((flag) => !takes.booleans.includes(flag))) usage();
   const [point, ...args] = takes.item ? positional.slice(0, -1) : positional;
   const key = positional[positional.length - 1];
   try {
     const checklist = named(cwd, point, args);
     if (verb === 'show') return show(checklist);
     if (verb === 'close') return close(checklist);
-    if (verb === 'done') return mark(checklist, key, 'done');
+    if (verb === 'done') return mark(checklist, key, 'done', { declined: flags.has('declined') });
     if ((opts.reason ?? '').trim() === '') throw new Error('a skip records its reason — --reason "<text>"');
-    return mark(checklist, key, 'skipped', opts.reason);
+    return mark(checklist, key, 'skipped', { reason: opts.reason });
   } catch (err) {
     const message = messageOf(err);
     throw new Error(message.startsWith('Usage: ') ? message : `checklist ${verb}: ${message}`);
@@ -795,4 +875,4 @@ function takeDecidedClose(manifest, topic, at) {
   /** @type {Checklist} */ (recordAt(manifest, ['decided', topic])).taken = at;
 }
 
-module.exports = { CHECKLIST_USAGE, runChecklistVerb, engineItemsHold, decidedClose, readyClose, finishClose, takeDecidedClose };
+module.exports = { CHECKLIST_USAGE, CHECKLIST_BOOLEANS, runChecklistVerb, engineItemsHold, decidedClose, readyClose, finishClose, takeDecidedClose };

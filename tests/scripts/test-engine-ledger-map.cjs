@@ -20,7 +20,7 @@ require('./hermetic-env.cjs');
 
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
-const { ok, refuses, cleanupFixture } = require('./engine-harness.cjs');
+const { ok, refuses, cleanupFixture, layout, writeState } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 
 const { UNIT, SESSION, MADE, NOTE, SPACE, PHASES, ids, ledgerReadHelpers, ledgerWorld } = require('./ledger-world.cjs');
@@ -51,10 +51,10 @@ describe('a topic\'s map (5.8.5)', () => {
     const map = read('map', UNIT, 'note-window');
 
     assert.deepStrictEqual(map.questions, [
-      { id: open, text: 'Does a note snap to the grid?', by: 'claude', at: line(open).at, stands: 'open', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null },
+      { id: open, text: 'Does a note snap to the grid?', by: 'claude', at: line(open).at, stands: 'open', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null, state: 'pending' },
       {
         id: asked, text: 'Is a note a window?', by: 'person', at: line(asked).at, stands: 'answered', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [],
-        answers: [{ id: answer, unit: UNIT, topic: 'note-window', by: 'person', given: 'own', text: 'A panel.' }], waiting_on: null,
+        answers: [{ id: answer, unit: UNIT, topic: 'note-window', by: 'person', given: 'own', text: 'A panel.' }], waiting_on: null, state: 'decided',
       },
     ]);
     assert.deepStrictEqual([map.unit, map.topic, map.live], [UNIT, 'note-window', true]);
@@ -176,7 +176,7 @@ describe('a question moved, as its map shows it now (5.3.3, 5.8.5)', () => {
     ok(dir, ['topic', 'cancel', UNIT, 'discovery', 'space-homing']);
 
     const { id, unit, topic, by, given, text, at } = line(framed);
-    const unjudged = { id, unit, topic, by, given, text, at, stands: 'question-set-aside', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null };
+    const unjudged = { id, unit, topic, by, given, text, at, stands: 'question-set-aside', moved_from: null, moved_to: null, stands_in: null, part_of: null, parts: [], answers: [], waiting_on: null, state: 'decided' };
     assert.deepStrictEqual(read('map', UNIT, 'note-window').questions[1], unjudged);
     ok(dir, ['ledger', 'late-check'], { env: { CLAUDE_CODE_SESSION_ID: 'session-2', CLAUDE_STUB_ANSWERS: JSON.stringify({ '': { rules: ['One rule.'] } }) } });
     const row = { ...unjudged, late_check: 'one' };
@@ -244,25 +244,41 @@ describe('a question moved to the roadmap (9.5.4)', () => {
 });
 
 describe('a question an experiment measures (9.1.11)', () => {
-  it('marks an open question waiting on the experiment of its unit that names it, in any wording, until the discussion writes the result: running or concluded, told apart, never abandoned, and no longer once the question is answered', () => {
+  it('marks an open question with the experiment of its unit that names it, in any wording: running, or concluded and reported, told apart; abandoned, with no entry of the topic recorded, not at all; and no longer once the question is answered', () => {
     const timing = ask(NOTE, 'How fast does a panel open?');
     const snapping = ask(NOTE, 'Does a note snap to the grid?');
-    /** The unit's manifest with experiment E1 at `status`, measuring the question. @param {string} status */
-    const measuring = (status) => createManifest(dir, UNIT, {
-      work_type: 'epic', phases: { ...PHASES, experiment: { items: { 'note-window': { status: 'in-progress', experiments: { E1: { slug: 'open-time', status, question: full(timing) } } } } } },
+    /** The unit's manifest with experiment E1 at `status`, measuring the question. @param {string} status @param {Record<string, unknown>} [more] */
+    const measuring = (status, more = {}) => createManifest(dir, UNIT, {
+      work_type: 'epic', phases: { ...PHASES, experiment: { items: { 'note-window': { status: 'in-progress', experiments: { E1: { slug: 'open-time', status, question: full(timing), ...more } } } } } },
     });
     const waits = () => read('map', UNIT, 'note-window').questions.map((/** @type {Record<string, unknown>} */ r) => [r.id, r.waiting_on]);
 
     measuring('running');
 
     const reworded = reword(NOTE, timing, 'How fast does a panel open, cold?');
-    assert.deepStrictEqual(waits(), [[snapping, null], [reworded, { experiment: 'E1', running: true }]]);
+    assert.deepStrictEqual(waits(), [[snapping, null], [reworded, { experiment: 'E1', stands: 'running' }]]);
     measuring('concluded');
-    assert.deepStrictEqual(waits(), [[snapping, null], [reworded, { experiment: 'E1', running: false }]], 'the result is the discussion\'s to write');
-    measuring('abandoned');
-    assert.deepStrictEqual(waits(), [[snapping, null], [reworded, null]], 'an abandoned experiment leaves its question open');
+    assert.deepStrictEqual(waits(), [[snapping, null], [reworded, { experiment: 'E1', stands: 'reported' }]], 'the result is the discussion\'s to take in');
+    measuring('abandoned', { reason: 'moot', abandoned_at: '2026-11-30T09:00:00.000Z' });
+    assert.deepStrictEqual(waits(), [[snapping, null], [reworded, null]], 'an abandonment with no entry recorded is never said');
     measuring('concluded');
-    decide(NOTE, reworded, 'In 4 ms.');
+    decide(NOTE, reworded, 'In 4 ms.', [], { by: 'person' });
     assert.deepStrictEqual(waits(), [[snapping, null], [reworded, null]]);
+  });
+  it('dates an abandonment\'s mark by the entries of the topic its question stands on, whatever the topic whose series holds it does: moved, its mark ends at its new topic\'s next entry', () => {
+    const syncing = ask(NOTE, 'Do notes sync across Macs?');
+    createManifest(dir, UNIT, {
+      work_type: 'epic', phases: { ...PHASES, experiment: { items: { 'note-window': { status: 'in-progress', experiments: { E1: { slug: 'sync-cost', status: 'abandoned', reason: 'moot', abandoned_at: '2026-11-02T00:00:00.000Z', question: full(syncing) } } } } } },
+    });
+    write('move', NOTE, ['--question', syncing, '--to', 'space-homing'], MADE);
+    const entered = (/** @type {string} */ topic, /** @type {string} */ at) => writeState(dir, layout.cache(UNIT, 'discussion', topic, 'entered.json'), JSON.stringify({ at, first: at }));
+    const mark = () => read('map', UNIT, 'space-homing').questions.find((/** @type {Record<string, unknown>} */ r) => r.id === syncing)?.waiting_on;
+
+    entered('note-window', '2026-11-01T00:00:00.000Z');
+    entered('space-homing', '2026-11-01T00:00:00.000Z');
+    const beforeItsEntry = mark();
+    entered('space-homing', '2026-11-03T00:00:00.000Z');
+
+    assert.deepStrictEqual([beforeItsEntry, mark()], [{ experiment: 'E1', stands: 'abandoned' }, null]);
   });
 });

@@ -48,10 +48,13 @@
 //   as its record shows it, those standing elsewhere that it shows for what
 //   was made on it, and each current answer placed on it that no current
 //   question answers, a row headed by the answer as a row shows one; an
-//   open question one of the unit's experiments measures is marked waiting
-//   on it, running or concluded, until the discussion writes the result;
-//   an abandoned one leaves it open (9.1.11). A unit or topic that is not
-//   live has no current entry to show.
+//   open question one of the unit's experiments measures is marked with it
+//   as it stands — running, reported until a finding cites its report, or
+//   abandoned, from its abandonment through the session the next entry of
+//   the topic it stands on, which names it, opens (experiment-question.cjs,
+//   `experimentMarks`;
+//   9.1.11). A unit or topic
+//   that is not live has no current entry to show.
 // - Every id is shown in its short form (5.2.1), and an entry shows its line
 //   as written but its schema version, a decision decided as it stands —
 //   whose and how given, through the person's latest keep of it
@@ -68,8 +71,12 @@ const { stateRoot } = require('../kernel/state-root.cjs');
 const { carrying } = require('./ledger.cjs');
 const { linkFields } = require('./ledger-events.cjs');
 const { shortIds } = require('./ledger-ids.cjs');
+
+// The flag `ledger shown` names each call it marks by.
+const CALL = '--call';
 const { ID_FACTS, readFolded, readOnce, holding, factsOf, isLive, mergeHolds, holdsOf, keptOf, decidedNow, assetsOf, foldedBeneath, mapOf, recordOf, productOf, discoveredOf, productQuestionsOf } = require('./ledger-fold.cjs');
-const { hasTopic, manifestOf, experimentWaits, liveness } = require('./ledger-units.cjs');
+const { hasTopic, manifestOf, liveness } = require('./ledger-units.cjs');
+const { experimentMarks } = require('./experiment-question.cjs');
 const { answerAffected } = require('./ledger-affected.cjs');
 const { answerSince, answerShown } = require('./ledger-since.cjs');
 
@@ -98,12 +105,15 @@ const { answerSince, answerShown } = require('./ledger-since.cjs');
  */
 
 /**
- * A read verb: its usage, how many places it names, and its answer, given
- * the project's state root, what it says on the way pushed to `warnings`.
+ * A read verb: its usage, how many places it names, whether it takes the
+ * calls it marks by `--call`, and its answer, given the project's state
+ * root, what it says on the way pushed to `warnings`, and the calls named,
+ * null where none are.
  * @typedef {{
  *   usage: string,
  *   names: number[],
- *   answer: (shower: Shower, place: Place, root: string, warnings: string[]) => Record<string, unknown>,
+ *   calls?: true,
+ *   answer: (shower: Shower, place: Place, root: string, warnings: string[], named: string[]|null) => Record<string, unknown>,
  * }} Read
  */
 
@@ -244,28 +254,33 @@ function rowHead(shower, row) {
   return row.stands === 'question-set-aside' ? { ...rowAnswer(shower, row.id), at } : { id, text, by, at };
 }
 
+/** Which mark a question shows where several experiments mark it: the first of these. */
+const MARK_ORDER = Object.freeze(['running', 'reported', 'abandoned']);
+
 /**
- * The questions the unit's experiments measure, none abandoned, by the
- * first entry of each question's chain, with the experiment's id and
- * whether it still runs: a question the ledger lacks is passed over.
- * @param {Folded} folded @param {string} root @param {string} unit
- * @returns {Map<string, {experiment: string, running: boolean}>}
+ * The marks the unit's experiments make on the questions they measure, by
+ * the first entry of each question's chain, with the experiment's id and
+ * how it stands; where several mark one question, the one running first,
+ * then one reported.
+ * @param {Shower} shower @param {string} root @param {string} unit
+ * @returns {Map<string, {experiment: string, stands: import('./experiment-question.cjs').Stands}>}
  */
-function waitingOn(folded, root, unit) {
+function waitingOn({ folded, entryAt }, root, unit) {
   const manifest = /** @type {Record<string, any>} */ (manifestOf(root, unit));
-  return new Map(experimentWaits(manifest).filter(({ question }) => folded.facts.has(question))
-    .map(({ experiment, question, running }) => [factsOf(folded, question).root, { experiment, running }]));
+  const marks = experimentMarks(root, unit, manifest, folded, entryAt)
+    .sort((a, b) => MARK_ORDER.indexOf(b.stands) - MARK_ORDER.indexOf(a.stands));
+  return new Map(marks.map(({ experiment, question, stands }) => [factsOf(folded, question).root, { experiment, stands }]));
 }
 
 /**
- * `ledger map`: a topic's questions, each with where it stands and its
- * current answers, and an open one an experiment measures marked waiting
- * on it.
+ * `ledger map`: a topic's questions, each with where it stands, its current
+ * answers and where it stands in the talk, and an open one an experiment
+ * measures marked with it.
  * @param {Shower} shower @param {Place} place @param {string} root
  */
 function answerMap(shower, { unit, topic }, root) {
   const rows = mapOf(shower.folded, /** @type {string} */ (unit), /** @type {string} */ (topic));
-  const waiting = waitingOn(shower.folded, root, /** @type {string} */ (unit));
+  const waiting = waitingOn(shower, root, /** @type {string} */ (unit));
   return {
     unit,
     topic,
@@ -280,6 +295,7 @@ function answerMap(shower, { unit, topic }, root) {
       parts: row.parts.map(shower.short),
       answers: row.answers.map((answer) => rowAnswer(shower, answer)),
       waiting_on: row.stands === 'open' ? waiting.get(factsOf(shower.folded, row.id).root) ?? null : null,
+      state: row.state,
     })),
   };
 }
@@ -314,12 +330,28 @@ const READS = Object.freeze({
   product: { usage: 'ledger product [<work-unit> [<topic>]]', names: [0, 1, 2], answer: answerProduct },
   affected: { usage: 'ledger affected <work-unit> [<topic>]', names: [1, 2], answer: answerAffected },
   since: { usage: 'ledger since <work-unit> [<topic>]', names: [1, 2], answer: answerSince },
-  shown: { usage: 'ledger shown <work-unit> [<topic>]', names: [1, 2], answer: answerShown },
+  shown: { usage: `ledger shown <work-unit> [<topic>] [${CALL} <id> …]`, names: [1, 2], calls: true, answer: answerShown },
   earlier: { usage: 'ledger earlier <work-unit> <topic>', names: [2], answer: answerEarlier },
 });
 
 /** The read verbs' usage, a line each. */
 const LEDGER_READ_USAGE = Object.values(READS).map((read) => read.usage).join('\n');
+
+/**
+ * A read's argv split: the place it names, and the calls it names by
+ * `--call`, each once its id, null where it names none — refused as a usage
+ * error by a read that takes none, or a `--call` with no id.
+ * @param {Read} read @param {string[]} args
+ * @returns {{named: string[], calls: string[]|null}}
+ */
+function callsNamed(read, args) {
+  const at = args.indexOf(CALL);
+  if (at === -1) return { named: args, calls: null };
+  const flags = args.slice(at);
+  const pairs = flags.length % 2 === 0 && flags.every((arg, i) => (i % 2 === 0 ? arg === CALL : arg !== '' && !arg.startsWith('-')));
+  if (read.calls !== true || !pairs) throw new Error(`Usage: engine ${read.usage}`);
+  return { named: args.slice(0, at), calls: flags.filter((_, i) => i % 2 === 1) };
+}
 
 /**
  * The place a read names, checked: the unit exists and, named, the topic is
@@ -387,6 +419,21 @@ function canonicalAssets(root, unit, warnings) {
 }
 
 /**
+ * The files any entry made in the unit links, whatever its status, each
+ * once — one replaced or merged since among them, whose link the ledger
+ * keeps; what a landing the read's check finished said pushed to
+ * `warnings`.
+ * @param {string} root @param {string} unit @param {string[]} warnings
+ * @returns {string[]}
+ */
+function everLinkedAssets(root, unit, warnings) {
+  return readShown(root, warnings, (shower) => {
+    const made = [...shower.folded.facts].filter(([, { kind, unit: madeIn }]) => kind !== null && madeIn === unit).map(([id]) => id);
+    return [...new Set(made.flatMap((id) => shower.assets(id)).map(({ path }) => path))];
+  });
+}
+
+/**
  * `ledger <record|map|product|affected|since|shown|earlier>`: the projection read,
  * as JSON, and as warnings what a landing its check finished said, and what
  * the read said on the way.
@@ -398,12 +445,13 @@ function readLedgerVerb(cwd, verb, args) {
   const warnings = [];
   try {
     const root = stateRoot(cwd);
-    const place = namedPlace(root, verb, args);
-    const answer = readShown(root, warnings, (shower) => READS[verb].answer(shower, place, root, warnings));
+    const { named, calls } = callsNamed(READS[verb], args);
+    const place = namedPlace(root, verb, named);
+    const answer = readShown(root, warnings, (shower) => READS[verb].answer(shower, place, root, warnings, calls));
     return warnings.length > 0 ? { ...answer, warnings } : answer;
   } catch (err) {
     throw carrying(err, warnings);
   }
 }
 
-module.exports = { LEDGER_READ_USAGE, READ_VERBS: Object.keys(READS), readLedgerVerb, readShown, readShownOnce, holdingShown, answerMap, canonicalAssets };
+module.exports = { LEDGER_READ_USAGE, READ_VERBS: Object.keys(READS), readLedgerVerb, readShown, readShownOnce, holdingShown, answerMap, canonicalAssets, everLinkedAssets };

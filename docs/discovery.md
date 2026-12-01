@@ -44,7 +44,7 @@ The epic's discovery is about the whole of it, because its parts share decisions
 
 ### Briefs
 
-A **brief** is written for each topic as it lands on the map; a feature's or a bugfix's one topic gets its brief at start this work. It carries what was explored about the topic, linking the parts of the log it came from, and the topic's first conversation reads it. A point from before is marked as one, with its id and its file, so the topic asks you about it rather than building on it as settled; one you took up in discovery is your view. Each shared file that bears on the topic is listed with what it holds and its mark. Nothing in it is a decision.
+A **brief** is written for each topic as it lands on the map; a feature's or a bugfix's one topic gets its brief at start this work. It carries what was explored about the topic, linking the parts of the log it came from, and the topic's first conversation reads it. A point from before is marked as one, with its id and its file, so the topic asks you about it rather than building on it as settled; one you took up in discovery is your view. Where discovery leaned to an answer, the brief carries it as a **soft decision**, the lean beside it, which the topic puts to you to confirm rather than building on it. Each shared file that bears on the topic is listed with what it holds and its mark. Nothing in it is a decision.
 
 ### Changing the map
 

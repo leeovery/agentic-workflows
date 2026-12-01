@@ -73,6 +73,11 @@
 //                  by boot under the lock beside it (boot-stamp.cjs), and
 //                  copied, unread, by the gate mod into the conversation a
 //                  handoff's clear goes on as
+//   convergence-said.json
+//                  the offer to settle the rest of a topic the
+//                  conversation last said in the talk: its unit, its topic
+//                  and when — what `convergence accept|decline`
+//                  answer against (convergence.cjs)
 //   raise-checked.json
 //                  each raise the ask rule sent Claude to check, by the
 //                  raise checked — the question it answers, or the decision

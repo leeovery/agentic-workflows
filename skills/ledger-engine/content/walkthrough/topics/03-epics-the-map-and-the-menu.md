@@ -11,6 +11,6 @@ The epic's menu is how you live with it. Its heading is the phase the epic is in
    in session            another session is working it now
 ```
 
-A topic in session elsewhere stays on the menu, struck through, and entering it asks first. Mail waiting means another topic sent this one a message: something it turned up that this topic owns, raised here as a question when the topic is next opened. A decided topic comes back among what waits on you when a decision it relies on has changed.
+A topic in session elsewhere stays on the menu, struck through, and entering it asks first. Mail waiting means another topic sent this one a message: something it turned up that this topic owns, its question put on this topic's map when the topic is next opened and the message talked through as the conversation comes to it. A decided topic comes back among what waits on you when a decision it relies on has changed.
 
 Changing the map is the discovery row's job: a new topic, cancelling one, postponing one to the roadmap, pulling one forward, bringing one back, or reopening a decided one. Once every topic is decided, cancelled or postponed, the menu offers the specification; during the build it shows which phase the build is on, then the review. From the specification's first writing the map is closed, and a decision that has to change is settled in the phase the epic is in.

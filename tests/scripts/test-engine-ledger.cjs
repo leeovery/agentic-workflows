@@ -71,7 +71,7 @@ const FUMI = Object.freeze({ name: 'fumi', state: true });
 
 /** A question's fields. @param {Record<string, unknown>} [fields] */
 function question(fields = {}) {
-  return { event: 'asked', ...TAGS, ...MADE, text: 'What is a fumi, at its most basic?', part_of: null, relies_on: [], cites: [], task: null, from_before: null, ...fields };
+  return { event: 'asked', ...TAGS, ...MADE, text: 'What is a fumi, at its most basic?', part_of: null, relies_on: [], cites: [], task: null, from_before: null, lean: null, ...fields };
 }
 
 /** A finding's fields. @param {Record<string, unknown>} [fields] */
@@ -148,11 +148,11 @@ function stopped(root) {
 describe('the events and their schemas', () => {
   const HEADER = ['v', 'id', 'event', 'unit', 'topic', 'phase', 'session', 'at'];
   const BY = ['by', 'who_moved_whom'];
-  const QUESTION = ['text', 'part_of', 'relies_on', 'cites', 'task', 'from_before'];
+  const QUESTION = ['text', 'part_of', 'relies_on', 'cites', 'task', 'from_before', 'lean'];
   const FINDING = ['text', 'how', 'relies_on', 'product_wide', 'known', 'command', 'result', 'cites', 'task'];
   const DECISION = ['answers', 'text', 'why', 'rules_out', 'relies_on', 'product_wide', 'sealed', 'alternatives', 'evidence', 'kind', 'hard_to_undo', 'unchecked', 'given', 'cites', 'task'];
 
-  it('writes every event §5 names, and merged, checked, kept, asset, parked, unparked and rehomed, each with its fields in its schema\'s order on a line of its own, ended by LF alone', () => {
+  it('writes every event §5 names, and merged, checked, kept, asset, parked, unparked, rehomed and stated, each with its fields in its schema\'s order on a line of its own, ended by LF alone', () => {
     const { root } = codeProject(world, FUMI);
     const q = /** @type {string} */ (appendEntry(root, question(), []).id);
     const f = /** @type {string} */ (appendEntry(root, finding(), []).id);
@@ -169,6 +169,7 @@ describe('the events and their schemas', () => {
     const parkedId = /** @type {string} */ (appendEntry(root, parked(q), []).id);
     appendEntry(root, { event: 'unparked', ...TAGS, topic: null, phase: 'implementation', task: '2.3', parks: [parkedId] }, []);
     appendEntry(root, { event: 'rehomed', ...TAGS, lines: [q, d], files: [['mint/assets/note.png', 'fumi/assets/note.png']] }, []);
+    appendEntry(root, { event: 'stated', ...TAGS, question: q, state: 'converging' }, []);
 
     const text = ledgerText(root);
     assert.ok(text.endsWith('\n') && !text.includes('\r'), 'a line ends with LF alone');
@@ -187,8 +188,9 @@ describe('the events and their schemas', () => {
       [...HEADER, 'question', 'replaces', 'reason', 'cause', 'relies_on', 'task', 'went_ahead', 'number', 'call', 'rows_judged', 'why_asking', 'asked_by', 'label', 'model', 'blocks_build', 'replaced_by', 'always', 'measured', 'chain', 'blind'],
       [...HEADER, 'task', 'parks'],
       [...HEADER, 'lines', 'files'],
+      [...HEADER, 'question', 'state'],
     ]);
-    assert.deepStrictEqual(Object.keys(SCHEMA.events).sort(), ['asked', 'asset', 'checked', 'decided', 'found', 'kept', 'merged', 'moved', 'parked', 'rehomed', 'replaced', 'still-holds', 'unparked']);
+    assert.deepStrictEqual(Object.keys(SCHEMA.events).sort(), ['asked', 'asset', 'checked', 'decided', 'found', 'kept', 'merged', 'moved', 'parked', 'rehomed', 'replaced', 'stated', 'still-holds', 'unparked']);
   });
 
   it('holds a keep to its shape: the person\'s alone, standing over Claude\'s proposal — or, a blind question\'s answer keeping Claude\'s call, moving no one (16.17.6) — never Claude moving them, a reason of the four, Claude\'s account of their reason, and that proposal sealed in it, never none; given as their own, or their "don\'t care" on a blind question\'s call gone ahead alone (9.2.16)', () => {
@@ -295,7 +297,7 @@ describe('the events and their schemas', () => {
 
   it('carries in a replacement the content of what it replaces: a question\'s, a finding\'s or a decision\'s', () => {
     const shapes = {
-      question: { text: 'Where does a note go?', part_of: null, relies_on: [], cites: [], task: null, from_before: null },
+      question: { text: 'Where does a note go?', part_of: null, relies_on: [], cites: [], task: null, from_before: null, lean: null },
       finding: { text: 'Spaces keep their ids.', how: 'seen in a spike', relies_on: [], product_wide: true, known: 'spike', command: null, result: null, cites: [], task: null },
     };
     for (const [of, content] of Object.entries(shapes)) {

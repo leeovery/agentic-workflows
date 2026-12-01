@@ -2,8 +2,9 @@
 
 // ---------------------------------------------------------------------------
 // The pipeline simulation's epic topic lifecycle: a topic cancelled before
-// and after its discussion starts; and the holds a cancel, a postpone or a
-// reactivate releases, or leaves standing. A topic postponed to the roadmap and pulled back is
+// and after its discussion starts; a topic postponed inside its own session
+// on a new horizon; and the holds a cancel, a postpone or a reactivate
+// releases, or leaves standing. A topic postponed to the roadmap and pulled back is
 // test-pipeline-simulation-epic-postpone.cjs.
 //
 // Layer: simulation. World: the project every scenario starts from
@@ -17,7 +18,7 @@ require('./hermetic-env.cjs');
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const {
-  Sim, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, enterEntry, decideTopic,
+  Sim, topicEntered, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, decideTopic, experimentHanded, answerGate, postponedInTalk,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic-topics', () => {
@@ -62,12 +63,10 @@ describe('pipeline simulation: epic-topics', () => {
     // write — the wait
     // released first, so the flag lands on the holder while it is still
     // live.
-    enterEntry(sim, wu, 'discussion', 'auth');
-    sim.write(`.ledger/${wu}/topics/auth/log.md`, '# Discussion — Auth\n');
+    topicEntered(sim, wu, 'auth');
     const latency = askedOn(sim, wu, 'auth', 'What latency does auth hold to?');
-    const e1 = sim.run(['experiment', 'create', wu, 'auth', '--slug', 'latency', '--from', 'discussion', '--question', latency,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/auth/problem.md`, '# Problem — latency\n')]);
-    assert.strictEqual(e1.id, 'E1');
+    experimentHanded(sim, wu, 'auth', latency, 'latency');
+    answerGate(sim, 'experiment spawn gate', '--pick', 'l');
     sim.write('.ledger/.cache/scratch/message-scratch.md', 'Token lifetime\n\nHow long?\n');
     sim.run(['topic', 'send', wu, 'auth', '--from', 'billing', '--content', '.ledger/.cache/scratch/message-scratch.md', '--slug', 'token-lifetime']);
     assert.match(sim.render(['cancel-gate', `${wu}.discovery.auth`], { expect: 'content' }).replace(/\n\u00a0+/g, ' '),
@@ -93,7 +92,7 @@ describe('pipeline simulation: epic-topics', () => {
     const back = sim.run(['topic', 'reactivate', wu, 'discovery', 'auth']);
     assert.deepStrictEqual(back.restored, [{ phase: 'discussion', status: 'in-progress' }]);
     assert.match(sim.sections, /Reactivated "Auth"\. Restored discussion \[in-progress\]\./);
-    enterEntry(sim, wu, 'discussion', 'auth');
+    topicEntered(sim, wu, 'auth');
     const claudes = { by: 'claude', who_moved_whom: 'none' };
     sim.run(['ledger', 'decide', `${wu}.discussion.auth`, '--answers', latency], null, JSON.stringify({ ...claudes, text: 'Under 200 ms.', why: 'The abandoned experiment left the budget as it stood.' }));
     decideTopic(sim, wu, 'auth');
@@ -130,9 +129,9 @@ describe('pipeline simulation: epic-topics', () => {
     // A discussion in flight on alpha with the experiment it spawned beneath
     // it, a peer sitting in the laboratory.
     mappedEpic(sim, wu, ['alpha']);
-    enterEntry(sim, wu, 'discussion', 'alpha');
-    sim.run(['experiment', 'create', wu, 'alpha', '--slug', 'latency', '--from', 'discussion', '--question', askedOn(sim, wu, 'alpha', 'What latency does alpha hold to?'),
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/alpha/problem.md`, '# Problem — latency\n')]);
+    topicEntered(sim, wu, 'alpha');
+    experimentHanded(sim, wu, 'alpha', askedOn(sim, wu, 'alpha', 'What latency does alpha hold to?'), 'latency');
+    answerGate(sim, 'experiment spawn gate', '--pick', 'l');
     peer.run(['presence', 'beat', wu, 'experiment', 'alpha']);
 
     const before = sim.run(['presence', 'scan', wu]);
@@ -152,14 +151,18 @@ describe('pipeline simulation: epic-topics', () => {
     assert.match(arriveAtEpicMenu(sim, wu, taken.next), /^SET ASIDE\n {2}└─ Alpha — cancelled$/m);
   });
 
-  it('a postpone releases its own hold and never a peer\'s, whose next commit over it clears rather than beats', () => {
+  it('a postpone inside its session, on a new horizon named in the talk, releases its own hold and never a peer\'s, whose next commit over it clears rather than beats', () => {
     const wu = 'putsoff';
     const peer = sim.session('peer-session', 1);
     mappedEpic(sim, wu, ['alpha', 'beta']);
-    enterEntry(sim, wu, 'discussion', 'alpha');
+    topicEntered(sim, wu, 'alpha');
     peer.run(['enter', 'discussion', wu, 'beta']);
 
-    const taken = sim.run(['topic', 'postpone', wu, 'alpha', '--horizon', 'next']);
+    // Postponed inside its own session, the person naming no horizon: the
+    // pick offers the roadmap's, its new row is named in the talk, and the
+    // confirm's yes postpones it.
+    sim.run(['roadmap', 'add', 'dark-mode', '--horizon', 'now', '--summary', 'Dark mode']);
+    const taken = postponedInTalk(sim, wu, 'alpha', 'alpha', { horizon: 'next' });
     assert.deepStrictEqual(taken.postponed, [{ phase: 'discussion', previous_status: 'in-progress' }]);
     assert.strictEqual(presenceRow(sim.run(['presence', 'scan', wu]), 'discussion', 'alpha'), undefined, 'the caller\'s own hold leaves with the topic');
     assert.match(arriveAtEpicMenu(sim, wu, taken.next), /^SET ASIDE\n {2}└─ Alpha — postponed · roadmap next$/m, '18.S56: a postpone inside its session lands on the epic menu');
@@ -189,7 +192,7 @@ describe('pipeline simulation: epic-topics', () => {
   it('a reactivate releases nothing — the session sitting in the restored topic keeps its hold', () => {
     const wu = 'cutsback';
     mappedEpic(sim, wu, ['epsilon']);
-    enterEntry(sim, wu, 'discussion', 'epsilon');
+    topicEntered(sim, wu, 'epsilon');
     sim.run(['topic', 'cancel', wu, 'discovery', 'epsilon']);
     assert.deepStrictEqual(sim.run(['presence', 'scan', wu]).sessions, []);
 

@@ -66,7 +66,7 @@ const fs = require('fs');
 const { readProjectManifest } = require('../../kernel/manifest.cjs');
 const { statePath } = require('../../kernel/state-root.cjs');
 const { readShown, answerMap } = require('../ledger-read.cjs');
-const { rowStanding, answersOn } = require('../topic-map.cjs');
+const { rowStanding, waitedOn, answersOn } = require('../topic-map.cjs');
 const { scanProject } = require('../presence.cjs');
 const { liveInOrder } = require('../approve-map.cjs');
 const { specPath, specReading } = require('../spec-sections.cjs');
@@ -143,12 +143,12 @@ function mapsOf(at, topics) {
   return readShown(at.root, at.warnings, (shower) => new Map(topics.map((topic) => {
     const rows = /** @type {Row[]} */ (answerMap(shower, { unit: at.unit, topic }, at.root).questions);
     const standings = rows.map(rowStanding);
-    const waits = rows.filter((row) => rowStanding(row) === 'open' && row.waiting_on !== null).at(-1)?.waiting_on;
+    const waits = rows.filter((row) => rowStanding(row) === 'open').map(waitedOn).filter((waited) => waited !== null).at(-1) ?? null;
     return [topic, {
       decided: standings.filter((standing) => standing === 'yours').length,
       total: standings.filter((standing) => ['open', 'moved', 'yours'].includes(standing)).length,
       decisions: standings.filter((standing) => standing !== 'open' && standing !== 'moved').length,
-      experiment: waits == null ? null : { id: waits.experiment, running: waits.running },
+      experiment: waits,
     }];
   })));
 }

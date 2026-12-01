@@ -7,7 +7,8 @@
 // stands, where it was made, and on the map of each question it answers —
 // that no look on this machine has shown, the build's calls among them;
 // `engine ledger shown`, the one read that adds the calls it showed to the
-// mark, under the mark's own lock, taken once the read's fold is done, a
+// mark — those `--call` names alone, where it names any — under the mark's
+// own lock, taken once the read's fold is done, a
 // look anywhere a call shows clearing it everywhere, another unit's mark it
 // cannot read passed over with a warning; the mark kept on each machine in
 // the cache, never committed, through a merge that lays the other
@@ -32,7 +33,7 @@ const path = require('path');
 const {
   holdLock, lockAttempts, ok, refuses, git, stateGit, statePath, testIdentity, bareRepo, cleanupFixture,
 } = require('./engine-harness.cjs');
-const { UNIT, SESSION, MADE, NOTE, SPACE, ledgerWorld } = require('./ledger-world.cjs');
+const { UNIT, SESSION, MADE, NOTE, SPACE, ledgerWorld, ledgerHelpers } = require('./ledger-world.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
@@ -55,6 +56,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanupFixture(dir);
 });
+
+const { handedOver } = ledgerHelpers(() => dir);
 
 /** One ledger write in `at` that must succeed: its short id. @param {string} at @param {string} verb @param {string} address @param {string[]} flags @param {Record<string, unknown>} content */
 function writeIn(at, verb, address, flags, content) {
@@ -131,6 +134,19 @@ describe('since you last looked (5.8.7, 5.8.14, 5.8.15)', () => {
     assert.deepStrictEqual(marks(), { shown: [full(first), full(second), full(third)] });
   });
 
+  it('`ledger shown --call` marks shown only the calls it names, by any prefix, of those since the last look — one already shown, or no call, named to no effect — the rest still new', () => {
+    const first = call(NOTE, 'A note is a panel.');
+    const second = call(NOTE, 'A note has no title bar.');
+    const third = call(NOTE, 'A note snaps to the grid.');
+    const question = /** @type {string} */ (asked.get(`${dir}\0${NOTE}`));
+
+    const named = ok(dir, ['ledger', 'shown', UNIT, 'note-window', '--call', full(first).slice(0, 5), '--call', third, '--call', question]).calls.map((/** @type {{id: string}} */ c) => c.id);
+    const again = ok(dir, ['ledger', 'shown', UNIT, '--call', first]).calls;
+
+    assert.deepStrictEqual([named, again], [[first, third], []]);
+    assert.deepStrictEqual([marks(), calls('since', 'note-window')], [{ shown: [full(first), full(third)] }, [second]]);
+  });
+
   it('answers "what have you decided without me?" across the unit, a discussion\'s calls and the build\'s alike, a call shown on its topic\'s map shown for the unit too (5.S19)', () => {
     const noted = call(NOTE, 'A note is a panel.');
     const homed = call(SPACE, 'A note opens on the active Space.');
@@ -154,7 +170,7 @@ describe('since you last looked (5.8.7, 5.8.14, 5.8.15)', () => {
     createManifest(dir, 'mint', { work_type: 'feature', phases: { discussion: { items: { mint: { status: 'in-progress' } } } } });
     const decided = call(NOTE, 'A note is a panel.', 'person');
     ok(dir, ['manifest', 'set', UNIT, 'status', 'completed']);
-    const sheet = writeIn(dir, 'replace', 'mint.discussion.mint', ['--replaces', decided, '--reason', 'changed-mind'], { ...MADE, given: 'your-call', drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
+    const sheet = handedOver('mint.discussion.mint', { replaces: decided, drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
     const since = () => [callsOf(dir, 'since', UNIT), callsOf(dir, 'since', UNIT, 'note-window'), callsOf(dir, 'since', 'mint'), callsOf(dir, 'since', 'mint', 'mint')];
     assert.deepStrictEqual(since(), [[sheet], [sheet], [sheet], [sheet]]);
 
@@ -171,7 +187,7 @@ describe('since you last looked (5.8.7, 5.8.14, 5.8.15)', () => {
     createManifest(dir, 'mint', { work_type: 'feature', phases: { discussion: { items: { mint: { status: 'in-progress' } } } } });
     const decided = call(NOTE, 'A note is a panel.', 'person');
     ok(dir, ['manifest', 'set', UNIT, 'status', 'completed']);
-    const sheet = writeIn(dir, 'replace', 'mint.discussion.mint', ['--replaces', decided, '--reason', 'changed-mind'], { ...MADE, given: 'your-call', drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
+    const sheet = handedOver('mint.discussion.mint', { replaces: decided, drops: ['a panel'], text: 'A note is a sheet.', why: 'Mint draws sheets.' });
     assert.deepStrictEqual(calls('shown', 'note-window'), [sheet]);
 
     ok(dir, ['manifest', 'set', UNIT, 'status', 'cancelled']);
@@ -320,6 +336,10 @@ describe('since you last looked (5.8.7, 5.8.14, 5.8.15)', () => {
   it('refuses a read naming no unit, a topic the unit does not have, or a mark it cannot read, naming the mark', () => {
     assert.match(refuses(dir, ['ledger', 'since']).error, /^Usage: engine ledger since <work-unit> \[<topic>\]$/);
     assert.match(refuses(dir, ['ledger', 'shown', UNIT, 'dock']).error, /^ledger shown: fumi has no topic "dock"$/);
+    call(NOTE, 'A note is a panel.');
+    assert.deepStrictEqual([refuses(dir, ['ledger', 'shown', UNIT, '--call', 'Zz9Zz9']).error, refuses(dir, ['ledger', 'shown', UNIT, '--call']).error, refuses(dir, ['ledger', 'since', UNIT, '--call', 'Zz9Zz9']).error, marks()], [
+      'no ledger entry\'s id begins "Zz9Zz9"', 'Usage: engine ledger shown <work-unit> [<topic>] [--call <id> …]', 'Usage: engine ledger since <work-unit> [<topic>]', null,
+    ]);
     const file = marksFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, '{"shown":');

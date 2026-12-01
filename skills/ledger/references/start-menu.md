@@ -44,4 +44,6 @@ Asked for in the person's own words, the matrix is drawn as manage's `m/matrix` 
 
 ## Managing a Unit
 
-A unit picked in manage, among the closed units, or at the start's pick, is drawn with what can be done to it, `render manage-unit {work_unit}`. Once it is drawn: Load **[manage-work-unit.md](manage-work-unit.md)** with work_unit = `{work_unit}`.
+A unit picked in manage, among the closed units, or at the start's pick, is drawn with what can be done to it, `render manage-unit {work_unit}`.
+
+Once it is drawn: Load **[manage-work-unit.md](manage-work-unit.md)** with work_unit = `{work_unit}`.

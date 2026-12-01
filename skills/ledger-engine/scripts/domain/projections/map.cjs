@@ -5,7 +5,8 @@
 // (topic-map.cjs): the person's questions, Claude's calls and the rows
 // carried over, one line each, each marked with where it stands — open,
 // decided, or gone on to another topic or the roadmap — its tag in one
-// column across the sections; and above them Claude's calls since the
+// column across the sections, an open one's where it stands in the talk,
+// pending, exploring or converging; and above them Claude's calls since the
 // person last looked (9.5.5), each under the question it answers.
 // ---------------------------------------------------------------------------
 
@@ -24,12 +25,13 @@ const ROW_MAX = 40;
 
 /**
  * The map as it is drawn: the topic as screens title it, how many of the
- * person's questions are decided, open and gone on, how many calls Claude
+ * person's questions are decided, open — exploring and converging among
+ * them — and gone on, how many calls Claude
  * made and rows were carried over, the calls since the person last looked,
  * and the rows of each section.
  * @typedef {{
  *   title: string,
- *   counts: {yours: number, decided: number, open: number, moved: number, calls: number, carried: number},
+ *   counts: {yours: number, decided: number, open: number, exploring: number, converging: number, moved: number, calls: number, carried: number},
  *   since: {question: string, answer: string|null}[],
  *   open: DrawnRow[], decided: DrawnRow[], moved: DrawnRow[],
  * }} MapView
@@ -55,10 +57,16 @@ function besides({ calls, carried }) {
   return `${counted(calls, 'call')} by Claude${carried > 0 ? ` · ${carried} carried over` : ''}`;
 }
 
+/** The open questions, and where those taken up stand in the talk where any is. @param {MapView['counts']} counts */
+function openSaid({ open, exploring, converging }) {
+  const talked = [...(exploring > 0 ? [`${exploring} exploring`] : []), ...(converging > 0 ? [`${converging} converging`] : [])];
+  return talked.length === 0 ? `${open} open` : `${open} open (${talked.join(', ')})`;
+}
+
 /** The map's opening line: the person's questions by where they stand, then the rest. @param {MapView['counts']} counts */
 function summary(counts) {
-  const { yours, decided, open, moved } = counts;
-  const stands = [`${decided} decided`, `${open} open`, ...(moved > 0 ? [`${moved} moved on`] : [])];
+  const { yours, decided, moved } = counts;
+  const stands = [`${decided} decided`, openSaid(counts), ...(moved > 0 ? [`${moved} moved on`] : [])];
   return `${yours} of yours: ${stands.join(', ')} · ${besides(counts)}`;
 }
 

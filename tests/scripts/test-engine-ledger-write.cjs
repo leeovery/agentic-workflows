@@ -4,9 +4,12 @@
 // The ledger's write verbs (ledger-engine/scripts/domain/ledger-write.cjs)
 // around what each writes: `engine ledger ask|find|decide|replace|hold|move|
 // merge` tagging each event with its unit, topic, phase and session, and
-// committing the ledger to the state branch; its content as JSON on stdin
-// and its links as flags, each naming an entry by a prefix of its id that the
-// engine resolves to the full id; the writer lock taken by the verb itself, a
+// committing the ledger to the state branch; its content as JSON on stdin,
+// several questions asked at once as an array, several decisions too, each
+// carrying its own links, an array refused whole where a later decision
+// meets a question replaced while it waited on the lock, and its links as
+// flags, each naming an entry by a prefix of its id that the engine
+// resolves to the full id; the writer lock taken by the verb itself, a
 // refusal it needs no ledger for answering while a peer holds it; a topic
 // cancelled or removed while a write waited on the lock taking nothing; and a
 // ledger changed outside the engine stopping the next write, showing the line
@@ -34,7 +37,7 @@ const { createManifest } = require('./discovery-test-utils.cjs');
 
 const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
 const { LEDGER_VERSION, validEvent } = require(path.join(SCRIPTS, 'domain/ledger-events.cjs'));
-const { newId } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
+const { newId, shortIds } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
 const { withStateLock, commitState } = require(path.join(SCRIPTS, 'domain/state-worktree.cjs'));
 const { processStartTime } = require(path.join(SCRIPTS, 'kernel/process.cjs'));
 
@@ -61,7 +64,7 @@ describe('tags (5.2.3)', () => {
   it('tags an entry made at the unit\'s level with its unit, phase and session, and no topic', () => {
     const res = write('ask', `${UNIT}.specification`, [], { ...MADE, text: 'Which macOS releases does the spec cover?' });
 
-    const id = assertLast('asked', { phase: 'specification', topic: null }, { ...MADE, text: 'Which macOS releases does the spec cover?', part_of: null, relies_on: [], cites: [], task: null, from_before: null });
+    const id = assertLast('asked', { phase: 'specification', topic: null }, { ...MADE, text: 'Which macOS releases does the spec cover?', part_of: null, relies_on: [], cites: [], task: null, from_before: null, lean: null });
     assertAnswered(res, id);
   });
 
@@ -124,7 +127,7 @@ describe('content and links', () => {
     const decision = { ...MADE, text: 'Floating.', why: 'Furniture.' };
     refused('decide', NOTE, flags, '', /^ledger decide: the entry's content comes on stdin as a JSON object, and stdin holds no JSON — /);
     refused('decide', NOTE, flags, '{"by":', /stdin holds no JSON/);
-    refused('decide', NOTE, flags, '["Floating."]', /comes on stdin as a JSON object, not \["Floating\."\]$/);
+    refused('decide', NOTE, flags, '"Floating."', /comes on stdin as a JSON object, not "Floating\."$/);
     refused('decide', NOTE, flags, { ...decision, answers: question }, /^ledger decide: the content carries answers, a link — a link is given as a flag \(--answers\), never in the content$/);
     refused('decide', NOTE, flags, { ...decision, relies_on: [] }, /the content carries relies_on, a link — a link is given as a flag \(--relies-on\)/);
     refused('ask', NOTE, [], { ...MADE, text: 'Q?', replaces: question }, /^ledger ask: the content carries replaces, a link — a link is given as a flag, never in the content$/);
@@ -138,7 +141,15 @@ describe('content and links', () => {
     refused('replace', NOTE, ['--replaces', question, '--reason', 'changed-mind'], { ...MADE, text: 'Q?' }, /^ledger replace: the content needs drops$/);
     refused('decide', NOTE, flags, { ...decision, rules_out: 'a title bar' }, /^ledger decide: the content's rules_out is not a list of non-empty text$/);
     refused('decide', NOTE, flags, { ...decision, by: 'review' }, /^ledger decide: the content's by is not one of person, claude$/);
-    refused('replace', NOTE, ['--replaces', question, '--reason', 'changed-mind'], { ...MADE, drops: [], text: 'Q?', why: 'A question has no why.' }, /^ledger replace: the content has no field why — it holds by, who_moved_whom, drops, text, cites, from_before$/);
+    refused('replace', NOTE, ['--replaces', question, '--reason', 'changed-mind'], { ...MADE, drops: [], text: 'Q?', why: 'A question has no why.' }, /^ledger replace: the content has no field why — it holds by, who_moved_whom, drops, text, cites, from_before, lean$/);
+  });
+
+  it('reads a citation\'s path given from the project, led by the state\'s folder, from the state root, as every citation\'s path is; one left plain, or not a path at all, as given', () => {
+    const log = `${UNIT}/topics/note-window/log.md`;
+    write('find', NOTE, [], { ...MADE, text: 'Notes float.', how: 'by hand', known: 'read', cites: [{ path: `.ledger/${log}`, section: 'Floating' }, { path: log, section: 'Size' }] });
+    refused('find', NOTE, [], { ...MADE, text: 'Notes snap.', how: 'by hand', known: 'read', cites: [{ path: '.ledger/../x.md', section: 'Snap' }] }, /^ledger find: the content's cites is not a list of /);
+
+    assert.deepStrictEqual(entries().at(-1).cites, [{ path: log, section: 'Floating' }, { path: log, section: 'Size' }]);
   });
 
   it('takes the links as flags: refuses a flag the verb does not take, one with no value, one given twice that takes one, a required one left out, and anything but one dot-path', () => {
@@ -151,7 +162,7 @@ describe('content and links', () => {
     refused('hold', NOTE, ['--entry', question], {}, /^ledger hold needs --after <id> — Usage: engine ledger hold <work-unit>\.<phase>\[\.<topic>\] --entry <id> --after <id>/);
     refuses(dir, ['ledger', 'ask'], { env: SESSION, stdin: JSON.stringify(content) });
     refused('ask', NOTE, [SPACE], content, /^Usage: engine ledger ask /);
-    assert.match(refuses(dir, ['ledger', 'note'], { env: SESSION }).error, /^Usage: engine ledger <ask\|find\|decide\|replace\|hold\|move\|merge\|record\|map\|product\|affected\|since\|shown\|earlier\|late-check\|carry\|settle> …\nledger ask [^]*\nledger record [^]*\nledger shown [^]*\nledger earlier [^]*\nledger late-check [^]*\nledger carry [^]*\nledger settle /);
+    assert.match(refuses(dir, ['ledger', 'note'], { env: SESSION }).error, /^Usage: engine ledger <ask\|find\|decide\|replace\|hold\|move\|merge\|state\|record\|map\|product\|affected\|since\|shown\|earlier\|late-check\|carry\|settle> …\nledger ask [^]*\nledger state [^]*\nledger record [^]*\nledger shown [^]*\nledger earlier [^]*\nledger late-check [^]*\nledger carry [^]*\nledger settle /);
   });
 
   it('resolves each link from any prefix of four characters or more to the full id, and shows an id by its shortest prefix no other id shares', () => {
@@ -196,6 +207,95 @@ describe('content and links', () => {
   });
 });
 
+describe('several questions asked at once', () => {
+  /** `ledger ask` at the note window given `points` on stdin, `flags` beside it: its response. @param {unknown} points @param {string[]} [flags] */
+  const askAll = (points, flags = []) => ok(dir, ['ledger', 'ask', NOTE, ...flags], { env: SESSION, stdin: JSON.stringify(points) });
+
+  it('takes an array of points, landing each as its own question in the order given, one commit carrying them all, the links\' flags on every one; one point alone stays one object', () => {
+    const whole = ask('What is a note?').id;
+    const tip = head(dir);
+    const texts = ['Where does a new note open?', 'How big is a new note?', 'Does a note keep its place?'];
+
+    const res = askAll(texts.map((text) => ({ ...MADE, text })), ['--part-of', whole]);
+
+    const landed = entries().slice(-3);
+    assert.deepStrictEqual(Object.keys(res), ['ok', 'ids', 'committed']);
+    assert.deepStrictEqual(landed.map((e) => [e.event, e.text, e.part_of]), texts.map((text) => ['asked', text, full(whole)]));
+    assert.deepStrictEqual(res.ids, landed.map((e) => shortIds(entries().map(({ id }) => id)).get(e.id)));
+    assert.deepStrictEqual([stateGit(dir, ['rev-list', '--count', `${tip}..HEAD`]).trim(), res.committed], ['1', stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim()]);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): asked ${landed.map((e) => e.id).join(', ')} in note-window`);
+    assert.strictEqual(stateGit(dir, ['show', `HEAD:${layout.ledger}`]), ledgerText());
+    assert.deepStrictEqual(Object.keys(ask('One alone?')), ['ok', 'id', 'committed']);
+  });
+
+  it('refuses, writing nothing, an array any of whose points one alone would refuse — another verb\'s array among them, read as one object', () => {
+    ask();
+
+    refused('ask', NOTE, [], [{ ...MADE, text: 'Fine?' }, { ...MADE }], /^ledger ask: the content needs text$/);
+    refused('ask', NOTE, [], [{ ...MADE, text: 'Fine?' }, 'Bare words?'], /^ledger ask: the entry's content comes on stdin as a JSON object, not "Bare words\?"$/);
+    refused('find', NOTE, [], [{ ...MADE, text: 'A fact.', how: 'by hand', known: 'read' }], /^ledger find: the entry's content comes on stdin as a JSON object, not \[/);
+  });
+});
+
+describe('several decisions at once', () => {
+  /** `ledger decide` at the note window given `decisions` on stdin, `flags` beside the place: its response. @param {unknown} decisions @param {string[]} [flags] */
+  const decideAll = (decisions, flags = []) => ok(dir, ['ledger', 'decide', NOTE, ...flags], { env: SESSION, stdin: JSON.stringify(decisions) });
+
+  it('takes an array of decisions, each carrying its own links as its flags\' fields, landing each as its own decision in the order given, one commit carrying them all; one decision alone stays one object, its links its flags', () => {
+    const [opens, sized] = [ask('Where does a new note open?').id, ask('How big is a new note?').id];
+    const relied = find().id;
+    const tip = head(dir);
+
+    const res = decideAll([
+      { ...MADE, answers: opens, relies_on: [relied], text: 'At the cursor.', why: 'Where the eye is.' },
+      { ...MADE, answers: sized, text: 'A third of the screen.', why: 'Room to write.' },
+    ]);
+
+    const landed = entries().slice(-2);
+    assert.deepStrictEqual(Object.keys(res), ['ok', 'ids', 'committed']);
+    assert.deepStrictEqual(landed.map((e) => [e.event, e.answers, e.relies_on, e.text]), [
+      ['decided', full(opens), [full(relied)], 'At the cursor.'], ['decided', full(sized), [], 'A third of the screen.'],
+    ]);
+    assert.deepStrictEqual(res.ids, landed.map((e) => shortIds(entries().map(({ id }) => id)).get(e.id)));
+    assert.strictEqual(stateGit(dir, ['rev-list', '--count', `${tip}..HEAD`]).trim(), '1');
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): decided ${landed.map((e) => e.id).join(', ')} in note-window`);
+    assert.deepStrictEqual(Object.keys(decide(ask('One alone?').id)), ['ok', 'id', 'committed']);
+  });
+
+  it('refuses, writing nothing, a flag beside an array, a decision that is no object or carries no answers — each naming the fields that carry a decision\'s links — and an array any of whose decisions one alone would refuse', () => {
+    const question = ask().id;
+    const one = { ...MADE, answers: question, text: 'Floating.', why: 'Furniture.' };
+    const carries = 'each carries its own links as its fields \\(answers, and relies_on and task where it has them\\)';
+
+    refused('decide', NOTE, ['--answers', question], [one], new RegExp(`^ledger decide: with several decisions on stdin, ${carries}, and the command names the place alone — Usage: engine ledger decide `));
+    refused('decide', NOTE, [], [one, 'Bare words.'], new RegExp(`^ledger decide: decision 2 is no JSON object — each decision on stdin is one, and ${carries}$`));
+    refused('decide', NOTE, [], [one, { ...MADE, text: 'Unlinked.', why: 'None.' }], new RegExp(`^ledger decide: decision 2 carries no answers — ${carries}$`));
+    refused('decide', NOTE, [], [one, { ...one, answers: 'Zz9Zz9' }], /^ledger decide --answers: no ledger entry's id begins "Zz9Zz9"$/);
+    refused('decide', NOTE, [], [one, { ...one, rules_out: 'a title bar' }], /^ledger decide: the content's rules_out is not a list of non-empty text$/);
+  });
+
+  it('refuses under the lock, writing nothing, an array whose later decision answers a question a peer reworded while it waited: the decision before it lands no more than the one refused', (t) => {
+    const [opens, sized] = [ask('Where does a new note open?').id, ask('How big is a new note?').id];
+    const lock = statePath(dir, layout.lock);
+    let reworded = '';
+    // The peer rewords the second question and lets go once the write has found the lock held and tried again.
+    lockAttempts(t, lock, (taken) => {
+      if (taken < 2) return;
+      fs.unlinkSync(lock);
+      reworded = write('replace', NOTE, ['--replaces', sized, '--reason', 'was-wrong'], { ...MADE, drops: [], text: 'How big does a new note open?' }).id;
+    });
+    fs.writeFileSync(lock, JSON.stringify({ pid: process.pid, pid_start: processStartTime(process.pid) }));
+
+    const { error } = refuses(dir, ['ledger', 'decide', NOTE], { env: SESSION, stdin: JSON.stringify([
+      { ...MADE, answers: opens, text: 'At the cursor.', why: 'Where the eye is.' },
+      { ...MADE, answers: sized, text: 'A third of the screen.', why: 'Room to write.' },
+    ]) });
+
+    assert.match(error, new RegExp(`^ledger decide --answers names ${sized}, .*${reworded}`));
+    assert.deepStrictEqual(entries().filter((e) => e.event === 'decided'), [], 'a decision of the array landed');
+  });
+});
+
 describe('scenarios', () => {
   it('replaces a finding shown wrong with the reason "it was wrong", and the person\'s own decision with the same reason (5.S12)', () => {
     const finding = find().id;
@@ -224,7 +324,7 @@ describe('scenarios', () => {
 
   it('records a review\'s finding as a question the review asked, and links the later answer to it (5.S14)', () => {
     const raised = write('ask', `${UNIT}.review`, [], { by: 'review', who_moved_whom: 'none', text: 'The note window leaks its frame on hover — is that intended?' });
-    assertLast('asked', { phase: 'review', topic: null }, { by: 'review', who_moved_whom: 'none', text: 'The note window leaks its frame on hover — is that intended?', part_of: null, relies_on: [], cites: [], task: null, from_before: null });
+    assertLast('asked', { phase: 'review', topic: null }, { by: 'review', who_moved_whom: 'none', text: 'The note window leaks its frame on hover — is that intended?', part_of: null, relies_on: [], cites: [], task: null, from_before: null, lean: null });
 
     write('decide', `${UNIT}.review`, ['--answers', raised.id], { ...MADE, text: 'No: the frame stays hidden on hover.', why: 'The design is frameless.' });
 

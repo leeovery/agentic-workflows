@@ -18,8 +18,6 @@ Work of any size that takes no deciding beyond a quick call, made in one sitting
 
 Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
 
-Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
-
 ## Done When
 
 The person has said yes at the close: `finish yes` has landed the quick-fix's pull request, and the engine holds the work unit completed. Where they asked for the review there, the review phase reaches that yes instead.
@@ -73,7 +71,15 @@ A refusal names the way on.
 
 ### The Person
 
-Every question for the person goes through `raise`: one asked in plain prose is a slip. One you raise in this conversation is drawn here, and parks nothing. One a fix's builder asks parks its fix, as the task loop says, and waits on the person; the other fixes carry on.
+A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where a fix's builder met it.
+
+Then raise it, `--parks {task}` naming that fix: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+A decision that must change is raised as its replacement, `--parks {task}` naming a fix that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+Where `result` is `landed` or `answered`, `ledger affected {work_unit}` lists what relied on the decision it replaced: confirm each entry that still holds, `ledger hold`, or replace it. Where it waits on the person, the same comes once they answer it (**Ready to Discuss a Question**).
+
+Every question for the person goes through a raise: one asked in plain prose is a slip. One you raise in this conversation is drawn here, and parks nothing. One a fix's builder asks parks its fix, as the task loop says: its `result` is `waiting`, and it waits on the person; the other fixes carry on.
 
 ### The Build Log
 
@@ -90,8 +96,8 @@ Append to the build's log, `.ledger/{work_unit}/build/log.md`, as the work goes:
 - A fix's short record → `quick-fix record {work_unit} {task} --file {record}`.
 - A note for later → `task note {work_unit} --file {note}`; the notes answered at the close → `quick-fix notes {work_unit} --file {path}` (**Closing**).
 - Your call on a note → `ledger ask {work_unit}.implementation`, `{"text", "by": "claude", "who_moved_whom": "none"}`; then `ledger decide {work_unit}.implementation --answers {question_id}`, `{"text", "why", "by": "claude", "who_moved_whom": "none"}`; a note filed → `inbox file {work_unit} --file {item}`, `{"kind", "text", "call"}`: its kind `idea`, `bug` or `quick-fix`, its text opening on its `# Title`, its call your decision's id.
-- A call or a question → `ledger ask {work_unit}.implementation [--task {task}]`, then `raise {work_unit}.implementation --answers {question_id} [--parks {task}]`; a decision that must change → `raise {work_unit}.implementation --replaces {decision_id} --reason {reason} [--parks {task}]`; what relied on it → `ledger affected {work_unit}`, `ledger hold`.
-- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer `raise answer {id} …`.
+- A call or a question, and a decision that must change → raised as **The Person** says; what relied on a replaced decision → `ledger affected {work_unit}`, `ledger hold`.
+- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer taken as **Ready to Discuss a Question** says.
 - Earlier work → `knowledge query "{term}" …`.
 - An inbox item the work resolved → `inbox close {work_unit} {path} …`.
 - An inbox item closed wrongly, asked back → `inbox restore {path}`, its archived path, which answers its receipt.
@@ -122,15 +128,21 @@ A refusal names the way on: take it, then draw the close again. After each verdi
 
 ## Something Outside the Plan
 
-A bug the person reports, something they ask for, a gap or a find an agent reports beyond its fix, anything the change never held. Load **[outside-the-plan.md](../ledger-implementation-process/references/outside-the-plan.md)** and follow its instructions as written, with place = `implementation`; a fix it calls for is one more task of phase 1, a one-line task or one written as **Writing a Fix** says.
+A bug the person reports, something they ask for, a gap or a find an agent reports beyond its fix, anything the change never held.
+
+Load **[outside-the-plan.md](../ledger-implementation-process/references/outside-the-plan.md)** and follow its instructions as written, with place = `implementation`; a fix it calls for is one more task of phase 1, a one-line task or one written as **Writing a Fix** says.
 
 ## Ready to Discuss a Question
 
-The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued. Load **[questions-waiting.md](../ledger-implementation-process/references/questions-waiting.md)** and follow its instructions as written.
+The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued.
+
+Load **[questions-waiting.md](../ledger-implementation-process/references/questions-waiting.md)** and follow its instructions as written.
 
 ## Backlogging
 
-The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back". Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `implementation`.
+The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back".
+
+Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `implementation`.
 
 ## Moving It to a Feature or a Bugfix
 

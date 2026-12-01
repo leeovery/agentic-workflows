@@ -30,7 +30,7 @@ Resolve the number against `horizons` — that is the horizon.
 
 **If the answer is `n/new`:**
 
-The user names one instead: ask in prose which horizon it belongs to — a name is content, not a choice — and **STOP.** Wait for user response.
+The user names one instead: ask in prose which horizon it belongs to — a name is content, not a choice — and **STOP.** Wait for the person's answer.
 
 The label their answer names is `{horizon}`.
 
@@ -46,7 +46,7 @@ The user named a horizon in words rather than picking a row — a label already 
 
 There is no roadmap yet, or it holds no horizons, so there is nothing to pick from. Ask in prose which horizon it belongs to, in the user's own staging words — launch, v1, someday.
 
-**STOP.** Wait for user response.
+**STOP.** Wait for the person's answer.
 
 The label their answer names is `{horizon}`.
 

@@ -36,7 +36,13 @@
 //   decision it would replace, and a merge naming that decision its
 //   duplicate are refused under the lock, naming its raise: the person
 //   answers it there alone (questions.cjs).
-// - What: the content comes as one JSON object on stdin, the links as flags,
+// - What: the content comes as one JSON object on stdin — `ask`'s, or a
+//   JSON array of several, each point its own question, the links its flags
+//   give linking each; `decide`'s, or a JSON array of several, each carrying
+//   its own links as its flags' fields and the command none, every decision
+//   checked and labelled at once — every one checked before any lands,
+//   landed in one append under one hold of the lock and committed once,
+//   their ids answered in the order given — the links as flags,
 //   and the task an entry is made for, `--task {phase}.{n}`, a flag taken
 //   at the build's places alone (12.12.5), its entry's `task` null
 //   elsewhere. Content never carries a link, nor anything the engine gives. A link names
@@ -88,23 +94,31 @@
 //   conversation — with the command run and its result (9.9.7), and a
 //   command never comes without its result, nor a result without its
 //   command.
-// - What an experiment holds open (9.1.11): a question an experiment of its
-//   unit still running measures is closed by the person alone, their own
-//   answer or one they hand Claude; Claude's own decision, move or merge of
-//   it is refused, checked with the links, before the call and under the
-//   lock.
-// - What a point from before holds open: a question asked as one, its id in
-//   `from_before`, in any of its wordings, is answered by the person, their
-//   own answer or one they hand Claude, through its raise; Claude's own
-//   decision of it, and its merge into a decision standing as Claude's
-//   call, are refused, naming the raise, under the lock.
+// - What an experiment holds open (9.1.11, experiment-question.cjs
+//   `holding`): a question an experiment of its unit still running
+//   measures is closed by the person alone, their own answer or one they
+//   hand Claude; once it has reported, its result is taken in before
+//   Claude closes the question. Claude's own decision, move or merge of
+//   it meanwhile is refused, checked with the links, before the call and
+//   under the lock.
+// - What a point from before and a soft decision hold open: a question
+//   asked as a point from before, its id in `from_before`, or as a soft
+//   decision, discovery's lean in `lean`, in any of its wordings, is
+//   answered by the person, their own answer or one they hand Claude,
+//   through its raise; Claude's own decision of it, and its merge into a
+//   decision standing as Claude's call, are refused, naming the raise,
+//   under the lock.
 // - What is the person's (16.5.7): a decision of theirs, as written or as
 //   their keep of it since gives it, is changed by a raise alone, which
 //   always asks them — but one from before Ledger, the ask rule deciding
 //   its raise as any call's (raise.cjs); Claude's own `ledger replace` of
 //   one is refused, checked with the links, before the call and under the
 //   lock. One they hand Claude is written as Claude's, given as they gave
-//   it.
+//   it, through the raise they answered, or carried over by the migration
+//   where the record shows them handing it over (ledger-carry.cjs):
+//   `decide` and `replace` refuse Claude's decision given `your-call` or
+//   `dont-care`, so a handover never passes by what always comes to the
+//   person.
 // - What the engine sets: a replacement's kind; the question a replaced
 //   decision answers, in its wording as the replacement is written — the
 //   last of its line, whatever wording the replaced decision named — so it
@@ -183,16 +197,18 @@
 
 const { messageOf, stdinObject } = require('../kernel/call.cjs');
 const { VALID_PHASES, WORK_TYPE_PIPELINES, BUILD_PHASES } = require('../kernel/manifest-schema.cjs');
-const { stateRoot } = require('../kernel/state-root.cjs');
+const { stateRoot, STATE_DIR_NAME } = require('../kernel/state-root.cjs');
+const { isObject } = require('../kernel/manifest-io.cjs');
 const { handedSession } = require('../kernel/process.cjs');
-const { appendEntry, carrying, commitLedger } = require('./ledger.cjs');
+const { appendEntry, appendEntries, carrying, commitLedger } = require('./ledger.cjs');
 const { HEADER, REASONS, ROADMAP, PRODUCT, entryKind, claudesCall, roadmapItemOf, eventFields } = require('./ledger-events.cjs');
 const { newId, shortId, resolveId } = require('./ledger-ids.cjs');
 const { ID_FACTS, foldLedger, readFolded, factsOf, standingOf, notCurrent, currentsOf, wordingOf, whoseDecision } = require('./ledger-fold.cjs');
-const { TOPIC_PHASES, hasItem, hasTopic, roadmapItemNamed, manifestOf, measuredBy, liveness } = require('./ledger-units.cjs');
+const { TOPIC_PHASES, hasItem, hasTopic, roadmapItemNamed, manifestOf, liveness } = require('./ledger-units.cjs');
+const { holdingIn, takenInAt } = require('./experiment-question.cjs');
 const { withStateLock, migrationRuns } = require('./state-worktree.cjs');
 const { HELD_NOTE } = require('./commit.cjs');
-const { checkOneDecision } = require('./ledger-one-decision.cjs');
+const { checkOneDecision, startOneDecision } = require('./ledger-one-decision.cjs');
 const { startLabel, questionText, labelFields } = require('./labeller.cjs');
 const { refreshLedgerCopies } = require('./ledger-copies.cjs');
 const { derivedMove, movedRefusal, reverses } = require('./ledger-verdicts.cjs');
@@ -303,9 +319,10 @@ const { loadWorkUnitManifest, saveWorkUnitManifest } = require('../kernel/manife
  * labeller gives one; the id it lands as, minted by its raise,
  * or null for one minted under the lock; what it checks of the ledger under
  * the lock before its links resolve, and after, and what it sets from it
- * there; the trust log's event it logs, or null; and the ledger as it stood
- * before the lock, folded the first time a step reads it.
- * @typedef {{verb: string, said: string, write: Write, at: Address, session: string, given: Map<string, string[]>, kind: EntryKind|null, content: Record<string, unknown>, unchecked: boolean, label: Label|null, id: string|null, checkRead: ReadCheck, checkLinks: LinksCheck, mints: Mints, logs: Logs|null, before: () => Before}} Request
+ * there; the trust log's event it logs, or null; the ledger as it stood
+ * before the lock, folded the first time a step reads it; and where what
+ * its reads said is pushed.
+ * @typedef {{verb: string, said: string, write: Write, at: Address, session: string, given: Map<string, string[]>, kind: EntryKind|null, content: Record<string, unknown>, unchecked: boolean, label: Label|null, id: string|null, checkRead: ReadCheck, checkLinks: LinksCheck, mints: Mints, logs: Logs|null, before: () => Before, warnings: string[]}} Request
  */
 
 /**
@@ -552,7 +569,7 @@ const MEASURED = Object.freeze(['measured', 'exploratory']);
 
 /** The content a write may leave out, and what it takes instead. @type {Readonly<Record<string, unknown>>} */
 const DEFAULTS = Object.freeze({
-  rules_out: [], product_wide: false, sealed: null, alternatives: [], evidence: [], given: 'own', command: null, result: null, cites: [], from_before: null,
+  rules_out: [], product_wide: false, sealed: null, alternatives: [], evidence: [], given: 'own', command: null, result: null, cites: [], from_before: null, lean: null,
 });
 
 /** @param {Flag} flag */
@@ -576,7 +593,14 @@ function verbUsage(verb, said = `ledger ${verb}`, without = []) {
 }
 
 /** The write verbs' usage, a line each, its content as JSON on stdin. */
-const LEDGER_USAGE = Object.keys(WRITES).map((verb) => `${verbUsage(verb)}   (content as JSON on stdin)`).join('\n');
+/** What a verb takes on stdin, as its usage says: `ask` several points in one call, `decide` several decisions, each with its own links. @param {string} verb */
+function contentUsage(verb) {
+  if (verb === 'ask') return '(content as JSON on stdin, or a JSON array of several)';
+  if (verb === 'decide') return '(content as JSON on stdin, or a JSON array of several, each carrying its own links as its flags\' fields, and then no flag)';
+  return '(content as JSON on stdin)';
+}
+
+const LEDGER_USAGE = Object.keys(WRITES).map((verb) => `${verbUsage(verb)}   ${contentUsage(verb)}`).join('\n');
 
 /**
  * A write's argv read: the dot-path it names, and each flag's values by
@@ -841,13 +865,13 @@ function staleness(read, id, why, short) {
  * entry not current is refused for a link that must be current, saying why
  * and naming the current one, and an entry the link may not name from where
  * the write is made is refused, saying where it stands — each in the words
- * of `said`, the command asking.
- * @param {string} said @param {Address} at @param {Flag} flag @param {string} prefix @param {Folded} read
+ * of `said`, the command asking, naming the link as `where` does: its flag,
+ * unless given.
+ * @param {string} said @param {Address} at @param {Flag} flag @param {string} prefix @param {Folded} read @param {string} [where]
  * @returns {string}
  */
-function resolveLink(said, at, flag, prefix, read) {
+function resolveLink(said, at, flag, prefix, read, where = `${said} ${flagName(flag)}`) {
   const { facts } = read;
-  const where = `${said} ${flagName(flag)}`;
   const short = (/** @type {string} */ id) => shortId(id, facts.keys());
   let id;
   try {
@@ -1029,11 +1053,25 @@ function replacedEntry(said, at, given, read) {
 }
 
 /**
+ * `given`'s citations, each path the state folder's own prefix leads from
+ * the project — `.ledger/{path}` — read from the state root, as every
+ * citation's path is: one file is one path, whichever way it was said.
+ * @param {unknown} cites @returns {unknown}
+ */
+function stateRelativeCites(cites) {
+  const prefix = `${STATE_DIR_NAME}/`;
+  return Array.isArray(cites)
+    ? cites.map((cite) => (isObject(cite) && typeof cite.path === 'string' && cite.path.startsWith(prefix) ? { ...cite, path: cite.path.slice(prefix.length) } : cite))
+    : cites;
+}
+
+/**
  * The content the write's event holds, from what stdin gave, and every
  * fault of it, in the words of `said`, the command asking: for a
  * replacement in the shape of the entry it replaces, each field typed as
  * its schema names, one left out taking its default — for a replacement's
- * product-wide mark, the replaced entry's. A fault is a link, a field the
+ * product-wide mark, the replaced entry's; a citation's path given from
+ * the project, `.ledger/`-led, read from the state root. A fault is a link, a field the
  * engine gives, a field the event does not hold — the fields it does
  * named, but those its caller supplies itself, `supplied` — or one the
  * caller never takes, `withheld`, which keeps its default; a field it
@@ -1061,10 +1099,10 @@ function contentFaults(said, write, given, replaced, supplied = [], withheld = [
     if (!Object.hasOwn(given, name) || withheld.includes(name)) {
       if (Object.hasOwn(defaults, name)) content[name] = structuredClone(defaults[name]);
       else faults.push(`${said}: the content needs ${name}`);
-    } else if (!type.test(given[name])) {
-      faults.push(`${said}: the content's ${name} is not ${type.is}`);
     } else {
-      content[name] = given[name];
+      const value = name === 'cites' ? stateRelativeCites(given[name]) : given[name];
+      if (type.test(value)) content[name] = value;
+      else faults.push(`${said}: the content's ${name} is not ${type.is}`);
     }
   }
   return { content, faults };
@@ -1171,6 +1209,22 @@ function checkCarried(said, at, kind, { given }) {
   }
 }
 
+/** How the person hands Claude a call: their "your call", their "don't care". */
+const HANDED_OVER = Object.freeze(['your-call', 'dont-care']);
+
+/**
+ * Refuse, in the words of `said`, the command asking, Claude's decision
+ * given as one the person handed over: a handover lands through the raise
+ * the person answered (raise.cjs), which puts to them what always comes to
+ * them, so no door writes one.
+ * @param {string} said @param {EntryKind|null} kind @param {Record<string, unknown>} content
+ */
+function checkUnhanded(said, kind, { by, given }) {
+  if (kind === 'decision' && by === 'claude' && HANDED_OVER.includes(/** @type {string} */ (given))) {
+    throw new Error(`${said}: the decision is given ${given} — a call the person hands over lands only through the raise they answered, raise answer --dont-care, with --handed where they handed it over unseen; Claude's own call is given own`);
+  }
+}
+
 /**
  * The fault, in the words of `said`, the command asking, of the person's
  * entry carrying Claude's sealed answer: the person's answer to Claude's
@@ -1195,20 +1249,24 @@ const CLOSES = Object.freeze({ decided: 'answers', moved: 'question', merged: 'q
 
 /**
  * Refuse, in the words of `said`, the command asking, Claude's own close of
- * a question an experiment of its unit still running measures (9.1.11): its
- * decision, move or merge. The person closes it meanwhile, their own answer
- * or one they hand Claude, and once the experiment ends the discussion
- * writes the result.
+ * a question an experiment of its unit holds (9.1.11, experiment-question.cjs
+ * `holding`): its decision, move or merge. While the experiment runs, the
+ * person closes it, their own answer or one they hand Claude, and once it
+ * ends the discussion writes the result; once it has reported, its result
+ * is read and taken in first.
  * @param {Request} request @param {Linked} linked @param {Folded} read
  */
-function checkUnmeasured({ said, write, at, content }, linked, read) {
+function checkUnmeasured({ said, write, at, content, warnings }, linked, read) {
   const field = CLOSES[write.event];
   const handed = write.event === 'decided' && content.given !== 'own';
   if (field === undefined || content.by !== 'claude' || handed) return;
   const question = /** @type {string} */ (linked[field]);
-  const measuring = measuredBy(/** @type {Record<string, any>} */ (manifestOf(at.root, at.unit)), read.facts, question);
-  if (measuring === null) return;
-  throw new Error(`${said}: ${shortId(question, read.facts.keys())} is measured by experiment ${measuring}, still running — Claude never closes a question its experiment measures; the person may, and once it ends the discussion writes the result`);
+  const held = holdingIn(at.unit, /** @type {Record<string, any>} */ (manifestOf(at.root, at.unit)), read.facts, question, () => takenInAt(at.root, at.unit, warnings));
+  if (held === null) return;
+  const short = shortId(question, read.facts.keys());
+  throw new Error(held.stands === 'running'
+    ? `${said}: ${short} is measured by the ${held.title} experiment, still running — Claude never closes a question its experiment measures; the person may, and once it ends the discussion writes the result`
+    : `${said}: ${short} is measured by the ${held.title} experiment, which has reported, its result not yet taken in — read its report and take the result in first, a measured finding citing it`);
 }
 
 /**
@@ -1226,17 +1284,20 @@ function closedAsClaudes(event, content, linked, read) {
 
 /**
  * Refuse, in the words of `said`, the command asking, the close of a
- * question that is a point from before, in any of its wordings, with a
- * call of Claude's own (`closedAsClaudes`): it comes to the person through
- * its raise. Their answer, and one they hand Claude, land.
+ * question that is a point from before or a soft decision, in any of its
+ * wordings, with a call of Claude's own (`closedAsClaudes`): it comes to
+ * the person through its raise. Their answer, and one they hand Claude,
+ * land.
  * @param {Request} request @param {Linked} linked @param {Folded} read
  */
 function checkFromBefore({ said, write, at, content }, linked, read) {
   const question = closedAsClaudes(write.event, content, linked, read);
-  const id = question === null ? null : factsOf(read, question).from_before;
-  if (question === null || id === null) return;
+  if (question === null) return;
+  const { from_before: id, lean } = factsOf(read, question);
+  if (id === null && lean === null) return;
   const short = shortId(question, read.facts.keys());
-  throw new Error(`${said}: ${short} is ${id}, a point from before — Claude never closes one with a call of its own; it comes to the person: raise ${at.dotpath} --answers ${short}`);
+  const is = id === null ? `a soft decision, discovery leaning to ${lean}` : `${id}, a point from before`;
+  throw new Error(`${said}: ${short} is ${is} — Claude never closes one with a call of its own; it comes to the person: raise ${at.dotpath} --answers ${short}`);
 }
 
 /**
@@ -1274,7 +1335,7 @@ function writePlaced(cwd, verb, args, said, usage, warnings, without = []) {
  * JSON object, the person's
  * entry carrying Claude's sealed answer, content the kind does not hold, a
  * product-wide finding in discovery, a decision carried over outside the
- * migration, and who moved whom the departure rule does not allow, which it
+ * migration, Claude's decision given as one handed over, and who moved whom the departure rule does not allow, which it
  * sets where the writer leaves it out and the rule allows one value alone.
  * @param {string} cwd @param {string} verb @param {string[]} args @param {() => string} stdin @param {string[]} warnings
  * @returns {Request}
@@ -1282,7 +1343,7 @@ function writePlaced(cwd, verb, args, said, usage, warnings, without = []) {
 function requestOf(cwd, verb, args, stdin, warnings) {
   const said = `ledger ${verb}`;
   const write = WRITES[verb];
-  const { dotpath, given } = readArgs(verb, args, said, `Usage: engine ${verbUsage(verb)}   (content as JSON on stdin)`);
+  const { dotpath, given } = readArgs(verb, args, said, `Usage: engine ${verbUsage(verb)}   ${contentUsage(verb)}`);
   const at = addressOf(cwd, said, dotpath, write);
   if (write.fromTopic && at.topic === null) {
     throw new Error(TOPIC_PHASES.includes(at.phase)
@@ -1305,6 +1366,7 @@ function requestOf(cwd, verb, args, stdin, warnings) {
   checkSaid(said, kind, fields);
   checkUnwidened(said, at, fields);
   checkCarried(said, at, kind, fields);
+  checkUnhanded(said, kind, fields);
   const unmoved = movedRefusal(fields, kind, reason, replaced);
   if (unmoved !== null) throw new Error(`${said}: who_moved_whom is ${fields.who_moved_whom} — ${unmoved}`);
   return {
@@ -1318,6 +1380,7 @@ function requestOf(cwd, verb, args, stdin, warnings) {
     mints: NOTHING_MINTED,
     logs: trustEventOf(kind, fields, reason, replaced),
     before,
+    warnings,
   };
 }
 
@@ -1358,7 +1421,7 @@ function raisedRequest(cwd, { said, place, lands, linked, content, label = null,
     content: contentFields(said, write, content, replaced),
     unchecked: true,
     label,
-    id, checkRead, checkLinks: linksUnchecked, mints, logs, before,
+    id, checkRead, checkLinks: linksUnchecked, mints, logs, before, warnings,
   };
 }
 
@@ -1442,6 +1505,29 @@ function checkedAndLabelled(cwd, request, warnings) {
 }
 
 /**
+ * Several decisions as asked, each judged by the one-decision check and
+ * labelled as `checkedAndLabelled` does one, every call started before any
+ * is waited on, so they take about one call's time; every call still
+ * running cancelled once one refuses.
+ * @param {string} cwd @param {Request[]} requests @param {string[]} warnings
+ * @returns {Request[]}
+ */
+function checkedAndLabelledAtOnce(cwd, requests, warnings) {
+  const started = requests.map((request) => {
+    const { named, text } = linkedBeforeCall(request);
+    return { request, named, labelling: startLabel(text), checking: startOneDecision(cwd, request, warnings) };
+  });
+  try {
+    return started.map(({ named, labelling, checking }) => ({ ...checking.wait(named), label: labelling.wait() }));
+  } finally {
+    for (const { labelling, checking } of started) {
+      labelling.cancel();
+      checking.cancel();
+    }
+  }
+}
+
+/**
  * A ledger commit's message: the unit, the event and its id, and the topic
  * it stands on.
  * @param {string} unit @param {string} event @param {string} id @param {string|null} topic
@@ -1519,10 +1605,7 @@ function land(cwd, request, warnings) {
     if (logs !== null) landKept(cwd, warnings);
     return { id: short, outcome: commitEntry(cwd, request, id, warnings), line: null, held };
   }
-  if (logs !== null) {
-    const { type, fields: own, model } = logs({ ...fields, id }, request.label);
-    keepEvent(newEvent(type, own, cwd, { model }), at.root, id);
-  }
+  keepAhead(cwd, request, fields, id);
   const voided = voidOnQuestion(cwd, at, write, fields);
   const line = appendEntry(at.root, fields, warnings, id);
   if (logs !== null) landKept(cwd, warnings);
@@ -1539,27 +1622,165 @@ function land(cwd, request, warnings) {
 function landed(cwd, request, warnings) {
   const { id, outcome, line, held } = withStateLock(request.at.root, () => land(cwd, request, warnings));
   refreshLedgerCopies(cwd, warnings);
-  /** @type {Landed} */
-  const result = { id, committed: outcome.committed };
+  return { landed: { id, ...committedAs(outcome, warnings) }, line, held };
+}
+
+/**
+ * What a write answers of its commit: the commit, a note where it was held
+ * or failed, and the warnings said on the way.
+ * @param {{committed: string|null, failed: boolean, held?: true}} outcome @param {string[]} warnings
+ * @returns {Omit<Landed, 'id'>}
+ */
+function committedAs(outcome, warnings) {
+  /** @type {Omit<Landed, 'id'>} */
+  const result = { committed: outcome.committed };
   if (outcome.held) result.note = HELD_NOTE;
   else if (outcome.failed) result.note = 'commit pending — the entry is in the ledger, and the next ledger write or boot commits it';
   if (warnings.length > 0) result.warnings = warnings;
-  return { landed: result, line, held };
+  return result;
+}
+
+/**
+ * Under the writer lock, the entries of one `ledger ask` or `ledger decide`
+ * landed as one: the ledger folded, the place read live, each entry's event
+ * built and checked against it, each trust log event kept ahead of its
+ * entry, the close of the topic voided where one stands, every entry
+ * appended at once, the trust log's events landed, and the ledger committed
+ * once. Answers each entry's
+ * short id, in the order given, and the commit.
+ * @param {string} cwd @param {Request[]} requests @param {string[]} warnings
+ * @returns {{ids: string[], outcome: {committed: string|null, failed: boolean, held?: true}}}
+ */
+function landAll(cwd, requests, warnings) {
+  const [{ said, at, write, given }] = requests;
+  const ids = requests.map(() => newId());
+  const { events, shorts } = readFolded(at.root, ID_FACTS, warnings, (facts, entryAt) => {
+    const read = { facts, live: liveness(at.root) };
+    checkPlaceLive(said, at, read.live);
+    checkItemHeld(said, at, () => manifestOf(at.root, at.unit));
+    write.checkLive(said, at, given, read.live);
+    const known = [...facts.keys(), ...ids];
+    return { events: requests.map((request) => ({ ...eventOf(request, read), ...request.mints(read, entryAt) })), shorts: ids.map((id) => shortId(id, known)) };
+  });
+  requests.forEach((request, i) => keepAhead(cwd, request, events[i], ids[i]));
+  const voided = voidOnQuestion(cwd, at, write, events[0]);
+  appendEntries(at.root, events.map((fields, i) => ({ fields, id: ids[i] })), warnings);
+  if (requests.some(({ logs }) => logs !== null)) landKept(cwd, warnings);
+  return { ids: shorts, outcome: commitLedger(cwd, ledgerMessage(at.unit, write.event, ids.join(', '), at.topic), warnings, voided) };
+}
+
+/**
+ * The trust log's event of a request that logs one built and kept waiting
+ * in the conversation ahead of its entry, `id`, its line `fields`.
+ * @param {string} cwd @param {Request} request @param {Record<string, unknown>} fields @param {string} id
+ */
+function keepAhead(cwd, { logs, label, at }, fields, id) {
+  if (logs === null) return;
+  const { type, fields: own, model } = logs({ ...fields, id }, label);
+  keepEvent(newEvent(type, own, cwd, { model }), at.root, id);
+}
+
+/**
+ * `ledger ask` with several points on stdin, `points` (the header's): each
+ * read as its own request, refused before the lock as one alone would be,
+ * then all landed as one (`landAll`), and the knowledge base's copies
+ * rendered once.
+ * @param {string} cwd @param {string[]} args @param {unknown[]} points @param {string[]} warnings
+ * @returns {{ids: string[]} & Omit<Landed, 'id'>}
+ */
+function askedMany(cwd, args, points, warnings) {
+  const requests = points.map((point) => requestOf(cwd, 'ask', args, () => JSON.stringify(point), warnings));
+  const { ids, outcome } = withStateLock(requests[0].at.root, () => landAll(cwd, requests, warnings));
+  refreshLedgerCopies(cwd, warnings);
+  return { ids, ...committedAs(outcome, warnings) };
+}
+
+/**
+ * `ledger decide` with several decisions on stdin, `decisions` (the
+ * header's): each an object carrying its own links as its flags' fields —
+ * `answers`, and `relies_on` and `task` where it has them — the command
+ * holding the place alone; each read as its own request, refused before the
+ * lock as one alone would be, then checked and labelled at once
+ * (`checkedAndLabelledAtOnce`), and all landed as one (`landAll`).
+ * @param {string} cwd @param {string[]} args @param {unknown[]} decisions @param {string[]} warnings
+ * @returns {{ids: string[]} & Omit<Landed, 'id'>}
+ */
+function decidedMany(cwd, args, decisions, warnings) {
+  const said = 'ledger decide';
+  const carries = `each carries its own links as its fields (${linkFields(WRITES.decide)})`;
+  if (args.length !== 1 || args[0].startsWith('--')) throw new Error(`${said}: with several decisions on stdin, ${carries}, and the command names the place alone — Usage: engine ${verbUsage('decide')}   ${contentUsage('decide')}`);
+  const requests = decisions.map((decision, i) => {
+    if (!isObject(decision)) throw new Error(`${said}: decision ${i + 1} is no JSON object — each decision on stdin is one, and ${carries}`);
+    const missing = WRITES.decide.flags.find((flag) => flag.required && !Object.hasOwn(decision, flag.field));
+    if (missing !== undefined) throw new Error(`${said}: decision ${i + 1} carries no ${missing.field} — ${carries}`);
+    const { flags, content } = linksCarried(WRITES.decide, decision);
+    return requestOf(cwd, 'decide', [args[0], ...flags], () => JSON.stringify(content), warnings);
+  });
+  const checked = checkedAndLabelledAtOnce(cwd, requests, warnings);
+  const { ids, outcome } = withStateLock(checked[0].at.root, () => landAll(cwd, checked, warnings));
+  refreshLedgerCopies(cwd, warnings);
+  return { ids, ...committedAs(outcome, warnings) };
+}
+
+/**
+ * The links an entry on stdin carries as its fields, as a refusal names
+ * them: those it must carry, then those it may.
+ * @param {Write} write
+ */
+function linkFields({ flags }) {
+  const [must, may] = [flags.filter((flag) => flag.required), flags.filter((flag) => !flag.required)].map((some) => some.map((flag) => flag.field));
+  return may.length === 0 ? must.join(', ') : `${must.join(', ')}, and ${may.join(' and ')} where it has them`;
+}
+
+/**
+ * A write's links an entry on stdin carries as its fields, as the flags
+ * that give them, and its content, the rest.
+ * @param {Write} write @param {Record<string, unknown>} entry
+ * @returns {{flags: string[], content: Record<string, unknown>}}
+ */
+function linksCarried(write, entry) {
+  const content = { ...entry };
+  const flags = write.flags.filter((flag) => Object.hasOwn(entry, flag.field)).flatMap((flag) => {
+    delete content[flag.field];
+    const value = entry[flag.field];
+    return (Array.isArray(value) ? value : [value]).flatMap((one) => [flagName(flag), typeof one === 'string' ? one : JSON.stringify(one)]);
+  });
+  return { flags, content };
+}
+
+/**
+ * The entries of a `ledger ask` or `ledger decide` on stdin as a JSON
+ * array, or null where stdin holds anything else — one entry, or no JSON —
+ * which the write reads as one entry's content.
+ * @param {string} raw @returns {unknown[]|null}
+ */
+function pointsOf(raw) {
+  try {
+    const value = JSON.parse(raw);
+    return Array.isArray(value) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * `ledger <verb>`: one event appended and committed, then the knowledge
  * base's copies rendered and indexed. Answers the entry's short id, the
  * commit, and any warnings; a commit git refused is pending, and the next
- * write's commit, or boot's, takes the ledger whole.
+ * write's commit, or boot's, takes the ledger whole. `ledger ask` given an
+ * array lands each point (`askedMany`), and `ledger decide` each decision
+ * (`decidedMany`), answering their ids.
  * @param {string} cwd @param {string} verb @param {string[]} args @param {() => string} stdin
- * @returns {Landed}
+ * @returns {Landed | {ids: string[]} & Omit<Landed, 'id'>}
  */
 function writeLedger(cwd, verb, args, stdin) {
   /** @type {string[]} */
   const warnings = [];
   try {
-    return landed(cwd, checkedAndLabelled(cwd, requestOf(cwd, verb, args, stdin, warnings), warnings), warnings).landed;
+    const raw = verb === 'ask' || verb === 'decide' ? stdin() : null;
+    const points = raw === null ? null : pointsOf(raw);
+    if (points !== null) return verb === 'ask' ? askedMany(cwd, args, points, warnings) : decidedMany(cwd, args, points, warnings);
+    return landed(cwd, checkedAndLabelled(cwd, requestOf(cwd, verb, args, raw === null ? stdin : () => raw, warnings), warnings), warnings).landed;
   } catch (err) {
     throw carrying(err, warnings);
   }
@@ -1598,5 +1819,5 @@ function landRaised(cwd, raised, warnings) {
 }
 
 module.exports = {
-  LEDGER_USAGE, WRITE_VERBS: Object.keys(WRITES), WRITES, writeLedger, ledgerMessage, verbUsage, writePlaced, landRaised, checkRaised, callLogged, staleness, contentFaults, decisionGiven, saidFaults, unsealedFaults,
+  LEDGER_USAGE, WRITE_VERBS: Object.keys(WRITES), WRITES, A_QUESTION, writeOf, link, addressOf, checkPlaceLive, checkItemHeld, resolveLink, writeLedger, ledgerMessage, verbUsage, writePlaced, landRaised, checkRaised, callLogged, staleness, contentFaults, decisionGiven, saidFaults, unsealedFaults,
 };

@@ -6,15 +6,17 @@
 // out by `task worktree` from a worktree made at the default branch.
 // One builder stopping, the orchestrator recording the stop, the task
 // failed on the board until it adds what the task needs and sends its
-// builder back in, the task text as written (13.S16, 20.4.9); the other's
+// builder back in, the task text as written (13.S16, 20.4.9), the loop then
+// taking what can start; the other's
 // builder finding a decision of the unit's own record wrong, replaced
 // through a raise at the build's place parking its task — never a message,
 // which the spec refuses — the one line said (12.S44, 12.S30), its pair
 // passing it while it waits. The other task landing with the question
 // waiting beneath its summary; nothing left to go on, the stop report
 // drawn; the person, ready, answering against the lean — the parked task
-// changed under its passed round, so its builder builds what changed, its
-// account refused, and its pair reads it again (12.1.4); its brief then
+// changed under its passed round, so its builder builds what changed and
+// the loop goes on from what can start, its account refused, and its pair
+// reads it again (12.1.4); its brief then
 // saying to merge the chain's tip back before its account, the merge
 // finished through the commit door under the task; the builder reporting
 // it merged, the loop going on from the top of its landing, the account
@@ -99,6 +101,7 @@ describe('pipeline simulation: the build with two tasks side by side', () => {
     sim.run(['task', 'add', WU, '1.1', '--file', sim.write(`.ledger/.cache/${WU}/build/addition.md`, 'An entry is shown by its id.\n'), '--by', 'orchestrator']);
     assert.ok(briefOf(sim, loop.brief(['builder', WU, '1.1'])).includes('## Added by the orchestrator\n\nAn entry is shown by its id.'), 'the builder goes back in with the addition on its task');
     assert.deepStrictEqual([stopped, stateOf()], ['failed', 'building'], 'failed from the stop until its builder is sent back in');
+    sim.run(['task', 'ready', WU]);
     const shown = sim.run(['task', 'show', WU, '1.1']);
     assert.deepStrictEqual([shown.text, shown.additions.map((/** @type {{by: string}} */ a) => a.by)], [written, ['orchestrator']], 'the task as written, the addition the orchestrator\'s');
 
@@ -142,6 +145,7 @@ describe('pipeline simulation: the build with two tasks side by side', () => {
       '18.S68: the decision settled in the build, the feature never back to its discussion, and manage offers it cancel alone');
     sim.read(['ledger', 'affected', WU]);
     const back = briefOf(sim, loop.brief(['builder', WU, '1.2']));
+    sim.run(['task', 'ready', WU]);
     assert.match(back, /The task changed after your reviewers passed it in round 1/);
     assert.doesNotMatch(back, /it has landed/);
     sim.refuses(['task', 'account', WU, '1.2'], /changed after round 1 passed/);
@@ -189,7 +193,7 @@ describe('pipeline simulation: the build with two tasks side by side', () => {
     }, 'the agents run as defined');
   });
 
-  it('16.S53, 16.17.6: blind questions mid-build — the decision point forced to draw them — on calls cheap to undo let the builder\'s calls go ahead for its task while the questions wait, naming it and parking none; the person, ready, keeps one call, the task standing as built, replaces another for the task, the task built again on their answer and what relied on the call affected, and leaves the third to Claude, its call standing as built, the builder\'s, nothing revealed', async (t) => {
+  it('16.S53, 16.17.6: blind questions mid-build — the decision point forced to draw them — on calls cheap to undo let the builder\'s calls go ahead for its task while the questions wait, naming it and parking none; the person, ready, keeps one call, the task standing as built, replaces another for the task, the task built again on their answer and what relied on the call affected, confirmed as it still holds, and leaves the third to Claude, its call standing as built, the builder\'s, nothing revealed', async (t) => {
     t.mock.method(decisionPoint, 'decide', () => ({ decision: 'blind', reason: 'Asked cold.', by: 'counts' }));
     const asks = { id: 'Should a show print the entry\'s id?', hash: 'Should a show print the entry\'s hash?', time: 'Should a show print when the entry landed?' };
     sim.env = { ...sim.env, CLAUDE_STUB_ANSWERS: JSON.stringify({ [asks.id]: labelAnswers('behaviour'), [asks.hash]: labelAnswers('look'), [asks.time]: labelAnswers('behaviour'), '': 'no-login' }) };
@@ -206,8 +210,8 @@ describe('pipeline simulation: the build with two tasks side by side', () => {
     await wentAhead(asks.id, 'A show prints the id.', 'A show hides the id.');
     const hash = await wentAhead(asks.hash, 'A show prints the hash.', 'A show hides the hash.');
     await wentAhead(asks.time, 'A show prints the time.', 'A show hides the time.');
-    const sized = sim.run(['ledger', 'ask', `${WU}.implementation`, '--task', '1.1'], null, JSON.stringify({ ...made, text: 'How wide is a shown hash?' })).id;
-    sim.run(['ledger', 'decide', `${WU}.implementation`, '--answers', sized, '--relies-on', hash, '--task', '1.1'], null, JSON.stringify({ ...made, text: 'Eight characters.', why: 'Short hashes read well.' }));
+    const width = sim.run(['ledger', 'ask', `${WU}.implementation`, '--task', '1.1'], null, JSON.stringify({ ...made, text: 'How wide is a shown hash?' })).id;
+    const sized = sim.run(['ledger', 'decide', `${WU}.implementation`, '--answers', width, '--relies-on', hash, '--task', '1.1'], null, JSON.stringify({ ...made, text: 'Eight characters.', why: 'Short hashes read well.' })).id;
     sim.read(['raise', 'waiting', WU]);
 
     const seals = () => JSON.parse(fs.readFileSync(path.join(sim.configDir, 'conversations', sim.env.CLAUDE_CODE_SESSION_ID, RAISE_SHOWN), 'utf8'));
@@ -215,15 +219,21 @@ describe('pipeline simulation: the build with two tasks side by side', () => {
     const picked = (question, text) => {
       const { raise } = sim.run(['raise', 'draw', WU, question]);
       const { key } = seals()[raise].call.rows.find((/** @type {{text: string}} */ row) => row.text === text);
-      const { receipt } = sim.run(['raise', 'answer', raise, '--pick', key], null, JSON.stringify({ why: 'The person said why.' }));
+      const answered = sim.run(['raise', 'answer', raise, '--pick', key], null, JSON.stringify({ why: 'The person said why.' }));
       assert.match(sim.sections, /^=== DISPLAY: blind question revealed /, 'the answer reveals Claude\'s');
-      return receipt;
+      return answered;
     };
-    assert.match(picked('Q1', 'A show prints the id.'), /^Q1 answered · task 1\.1 stands as built · /);
-    assert.match(picked('Q2', 'A show hides the hash.'), /^Q2 answered · task 1\.1 is built again on your answer · /);
+    assert.match(picked('Q1', 'A show prints the id.').receipt, /^Q1 answered · task 1\.1 stands as built · /);
+    const hidden = picked('Q2', 'A show hides the hash.');
+    assert.match(hidden.receipt, /^Q2 answered · task 1\.1 is built again on your answer · /);
+
+    // The answer replaced the call the hash's width relied on: what relied on
+    // it is listed, and the width, which still holds, is confirmed after it.
+    const { affected } = JSON.parse(sim.read(['ledger', 'affected', WU]));
+    assert.deepStrictEqual(affected.map((/** @type {{id: string}} */ { id }) => id), [sized], 'what relied on the replaced call is affected');
+    sim.run(['ledger', 'hold', `${WU}.implementation`, '--entry', sized, '--after', hidden.id], null, JSON.stringify(made));
     const { receipt } = sim.run(['raise', 'answer', sim.run(['raise', 'draw', WU, 'Q3']).raise, '--dont-care']);
     assert.match(receipt, /^Q3 answered · my answer stands as the builder's: A show prints the time\. · task 1\.1 stands as built · /);
     assert.doesNotMatch(sim.sections, /blind question revealed/, 'a "don\'t care" reveals nothing');
-    assert.strictEqual(JSON.parse(sim.read(['ledger', 'affected', WU])).affected.length, 1, 'what relied on the replaced call is affected');
   });
 });

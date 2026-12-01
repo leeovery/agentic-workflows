@@ -56,7 +56,13 @@
 //   conversation, or parked in the build — the event's own time is its
 //   answer's, which may come long after; and whether it was asked blind,
 //   Claude's answer held back (16.17.2), so an answer given cold reads as
-//   one on its own, wherever its draw names.
+//   one on its own, wherever its draw names; whether a "don't care" was
+//   handed over, with the rest of a topic or by naming the point, the call
+//   never seen (`handed`, added at version 3, false on a line before it),
+//   which weighs nothing too; and whether its question is a soft decision,
+//   discovery's lean the person's to confirm (`soft`, added at version 3,
+//   false on a line before it), whose answer weighs nothing as a point
+//   from before's does.
 //   Whether it was sent to check first is not logged: a call whose label
 //   says Claude could find it out never proceeds — the rule sends it to
 //   check, or asks — so a replay never counts it as one it would skip, and
@@ -122,8 +128,9 @@
 // row, read as a row though it is no free text, or a row's key answer naming
 // none; a raise followed with no entry, or not followed with an answer, a
 // reading, an entry or a "don't care"; a "don't care" whose answer is not the
-// sealed one, pressed, or free text; an entry reversing itself; and a
-// correction of both or of neither.
+// sealed one, pressed, or free text; an answer handed over that is no
+// "don't care"; an entry reversing itself; and a correction of both or of
+// neither.
 //
 // One file serves every project on the machine, and each project runs the
 // engine its own copy of Ledger installs, so engines of several
@@ -190,7 +197,7 @@ const HOW_ANSWERED = [
 
 /** @type {Schema} */
 const SCHEMA = {
-  version: 2,
+  version: 3,
   events: {
     gate: event([
       field('gate', GATE),
@@ -218,6 +225,8 @@ const SCHEMA = {
       field('raised', TIME),
       field('blind', FLAG),
       field('from_before', FLAG, { version: 2, default: false }),
+      field('handed', FLAG, { version: 3, default: false }),
+      field('soft', FLAG, { version: 3, default: false }),
     ]),
     call: event([field('entry', ID), field('kind', KIND), field('label', LABEL), field('sort', SORT), field('blocks_build', nullable(FLAG))]),
     verdict: event([field('entry', ID), field('verdict', oneOf(...VERDICTS)), field('point', oneOf(...VERDICT_POINTS))]),

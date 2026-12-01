@@ -17,9 +17,14 @@
 //   together are the map's rows.
 // - Claude's calls are the map's answers Claude made, those handed over
 //   among them and none carried over (`claudesCall`), each counted once.
-// - An open question its experiment measures is marked waiting on it, still
-//   running or reported with its result to write (9.1.11); one moved in
-//   from another topic, as the message it came as.
+// - An open question is drawn where it stands in the talk (9.5.6), pending,
+//   exploring or converging, as the ledger's map reads it (ledger-fold.cjs),
+//   and the map's counts break its open questions down so where any is
+//   taken up. One its experiment measures is marked with it, still running,
+//   reported with its result to write, or abandoned and the question open
+//   again, until the topic's next entry says so (9.1.11); one moved in from
+//   another topic, as the message it came as. A board shows a running or
+//   reported experiment alone.
 // ---------------------------------------------------------------------------
 
 const { stateRoot } = require('../kernel/state-root.cjs');
@@ -43,7 +48,8 @@ const { mapScreen } = require('./projections/map.cjs');
  * @typedef {{
  *   id: string, text: string, by: string, given?: string, stands: string,
  *   moved_from: string|null, moved_to: string|null, stands_in: {unit: string, topic: string|null}|null,
- *   part_of: string|null, answers: RowAnswer[], waiting_on: {experiment: string, running: boolean}|null,
+ *   part_of: string|null, answers: RowAnswer[], waiting_on: {experiment: string, stands: import('./experiment-question.cjs').Stands}|null,
+ *   state: 'pending'|'exploring'|'converging'|'decided'|null,
  * }} Row
  */
 
@@ -52,6 +58,9 @@ const DECIDED_STANDS = ['answered', 'merged', 'question-set-aside'];
 
 /** The tag of a row Claude's answer closed as the person handed it over, by how it was given. */
 const HANDED_TAGS = Object.freeze({ 'your-call': 'your call', 'dont-care': 'don\'t care' });
+
+/** The glyph an open row is drawn with, by where it stands in the talk. */
+const TALK_GLYPHS = Object.freeze({ pending: '○', exploring: '◐', converging: '●' });
 
 const CLAUDES_CALL = 'Claude\'s call';
 const CARRIED = 'carried over';
@@ -80,6 +89,22 @@ function closedBy(answers) {
   const handed = answers.map(handedTag).find((tag) => tag !== null);
   return { whose: 'claudes', tag: handed ?? CLAUDES_CALL };
 }
+
+/**
+ * The experiment an open row waits on, as a board shows it: its id and
+ * whether it still runs, null where none does or it was abandoned.
+ * @param {Row} row @returns {{id: string, running: boolean}|null}
+ */
+function waitedOn({ waiting_on: waiting }) {
+  return waiting === null || waiting.stands === 'abandoned' ? null : { id: waiting.experiment, running: waiting.stands === 'running' };
+}
+
+/** What each mark says beneath an open row. @type {Readonly<Record<import('./experiment-question.cjs').Stands, (experiment: string) => string>>} */
+const MARK_NOTES = Object.freeze({
+  running: (experiment) => `↳ Waiting on experiment ${experiment}, still running`,
+  reported: (experiment) => `↳ Experiment ${experiment} has reported — its result is still to write`,
+  abandoned: (experiment) => `↳ Experiment ${experiment} was abandoned — the question is open again`,
+});
 
 /**
  * Where a row stands for the person: open, gone on, or decided — theirs,
@@ -120,7 +145,7 @@ function goneTo({ stands, moved_to: to, stands_in: standsIn }, unit, named) {
 /** What an open question waits on, beneath it. @param {Row} row @param {string} unit @param {Namer} named @returns {string[]} */
 function openNotes({ moved_from: from, waiting_on: waiting }, unit, named) {
   const notes = from === null ? [] : [`↳ From ${named(unit, from)}'s message`];
-  if (waiting !== null) notes.push(waiting.running ? `↳ Waiting on experiment ${waiting.experiment}, still running` : `↳ Experiment ${waiting.experiment} has reported — its result is still to write`);
+  if (waiting !== null) notes.push(MARK_NOTES[waiting.stands](waiting.experiment));
   return notes;
 }
 
@@ -135,10 +160,13 @@ function mapSections(rows, unit, named) {
   /** @type {{open: DrawnRow[], decided: DrawnRow[], moved: DrawnRow[]}} */
   const drawn = { open: [], decided: [], moved: [] };
   const decided = { yours: 0, carried: 0, claudes: 0 };
+  const talked = { exploring: 0, converging: 0 };
   for (const row of rows) {
     const standing = rowStanding(row);
     if (standing === 'open') {
-      drawn.open.push({ glyph: '○', text: row.text, tag: 'yours', notes: openNotes(row, unit, named) });
+      const state = /** @type {keyof typeof TALK_GLYPHS} */ (row.state);
+      if (state !== 'pending') talked[state] += 1;
+      drawn.open.push({ glyph: TALK_GLYPHS[state], text: row.text, tag: state, notes: openNotes(row, unit, named) });
     } else if (standing === 'moved') {
       drawn.moved.push({ glyph: '→', text: row.text, tag: goneTo(row, unit, named), notes: [] });
     } else {
@@ -147,7 +175,7 @@ function mapSections(rows, unit, named) {
     }
   }
   const calls = claudesCalls(rows).length;
-  const counts = { yours: drawn.open.length + decided.yours + drawn.moved.length, decided: decided.yours, open: drawn.open.length, moved: drawn.moved.length, calls, carried: decided.carried };
+  const counts = { yours: drawn.open.length + decided.yours + drawn.moved.length, decided: decided.yours, open: drawn.open.length, ...talked, moved: drawn.moved.length, calls, carried: decided.carried };
   return { counts, ...drawn };
 }
 
@@ -232,4 +260,4 @@ function mapSurface(cwd, { dotpath }) {
   }
 }
 
-module.exports = { rowStanding, answersOn, claudesCalls, handedTag, topicAddress, mapView, mapSurface };
+module.exports = { rowStanding, waitedOn, answersOn, claudesCalls, handedTag, topicAddress, mapView, mapSurface };

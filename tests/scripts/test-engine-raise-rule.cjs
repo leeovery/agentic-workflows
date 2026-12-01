@@ -12,7 +12,8 @@
 // rule's decisions as a raise meets them, a question's id drawing no blind
 // question where a call proceeds (test-engine-raise-blind.cjs): with an
 // empty trust log, a call of taste asking and a call with one defensible
-// answer landing as Claude's (1.S2, 16.S50, 16.S69); a kind not gone quiet
+// answer landing as Claude's (1.S2, 16.S50, 16.S69); a call of a kind under
+// the person's care entry always asking, however quiet; a kind not gone quiet
 // asking in the rule's words alone (16.S1); a question Claude could find out
 // sent to check and asked once the same raise is made again, in any
 // words — another task's raise of it sent to check as any first is — a call
@@ -62,6 +63,9 @@ mock.method(require(path.join(SCRIPTS, 'domain/task-parks.cjs')), 'checkParkable
 // An epic in its build, in auto, beside the epic in discussion.
 const BUILT = 'mint';
 const BUILD = `${BUILT}.implementation`;
+// Where a raise is drawn on a screen: the unit's specification, which
+// answers the questions its topics asked.
+const SPEC = `${UNIT}.specification`;
 // The stub's labeller, as the label names it.
 const LABELLER = 'claude-sonnet-stub';
 // The model before the newest on its line: one that never reads the newest's answers.
@@ -185,9 +189,9 @@ describe('what the decision point is given (E1)', () => {
     const look = { labeller: LABELLER, answers: labelled('look').answers };
     const inBuild = { unit: BUILT, phase: 'implementation', topic: null };
     assert.deepStrictEqual(given.map(([call, { now: _now, ...rest }]) => [call, rest]), [
-      [CALL, { ...common, label: look, place: { unit: UNIT, phase: 'discussion', topic: 'note-window' }, blocks_build: false, replaced_by: null, always: null, from_before: false, model: MODEL, chain: full(made.note) }],
-      [FRAMED, { ...common, label: { labeller: LABELLER, answers: labelled('contract', { hardToUndo: true }).answers }, place: inBuild, blocks_build: true, replaced_by: 'person', always: 'live-server', from_before: false, model: null, chain: null }],
-      [CALL, { ...common, label: look, place: inBuild, blocks_build: false, replaced_by: null, always: null, from_before: false, model: null, chain: full(made.size) }],
+      [CALL, { ...common, label: look, place: { unit: UNIT, phase: 'discussion', topic: 'note-window' }, blocks_build: false, replaced_by: null, always: null, from_before: false, lean: null, model: MODEL, chain: full(made.note) }],
+      [FRAMED, { ...common, label: { labeller: LABELLER, answers: labelled('contract', { hardToUndo: true }).answers }, place: inBuild, blocks_build: true, replaced_by: 'person', always: 'live-server', from_before: false, lean: null, model: null, chain: null }],
+      [CALL, { ...common, label: look, place: inBuild, blocks_build: false, replaced_by: null, always: null, from_before: false, lean: null, model: null, chain: full(made.size) }],
     ]);
     const none = `It's look, and you haven't answered any look questions in ${projectName(dir)} yet, so it comes to you.`;
     assert.deepStrictEqual([topic.res.decision, topic.res.reason, build.res.decision, build.res.reason, build.res.parked, taskless.res.parked, taskless.res.task], ['ask', none, 'ask', 'You decided this yourself, so changing it always comes to you.', 'Q1', 'Q2', null]);
@@ -277,22 +281,33 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const landed = lastEntry();
     const danger = (await raised(NOTE, ['--answers', closing.asked], closing.call, labelledAs(closing.call, 'danger'))).res;
 
-    assert.deepStrictEqual([[taste.decision, taste.reason], [one.decision, one.reason], [danger.decision, danger.reason]], [
-      ['ask', `It's look, and you haven't answered any look questions in ${projectName(dir)} yet, so it comes to you.`],
-      ['proceed', `It has one sensible answer, and you haven't overruled my one-answer calls in ${projectName(dir)}.`],
-      ['ask', 'An answer here could lose data or weaken security, so it always comes to you.'],
+    assert.deepStrictEqual([[taste.decision, taste.reason, taste.always], [one.decision, one.reason, one.always], [danger.decision, danger.reason, danger.always]], [
+      ['ask', `It's look, and you haven't answered any look questions in ${projectName(dir)} yet, so it comes to you.`, false],
+      ['proceed', `It has one sensible answer, and you haven't overruled my one-answer calls in ${projectName(dir)}.`, false],
+      ['ask', 'An answer here could lose data or weaken security, so it always comes to you.', true],
     ]);
     assert.deepStrictEqual([landed.event, landed.answers, landed.by, landed.kind], ['decided', full(sized.asked), 'claude', 'behaviour']);
     assert.deepStrictEqual(logEvents().filter(({ type }) => type === 'call').map(({ entry, kind, sort }) => [entry, kind, sort]), [[full(one.id), 'behaviour', 'one']]);
   });
 
+  it('16.5.1: a call of a kind under the person\'s care entry in this project always asks, naming the entry, though the kind is quiet and the call has one defensible answer', async (t) => {
+    undrawn(t);
+    quietOn('behaviour');
+    fs.writeFileSync(path.join(config(), 'person.md'), `# The record of you\n\n## Care entries\n\n- ${projectName(dir)}: behaviour · ${project()} · 2025-12-01T00:00:00.000Z\n`);
+    const call = { ...CALL, sort: 'one' };
+
+    const { res } = await raised(NOTE, ['--answers', made.note], call, labelledAs(call, 'behaviour'));
+
+    assert.deepStrictEqual([res.decision, res.reason, res.always], ['ask', `It's behaviour, and you've asked that behaviour always comes to you in ${projectName(dir)}.`, true]);
+  });
+
   it('16.S1: a kind not gone quiet, its bound over the threshold, asks — the session given the decision and the rule\'s reason, in numbers and the names of the kind and the project, and nothing of the trust log\'s, the screen keeping the counts\' reason behind its toggle (16.9.2)', async () => {
     quietOn('behaviour', 12);
 
-    const { res, sections } = await raised(NOTE, ['--answers', made.note], CALL, labelledAs(CALL, 'behaviour'));
+    const { res, sections } = await raised(SPEC, ['--answers', made.note], CALL, labelledAs(CALL, 'behaviour'));
 
     const reason = `It's behaviour, and on behaviour in ${projectName(dir)} my calls still miss more often than you allow: 21%, over your 20%.`;
-    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason, raise: res.raise, redrawn: false });
+    assert.deepStrictEqual(res, { ok: true, decision: 'ask', reason, always: false, raise: res.raise, redrawn: false });
     assert.ok(!sections.includes('WHY I\'M ASKING'), `the counts' reason is on the face:\n${sections}`);
   });
 
@@ -300,7 +315,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const log = quietOn('behaviour');
     const checkable = labelledAs(CALL, 'behaviour', { yes: ['checkable'] });
     const ledger = ledgerText();
-    const check = { ok: true, decision: 'check', reason: 'You can find this out: check it — read the code or the record, or run something — and raise it again only if checking can\'t settle it.' };
+    const check = { ok: true, decision: 'check', reason: 'You can find this out: check it — read the code or the record, or run something — and raise it again only if checking can\'t settle it.', always: false };
 
     const sent = [
       await raised(NOTE, ['--answers', made.note], CALL, checkable), await raised(BUILD, ['--answers', made.size, '--parks', '2.3'], CALL, checkable),
@@ -310,7 +325,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
     assert.deepStrictEqual(sent.map(({ res, sections }) => [res, sections]), [[check, ''], [check, ''], [check, '']]);
     assert.deepStrictEqual([ledgerText(), logText(), seals(), Object.keys(sentToCheck() ?? {})], [ledger, log, null, [`${full(made.note)} for no task`, `${full(made.size)} for 2.3`, `${full(made.size)} for 2.4`]]);
     const checked = 'Checking couldn\'t settle it, so it comes to you.';
-    const again = await raised(NOTE, ['--answers', made.note], CALL, checkable);
+    const again = await raised(SPEC, ['--answers', made.note], CALL, checkable);
     assert.deepStrictEqual([again.res.decision, again.res.reason, seals()?.[again.res.raise].reason], ['ask', checked, checked]);
     assert.match(again.sections, /^WHY I'M ASKING\n\nChecking couldn't settle it, so it comes to you\.$/m);
     const parked = (await raised(BUILD, ['--answers', made.size, '--parks', '2.3'], CALL, checkable)).res;
@@ -331,7 +346,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
     assert.deepStrictEqual([light.res.decision, flat.res.decision, ...mine.map(({ res }) => res.decision), Object.keys(sentToCheck() ?? {})], [
       'check', 'check', 'check', 'check', [`${full(made.light)} for no task`, `${full(made.flat)} for no task`, `${full(made.mine)} for 2.3`, `${full(made.mine)} for 2.4`],
     ]);
-    assert.deepStrictEqual([reworded.res.decision, reworded.res.reason], ['ask', 'Checking couldn\'t settle it, so it comes to you.']);
+    assert.deepStrictEqual([reworded.res.decision, reworded.res.reason, reworded.res.always], ['ask', 'Checking couldn\'t settle it, so it comes to you.', false]);
   });
 
   it('16.S68, the label\'s half: with no label — the stub serving no login — a call asks however quiet its kind, saying so', async () => {
@@ -340,7 +355,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const { res } = await raised(NOTE, ['--answers', made.note], CALL, conversation());
 
     const unlabelled = 'I couldn\'t tell what kind of question this is, so it comes to you.';
-    assert.deepStrictEqual([res.decision, res.reason, seals()?.[res.raise].label], ['ask', unlabelled, null]);
+    assert.deepStrictEqual([res.decision, res.reason, res.always, seals()?.[res.raise].label], ['ask', unlabelled, false, null]);
   });
 
   it('--always: Claude\'s mark asks however quiet the kind, and though Claude could find the answer out — a design problem at a topic, testing against a live server parking its task in the build (19.4.22, 19.4.20)', async () => {
@@ -350,8 +365,8 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const design = (await raised(NOTE, ['--answers', made.note, '--always', 'design-problem'], CALL, checkable)).res;
     const server = (await raised(BUILD, ['--answers', made.where, '--parks', '2.3', '--always', 'live-server'], CALL, checkable)).res;
 
-    assert.deepStrictEqual([[design.decision, design.reason], [server.decision, server.parked, server.reason]], [
-      ['ask', 'The root cause is a design problem, so it always comes to you.'],
+    assert.deepStrictEqual([[design.decision, design.reason, design.always], [server.decision, server.parked, server.reason]], [
+      ['ask', 'The root cause is a design problem, so it always comes to you.', true],
       ['ask', 'Q1', 'It means testing against a live server, so it always comes to you.'],
     ]);
   });
@@ -364,10 +379,12 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const plain = (await raised(NOTE, ['--answers', made.note], CALL, checkable)).res;
 
     const { res } = await raised(NOTE, ['--answers', reworded], CALL, checkable);
+    const again = (await raised(NOTE, ['--answers', reworded], CALL, checkable)).res;
     answer(res.raise, ['--pick', '1']);
 
     const event = logged().at(-1);
-    assert.deepStrictEqual([plain.decision, res.decision, res.reason, event?.from_before, event?.always], ['check', 'ask', 'It was where you had got to before, so it comes to you once.', true, null]);
+    assert.deepStrictEqual([plain.decision, plain.always, res.decision, res.reason, res.always, event?.from_before, event?.always], ['check', false, 'ask', 'It was where you had got to before, so it comes to you once.', true, true, null]);
+    assert.deepStrictEqual([again.redrawn, again.always], [true, true]);
   });
 
   it('refuses --always given twice, with no mark, one of none — a point from before\'s among them, which is the question\'s and no mark — and on a fact, which always asks — writing and sealing nothing', async () => {
@@ -407,7 +424,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const mine = (await raised(BUILD, ['--replaces', made.mine, '--reason', 'was-wrong', '--parks', '2.5'], FRAMED, labelledFrame)).res;
 
     assert.deepStrictEqual([yours.decision, yours.parked, yours.reason], ['ask', 'Q1', 'You decided this yourself, so changing it always comes to you.']);
-    assert.deepStrictEqual([mine.decision, lastEntry().event, lastEntry().replaces, lastEntry().by, lastEntry().task], ['proceed', 'replaced', full(made.mine), 'claude', '2.5']);
+    assert.deepStrictEqual([mine.decision, mine.always, lastEntry().event, lastEntry().replaces, lastEntry().by, lastEntry().task], ['proceed', false, 'replaced', full(made.mine), 'claude', '2.5']);
   });
 
   it('a decision of Claude\'s the person kept against its replacement is theirs: raised for replacement again, it asks whatever the counts, as their own decision would (16.5.7, 5.3.14)', async () => {

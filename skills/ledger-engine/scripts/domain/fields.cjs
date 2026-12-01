@@ -911,9 +911,7 @@ function cmdSet(cwd, args) {
       assertExperimentTargets(manifest, write.segments, write.value);
       assertNotHeld(manifest, write.segments, workUnit);
     }
-    for (const write of planned) {
-      setByPath(manifest, write.segments, write.value);
-    }
+    for (const write of planned) setByPath(manifest, write.segments, write.value);
     save();
   });
 
@@ -1172,9 +1170,7 @@ function cmdApply(cwd, args) {
     }
     for (const op of planned) {
       if (op.kind === 'set') {
-        for (const write of /** @type {{segments: string[], value: unknown}[]} */ (op.writes)) {
-          setByPath(manifest, write.segments, write.value);
-        }
+        for (const write of /** @type {{segments: string[], value: unknown}[]} */ (op.writes)) setByPath(manifest, write.segments, write.value);
       } else if (!deleteByPath(manifest, /** @type {string[]} */ (op.segments))) {
         fail(`apply: delete "${op.path}" ${op.field} — path not found in "${workUnit}" — nothing was applied`);
       }

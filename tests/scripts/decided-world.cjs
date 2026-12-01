@@ -7,7 +7,8 @@
 // test-engine-board-epic.cjs and test-engine-board-units.cjs): an epic, `fumi`, its two topics under
 // discussion, the note window's map written through the ledger's verbs —
 // the person's own answer, Claude's calls of two kinds, each labelled by the
-// stub armed for it (labels.cjs), and one unlabelled, a call handed over —
+// stub armed for it (labels.cjs), and one unlabelled, a call handed over,
+// landed as a raise's answer lands it —
 // and its decided checklist marked but for the closing
 // pass; and a feature, `solo`, whose one question the person answered, its
 // checklist marked but for the closing pass and its log written. Built once per run and
@@ -19,9 +20,9 @@ const path = require('path');
 const { beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 
-const { ok, output, readManifest, statePath, writeState, layout, fixtureFrom, cleanupFixture } = require('./engine-harness.cjs');
+const { ok, output, readManifest, statePath, writeState, layout, fixtureFrom, cleanupFixture, closingPassRead } = require('./engine-harness.cjs');
 const { createManifest, useTempFolder } = require('./discovery-test-utils.cjs');
-const { UNIT, SESSION, SESSION_ID, MADE, NOTE, row } = require('./ledger-world.cjs');
+const { UNIT, SESSION, SESSION_ID, MADE, NOTE, row, ledgerHelpers } = require('./ledger-world.cjs');
 const { labelling } = require('./labels.cjs');
 
 const SOLO = 'solo';
@@ -33,7 +34,7 @@ const NO_PAYLOAD = Object.freeze({ lines: [], candidates: [] });
 const PINNED = /** @type {string} */ (process.env.LEDGER_CONFIG_DIR);
 
 /** Claude's items of the decided checklist, but the closing pass. */
-const MARKED = ['decisions-entered', 'conflicts-read', 'findings-rerun', 'product-lines-shown'];
+const MARKED = ['decisions-entered', 'conflicts-read', 'findings-rerun', 'compliance', 'product-lines-shown'];
 
 /** The decided checklist items of `topic` marked but for the closing pass, at `at`. @param {string} at */
 function markedItems(at) {
@@ -53,6 +54,17 @@ function writeIn(dir, verb, at, flags, content, env = {}) {
 function answeredIn(dir, at, text, { kind, ...answer }) {
   const question = writeIn(dir, 'ask', at, [], { ...MADE, text });
   return { question, answer: writeIn(dir, 'decide', at, ['--answers', question], { why: 'Because.', ...answer }, kind === undefined ? {} : labelling(text, kind)) };
+}
+
+/**
+ * A question asked at `at` and handed over to Claude by the person's "your
+ * call", its answer `text` landed as a raise's answer lands it: both short
+ * ids.
+ * @param {string} dir @param {string} at @param {string} text @param {string} answer
+ */
+function handedIn(dir, at, text, answer) {
+  const question = writeIn(dir, 'ask', at, [], { ...MADE, text });
+  return { question, answer: ledgerHelpers(() => dir).handedOver(at, { answers: question, text: answer, why: 'Because.' }) };
 }
 
 /**
@@ -90,7 +102,7 @@ const world = fixtureFrom('decided-', (dir) => {
     sync: answeredIn(dir, NOTE, 'Is sync on at first run?', { ...MADE, text: 'On, once a folder is picked.', kind: 'behaviour' }),
     price: answeredIn(dir, NOTE, 'Is pricing mentioned?', { ...MADE, text: 'Not in first run.', kind: 'behaviour' }),
     banner: answeredIn(dir, NOTE, 'Is there a login item banner?', { ...MADE, text: 'No banner.' }),
-    corner: answeredIn(dir, NOTE, 'Which corner does a note open in?', { ...MADE, given: 'your-call', text: 'Top left.' }),
+    corner: handedIn(dir, NOTE, 'Which corner does a note open in?', 'Top left.'),
   });
   answeredIn(dir, SOLO_AT, 'Does a tally reset daily?', { ...PERSON, text: 'At midnight.' });
   fs.mkdirSync(path.dirname(statePath(dir, SOLO_LOG)), { recursive: true });
@@ -122,8 +134,9 @@ function useDecidedWorld() {
  * @param {() => string} dir
  */
 function decidedHelpers(dir) {
-  /** The closing pass marked done on `unit`'s `topic`, and the checklist closed. @param {string} [unit] @param {string} [topic] */
+  /** A closing pass read on `unit`'s `topic` and marked done, and the checklist closed. @param {string} [unit] @param {string} [topic] */
   function close(unit = UNIT, topic = 'note-window') {
+    closingPassRead(dir(), unit, topic, SESSION);
     ok(dir(), ['checklist', 'done', 'decided', unit, topic, 'closing-pass'], { env: SESSION });
     return ok(dir(), ['checklist', 'close', 'decided', unit, topic], { env: SESSION });
   }

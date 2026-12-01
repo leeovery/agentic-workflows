@@ -10,14 +10,17 @@
 // gated and auto output.
 //
 // Surfaces read; they never write a state commit takes, and write four
-// things beside. `map` moves the last-looked mark as it draws, since the map shown in the conversation is the person looking
-// (5.8.14). `decided --file` stages Claude's payload in the topic's cache,
-// what the gate's yes lands (decided.cjs); `start-this-work --file` and
-// `approve-map --file` stage theirs in discovery's cache the same way
-// (start-this-work.cjs, approve-map.cjs). `convergence`, due and settling
-// nothing, starts the topic's run again in its cache, as the person's no
-// does (convergence.cjs). A menu leaves the conversation's position where
-// its registry says (menus.cjs).
+// things beside. `map` moves the last-looked mark as it draws, since the
+// map shown in the conversation is the person looking (5.8.14). `decided
+// --file` stages Claude's payload in the topic's cache, what the gate's yes
+// lands (decided.cjs); `start-this-work --file` and `approve-map --file`
+// stage theirs in discovery's cache the same way (start-this-work.cjs,
+// approve-map.cjs). `convergence` keeps the offer it says in the
+// conversation's folder, `convergence-said.json`, for the person's answer
+// to be recorded against; settling nothing, it says none and starts the
+// topic's run again in its cache, as the person's no does
+// (convergence.cjs). A menu leaves the conversation's position where its
+// registry says (menus.cjs).
 
 const fs = require('fs');
 const path = require('path');
@@ -281,8 +284,9 @@ function experimentSpawnGateSurface(cwd, { dotpath, id }) {
   if (!awaitedExperiments(manifest, phase, topic).includes(/** @type {string} */ (id))) {
     throw new Error(`render experiment-spawn-gate: ${phase} "${topic}" holds no evidence wait on ${id} — the gate follows the recorded spawn (experiment create)`);
   }
+  const { slug } = manifest.phases.experiment.items[topic].experiments[/** @type {string} */ (id)];
   const step = decisionPoint.gateStep('experiment spawn gate', { cwd, place: { unit: workUnit, phase, topic }, key: id });
-  return experimentSpawnGate({ phase, id: /** @type {string} */ (id), unit: workUnit, topic, workType: manifest.work_type }, step);
+  return experimentSpawnGate({ phase, id: /** @type {string} */ (id), slug, unit: workUnit, topic, workType: manifest.work_type }, step);
 }
 
 // ---------------------------------------------------------------------------
@@ -952,7 +956,7 @@ const SURFACES = {
   triage: (cwd, { file }) => triageSurface(cwd, file),
   archived: (cwd, { file }) => archivedSurface(cwd, file),
   'archived-item': (cwd, { path: given, file }) => archivedItemSurface(cwd, given, file),
-  convergence: (cwd, { dotpath, asked }) => convergenceSurface(cwd, { dotpath, asked }),
+  convergence: (cwd, { dotpath, item }) => convergenceSurface(cwd, item === undefined ? dotpath : undefined),
   roadmap: (cwd) => roadmapSurface(cwd),
   'roadmap-harvest': (cwd, { file }) => roadmapHarvestSurface(cwd, file),
   matrix: (cwd) => matrixSurface(cwd),

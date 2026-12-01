@@ -19,8 +19,16 @@ Something the plan never held has turned up: a bug the person reports, something
 
 - **A phase not yet written** — held for its task writer, `task note {work_unit} --file {note} --phase {N}`.
 - **A note for later** — what lies outside the task, an improvement or an edge beyond its boundary, for the phase's consolidation — a quick-fix's for its close, or its review where the person asks for one: `task note {work_unit} --file {note}`. A wrong result in what a task does is never a note: it is a finding, or a fix task.
-- **A call, or a question for the person** — `ledger ask {work_unit}.{place}`, then `raise {work_unit}.{place} --answers {question_id}`; where it was met in a task, the ask with `--task {task}` and the raise with `--parks {task}`. One met in no task parks nothing, so hold what it touches yourself: raise it again with `--parks {task}` for each written task it bears on, and where a danger rides on its answer — work that would be lost or wrong if built first — start nothing that depends on it until it is answered. At a quick-fix, one met in no task is yours, raised once with no `--parks`, drawn in the conversation for the person to answer there; start no fix it bears on until it is answered.
-- **A decision in the unit's own record that must change** — replaced where it is found, never sent as a message: `raise {work_unit}.{place} --replaces {decision_id} --reason {reason}`, with `--parks {task}` where a task waits on it. Then `ledger affected {work_unit}` lists what relied on it: confirm each entry that still holds, `ledger hold {work_unit}.{place} --entry {id} --after {replacement_id}`, or replace it; whatever was built on the old answer is reworked by tasks.
+- **A call, or a question for the person** — its question first, `ledger ask {work_unit}.{place}`, with `--task {task}` where it was met in a task; then raised, `--parks {task}` naming that task: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+  At a quick-fix, one met in no task is yours, raised once with no `--parks`, drawn in the conversation for the person to answer there; start no fix it bears on until it is answered.
+
+  Elsewhere, where `result` is `waiting` for one met in no task, it parks nothing, so hold what it touches yourself. Where a danger rides on its answer — work that would be lost or wrong if built first — start nothing that depends on it until it is answered.
+
+  Raise it again for each written task it bears on, so each waits with it: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
+- **A decision in the unit's own record that must change** — replaced where it is found, never sent as a message, `--parks {task}` naming a task that waits on it: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+  Where `result` is `landed` or `answered`, `ledger affected {work_unit}` lists what relied on the decision it replaced: confirm each entry that still holds, `ledger hold {work_unit}.{place} --entry {id} --after {replacement_id}`, or replace it; whatever was built on the old answer is reworked by tasks. Where it waits on the person, the same comes once they answer it (the skill's **Ready to Discuss a Question**).
 - **A message to another unit's topic still in discussion** — what this build found, and what that topic is asked to decide, its first line the title, written to `.ledger/.cache/{work_unit}/build/message-{slug}.md`, sent from this unit's topic it bears on — a single-topic unit's its own — then its report emitted per its marker:
 
   ```bash
@@ -28,7 +36,7 @@ Something the plan never held has turned up: a bug the person reports, something
   node .claude/skills/ledger-engine/scripts/engine.cjs render send-report {unit}.{topic} --sent {path}
   ```
 
-- **The inbox or the roadmap** — load **[backlogging.md](../../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `{place}`.
+- **The inbox or the roadmap:** load **[backlogging.md](../../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `{place}`, and follow its instructions as written.
 
 ## A Task's File
 

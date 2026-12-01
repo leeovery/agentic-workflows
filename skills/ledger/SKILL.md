@@ -28,7 +28,9 @@ Past every stop, boot answers `go`. Work each of boot's `gates` in its order, as
 - `knowledge`, `knowledge-adopt`: Load **[knowledge-gate.md](references/knowledge-gate.md)** and follow its instructions as written, with gate = `{gate}`.
 - `brownfield`: Load **[brownfield-offer.md](references/brownfield-offer.md)** and follow its instructions as written.
 - `session-labels`: Load **[session-label-prompt.md](references/session-label-prompt.md)** and follow its instructions as written.
-- `walkthrough`, `github-rule`: work the screen `walkthrough-offer` or `github-rule-gate` as the boot reference's **A Setup Screen** says. The walkthrough's `continue` is the walk: Load **[walk.md](references/walk.md)** with origin = `first-run`.
+- `walkthrough`, `github-rule`: work the screen `walkthrough-offer` or `github-rule-gate` as the boot reference's **A Setup Screen** says.
+
+  The walkthrough's `continue` is the walk: Load **[walk.md](references/walk.md)** with origin = `first-run`.
 
 ## Where the Start Goes
 

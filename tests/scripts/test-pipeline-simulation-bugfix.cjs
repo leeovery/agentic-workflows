@@ -45,7 +45,7 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const {
-  Sim, startUnit, enterEntry, handoff, answerGate, typeAtGate, gatesAnswered, continueUnit, startRow, startNew, specWritten, specLanded, specReviewed, cutTheSpec, readyClosed, readyToBuild, intoTheBuild,
+  Sim, topicEntered, startUnit, enterEntry, handoff, answerGate, typeAtGate, gatesAnswered, continueUnit, startRow, startNew, specWritten, specLanded, specReviewed, cutTheSpec, readyClosed, readyToBuild, intoTheBuild,
   investigationCache, rootCaused, reported, validated, fixDirected, concluded,
 } = require('./pipeline-world.cjs');
 const { history, lines, DAY } = require('./trust-world.cjs');
@@ -236,8 +236,7 @@ describe('pipeline simulation: bugfix', () => {
 
     // Its first opening reads the investigation as its earlier log, and the
     // root cause on its earlier record, never changed.
-    enterEntry(sim, wu, 'discussion', wu);
-    const earlier = Object.fromEntries([...sim.sections.matchAll(/^(earlier [a-z]+): (.*)$/gm)].map(([, key, value]) => [key, value]));
+    const earlier = Object.fromEntries([...topicEntered(sim, wu, wu).data.matchAll(/^(earlier [a-z]+): (.*)$/gm)].map(([, key, value]) => [key, value]));
     assert.deepStrictEqual(Object.keys(earlier), ['earlier record', 'earlier log']);
     assert.strictEqual(fs.readFileSync(earlier['earlier log'], 'utf8'), hunt);
     assert.deepStrictEqual(JSON.parse(sim.read(['ledger', 'record', wu, wu])).decisions.map((d) => d.text), ['The save writes a null that nothing checks.', 'Rework saving as a feature']);

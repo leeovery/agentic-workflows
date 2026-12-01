@@ -338,7 +338,7 @@ describe('a topic\'s start — the function `enter` runs', () => {
   it('rejects an unknown work unit and phase — loud and specific', () => {
     assert.throws(() => startItem(dir, 'ghost', 'investigation', 'auth-flow'), { message: /manifest not found/ });
     assert.throws(() => startItem(dir, 'payments', 'nonsense', 'auth-flow'), { message: /unknown or non-lifecycle phase "nonsense"/ });
-    assert.match(engineFails(dir, ['topic', 'begin', 'payments', 'investigation', 'auth-flow']).error, /Usage: engine topic <send\|cancel\|reactivate\|postpone\|mailbox\|answered\|add\|add-batch\|edit\|rename\|remove\|order\|brief> <work-unit> …/);
+    assert.match(engineFails(dir, ['topic', 'begin', 'payments', 'investigation', 'auth-flow']).error, /Usage: engine topic <send\|cancel\|reactivate\|postpone\|mailbox\|waiting\|answered\|add\|add-batch\|edit\|rename\|remove\|order\|brief> <work-unit> …/);
   });
 
   it('refuses a specification item on every unit, a quick-fix\'s too — the spec is entered at the work unit', () => {
@@ -402,7 +402,7 @@ describe('topic start, reopen and complete — no verbs of their own', () => {
     const before = fs.readFileSync(path.join(dir, '.ledger/payments/manifest.json'), 'utf8');
     for (const [verb, topic] of [['start', 'brand-new'], ['reopen', 'fee-model'], ['complete', 'auth-flow']]) {
       assert.match(engineFails(dir, ['topic', verb, 'payments', 'investigation', topic]).error,
-        /^Usage: engine topic <send\|cancel\|reactivate\|postpone\|mailbox\|answered\|/, verb);
+        /^Usage: engine topic <send\|cancel\|reactivate\|postpone\|mailbox\|waiting\|answered\|/, verb);
     }
     assert.strictEqual(fs.readFileSync(path.join(dir, '.ledger/payments/manifest.json'), 'utf8'), before);
   });

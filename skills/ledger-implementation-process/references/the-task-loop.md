@@ -36,7 +36,11 @@ node .claude/skills/ledger-engine/scripts/engine.cjs brief builder {work_unit} {
 
 Every later message to the task's builder goes to the id its Agent call answered, by SendMessage of a pointer `brief` issued — the id held in the entry's `in flight` after a compaction. A builder is never replaced while its task is in flight here. An agent this conversation holds no id for, one an earlier conversation dispatched, is sent nothing: its brief goes in an Agent call of its own, as **The Builder** and **The Reviewers** make them.
 
-When it reports, land what it lists first. Each call — a way it took that the record left open — goes on the ledger for its task, `ledger ask {work_unit}.{place} --task {task}`, then `raise {work_unit}.{place} --answers {question_id} --parks {task}`, its way your lean. Each question it lists goes the same way. Each note goes into the notes for later, `task note {work_unit} --file {note}`, written to `.ledger/.cache/{work_unit}/build/note.md`. Then go on by its status:
+When it reports, land what it lists first.
+
+Each call — a way it took that the record left open — goes on the ledger for its task, `ledger ask {work_unit}.{place} --task {task}`, then is raised for the task, its way your lean: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
+
+Each question it lists goes the same way. Each note goes into the notes for later, `task note {work_unit} --file {note}`, written to `.ledger/.cache/{work_unit}/build/note.md`. Then go on by its status:
 - **Built**, or **fixed** — its reviewers read it (**The Reviewers**).
 - **Stopped** — **A Builder That Stops**.
 - **Accounted** — its account is written (**Landing**).
@@ -57,15 +61,77 @@ Of each report you take its nits, its verdict and its notes for later, each note
 
 ### A Stuck Task
 
-A finding it fixed coming back, or the builder and its reviewers going round on one point, is yours to judge and settle, in either position. Where a change settles it, put what the builder needs onto the task (**A Builder That Stops**) and let the rounds run on. Where the finding is wrong, or nothing more is owed, settle the round: write why, and what was done about it, to `.ledger/.cache/{work_unit}/build/settle.md`, run `task settle {work_unit} {task} --file .ledger/.cache/{work_unit}/build/settle.md`, and send the builder its brief again. Only an answer that needs the person stops the task: raise it for the task, and the rest of the build runs on.
+A finding it fixed coming back, or the builder and its reviewers going round on one point, is yours to judge and settle, in either position.
+
+#### If a change settles it
+
+Put what the builder needs onto the task, and let the rounds run on.
+
+→ Proceed to **Sending It Back In**.
+
+#### If the finding is wrong, or nothing more is owed
+
+Settle the round: write why, and what was done about it, to `.ledger/.cache/{work_unit}/build/settle.md`, run `task settle {work_unit} {task} --file .ledger/.cache/{work_unit}/build/settle.md`, and send the builder its brief again.
+
+→ Return to **Taking Tasks**.
+
+#### If the answer needs the person
+
+Only an answer that needs the person stops the task, and the rest of the build runs on. Its question goes on the ledger for the task, `ledger ask {work_unit}.{place} --task {task}`.
+
+Then raise it for the task: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
+
+**If `result` is `waiting`:**
+
+The task is parked, its builder sent nothing until the answer frees it.
+
+→ Proceed to **Waiting on the Person**.
+
+**Otherwise:**
+
+The answer is in: the builder needs it.
+
+→ Proceed to **Sending It Back In**.
 
 ## A Builder That Stops
 
-A builder stops on a problem it cannot build past. Record the stop, `task stopped {work_unit} {task}`, then decide what to do: think it through, or where it is a call, raise it for the task. Then put what the builder should know onto the task, written to `.ledger/.cache/{work_unit}/build/addition.md` — a fact about the code the task was written before, an answer to its question, or the person's instruction — `task add {work_unit} {task} --file .ledger/.cache/{work_unit}/build/addition.md --by {by:[orchestrator|person]}`, and send the builder back in, `brief builder {work_unit} {task}` by SendMessage. A decision goes to the ledger, never onto the task. Nothing onto a task sets how its builder works, where it looks or how big the work is, and the builder never edits its task.
+A builder stops on a problem it cannot build past. Record the stop, `task stopped {work_unit} {task}`, then decide what to do: think it through, or raise it where it is a call.
+
+#### If it is a call
+
+Its question goes on the ledger for the task, `ledger ask {work_unit}.{place} --task {task}`.
+
+Then raise it for the task: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
+
+**If `result` is `waiting`:**
+
+The task is parked, its builder sent nothing until the answer frees it.
+
+→ Proceed to **Waiting on the Person**.
+
+**Otherwise:**
+
+→ Proceed to **Sending It Back In**.
+
+#### Otherwise
+
+You thought it through.
+
+→ Proceed to **Sending It Back In**.
+
+### Sending It Back In
+
+Put what the builder should know onto the task, written to `.ledger/.cache/{work_unit}/build/addition.md` — a fact about the code the task was written before, an answer to its question, or the person's instruction — `task add {work_unit} {task} --file .ledger/.cache/{work_unit}/build/addition.md --by {by:[orchestrator|person]}`, and send the builder back in, `brief builder {work_unit} {task}` by SendMessage. A decision goes to the ledger, never onto the task. Nothing onto a task sets how its builder works, where it looks or how big the work is, and the builder never edits its task.
+
+→ Return to **Taking Tasks**.
 
 ## Waiting on the Person
 
-A question raised for a task, or for the phase, can wait on the person. Load **[waiting-on-the-person.md](waiting-on-the-person.md)** and follow its instructions as written.
+A question raised for a task, or for the phase, can wait on the person.
+
+Load **[waiting-on-the-person.md](waiting-on-the-person.md)** and follow its instructions as written.
+
+→ On return, proceed to **Taking Tasks**.
 
 ## Landing
 

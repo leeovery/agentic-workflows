@@ -398,7 +398,7 @@ describe('where the conversation is working', () => {
     assert.deepStrictEqual(position(), { name: EPIC, phase: 'discussion', topic: 'licence' });
   });
 
-  it('records when it entered the place, beside its presence, afresh at each entry — the product\'s conversation at product/discovery/product — and nothing on an entry that asks first', (t) => {
+  it('records when it entered the place, beside its presence, afresh at each entry, keeping the entry before this one — the product\'s conversation at product/discovery/product — and nothing on an entry that asks first', (t) => {
     /** The place entered, `args`, the clock at `ms`. @param {string[]} args @param {number} ms */
     const enterAt = (args, ms) => {
       t.mock.timers.enable({ apis: ['Date'], now: ms });
@@ -421,7 +421,8 @@ describe('where the conversation is working', () => {
     runAs(dir, ['presence', 'beat', EPIC, 'discussion', 'onboarding'], 'peer', PEER);
     const asked = enter(['discussion', EPIC, 'onboarding']).res.entered;
 
-    assert.deepStrictEqual([first, entered(EPIC, 'discussion', 'licence'), entered('product', 'discovery', 'product')], [{ at: FROZEN_AT }, { at: new Date(later).toISOString() }, { at: new Date(later).toISOString() }]);
+    const again = new Date(later).toISOString();
+    assert.deepStrictEqual([first, entered(EPIC, 'discussion', 'licence'), entered('product', 'discovery', 'product')], [{ at: FROZEN_AT }, { at: again, before: FROZEN_AT }, { at: again }]);
     assert.deepStrictEqual([asked, entered(EPIC, 'discussion', 'onboarding')], [false, null]);
   });
 
@@ -464,7 +465,7 @@ describe('the answer', () => {
     for (const text of records) {
       fs.writeFileSync(record, text);
       const { sections } = withFrozenClock(() => enter(['discussion', EPIC, 'onboarding']));
-      assert.ok(sections.includes(`\naffected: \`${ENGINE} ledger affected ${EPIC} onboarding\`\nperson: ${record}\nlog: ${at(layout.topic(EPIC, 'onboarding', 'log.md'))}\n`), sections);
+      assert.ok(sections.includes(`\nmap: \`${ENGINE} ledger map ${EPIC} onboarding\`\nperson: ${record}\nlog: ${at(layout.topic(EPIC, 'onboarding', 'log.md'))}\n`), sections);
     }
   });
 
@@ -515,7 +516,7 @@ describe('the answer', () => {
     ].join('\n')), sections);
   });
 
-  it('a resume adds the topic\'s own record, its map and the entries a replacement changed under it, and the agents a process now gone left: the report landed since, the agent lost with it — one of its own still running neither (9.S13, 24.S11, 9.3.6, 9.7.8)', () => {
+  it('a resume adds the topic\'s own record and its map, and the agents a process now gone left: the report landed since, the agent lost with it — one of its own still running neither (9.S13, 24.S11, 9.3.6, 9.7.8)', () => {
     ok(dir, ['agent', 'dispatch', EPIC, 'discussion', 'licence', '--kind', 'deep-dive', '--label', 'mine'], { env: env() });
     const { sections } = withFrozenClock(() => enter(['discussion', EPIC, 'licence']));
     assert.strictEqual(sections, data([
@@ -524,7 +525,6 @@ describe('the answer', () => {
       `spike: ${at(layout.unit(EPIC, 'spikes', '001-first-run'))}`,
       `record: \`${ENGINE} ledger record ${EPIC} licence\``,
       `map: \`${ENGINE} ledger map ${EPIC} licence\``,
-      `affected: \`${ENGINE} ledger affected ${EPIC} licence\``,
       `landed: ${at(layout.cache(EPIC, 'discussion', 'licence', 'deep-dive-001-landed.md'))}`,
       'lost: deep-dive-002-lost',
       `log: ${at(layout.topic(EPIC, 'licence', 'log.md'))}`,
@@ -532,26 +532,10 @@ describe('the answer', () => {
     ]));
   });
 
-  it('a topic with mail waiting opens on it: each message headed by the line naming its sender, its title over the rest, raised before anything is read, and named first in what to read (10.S3, 10.4.2, 2.S18)', () => {
-    writeState(dir, layout.mailbox(EPIC, 'licence', '001-lost-key.md'), '# The licence window carries a "Lost your key?" link\nFrom Commercialization · 16 Oct\n\n↳ Their reasoning: a new Mac has no key to hand.\n');
-    writeState(dir, layout.mailbox(EPIC, 'licence', '002-trial.md'), 'A trial runs fourteen days\nFrom Onboarding · 17 Oct\n');
+  it('a topic with mail waiting names none of it: what came in since is topic waiting\'s one read (10.S3, 2.S18)', () => {
+    writeState(dir, layout.mailbox(EPIC, 'licence', '001-lost-key.md'), '# The licence window carries a "Lost your key?" link\nFrom Commercialization · 16 Oct\n');
     const { sections } = enter(['discussion', EPIC, 'licence']);
-    const [mail, reads] = sections.split(/(?==== DATA )/);
-    assert.strictEqual(mail, [
-      '=== DISPLAY: waiting mail (emit verbatim as a text code block (```text fence) — do not stop; continue as the skill instructs) ===',
-      '2 messages waiting — raised before anything else',
-      '',
-      'From Commercialization · 16 Oct',
-      'The licence window carries a "Lost your key?" link',
-      '  ↳ Their reasoning: a new Mac has no key to hand.',
-      '',
-      'From Onboarding · 17 Oct',
-      'A trial runs fourteen days',
-      '',
-    ].join('\n'));
-    assert.deepStrictEqual(reads.split('\n').slice(1, 3), [
-      `mail: ${at(layout.mailbox(EPIC, 'licence', '001-lost-key.md'))}`, `mail: ${at(layout.mailbox(EPIC, 'licence', '002-trial.md'))}`,
-    ]);
+    assert.doesNotMatch(sections, /^mail: /m);
   });
 
   it('a conversation resumed under its own session id, the process that dispatched its agent gone: the agent is lost', () => {
@@ -607,8 +591,10 @@ function moveRefused(args) {
   return error;
 }
 
-/** A skill's `## Entering` section. @param {string} skill */
+/** A skill's entering: its `## Entering` section, or the reference its step loads. @param {string} skill */
 function entering(skill) {
+  const reference = path.join(__dirname, '../../skills', skill, 'references/entering.md');
+  if (fs.existsSync(reference)) return fs.readFileSync(reference, 'utf8');
   const text = fs.readFileSync(path.join(__dirname, '../../skills', skill, 'SKILL.md'), 'utf8');
   const at = text.indexOf('\n## Entering\n');
   return text.slice(at, text.indexOf('\n## ', at + 1));

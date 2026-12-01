@@ -1171,6 +1171,18 @@ function startItem(dir, workUnit, phase, topic) {
   return /** @type {ReturnType<typeof startTopic>} */ (started);
 }
 
+/**
+ * A closing pass that reported on a discussion topic, as its reader leaves
+ * one: the reader dispatched in the conversation `env` names, and its report
+ * written where the dispatch says. Answers its id.
+ * @param {string} dir @param {string} workUnit @param {string} topic @param {Record<string, string>} env
+ */
+function closingPassRead(dir, workUnit, topic, env) {
+  const pass = ok(dir, ['agent', 'dispatch', workUnit, 'discussion', topic, '--kind', 'closing-pass'], { env });
+  fs.writeFileSync(pass.file, '# Closing Pass\n');
+  return pass.id;
+}
+
 module.exports = {
   ENGINE, STAND_INS, harness, stubEngine, engineHook, endHook, LEDGER_HOOKS, LAYOUT_GROUP, GUARD_GROUPS, RESUME_GROUP, OWN_HOOKS, hooked,
   call, callAsync, ok, okSections, okSectionsAsync, refuses, refusesAsync, refusedPristine, output, sectionOf, screenOf, holdLock, lockAttempts, contend, killedAt,
@@ -1179,6 +1191,6 @@ module.exports = {
   STATE_DIR_NAME, statePath, stateRelative, layout, createFile, writeState, readState, readManifest,
   git, stateGit, commitOnState, head, lastMessage, touched, treeSnapshot, traced, configHooksFire, childLimits, ledgerEntries, tip, remoteTip,
   commitCode, MERGED_BY_HAND, commitAll, testIdentity, bareRepo, initRepo, cloneOf, githubOffline, toolless, failingPs, accountFiles, accountTaken,
-  NO_SPACE, failingTrustAppends, failingStateCommits, retried, completeUnit, startItem, stampBooted,
+  NO_SPACE, failingTrustAppends, failingStateCommits, retried, completeUnit, startItem, closingPassRead, stampBooted,
   setupGitFixture, setupFixtureAt, fixtureFrom, folderFrom, codeProject, twoMachines, cleanupFixture, setEnvironment, confirmEnvironment,
 };

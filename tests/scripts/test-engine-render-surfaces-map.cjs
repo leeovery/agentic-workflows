@@ -4,9 +4,9 @@
 // The topic's map as the conversation shows it (ledger-engine/scripts/
 // domain/topic-map.cjs, drawn by domain/projections/map.cjs): `engine render
 // map <unit>.<topic>` — the person's questions and Claude's calls, one line
-// each, with where each stands: open, a question moved in shown as the
-// message it came as and one an experiment still measures shown waiting on
-// it (9.1.11, 9.S61); decided, the person's, handed over, Claude's own
+// each, with where each stands: open — pending, exploring or converging in
+// the talk — a question moved in shown as the message it came as and one an
+// experiment still measures shown waiting on it (9.1.11, 9.S61); decided, the person's, handed over, Claude's own
 // call, or carried over and counted apart (21.6.5); moved on to another
 // topic — each tag in one column across the sections; and Claude's calls
 // since the person last looked (9.5.5, 9.S18), drawing the map in the
@@ -15,8 +15,8 @@
 //
 // Layer: verb. World, built once and copied: an epic, `fumi`, its two
 // topics under discussion, the note window's map written through the
-// ledger's verbs, an experiment of the unit running on one of its
-// questions.
+// ledger's verbs, its two open questions stated as the talk took them up,
+// an experiment of the unit running on one of its questions.
 // ---------------------------------------------------------------------------
 
 require('./hermetic-env.cjs');
@@ -52,9 +52,11 @@ const world = fixtureFrom('map-', (dir) => {
   const timing = askIn(dir, 'How fast does a note open?');
   decideIn(dir, askIn(dir, 'How does first run open?'), { ...PERSON, text: 'The tour first.' });
   decideIn(dir, askIn(dir, 'Is pricing mentioned?'), { ...MADE, text: 'No price line anywhere in first run.' });
-  decideIn(dir, askIn(dir, 'Which corner of the screen does a new note open in?'), { ...MADE, given: 'your-call', text: 'Top left.' });
-  ledgerHelpers(() => dir).carriedOver(NOTE, askIn(dir, 'Does a note dim when idle?'), 'After a minute.');
+  const { handedOver, carriedOver } = ledgerHelpers(() => dir);
+  handedOver(NOTE, { answers: askIn(dir, 'Which corner of the screen does a new note open in?'), text: 'Top left.' });
+  carriedOver(NOTE, askIn(dir, 'Does a note dim when idle?'), 'After a minute.');
   writeIn(dir, 'move', NOTE, ['--question', askIn(dir, 'Where does a space keep its notes?'), '--to', 'space-homing'], MADE);
+  ok(dir, ['ledger', 'state', NOTE, `${licence}=converging`, `${timing}=exploring`], { env: SESSION });
   createManifest(dir, UNIT, {
     work_type: 'epic',
     phases: { ...phases, experiment: { items: { 'note-window': { status: 'in-progress', experiments: { E1: { slug: 'open-time', status: 'running', question: ledgerHelpers(() => dir).full(timing) } } } } } },
@@ -73,12 +75,12 @@ const map = (topic = 'note-window') => output(dir, ['render', 'map', `${UNIT}.${
 const shown = (out) => out.slice(out.indexOf('\n') + 1);
 
 describe('render map (9.5.6)', () => {
-  it('shows the person\'s questions and Claude\'s calls, one line each, where each stands — a call handed over Claude\'s, one carried over counted apart, so the counts are the rows — each tag in one column, and Claude\'s calls since the person last looked', () => {
+  it('shows the person\'s questions and Claude\'s calls, one line each, where each stands — an open one where it stands in the talk, counted so, a call handed over Claude\'s, one carried over counted apart, so the counts are the rows — each tag in one column, and Claude\'s calls since the person last looked', () => {
     const out = map();
     assert.match(out, /^=== DISPLAY: map \(emit verbatim as a text code block/);
     assert.strictEqual(shown(out), [
       'Map — Note Window',
-      '4 of yours: 1 decided, 2 open, 1 moved on · 2 calls by Claude · 1 carried over',
+      '4 of yours: 1 decided, 2 open (1 exploring, 1 converging), 1 moved on · 2 calls by Claude · 1 carried over',
       '',
       'SINCE YOU LAST LOOKED (2 calls by Claude)',
       '  ├─ ◇ Is pricing mentioned?',
@@ -87,9 +89,9 @@ describe('render map (9.5.6)', () => {
       '        Top left.',
       '',
       'OPEN (2 of yours)',
-      '  ├─ ○ Does an unlicensed Fumi open on a licen…    [yours]',
+      '  ├─ ● Does an unlicensed Fumi open on a licen…    [converging]',
       '  │     ↳ From Space Homing\'s message',
-      '  └─ ○ How fast does a note open?                  [yours]',
+      '  └─ ◐ How fast does a note open?                  [exploring]',
       '        ↳ Waiting on experiment E1, still running',
       '',
       'DECIDED (1 of yours · 2 calls by Claude · 1 carried over)',
@@ -112,13 +114,13 @@ describe('render map (9.5.6)', () => {
     assert.match(map(), /SINCE YOU LAST LOOKED \(1 call by Claude\)\n {2}└─ ◇ Is the window titled\?\n {8}Untitled\.\n/);
   });
 
-  it('shows a question moved away on the map of the topic it left, and says so of a topic with nothing on its map', () => {
+  it('shows a question moved away on the map of the topic it left, an open one no line states pending, and says so of a topic with nothing on its map', () => {
     assert.strictEqual(shown(map('space-homing')), [
       'Map — Space Homing',
       '2 of yours: 0 decided, 1 open, 1 moved on · 0 calls by Claude',
       '',
       'OPEN (1 of yours)',
-      '  └─ ○ Where does a space keep its notes?          [yours]',
+      '  └─ ○ Where does a space keep its notes?          [pending]',
       '        ↳ From Note Window\'s message',
       '',
       'MOVED ON (1 of yours)',

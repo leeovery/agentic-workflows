@@ -20,4 +20,8 @@ The cut lists the build's phases in order, made from the spec's outline and the 
 
    A refusal goes back to the agent: brief it again, and call it again. The cut is the agent's alone, never yours to amend.
 
-3. Each concern its status names, a line of the spec it could not cut by, is a gap, raised as **Gaps** in **[writing-and-review.md](writing-and-review.md)** says; once it is answered, the writer's land and the review's pass come before the cut again.
+3. Each concern its status names, a line of the spec it could not cut by, is a gap.
+
+   For each: load **[writing-and-review.md](writing-and-review.md)** from **Gaps**, and follow its instructions as written.
+
+   Once it is answered, the writer's land and the review's pass come before the cut again.

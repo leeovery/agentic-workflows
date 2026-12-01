@@ -18,7 +18,11 @@ node .claude/skills/ledger-engine/scripts/engine.cjs investigation stage {work_u
 
 ## The Screen
 
-Pass `--page` where this session can publish a page: the Artifact tool is among its tools. While the review page is open, its marks are read back first: load **[review-page.md](review-page.md)** and follow its instructions as written, from **Reading the Marks**, where this conversation has not loaded it already. Then draw the screen:
+Pass `--page` where this session can publish a page: the Artifact tool is among its tools.
+
+While the review page is open, its marks are read back first: load **[review-page.md](review-page.md)** and follow its instructions as written, from **Reading the Marks**, where this conversation has not loaded it already.
+
+Then draw the screen:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render ready-to-build {work_unit} [--page]
@@ -48,7 +52,7 @@ Then the writer goes again, its brief carrying the decision, and its land goes t
 
 An epic's size is never capped by a number: splitting it is a judgement. Put it to the person whenever the outline they would approve grows unwieldy, or the read across its topics for seams nobody linked does. The ledger's links show where it splits cleanly: groups of topics linked within, with little between. A split moves whole decided topics, with their records, to a next epic on the roadmap; the ledger keeps every link working. Part of a topic never moves here: a topic too large to build whole is split in discovery, before it is decided.
 
-Say in a few lines the split you lean on — the topics that would move, and the seam they part at — then ask each move of the person through the postpone gate, one topic at a time. Where they named a horizon, fetch the confirm, `render postpone-gate {work_unit}.discovery.{topic} --horizon "{horizon}"`; otherwise the pick over the roadmap's horizons, `render horizon-pick {work_unit}.discovery.{topic}`. Then, by the answer:
+Say in a few lines the split you lean on — the topics that would move, and the seam they part at — then ask each move of the person through the postpone gate, one topic at a time. Where they named a horizon, fetch the confirm, `render postpone-gate {work_unit}.discovery.{topic} --horizon "{horizon}"`; otherwise the pick over the roadmap's horizons, `render horizon-pick {work_unit}.discovery.{topic}`, and where it is refused, the roadmap holding no horizon to pick, ask for one in the conversation, then fetch the confirm with it. Then, by the answer:
 - **A new horizon** (`n/new`) — ask for its name in the conversation, then fetch the confirm with it.
 - **Postpone it** (`y/yes`) — follow its `next`, which postpones the topic and answers its receipt.
 

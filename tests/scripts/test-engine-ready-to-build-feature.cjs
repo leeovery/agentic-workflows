@@ -33,7 +33,7 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { ok, output, refuses, refusedPristine, sectionOf, statePath, layout, readState, writeState, readManifest, stateGit, lastMessage, treeSnapshot, toolless } = require('./engine-harness.cjs');
+const { ok, output, refuses, refusedPristine, sectionOf, statePath, layout, readState, writeState, readManifest, stateGit, lastMessage, treeSnapshot, toolless, closingPassRead } = require('./engine-harness.cjs');
 const { DECIDED_ITEMS } = require('./pipeline-world.cjs');
 const { FEATURE, FEATURE_PHASE, SESSION, write, written, cut, closeReady, made, feature, featureDeparted, worldConfig, useReadyWorld, readyHelpers, commented } = require('./ready-to-build-world.cjs');
 
@@ -65,6 +65,7 @@ describe('the one screen (3.S5, 9.S23, 11.S14)', () => {
   });
 
   it('stands on decided\'s close: closed again, the payload staged for the earlier close refuses it until staged again, which carries on in the spec; then decided\'s skips show before ready to build\'s', () => {
+    closingPassRead(dir(), FEATURE, FEATURE, SESSION);
     for (const item of DECIDED_ITEMS.filter((key) => key !== 'findings-rerun')) ok(dir(), ['checklist', 'done', 'decided', FEATURE, FEATURE, item], { env: SESSION });
     ok(dir(), ['checklist', 'skip', 'decided', FEATURE, FEATURE, 'findings-rerun', '--reason', 'No finding was measured.'], { env: SESSION });
     ok(dir(), ['checklist', 'close', 'decided', FEATURE, FEATURE], { env: SESSION });

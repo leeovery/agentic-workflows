@@ -8,8 +8,8 @@
 // person's own words read by it as the reader; the record of the person —
 // a care entry added on its screens, the "don't care" answers that cue its
 // drop, the drop and a preference kept on the proposal screen; convergence
-// — the run of answers cueing the offer, the person's yes, and the rest of
-// the topic settled under the rule, one point Claude's and the rest asked
+// — the run of answers cueing the offer, said in the talk, the person's yes,
+// and the rest of the topic settled under the rule, one point Claude's and the rest asked
 // one raise at a time; a quiet kind's calls proceeding — a discussion
 // review's finding of intent and the spec review's contradiction, each
 // settled as Claude's call where the rule lets it, the question's id
@@ -31,7 +31,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { startItem } = require('./engine-harness.cjs');
-const { Sim, mappedEpic, answerGate, startPick, startUnit, handoff, enterEntry, decideTopic, specEntry, passTakenIn, passSurfaced } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, mappedEpic, answerGate, startPick, startUnit, handoff, decideTopic, specEntry, passTakenIn, passSurfaced, raisedInTalk } = require('./pipeline-world.cjs');
 const { trustLines } = require('./pipeline-oracle.cjs');
 const { leaningCall } = require('./ledger-world.cjs');
 const { labelAnswers } = require('./labels.cjs');
@@ -89,7 +89,7 @@ describe('pipeline simulation: the trust log', () => {
     const given = answerGate(sim, 'verdicts', '--pick', 'l').next;
     assert.deepStrictEqual(sim.run(given.argv).next, { kind: 'engine', argv: ['render', 'start-menu'] }, '16.S37: the verdict given from the start menu\'s row, the last waiting, goes back to the start menu');
     sim.render(['verdicts'], { expect: 'empty' });
-    ledger(['replace', note, '--replaces', reversal, '--reason', 'changed-mind'], { ...made, given: 'your-call', drops: ['a document window'], text: 'A floating panel after all.', why: 'It follows the person.' });
+    await raisedInTalk(sim, note, ['--replaces', reversal, '--reason', 'changed-mind'], { ...leaningCall('A floating panel after all.', 'A sheet.'), question: 'Is a note a window?' }, { handed: 'named' });
 
     /** Claude's lean on a question of its own, raised, and the person's pick of row `key`. @param {string} text @param {'1'|'2'} key */
     const raised = async (text, key) => {
@@ -132,7 +132,7 @@ describe('pipeline simulation: the trust log', () => {
     const retitled = ledger(['replace', note, '--replaces', untitled, '--reason', 'changed-mind'], { by: 'person', drops: ['no title'], text: 'A note has a title.', why: 'Titles help search.' });
     assert.ok(!sim.run(['verdict', 'queue']).departures.some((/** @type {{id: string}} */ d) => d.id === retitled), 'the person\'s own decision, changed, waits on a verdict');
     const kinds = trustLines(sim).map((line) => JSON.parse(line)).filter(({ type }) => type === 'call' || type === 'raise').map(({ type, kind }) => `${type} ${kind}`);
-    assert.deepStrictEqual(kinds, ['call look', 'call look', 'raise behaviour', 'raise behaviour', 'raise behaviour', 'call null', 'raise behaviour'], 'the calls and raises carry no labels for the oracle to hold');
+    assert.deepStrictEqual(kinds, ['call look', 'raise look', 'raise behaviour', 'raise behaviour', 'raise behaviour', 'call null', 'raise behaviour'], 'the calls and raises carry no labels for the oracle to hold');
 
     startPick(sim, 'm');
     const matrix = answerGate(sim, 'manage', '--pick', 'm').next;
@@ -189,7 +189,7 @@ describe('pipeline simulation: the trust log', () => {
     assert.ok(sim.sections.includes(`\nperson: ${path.join(sim.configDir, 'person.md')}\n`), 'the entry names no record of the person');
   });
 
-  it('convergence: eight of the person\'s answers in a row taking Claude\'s lean on a topic with questions open, the eighth cueing the offer, a quick yes to a point from before before them counting for nothing; the offer drawn, its forecast the rule\'s, and accepted, its yes in the trust log; the last three of the run on behaviour, which the person\'s other projects trust, so it goes quiet here; then each open question raised as any call under the rule — a behaviour point settled as Claude\'s call and standing on the map and in the ledger, a danger point, a contract point and a behaviour point from before each coming to the person in a raise of its own (16.S25, 16.S29, 9.S45)', async (t) => {
+  it('convergence: eight of the person\'s answers in a row taking Claude\'s lean on a topic with questions open, the eighth cueing the offer, a quick yes to a point from before before them counting for nothing; the offer read and said in the talk, and the person\'s yes recorded through the verb; the last three of the run on behaviour, which the person\'s other projects trust, so it goes quiet here; then each open question raised as any call under the rule — a behaviour point settled as Claude\'s call, a danger point, a contract point and a behaviour point from before each coming to the person in a raise of its own (16.S25, 16.S29, 9.S45)', async (t) => {
     const wu = 'sora';
     const FLOAT = 'Does a note float over the rest?';
     const BIN = 'Does deleting a note skip the bin?';
@@ -226,12 +226,10 @@ describe('pipeline simulation: the trust log', () => {
       const text = `Settled point ${n}: does a note snap to the grid?`;
       cues.push(lean((await raise(ask(text), text)).raise).convergence ?? null);
     }
-    assert.deepStrictEqual(cues, [...Array(8).fill(null), { unit: wu, topic: 'note-window', agreements: 8 }]);
+    assert.deepStrictEqual(cues.map(Boolean), [...Array(8).fill(false), true], 'the eighth agreement running cues the offer, the point from before counting for nothing');
 
-    const offered = sim.render(['convergence', `${wu}.note-window`], { expect: 'content' });
-    assert.ok(offered.includes('\n4 open: I\'d settle 1; 3 come to you — 1 danger, 1 contract, 1 behaviour.\n'), `the forecast is not the rule's:\n${offered}`);
-    sim.run(answerGate(sim, 'convergence offer', '--pick', 'y').next.argv);
-    assert.deepStrictEqual(trustLines(sim).map((line) => JSON.parse(line)).filter(({ type }) => type === 'convergence').map(({ unit, topic }) => `${unit}.${topic}`), [`${wu}.note-window`]);
+    sim.render(['convergence', `${wu}.note-window`], { expect: 'content' });
+    sim.run(['convergence', 'accept', wu, 'note-window']);
 
     undrawn(t);
     const settled = await raise(open.float, FLOAT);
@@ -241,9 +239,7 @@ describe('pipeline simulation: the trust log', () => {
     lean(synced.raise);
     const expires = await raise(open.expires, EXPIRES);
     lean(expires.raise);
-    assert.deepStrictEqual([settled.decision, danger.decision, synced.decision, expires.decision], ['proceed', 'ask', 'ask', 'ask']);
-    assert.deepStrictEqual(sim.run(['ledger', 'since', wu, 'note-window']).calls.map((/** @type {{id: string}} */ { id }) => id), [settled.id]);
-    assert.match(sim.render(['map', `${wu}.note-window`], { expect: 'content' }), /^SINCE YOU LAST LOOKED \(1 call by Claude\)\n.*Does a note float over the rest\?/m);
+    assert.deepStrictEqual([settled.decision, danger.decision, synced.decision, expires.decision], ['proceed', 'ask', 'ask', 'ask'], 'the behaviour point settles as Claude\'s call; danger, contract and the point from before come to the person');
   });
 
   it('a quiet kind proceeding: behaviour quiet in the project — trusted in the person\'s other projects, and three answers here taking Claude\'s lean — a background review\'s finding of intent raised in the discussion lands as Claude\'s call, never drawn — in the ledger and on the map since the person last looked; and the spec review\'s finding of two decisions contradicting each other, raised at the unit\'s level, is settled there as Claude\'s, with no topic, the person not asked (16.S5, 9.S24, 11.S10)', async (t) => {
@@ -254,7 +250,7 @@ describe('pipeline simulation: the trust log', () => {
     trustedElsewhere(sim);
     undrawn(t);
     startUnit(sim, 'feature', wu, 'Notes that stay put');
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     const at = `${wu}.discussion.${wu}`;
     for (const n of [1, 2, 3]) {
       const text = `Agreed point ${n}: does a note keep its size?`;

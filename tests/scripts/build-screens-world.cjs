@@ -348,9 +348,6 @@ function stepHelpers(dir, config) {
   /** The full id of the last decision made for `task`. @param {string} task */
   const decidedFor = (task) => events().findLast((e) => e.event === 'decided' && e.task === task).id;
 
-  /** A ledger write of Claude's in the build, which must land. @param {string} verb @param {string[]} flags @param {object} [content] */
-  const written = (verb, flags, content = {}) => ok(dir(), ['ledger', verb, `${UNIT}.implementation`, ...flags], { env: env(), stdin: JSON.stringify({ ...MADE, ...content }) });
-
   /** A line of Claude's in the build, appended in process as a clone's merge lays it. @param {Record<string, unknown>} event */
   const laid = (event) => appendEntry(statePath(dir()), { unit: UNIT, topic: null, phase: 'implementation', session: SESSION, ...MADE, ...event }, []);
 
@@ -381,7 +378,7 @@ function stepHelpers(dir, config) {
     await parkOn(['1.2'], 1);
   }
 
-  return { answered, events, parkedQuestion, decidedFor, written, UNANSWERED_ENDS, startRefused, beside, behind, bothParked };
+  return { answered, events, parkedQuestion, decidedFor, UNANSWERED_ENDS, startRefused, beside, behind, bothParked };
 }
 
 module.exports = { UNIT, SESSION_ID, QUESTIONS, CALL, ACCOUNT_DRAWN, taskText, reportOf, branchWith, buildScreensWorld, buildScreenHelpers, boardHelpers, stepHelpers, line };

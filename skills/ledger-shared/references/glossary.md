@@ -69,7 +69,7 @@ The deciding phase, one conversation per topic. Research, deep dives, spikes and
 _Avoid_: research (as a phase), the discussion document
 
 **closing pass**:
-The final review of a topic's discussion, run on the person's yes to the close Claude offers, on their asking for it, or on the convergence yes: a fresh reader goes over the topic's entries and log against the other topics' records and the product record, and the Claude that was in the conversation checks that every decision made in it has an entry. It looks for a question with no answer, a contradiction with another record, a replacement that does not hold up against what it replaced, and work the decision creates that no topic owns.
+The final review of a topic's discussion, run on the person's yes to the close Claude offers, on their asking for it, or on the convergence yes: a fresh reader goes over the topic's entries and log against the other topics' records and the product record, and the Claude that was in the conversation reads the record and the log against the conversation both ways, that every decision made in it has an entry and that no entry says more than was agreed. It looks for a question with no answer, a contradiction with another record, a replacement that does not hold up against what it replaced, and work the decision creates that no topic owns. The first pass always runs; where the topic opened something since the reader was dispatched, a question asked or moved to it or an answer replaced, by its findings or Claude's own reads, Claude offers another, which runs only on the person's yes.
 
 **decided**:
 The authority gate that closes a topic, after its closing pass: the person signs off on what was decided, with the ledger in view, and gives a verdict on each call they changed. A feature's decided shares one screen with its ready to build.
@@ -177,7 +177,7 @@ _Avoid_: the discussion document, the record of the person (another thing)
 A conversation's journey: the options weighed, false paths, reversals and why minds changed, one dated heading per session, appended and never rewritten. It points at entries by short id rather than restating them, and names the conversations that wrote it.
 
 **map**:
-In a discussion, the topic's list of what is being decided and where each stands: the person's questions beside Claude's calls, the calls made since the person last looked first. An epic's map is its list of topics, which the person approves before any topic starts; the epic's discovery shows it as the Discovery Map. When the two could collide, say "the topic's map" or "the epic's map".
+In a discussion, the topic's list of what is being decided and where each stands: the person's questions beside Claude's calls, the calls made since the person last looked first. An open question is pending until the talk takes it up, then exploring, then converging as it narrows to one answer, and decided once answered. An epic's map is its list of topics, which the person approves before any topic starts; the epic's discovery shows it as the Discovery Map. When the two could collide, say "the topic's map" or "the epic's map".
 
 **product record**:
 The entries marked product-wide, read as one view: what the product is, who it is for, what it values, and the standing rules that cut across topics. Every topic's opening reads it; discussion decides it, and the product's own conversation only feeds it.
@@ -211,10 +211,10 @@ The `t/technical` row, which retells a report from the code's side, and on a que
 _Avoid_: lens
 
 **lean**:
-Claude's own answer to a question it puts to the person, sealed before the person answers so it cannot change, and shown beside the question. On a call, an answer that changes Claude's lean is one the person later gives a verdict on; answered "don't care", the lean lands as Claude's call, settling that one question. A fact only the person holds is theirs to answer, whatever Claude leans to.
+Claude's own answer to a question it puts to the person, sealed before the person answers so it cannot change, and put with the question: shown beside it on a screen, said with it in a topic's conversation. On a call, an answer that changes Claude's lean is one the person later gives a verdict on; answered "don't care", the lean lands as Claude's call, settling that one question. A fact only the person holds is theirs to answer, whatever Claude leans to.
 
 **the ask rule**:
-How Ledger decides whether a call reaches the person, as arithmetic over the person's own answers. Every call Claude would make for the person goes through it, the obvious ones included, but the few a phase names as Claude's own to land; a question the code, the record or a run can answer is no call, and Claude checks it instead. Each kind's rate is the pessimistic bound, the high end of a 95% range on how often Claude's answer would have cost the product; a kind asks until its rate falls under the person's threshold, 20% unless they pick another, then goes quiet, and asks again only once its rate rises over a quarter above it, with half each line where a change would be hard to undo. Danger, a kind under a care entry, and replacing an answer the person gave always ask; Claude's calls with one sensible answer go ahead as its own, on a count of their own, until overrules lift their rate over the threshold. A call that goes ahead lands on the ledger as Claude's, and Claude's own confidence never decides.
+How Ledger decides whether a call reaches the person, as arithmetic over the person's own answers. Every call Claude would make for the person goes through it, the obvious ones included, but the few a phase names as Claude's own to land; a question the code, the record or a run can answer is no call, and Claude checks it instead. Each kind's rate is the pessimistic bound, the high end of a 95% range on how often Claude's answer would have cost the product; a kind asks until its rate falls under the person's threshold, 20% unless they pick another, then goes quiet, and asks again only once its rate rises over a quarter above it, with half each line where a change would be hard to undo. Some calls always ask, whatever the counts, and a handover of the rest never settles them: a point from before, a soft decision, danger, a kind under a care entry, replacing an answer the person gave, a question an experiment still measures, a call Claude marks as always the person's, and a fact only the person holds; Claude's calls with one sensible answer go ahead as its own, on a count of their own, until overrules lift their rate over the threshold. A call that goes ahead lands on the ledger as Claude's, and Claude's own confidence never decides.
 
 **kind**:
 A question's kind — process, danger, contract, scope, look, words, behaviour or internals — composed from a separate Claude call's answers to twelve narrow yes-or-no questions about what was asked; the ask rule counts answers by it, apart from Claude's one-answer calls and the learned gates, which are counted on their own. An item's kind, in the inbox or on the roadmap, is idea, bug or quick-fix. When the two could collide, say "the question's kind" or "the item's kind".
@@ -227,10 +227,10 @@ What Claude's answer would have cost the product, given for each call where the 
 The verdicts still waiting, reached from the Verdicts row on the start menu or an epic's menu while any wait, and given one at a time, oldest first.
 
 **blind question**:
-Now and then, a call Claude would have made without asking is put to the person cold, Claude's answer held back; once they have answered, it shows what Claude would have picked. It keeps the ask rule honest about calls that have gone quiet, and in the build a task built on Claude's call waits for the answer before it lands.
+Now and then, a call Claude would have made without asking is put to the person cold, Claude's answer held back; once they have answered, Claude says, or the screen shows, what it would have picked. It keeps the ask rule honest about calls that have gone quiet, and in the build a task built on Claude's call waits for the answer before it lands.
 
 **convergence**:
-After eight agreements in a row in a topic, Claude offers to settle the rest: how many points are open, how many it would settle, and which still come to the person by the rule, by kind. On yes its points go on the ledger, the person's come one at a time, and the topic moves to its decided screen.
+After eight agreements in a row in a topic's discussion, Claude offers in the conversation to settle the rest: how many points are open, how many it would settle, and which still come to the person by the rule, by kind. On yes its points go on the ledger, the person's come one at a time, and the topic closes: an epic's at its decided screen, a feature's into its specification.
 
 **care entry**:
 A line in the record of the person naming one project and one kind, such as "Aircon: look". While it stands, that kind always asks in that project, however well Claude's calls have matched; answers to it still count. It never covers every project. Claude proposes one where the person wants a kind always asked, and proposes dropping it where their answers to it keep being "don't care"; the matrix's care entries add or drop one too.
@@ -291,7 +291,7 @@ A shared file kept to be searched rather than read: one the person shares for re
 The files a piece of work had from before Ledger that the migration found no place for — old plans, agent reports, research — kept with the work, or with the product, for Claude to look in when the work needs them.
 
 **mail**:
-The messages waiting for a discussion or investigation: from another topic of the same epic, from a later phase that met a question only that conversation can settle, or from a conversation outside the work that found something bearing on it. Its next session raises each one, and it cannot close while one waits; the menus show it as *mail waiting*.
+The messages waiting for a discussion or investigation: from another topic of the same epic, from a later phase that met a question only that conversation can settle, or from a conversation outside the work that found something bearing on it. Its next session takes each one in, and it cannot close while one waits; the menus show it as *mail waiting*.
 _Avoid_: triage waiting, triage queue, queue
 
 **message**:

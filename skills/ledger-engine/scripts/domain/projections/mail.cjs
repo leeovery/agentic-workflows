@@ -4,15 +4,12 @@
 // Domain ring: the mail screens (§10), each drawn from the messages as their
 // senders wrote them, a message's first line its title (mail.cjs):
 // - the send report (10.3.4): where the message landed — the target's
-//   mailbox, where a postponed topic's waits for its return, ending with
-//   the command that opens the target (10.3.3); or the inbox, a cancelled
-//   topic's or unit's, or a removed topic's, said in one line naming which
-//   (10.1.8, 8.8.16);
-// - the waiting mail (10.4.2), raised at a topic's opening before anything
-//   else: each message headed by who sent it and when, its title over what
-//   follows it.
-// Known edge: the send report's `/ledger {unit} {topic}` carries the names
-// unquoted, as the person's arguments are passed.
+//   mailbox, where a postponed topic's waits for its return; or the inbox,
+//   a cancelled topic's or unit's, or a removed topic's, said in one line
+//   naming which (10.1.8, 8.8.16);
+// - the waiting mail (10.4.2), raised at an investigation's opening before
+//   anything else: each message headed by who sent it and when, its title
+//   over what follows it.
 // ---------------------------------------------------------------------------
 
 const { section, CONTINUE_INSTRUCTION } = require('./surfaces.cjs');
@@ -40,8 +37,7 @@ function indented(line, width) {
 const GONE = { cancelled: 'is cancelled', removed: 'was removed from the map' };
 
 /**
- * The send report: where the message landed, and for a mailbox the command
- * that opens the target topic.
+ * The send report: where the message landed.
  * @param {{unit: string, topic: string, named: string, title: string, landing: Landing, gone: {title: string, how: 'cancelled'|'removed'}}} sent
  *   `named` the topic as screens title it, `title` the message's; `gone` the unit or topic whose going sent it to the inbox, as screens title it
  * @param {{width?: number}} [opts]
@@ -54,14 +50,13 @@ function sendReport({ unit, topic, named, title, landing, gone }, { width = disp
     `Sent to ${to}`,
     ...indented(title, width),
     ...indented(WAITING[landing], width),
-    '',
-    `/ledger ${unit} ${topic}`,
   ].join('\n'));
 }
 
 /**
- * The waiting mail, raised at a topic's opening: how many messages wait,
- * then each, headed by who sent it and when, its title over what follows it.
+ * The waiting mail, raised at an investigation's opening: how many messages
+ * wait, then each, headed by who sent it and when, its title over what
+ * follows it.
  * @param {{title: string, from: string, body: string}[]} messages in the order they landed — one at least
  * @param {{width?: number}} [opts]
  * @returns {string}

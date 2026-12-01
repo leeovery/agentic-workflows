@@ -22,11 +22,6 @@
 // - A unit's live topics: those it names that are live.
 // - A roadmap item, which a question moves to as later (9.5.4): an item of
 //   the project's roadmap, by its name.
-// - What a unit's experiments measure (9.1.11): each experiment but an
-//   abandoned one that names the question it measures, by the question's
-//   full id, on its record's `question`, and whether it still runs —
-//   neither concluded nor abandoned. A concluded one's question still waits
-//   on it, until the discussion writes the result.
 // - What is live, marked unit by unit: a value two reads of a unit's
 //   manifest answer alike exactly when they set the same of its topics, or
 //   the unit, aside, so a change to what is live is seen however it was
@@ -37,7 +32,7 @@
 
 const fs = require('fs');
 const { isObject, workUnitManifestPath, readWorkUnitManifest, readProjectManifest, workUnitNames, listWorkUnitManifests } = require('../kernel/manifest-io.cjs');
-const { EXPERIMENT_TERMINAL_STATUSES, TOPIC_PHASES } = require('../kernel/manifest-schema.cjs');
+const { TOPIC_PHASES } = require('../kernel/manifest-schema.cjs');
 const { PRODUCT } = require('./ledger-events.cjs');
 const { computeTopicLifecycle } = require('./derivations.cjs');
 
@@ -70,32 +65,6 @@ function manifestOf(root, unit) {
 function roadmapItemNamed(root, item) {
   const items = readProjectManifest(root).roadmap?.items;
   return isObject(items) && Object.hasOwn(items, item) && isObject(items[item]) ? items[item] : null;
-}
-
-/**
- * The questions a unit's experiments measure, each with the experiment's id
- * and whether it still runs: an abandoned experiment measures nothing.
- * @param {Record<string, any>} manifest the unit's
- * @returns {{experiment: string, question: string, running: boolean}[]}
- */
-function experimentWaits(manifest) {
-  const items = manifest.phases?.experiment?.items;
-  if (!isObject(items)) return [];
-  return Object.values(items).flatMap((item) => (isObject(item) && isObject(item.experiments) ? Object.entries(item.experiments) : []))
-    .filter(([, record]) => isObject(record) && typeof record.question === 'string' && record.status !== 'abandoned')
-    .map(([experiment, record]) => ({ experiment, question: record.question, running: !EXPERIMENT_TERMINAL_STATUSES.includes(record.status) }));
-}
-
-/**
- * The experiment of the unit still running that measures `question`, by
- * any wording of it — the first entry of its chain, as the map matches it
- * — null where none does.
- * @param {Record<string, any>} manifest the unit's @param {Map<string, {root: string}>} facts the folded ledger's @param {string} question
- * @returns {string|null}
- */
-function measuredBy(manifest, facts, question) {
-  const root = facts.get(question)?.root;
-  return experimentWaits(manifest).find((wait) => wait.running && root !== undefined && facts.get(wait.question)?.root === root)?.experiment ?? null;
 }
 
 /**
@@ -226,6 +195,6 @@ function changedUnits(root, before) {
 }
 
 module.exports = {
-  TOPIC_PHASES, hasItem, hasTopic, manifestOf, roadmapItemNamed, experimentWaits, measuredBy, liveness, finishedUnits, liveTopics, unitMark, livenessMarks, manifestStamps, changedUnits,
+  TOPIC_PHASES, hasItem, hasTopic, manifestOf, roadmapItemNamed, liveness, finishedUnits, liveTopics, unitMark, livenessMarks, manifestStamps, changedUnits,
   topicsOf,
 };

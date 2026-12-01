@@ -98,7 +98,7 @@ const world = fixtureFrom('spec-review-record-', (dir) => {
   const decide = (/** @type {string} */ question, /** @type {string} */ text, content = {}, env = SESSION) => write('decide', at, ['--answers', question], { ...PERSON, text, why: `Why: ${text}`, ...content }, env).id;
   made.taken = decide(ask('Which cards are taken?'), 'Visa and Mastercard.', {}, { ...SESSION, ...labelling('Which cards are taken?', 'contract') });
   made.call = decide(ask('What of an unknown brand?'), 'Refused.', MADE);
-  made.radius = decide(ask('What radius are the corners?'), 'Ten points.', { ...MADE, given: 'dont-care' });
+  made.radius = ledgerHelpers(() => dir).handedOver(at, { answers: ask('What radius are the corners?'), text: 'Ten points.', why: 'Why: Ten points.', given: 'dont-care' });
   made.brand = write('find', at, [], { ...MADE, text: 'The form shows the card\'s brand.', how: 'read in the code', known: 'read' }).id;
   made.open = ask('Are cards checked as typed?');
   made.carried = carriedOver(at, ask('Is a declined card retried?'), 'Once.');

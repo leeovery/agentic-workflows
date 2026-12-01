@@ -3,9 +3,11 @@
 One finder agent per dimension. Each agent gets its dimension's checks
 verbatim, the file and commit scope, and the design source.
 
-Pick the dimensions the diff can actually violate — a change that touches
-no code does not need **F** or **H**; a change that touches no prose does
-not need **B** or **C**. When in doubt, dispatch it.
+The prose dimensions are **A–E**; the soul dimensions, **I–K**, check a
+skill against the session it was designed to run. Pick the dimensions the
+diff can actually violate — a change that touches no code does not need
+**F** or **H**; a change that touches no skill prose does not need **A–C**
+or **I–K**. When in doubt, dispatch it.
 
 ---
 
@@ -17,49 +19,158 @@ CONVENTIONS.md for skill authoring. CONVENTIONS.md is dense, exact, and
 frequently updated; pattern-matching from sibling files has repeatedly
 shipped silently non-compliant work.
 
-- Display conventions — who draws what, the engine's sections and their
-  markers, and the design system: glyphs, chrome, forms, menus, lists,
-  callouts and blockers.
-- Structural conventions — heading hierarchy, reference file headers and
-  structure, what the engine owns (the prose names the verb and stops),
-  gates entered and left through the engine.
-- Skill file structure — the skeleton, the `## Instructions` load directive
-  pointing at `framework.md`, load directive format, reference file naming,
-  inline or reference by the two weights, references one level deep, a
-  contents list on a reference over 100 lines, standing guidance in
-  SKILL.md.
-- Prescription — a phase skill fences its field (which phase and piece of
-  work, what it is for and where it sits, its tools, what it records, its
-  verbs, its hard edges) and gives its corridors' moves. Outside a
-  corridor, a line telling Claude how to converse, the order a conversation
-  takes, its pacing, what it reads (the entry's DATA names what there is;
-  Claude reads what the work needs) or when it writes the record is a
-  finding, and so is a
-  counter-rule added to fix a behaviour: the fix deletes the prose that
-  caused it.
-- Explanation — a skill explains what Claude cannot know untold: what its
-  phase is and where it sits, what each record, tool and door is for and
-  who reads it. What Ledger is belongs to the framework's paragraph, never
-  to a skill. A missing explanation is a finding as much as a prescribed
-  method; a method gets no why. Explanation is as terse as clarity allows,
-  and a line Claude could read two ways is a finding: an ambiguity costs
-  thinking on every turn that meets it.
-- Removal — how-to and voice are cut freely. A removed engine instruction,
-  route, payload or corridor move is a finding unless every engine feature
-  it fed still has a caller, or the cut was brought to the person (the
-  removal check). A door line is complete: form, stdin payload, quoting,
-  and any answer field the skill uses or says.
-- One action, one form — an action takes the same form wherever a skill
-  and its references name it, and two doors for one trigger get a line
-  that decides between them.
-- Refusals — a refusal is the framework's to take. A door line that
+**Rule by rule, never from memory.** Run the conventions lint first
+(`node --test tests/scripts/test-conventions-lint.cjs
+tests/scripts/test-route-graph.cjs tests/scripts/test-load-checks.cjs
+tests/scripts/test-raise-checks.cjs`) and take its failures as found. Then
+walk CONVENTIONS.md section by section, and hold every file in scope to
+each rule in turn, quoting the rule beside the breach. The lint decides the
+mechanical half of a rule; the read is for the half it cannot decide —
+whether a paragraph is a branch folded into prose, whether a stop is the
+right kind, whether a load is at its moment.
+
+The rules the read checks, each against its section of CONVENTIONS.md:
+
+- **The backbone** — SKILL.md opens on its purpose: what the phase is for
+  and where it sits; then its lane, `**Stay in your lane.**`, what the
+  phase settles and what it leaves to the phases after it. Then its steps,
+  each the load of its reference and its route, separated by `---`,
+  numbered from 1, each completing before the next begins; and the
+  requests at any point. What stays inline and
+  what is extracted follows the two lists under The Skeleton: a user
+  interaction sequence, a tool's use or routing with significant
+  conditional content left in SKILL.md is a finding.
+- **The load directive** — no arrow before a step's load (it is the step's
+  content); `→` before a load inside a reference (there it routes); a load
+  opens its own line, standing alone or after its moment, one clause and a
+  colon, never after a sentence on the same line; one load names one file;
+  the link bold and resolving.
+- **"On return" beneath a load.** A route directly beneath a load opens on
+  `On return,` — `→ On return, proceed to **…**.`, to any heading of the
+  file, forward or back, or `→ On return, return to caller.` — never a
+  bare route, which reads as the next action and lets Claude move on
+  before the reference has run. A route below a stop or a bold
+  conditional is keyed to the answer or the branch, and stays bare.
+- **A load is never the last line of a branch, a step or a section.** More
+  work may follow it, as a caller's branches follow a function's load to
+  act on what it left; the last line is a route, a stop, a handoff, an
+  invoke or ``Its `next` takes the work on.``. A branch whose last line
+  is a load falls through into the next heading when the reference
+  returns.
+- **Parameters.** A reference that takes values names them below its
+  purpose line (`It takes, from its caller's load:`), and what it leaves
+  (`After return, the caller reads:`), each with what it holds. Every load
+  of it passes them with `with name = \`{value}\``; the caller branches on
+  what comes back, each branch on its route. A value the reference uses
+  that no caller passes, a value passed that it never reads, or a value it
+  leaves that no caller acts on is a finding.
+- **The conditional form.** Each reaction to what the engine returned, a
+  refusal or what the person said is a branch — `#### If {condition}` and
+  `#### Otherwise` at the top level, bold `**If …:**` nested, at the
+  prelude or straight after a stop — never folded into a dense paragraph.
+  Two levels only, a third flattened by combining conditions; no else-if
+  chains; lowercase after "If"; values, variables and statuses in
+  backticks; "and" between conditions, not commas; implied conditions
+  dropped. Every branch carries its own route, even where several share a
+  destination; a case added is a block added, never a paragraph rewritten.
+- **Stops.** `**STOP.** Wait for the person's answer.` only where a
+  skill's own step ends the turn on a question that is not a gate, or, in
+  a phase that talks, on its reply;
+  `**STOP.** Do not proceed — terminal condition.` only where the work ends
+  with no handoff; where an engine call's `next` takes the work on, the
+  path ends on ``Its `next` takes the work on.``, never a stop or a route.
+  A stop invented where the work should carry on, or a gate's stop written
+  in prose, is a finding. **A stop's answers sit
+  beneath it**: where the reply decides the way on, the branch for each
+  answer is directly below the stop, in the same file, each on its route.
+- **Routes.** Two verbs, `→ Proceed to` and `→ Return to`, no others and
+  no adverbs. Each step and each section of a reference ends on its route.
+  The exit fits the table under Routes: `→ Return to caller.` is the
+  default; the route to the skill only for its two scenarios (short-
+  circuiting the call stack, directing to a specific step). Targets bold;
+  only the route to the skill is a link.
+- **Reference structure.** The header (title, attribution line, rule); the
+  title matches the step concept, not the filename; the name kebab-case
+  for what it covers. **The purpose line**: below the rule, a line or two
+  saying what the reference is for. Sections lettered (`## A. {Name}`)
+  where they run in order, named where they are a set of cases; within a
+  section, headings mark flow only and guidance takes bold labels, in one
+  of the three shapes Headings allows.
+- **Progressive disclosure.** Nothing loaded before its moment; no
+  inventory of tools or doors set apart from the moments that call for
+  them; inline or a reference by the two weights under References; a phase
+  loads no reference it does not use. A shared reference is loaded once,
+  at its moment, and runs: one loaded as background and then walked again
+  by its caller, or a file Claude must read pointed at with "see" instead
+  of loaded, is a finding.
+- **The session first** — a phase skill says how its session goes before
+  its tools: what the phase is for, how Claude takes part, the steps of its
+  arc, the loop between turns, and the moments that call for each tool and
+  door. Then it fences its field (which phase and piece of work, what it is
+  for and where it sits, its tools, what it records, its verbs, its hard
+  edges) and gives its corridors' moves, each corridor opening on its one
+  line that its moves run in order, none skipped. An inventory set apart
+  from the moments that call for its tools or doors, such as a section up
+  front of what is available, is a finding; a list inside the step where
+  those moments come, each entry giving its tool with the moment that calls
+  for it, is not. A counter-rule added to fix a behaviour is a finding too:
+  the fix deletes the prose that caused it.
+- **Plain, headed prose.** Short sentences; each section does one job; no
+  packed clauses. A line Claude could read two ways is a finding: an
+  ambiguity costs thinking on every turn that meets it.
+- **Prose economy** — the exact words to describe the task perfectly. The
+  why cut where the what suffices, and no instruction, path, or
+  distinction the agent needs removed in the name of brevity. Examples are
+  load-bearing: an example trimmed from a rule to save words is a finding.
+- **Emphasis.** Rare, and in a bold label's form. CRITICAL and IMPORTANT
+  markers, capitals and heavy warnings compensate for an older model and
+  are findings; taste — conduct, voice, named moves — is kept.
+- **Explanation** — a skill explains what Claude cannot know untold: what
+  its phase is and where it sits, what each record, tool and door is for
+  and who reads it. What Ledger is belongs to the framework's paragraph,
+  never to a skill. A missing explanation is a finding; a method's why is
+  kept only where it changes what Claude does.
+- **Removal** — conduct and voice are kept where they are taste, and cut
+  only where they compensate for an older model. A removed engine
+  instruction, route, payload or corridor move is a finding unless every
+  engine feature it fed still has a caller, or the cut was brought to the
+  person (the removal check). A door line is complete: form, stdin payload,
+  quoting, and any answer field the skill uses or says.
+- **One action, one form** — an action takes the same form wherever a
+  skill and its references name it, and two doors for one trigger get a
+  line that decides between them.
+- **Refusals** — a refusal is the framework's to take. A door line that
   restates the framework's refusal line is a finding; one adds to it only
   where the way on is not the one the refusal names.
+- **The framework load** — `## Instructions` holds the framework's load
+  and nothing else, only in a skill a conversation opens on;
+  `raising-a-call.md` loaded as a function at each point a call comes
+  up, with its parameters at that point, its caller branching on what it
+  leaves where it acts on it; no raw `raise` beside it or anywhere in a
+  skill's prose but the build's queue verbs and the migration directive's
+  answers to the old system's raises, and no load of it in a skill
+  that never raises; no framework rule restated in a skill.
+- **Presentation register** — the line between what Claude says to the
+  person and what it writes into the record: the conversation in Claude's
+  own words, a record's content in the shape its place keeps.
+- **Display** — who draws what: the engine's sections and their markers,
+  and the design system — glyphs, chrome (titles, markers earned, signposts),
+  forms, menus, lists, callouts and blockers. A skill authors no display
+  block; decisions are stated before the fenced command that depends on
+  them.
 - A tool a driver wraps is named **only** in the places CLAUDE.md's Tool
   Names allows. Anywhere else is a violation.
 - No convention invented for the occasion. This project is mature and
   usually already has one. Where a genuinely new pattern seems needed, that
   is a finding for the user to agree, not a decision to make in the diff.
+
+**July's rules behind today's.** The structural rules of the skills before
+the engine (`git show e4869c14a^:CONVENTIONS.md`) are followed wherever
+they still apply, and CONVENTIONS.md is meant to hold them; their display
+rules are the engine's now. Read July's Structural Conventions and Skill
+File Structure against today's file. A July structural rule today's file
+does not carry, and `design/soul.md` does not retire, is a finding against
+CONVENTIONS.md, brought to the user with July's text quoted.
 
 ## B. Historical artefacts and meta-information
 
@@ -87,17 +198,25 @@ now, with the current behaviour the only behaviour it has ever had.
 ## C. Routing, reachability, and dead ends
 
 Walk the prose as a graph and prove every path terminates somewhere real.
+The route graph's lint (`tests/scripts/test-route-graph.cjs`) decides
+targets and reachability; run it, take its failures as found, and spend
+the read on what it cannot decide.
 
 - Every `Proceed to`, `Return to`, and load target exists and is spelled as
-  the destination writes itself, and so does every SKILL.md section a
-  reference names as the one that loads another's procedure.
+  the destination writes itself, the step a route to the skill names among
+  them.
 - Every section has at least one inbound edge. Unreachable prose is a
   finding regardless of how correct it reads.
+- Every path ends on a route, a stop, a handoff or an invoke — every step,
+  section and branch — and a `→ Return to caller for **X**` resolves in
+  every file that loads the reference.
 - Every branch set covers its cases, first-match-wins ordering intact, no
-  gap where none of the conditions hold.
+  gap where none of the conditions hold. Where branches test a value the
+  engine returns, the set covers every value it can return.
 - Every gate has an exit on each answer, including the refusal and the
   ambiguous answer.
-- Every loop has a termination condition that the loop body can reach.
+- Every loop has a termination condition that the loop body can reach, and
+  passes through the person's turn: no loop runs without them.
 - A step reached from two callers reads correctly for both — a section
   edited for one entry path is the classic way this breaks.
 - No step whose only exit is back into a step that routed to it.
@@ -123,13 +242,24 @@ Compare against the design source, not against plausibility.
 A change lands in one place and is owed in several. Enumerate them.
 
 - Prose in every skill and reference that names the changed thing, not just
-  the one edited.
+  the one edited — the shared references and the framework among them.
+- The prose surfaces beside the skills: each menu's help
+  (`skills/ledger-engine/scripts/domain/projections/{menu}.help.md`), the
+  walkthrough and its reference cards
+  (`skills/ledger-engine/content/walkthrough/`), the brief templates
+  (`skills/ledger-engine/content/briefs/`), the agents' definitions
+  (`agents/`), and the glossary
+  (`skills/ledger-shared/references/glossary.md`).
 - Engine code, its render surfaces, and the strings it emits.
 - Tests, fixtures, goldens, and the pipeline simulation.
+- The conventions lint, where the change alters a rule it holds: the check
+  moves with the rule, citing its CONVENTIONS.md section.
 - Migrations, where the change moves stored state.
 - README, `docs/`, and CONVENTIONS.md, where the change alters what they
-  document; `docs/engine/commands.md` and the module headers where it alters an engine
-  contract. Documentation is owed where the user's primary action lives.
+  document — CONVENTIONS.md's worked example among them, where the skill it
+  names changed; `docs/engine/commands.md` and the module headers where it
+  alters an engine contract. Documentation is owed where the user's primary
+  action lives.
 - CLAUDE.md's map — The System and the gates under Tests — where the change
   adds, renames or removes a path, a skill, a phase or a gate it names.
   Beyond the map, CLAUDE.md never describes system behaviour — a change
@@ -165,6 +295,9 @@ A change lands in one place and is owed in several. Enumerate them.
 - New `.cjs` migrations have a matching node:test suite, registered in
   `package.json`, covering happy path, skip, idempotency, content
   preservation, and every defensive guard.
+- A golden moved by the change is rewritten in the same change, its new
+  render read against the design — never a failure's actual output pasted
+  in unread (`tests/README.md`, Goldens).
 - Where a finding in any other dimension describes a failure the gates
   would not have caught, the missing case is itself a finding.
 
@@ -228,3 +361,104 @@ names, is a finding.
 **Dead weight.** Code the diff orphaned — an export nothing imports, a
 branch nothing reaches, a parameter every caller passes the same value for,
 a helper left behind by the change that replaced it.
+
+## I. July's shape
+
+A skill starts from the shape the skills before the engine gave each
+moment, with Ledger's mechanisms woven into the moment where their July
+equivalent lived. Read `design/soul.md` §4 (July's shape, Ledger woven in)
+first.
+
+The sources: July's skill, `git show e4869c14a^:skills/workflow-{phase}-process/…`,
+its entry skill (`workflow-{phase}-entry`) where it had one, and its shared
+references under `skills/workflow-shared/references/`; the
+Ledger skill the rewrite replaced, at the commit the caller names, only to
+recognise what was carried over from it.
+
+For every step and section of the skill:
+
+- Name its July counterpart — the step, section or rule that handled the
+  same moment — and compare the shapes: when it happens, in what order,
+  what the person experiences, what Claude judges and what is prescribed.
+- **A shape carried from the pre-rewrite Ledger skill where July had its
+  own is a finding.** Say which July shape it should follow, quoting both.
+- **A mechanism bolted on is a finding**: an extra step, section or
+  ceremony July's moment did not have, where the Ledger mechanism (a raise,
+  a ledger entry, a map state, a mailbox, an experiment, the checklist)
+  should live inside the moment its July equivalent held.
+- **A July moment with no counterpart** is either lost on purpose — a
+  ruling in `design/soul.md` or the session says so, and the finding names
+  it — or a finding.
+- **July is the template, not the answer.** Where July's shape is one the
+  design fixes (findings brought in batches, heavy gates, a record written
+  freehand), following July there is the finding.
+- A July shape dropped or changed has a history: read it (`git log` of the
+  file before `e4869c14a`) and say whether the change brings back the
+  failure the shape was made to solve.
+- A step or section that would read better split, merged or moved, judged
+  against July's equivalent.
+
+## J. The person's walk
+
+The skill is a session the person lives through. Walk it as the person,
+turn by turn, writing what they see and hear at each turn.
+
+**Walk the prose as written.** At each turn, do what Claude reading this
+file would do — start at the beginning, read every load whole, follow each
+route literally, never repair or improve the prose. Where the prose would
+lead Claude somewhere other than the session `design/soul.md` describes,
+quote the line that leads it there.
+
+**The sessions.** Name each kind of session the skill meets before walking
+any — from the skill's section of `design/soul.md` and July's skill — and
+walk each. Among them, where the skill has them: a first session; a return
+part-way, with something landed since (a review, a message, a decision
+something changed under); a place re-entered after it closed; each kind of
+call Claude makes, going ahead, put to the person, and asked blind; the
+person pushing back, and Claude pushing back; handing the rest to Claude;
+the close.
+
+At each turn, ask:
+
+- **Talking quickly?** Is the person in a real conversation soon, or met
+  by process first?
+- **Met by process?** Engine vocabulary, a verb's name, a status, an id, a
+  list of items to work through, a menu where a sentence would do, being
+  asked what Claude could judge — anything mechanical surfacing in the
+  person's face is a finding.
+- **A partner?** Does Claude bring a view, put options with a position,
+  push back on substance and never on taste, suggest where to go next, and
+  explain from scratch? One thread at a time: a list of questions or a
+  monologue is a finding.
+- **Fun?** Would the person want to carry on? Dry, procedural,
+  interrogating or slow is a finding.
+- **Judgment or prescription?** Where the order or timing is a judgment —
+  what to take up first, when to bring a report in, when to send a point
+  elsewhere — is it left to Claude with the reasons that bear on it, or
+  prescribed?
+- **Where are they?** Does the person know which phase and place they are
+  in, and does what repeats look the same each time it comes?
+
+A finding names the session, the turn, what the person sees, and the line
+of prose that produces it.
+
+## K. The design
+
+`design/soul.md` is the design every skill in this programme is built
+from, and it and the session's latest rulings supersede the earlier Ledger
+designs wherever they conflict.
+
+- Trace each item of `design/soul.md` that bears on the skill into the
+  prose, quoting the line that carries it: what Ledger is for (§1), how a
+  session should feel (§2), the field's size for its phase (§3), how a
+  skill is built (§4), and the skill's own section of §5 — its shape, what
+  its rewrite does, the session as agreed, and its rulings. Then each
+  ruling the caller passes from the session.
+- An item with no home in the prose, an item the prose contradicts, or an
+  item carried as a mechanism the person sees where the design has it
+  quiet, is a finding.
+- A finding that rests on an earlier design (`design/workflows-reshaped.md`,
+  `design/areas.md`) where `design/soul.md` or a later ruling decides
+  otherwise is not a finding.
+- An item §8 holds open is no finding against the prose; prose that
+  settles it silently is a finding for the user.

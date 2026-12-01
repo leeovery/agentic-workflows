@@ -1,0 +1,141 @@
+'use strict';
+
+// ---------------------------------------------------------------------------
+// The closing pass of a topic's decided checklist, Claude's to mark, its
+// mark refused for what the engine sees (ledger-engine/scripts/domain/
+// checklist.cjs, over agent-state.cjs's `closingPasses`): done or skipped
+// only once a pass has reported on the topic, or, two readers lost since
+// the topic's last close, skipped as the person closes without one; done
+// while the topic has opened nothing since the latest pass was dispatched —
+// no question asked or moved to it, no answer replaced — or where it has and
+// the person declined another, the mark recording `declined`. Every refusal
+// writes and commits nothing.
+//
+// Layer: verb. World: the decided items suites' (decided-items-world.cjs),
+// copied for each test. A closing pass reports as its reader leaves one
+// (engine-harness.cjs, `closingPassRead`).
+// ---------------------------------------------------------------------------
+
+require('./hermetic-env.cjs');
+
+const { describe, it, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert');
+const { ok, cleanupFixture, closingPassRead } = require('./engine-harness.cjs');
+const { UNIT, SESSION, MADE, NOTE, SPACE } = require('./ledger-world.cjs');
+const { TOPIC, world, itemsHelpers } = require('./decided-items-world.cjs');
+
+/** @type {string} */
+let dir;
+
+beforeEach(() => {
+  dir = world();
+});
+
+afterEach(() => {
+  cleanupFixture(dir);
+});
+
+const { write, run, mark, refused, markOf, asked, ownCall, markTheRest } = itemsHelpers(() => dir);
+
+const NO_PASS = 'no closing pass has reported on note-window, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read';
+/** A question asked on the topic and the person's answer to it: one question opened. @param {string} text */
+const theirs = (text) => write('decide', NOTE, ['--answers', asked(NOTE, text)], { by: 'person', who_moved_whom: 'none', text: 'Yes.', why: 'It reads well.' });
+
+const OPENED = 'note-window has opened a question or replaced an answer since its latest closing pass was dispatched — offer the person another: mark it once a pass opens nothing, or with --declined where they decline one';
+
+describe('the closing pass: offered again, never run unasked', () => {
+  it('is refused, done, declined or skipped, until a pass has reported on the topic — one dispatched with no report counts for nothing — and skipped once one has', () => {
+    run(['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass']);
+
+    assert.deepStrictEqual([refused('closing-pass'), refused('closing-pass', ['--declined']), refused('closing-pass', ['--reason', 'One reader ran.'], 'skip')], [
+      `checklist done: closing-pass is not done: ${NO_PASS}`, `checklist done: closing-pass is not done: ${NO_PASS}`, `checklist skip: closing-pass is not skipped: ${NO_PASS}`,
+    ]);
+    closingPassRead(dir, UNIT, TOPIC, SESSION);
+    mark('closing-pass', ['--reason', 'One reader ran.'], 'skip');
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'One reader ran.' });
+  });
+
+  it('with no pass reported, a skip is refused while fewer than two readers were lost — their process gone, no report — and taken once two were, the person closing without one; done is refused still', () => {
+    const lost = () => ok(dir, ['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass'], { env: { ...SESSION, CLAUDE_PID: '2147483646' } });
+    const skip = () => refused('closing-pass', ['--reason', 'Its reader was lost twice.'], 'skip');
+    const none = skip();
+    lost();
+    const once = skip();
+    lost();
+
+    assert.deepStrictEqual([none, once, refused('closing-pass')], [
+      `checklist skip: closing-pass is not skipped: ${NO_PASS}`, `checklist skip: closing-pass is not skipped: ${NO_PASS}`, `checklist done: closing-pass is not done: ${NO_PASS}`,
+    ]);
+    mark('closing-pass', ['--reason', 'Its reader was lost twice.'], 'skip');
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'Its reader was lost twice.' });
+  });
+
+  it('a reader that ended with no report, closed by the conversation that sent it, is lost as one whose process went: once, a skip refused; twice, the person closing without one, skipped', () => {
+    const ended = () => {
+      const { id } = run(['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass']);
+      run(['agent', 'incorporate', UNIT, 'discussion', TOPIC, id]);
+    };
+    const skip = () => mark('closing-pass', ['--reason', 'Its reader ended twice with nothing.'], 'skip');
+    ended();
+    const once = refused('closing-pass', ['--reason', 'Its reader ended twice with nothing.'], 'skip');
+    ended();
+
+    assert.strictEqual(once, `checklist skip: closing-pass is not skipped: ${NO_PASS}`);
+    skip();
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'Its reader ended twice with nothing.' });
+  });
+
+  it('readers lost before the topic\'s last close count no more once it opens again: with one lost since, a skip is refused', () => {
+    const ended = () => {
+      const { id } = run(['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass']);
+      run(['agent', 'incorporate', UNIT, 'discussion', TOPIC, id]);
+    };
+    ended();
+    ended();
+    mark('closing-pass', ['--reason', 'Its reader was lost twice.'], 'skip');
+    markTheRest();
+    run(['checklist', 'close', 'decided', UNIT, TOPIC]);
+    theirs('Does a note keep its colour?');
+    ended();
+
+    assert.strictEqual(refused('closing-pass', ['--reason', 'Its reader was lost.'], 'skip'), `checklist skip: closing-pass is not skipped: ${NO_PASS}`);
+  });
+
+  it('is done once a pass reported and the topic has opened nothing since it was dispatched: a finding, a question asked on another topic, a question\'s state, Claude\'s own call landed, a question answered and one moved away opening nothing', () => {
+    const snaps = asked(NOTE, 'Does a note snap to the grid?');
+    const sized = asked(NOTE, 'How big is a new note?');
+    closingPassRead(dir, UNIT, TOPIC, SESSION);
+    write('find', NOTE, [], { ...MADE, text: 'Most people work on one screen.', how: 'seen in a study', known: 'documented' });
+    asked(SPACE, 'Does a note follow its space?');
+    run(['ledger', 'state', NOTE, `${snaps}=converging`]);
+    ownCall('Does a note keep its colour?');
+    write('decide', NOTE, ['--answers', snaps], { by: 'person', who_moved_whom: 'none', text: 'It snaps.', why: 'Tidy.' });
+    write('move', NOTE, ['--question', sized, '--to', 'space-homing'], MADE);
+
+    mark('closing-pass');
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'done' });
+  });
+
+  it('once the topic opened something since the latest pass was dispatched — a question asked on it, one moved to it, or an answer replaced — is refused, offering another; the person\'s decline marks it, the mark saying so; a further pass that opens nothing marks it plainly', () => {
+    const answered = write('decide', NOTE, ['--answers', asked(NOTE, 'Does a note float?')], { by: 'person', who_moved_whom: 'none', text: 'It floats.', why: 'Above the rest.' }).id;
+    const followed = asked(SPACE, 'Does a note follow its space?');
+    /** Whether the mark is refused, offering another, once `opening` ran after a pass. @param {() => void} opening */
+    const offered = (opening) => {
+      closingPassRead(dir, UNIT, TOPIC, SESSION);
+      opening();
+      return refused('closing-pass') === `checklist done: closing-pass is not done: ${OPENED}`;
+    };
+
+    assert.deepStrictEqual([
+      offered(() => asked(NOTE, 'Does a note snap to the grid?')),
+      offered(() => write('move', SPACE, ['--question', followed, '--to', TOPIC], MADE)),
+      offered(() => write('replace', NOTE, ['--replaces', answered, '--reason', 'changed-mind'], { by: 'person', who_moved_whom: 'none', drops: [], text: 'It sits flat.', why: 'Less clutter.' })),
+    ], [true, true, true]);
+    mark('closing-pass', ['--declined']);
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'done', declined: true });
+
+    closingPassRead(dir, UNIT, TOPIC, SESSION);
+    mark('closing-pass');
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'done' });
+  });
+});

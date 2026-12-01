@@ -256,9 +256,10 @@ each item below, each held as it is for today's model:
 
 - the brief templates in the engine's content folder
   (`skills/ledger-engine/content/briefs/`);
-- the checklist items held for the model: a topic's close's "every
-  decision in the conversation has an entry", and the closing pass's
-  second reader;
+- the checklist items held for the model: a topic's close's "the
+  record read against the conversation and the log, both ways", its
+  compliance read (a call made without a raise, a file written by hand
+  where a door does it), and the closing pass's second reader;
 - the reviewer count (`kernel/reviewers.cjs` in the engine);
 - the model lines the ask rule's counts pass down
   (`domain/trust-counts.cjs` in the engine): the new model goes last in

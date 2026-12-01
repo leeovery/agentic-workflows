@@ -25,7 +25,7 @@ const ROOT = path.join(__dirname, '../..');
 const { KNOWLEDGE_DIR } = require(path.join(ROOT, 'skills/ledger-engine/scripts/kernel/knowledge/files.cjs'));
 const { githubOffline, git, stateGit, initRepo, createFile, commitCode } = require('./engine-harness.cjs');
 const { STATE_DIR_NAME, statePath } = require(path.join(ROOT, 'skills/ledger-engine/scripts/kernel/state-root.cjs'));
-const { Sim, sessionLog, mappedEpic, enterEntry, decideTopic, askedOn, answerGate, follow } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, sessionLog, mappedEpic, decideTopic, askedOn, answerGate, follow } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: sessions', () => {
   let sim;
@@ -46,7 +46,7 @@ describe('pipeline simulation: sessions', () => {
     // map: nothing readable while it runs, the report's existence its
     // completion signal, a clean ack its close. A traversal topic refuses at
     // every verb — the colocation promise depends on it.
-    enterEntry(sim, wu, 'discussion', 'alpha');
+    topicEntered(sim, wu, 'alpha');
     const auth = askedOn(sim, wu, 'alpha', 'How does auth land?');
     sim.refuses(['agent', 'dispatch', wu, 'discussion', '../../../escape', '--kind', 'deep-dive', '--label', 'auth'], /Invalid topic/);
     const dive = sim.run(['agent', 'dispatch', wu, 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'auth']);
@@ -64,7 +64,7 @@ describe('pipeline simulation: sessions', () => {
     // question the review asked, recorded as it is taken with the question
     // it was asked as — the last closes the report, and a finding taken twice
     // refuses.
-    enterEntry(sim, wu, 'discussion', 'beta');
+    topicEntered(sim, wu, 'beta');
     const review = sim.run(['agent', 'dispatch', wu, 'discussion', 'beta', '--kind', 'review']);
     scan = sim.run(['agent', 'scan', wu, 'discussion', 'beta']);
     assert.deepStrictEqual(scan.pending, [], 'nothing readable while the review runs');
@@ -83,7 +83,7 @@ describe('pipeline simulation: sessions', () => {
 
     // A perspective council: the pair is one set, synthesis joins it by
     // number, and a half-landed council is never synthesisable.
-    enterEntry(sim, wu, 'discussion', 'alpha');
+    topicEntered(sim, wu, 'alpha');
     const pair = sim.run(['agent', 'dispatch', wu, 'discussion', 'alpha', '--kind', 'perspective',
       '--label', 'user-centric', '--label', 'capability-first']);
     assert.strictEqual(pair.agents.length, 2);
@@ -135,7 +135,7 @@ describe('pipeline simulation: sessions', () => {
   it('the migration gate\'s yes: one commit lands every path Ledger owns, and a code session\'s staging stays out', () => {
     const wu = 'upgraded';
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Carried through an upgrade', '--session-log-file', sessionLog(sim, wu)]);
-    enterEntry(sim, wu, 'discussion', wu);
+    topicEntered(sim, wu, wu);
     sim.write(`.ledger/${wu}/topics/${wu}/log.md`, '# Discussion — Upgraded\n');
     sim.write('.claude/settings.json', '{}\n');
     sim.write('.gitignore', '.ledger/\nnode_modules\n');

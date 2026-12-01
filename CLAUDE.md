@@ -4,11 +4,13 @@ Guidance for Claude Code working in this repo.
 
 ## The Principle
 
-**Ledger gets out of Claude's way.** It gives Claude tools where a process makes the work dependable — recording a question, a finding and a decision, the trust arithmetic, the spec, the build — and nothing else.
+**Ledger is a way of building software with care.** The person and Claude build the product together, in a conversation the person wants to be in; Ledger sits quietly beside it and keeps the record. It never leads the work, and nothing mechanical reaches the person as process. Its engine holds what must come out the same every time: the record's doors, the trust arithmetic, the gates, the spec's cut, the build's orchestration.
 
-**A conversation with the person is a field. Claude holds one well untold, so no skill says how to talk, what order to go in, or when to ask.** Guidance belongs only in a corridor: a process whose outcome must be the same every time.
+**A skill defines the session first, then its tools.** What the phase is for, how Claude takes part, the steps of its arc, and the moments that call for each tool: conduct is written as concretely as the tools, since a loaded skill is Claude's definition of the job. A field is a fence with paths Claude follows by default and leaves where the work calls for it; a corridor is prescribed move by move.
 
-**When Ledger feels wrong in use, strip the prescription that causes it. Never add a rule.** CONVENTIONS.md (The Aim, Fields and Corridors) holds the detail.
+**A skill reads as its own flowchart.** Its steps load references that work like functions; each reaction to what the engine returns, or to what the person says, is a conditional block ending on its route; every path ends on a route, a stop, a handoff, an invoke, or the engine's `next` taking the work on. The lint holds what is decidable.
+
+**When Ledger feels wrong in use, delete the prose that causes it; never answer it with a counter-rule.** A contract that keeps slipping gets a verb or a check. `design/soul.md` and CONVENTIONS.md (The Aim, Fields and Corridors, Conditional Routing) hold the detail.
 
 ## Project Overview
 
@@ -81,7 +83,7 @@ A *topic* is the item within a phase; every phase keeps per-topic items in the m
 - **Keep** (`ledger-keep`) — keeps anything of substance said in any conversation where Ledger keeps it: the inbox or the roadmap, the product's views, directions not taken and spikes, findings, shared files, the environment's setup, a line in CLAUDE.md, a message to a topic; no framework, no gates of its own.
 - **Project-level** — `ledger-roadmap` (the product roadmap, and starting work from it through discovery).
 - **Help** — the engine's: each menu's help beside the projection that draws it (`skills/ledger-engine/scripts/domain/projections/{menu}.help.md`), and the walkthrough and reference cards in `skills/ledger-engine/content/walkthrough/`.
-- **Shared references** (`skills/ledger-shared/references/`) — protocols several skills load; `framework.md` is loaded once per conversation, `raising-a-call.md` after it by each phase that raises a call (CONVENTIONS.md, The Framework Load).
+- **Shared references** (`skills/ledger-shared/references/`) — protocols several skills load; `framework.md` is loaded once per conversation, `raising-a-call.md` at the point a call comes up, by each phase that raises one (CONVENTIONS.md, The Framework Load).
 - **Engine** (`ledger-engine`) — state, derivation and rendering; `ledger-migrate` holds the migrations.
 - **Drivers** (`skills/ledger-engine/scripts/drivers/{task,landing}/{name}/`) — the code behind the `task` verbs (the tracker) and the `land` verbs (the code host); `domain/drivers.cjs` loads them, one of each kind picked by the project manifest's `drivers` setting. In code, only a driver names its tool; its test fixtures (`tests/drivers/{name}/`), the user docs and design notes may too.
 - **Gate mods** (`ledger-gates`, `ledger-gates-rows`) — Claude Code mods that draw menus as buttons and carry handoffs.
@@ -105,7 +107,7 @@ A *topic* is the item within a phase; every phase keeps per-topic items in the m
 - `.ledger/{work_unit}/assets/` — the files the user shared; `assets/legacy/` the unit's files from before Ledger the migration had no other place for, each at its path from the unit's old folder
 - `.ledger/{work_unit}/spikes/{NNN}-{slug}/` — the unit's spikes
 - `.ledger/.state/` — the migrations ledger
-- `.ledger/.cache/{work_unit}/{phase}/{topic}/` — gitignored session state, scratch, presence and `entered.json`, when the place was last entered, `conversations.json`, the conversations that entered it and whether an entry has named each since, and in `.showings/` the learned gates' showings held there; `.cache/.session-labels/` the session-label store, tmux's records at its top and Portal's in `portal/`
+- `.ledger/.cache/{work_unit}/{phase}/{topic}/` — gitignored session state, scratch, presence and `entered.json`, when the place was last entered, and the entry before the last (`{at, before}`), `conversations.json`, the conversations that entered it and whether an entry has named each since, and in `.showings/` the learned gates' showings held there; `.cache/.session-labels/` the session-label store, tmux's records at its top and Portal's in `portal/`
 - `.ledger/.cache/{work_unit}/earlier/` — the old cache's reports from before Ledger, and the files the old system's agents and trackers wrote in the unit's folder, copied by the migration, each at its path below the unit's folder in the old cache or the old state, purged with the unit's cache; `.cache/earlier/` those of no unit, each at its path below the old cache
 - `.ledger/.cache/.showings/` — the import reprompt's showing held, at no place
 - `.ledger/.cache/migrate/` — the migration's staging: the split's plans (`split/`), each topic's record as composed (`records/`) and as carried (`carried/`), each building unit's pieces and plan (`cut-and-merges/{unit}/`), the cut's and the closed plans' marks (`cut/`, `closed/`), and the finish's drops (`finish.json`)

@@ -288,7 +288,7 @@ describe('the experiment surfaces', () => {
   it('the register tags live rows, spells terminal state on the ↳ line, and gaps top-level siblings', () => {
     labWith({
       E1: { slug: 'window-placement', status: 'concluded', verdict: 'all layouts placed; adopted' },
-      E2: { slug: 'multi-monitor', status: 'abandoned', reason: 'question dissolved' },
+      E2: { slug: 'multi-monitor', status: 'abandoned', reason: 'question dissolved', abandoned_at: '2026-01-02T10:00:00.000Z' },
       E3: { slug: 'focus-order', status: 'running' },
     });
     const out = register();
@@ -378,7 +378,7 @@ describe('the experiment surfaces', () => {
   it('the next gate refuses a finished series and a wrong phase address', () => {
     labWith({
       E1: { slug: 'window-placement', status: 'concluded', verdict: 'held' },
-      E2: { slug: 'multi-monitor', status: 'abandoned', reason: 'moot' },
+      E2: { slug: 'multi-monitor', status: 'abandoned', reason: 'moot', abandoned_at: '2026-01-02T10:00:00.000Z' },
     });
     assert.throws(() => renderSurface(dir, 'experiment-next-gate', { dotpath: 'lab.experiment.timing' }),
       /"timing"'s series holds no live experiments — the laboratory's leave follows a finished series/);
@@ -395,20 +395,24 @@ describe('experiment spawn gate — the conversation\'s pause for its laboratory
   /** @param {string} phase @param {string[]} [awaiting] */
   function holderWith(phase, awaiting) {
     writeManifest(dir, 'lab', {
-      phases: { [phase]: { items: { timing: { status: 'in-progress', ...(awaiting ? { awaiting_experiments: awaiting } : {}) } } } },
+      phases: {
+        [phase]: { items: { timing: { status: 'in-progress', ...(awaiting ? { awaiting_experiments: awaiting } : {}) } } },
+        experiment: { items: { timing: { status: 'in-progress', experiments: { E1: { slug: 'cold-start-latency', status: 'conceived' } } } } },
+      },
     });
   }
 
-  it('renders the now-or-later choice over a recorded spawn, consequences named', () => {
+  it('renders the now-or-later choice over a recorded spawn, consequences named, the experiment by its title and never its id', () => {
     holderWith('discussion', ['E1']);
     const out = renderSurface(dir, 'experiment-spawn-gate', { dotpath: 'lab.discussion.timing', id: 'E1' });
     assert.match(out, /=== MENU: experiment spawn gate \(emit verbatim as markdown \(not a code block\), then STOP for the user's response\) ===/);
-    assert.match(out, /◆ Work E1 now\?/);
+    assert.match(out, /◆ Work the Cold Start Latency experiment now\?/);
     const n = out.indexOf('**`y/yes`**');
     const l = out.indexOf('**`l/later`**');
     assert.ok(n > -1 && l > n, 'yes leads, later follows');
-    assert.match(unwrap(out), /Pause this discussion here and open the laboratory for E1/);
-    assert.match(unwrap(out), /Keep the conversation going — the question E1 measures waits for its result, unless you answer it first/);
+    assert.match(unwrap(out), /Pause this discussion here and open the laboratory for the Cold Start Latency experiment/);
+    assert.match(unwrap(out), /Keep the conversation going — the question the Cold Start Latency experiment measures waits for its result, unless you answer it first/);
+    assert.doesNotMatch(out.slice(out.indexOf('=== MENU')), /\bE1\b/);
   });
 
   it('refuses a missing id, an unawaited id, and a non-spawn address', () => {

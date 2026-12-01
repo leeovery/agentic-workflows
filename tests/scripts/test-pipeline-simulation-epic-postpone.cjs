@@ -20,7 +20,7 @@ const assert = require('node:assert');
 const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const derivations = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/derivations.cjs'));
-const { Sim, mapTopics, sessionLog, answerGate, enterEntry, discussed, epicSetAside } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, mapTopics, sessionLog, answerGate, discussed, epicSetAside } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic postpone', () => {
   let sim;
@@ -42,7 +42,7 @@ describe('pipeline simulation: epic postpone', () => {
     const setAside = () => epicSetAside(sim, wu);
 
     for (const topic of ['decided', 'stays']) discussed(sim, wu, topic);
-    enterEntry(sim, wu, 'discussion', 'talking');
+    topicEntered(sim, wu, 'talking');
 
     // The map is born at the first postpone; the second takes a new horizon.
     assert.strictEqual(sim.run(['roadmap', 'state']).exists, false);
@@ -95,7 +95,7 @@ describe('pipeline simulation: epic postpone', () => {
     assert.match(sim.sections, /Pulled "Talking" forward\. Restored discussion \[in-progress\]\./);
     assert.strictEqual(sim.manifest(wu).phases.discovery.items.talking.order, 2, 'the map order returns');
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.talking.status, 'in-progress');
-    enterEntry(sim, wu, 'discussion', 'talking');
+    topicEntered(sim, wu, 'talking');
     assert.strictEqual('postponed_from' in sim.run(['roadmap', 'state']).items.find((i) => i.name === 'talking'), false);
     assert.strictEqual(sim.run(['roadmap', 'state']).items.find((i) => i.name === 'talking').state, 'in-flight');
 

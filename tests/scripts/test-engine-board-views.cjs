@@ -125,15 +125,18 @@ describe('a discussion on the board (20.7)', () => {
     ok(dir(), ['agent', 'scan', UNIT, 'discussion', 'note-window'], { env: SESSION });
     ok(dir(), ['agent', 'ack', UNIT, 'discussion', 'note-window', first.id, '--findings', 'F1,F2'], { env: SESSION });
     ok(dir(), ['agent', 'surface', UNIT, 'discussion', 'note-window', first.id, 'F1'], { env: SESSION });
+    const read = board().view.reviews;
+    ok(dir(), ['agent', 'surface', UNIT, 'discussion', 'note-window', first.id, 'F2'], { env: SESSION });
     const second = ok(dir(), ['agent', 'dispatch', UNIT, 'discussion', 'note-window', '--kind', 'review', '--final'], { env: { ...SESSION, ...OWNED } });
     const { reviews } = board().view;
 
     const { text, topic_title: of } = board(['--page', `review:note-window:${first.id}`]).view;
 
-    assert.deepStrictEqual({ reviews, page: [text, of] }, {
+    assert.deepStrictEqual({ read, reviews, page: [text, of] }, {
+      read: [{ id: first.id, round: 1, state: 'read', since: read[0].since, findings: 2, taken: 1, waiting: 1 }],
       reviews: [
         { id: second.id, round: 2, state: 'running', since: reviews[0].since, findings: 0, taken: 0, waiting: 0 },
-        { id: first.id, round: 1, state: 'read', since: reviews[1].since, findings: 2, taken: 1, waiting: 1 },
+        { id: first.id, round: 1, state: 'read', since: reviews[1].since, findings: 2, taken: 2, waiting: 0 },
       ],
       page: [fs.readFileSync(first.file, 'utf8'), 'Note Window'],
     });

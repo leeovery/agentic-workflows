@@ -84,7 +84,7 @@ const world = fixtureFrom('spec-land-', (dir) => {
   payments(dir, { cards: 'in-progress', refunds: 'in-progress', wallets: 'in-progress', disputes: 'in-progress' });
   createManifest(dir, 'billing', { phases: { discussion: { items: { billing: { status: 'in-progress' } } } } });
   commitAll(dir, 'init');
-  const { write } = ledgerHelpers(() => dir);
+  const { write, handedOver } = ledgerHelpers(() => dir);
   const ask = (/** @type {string} */ at, /** @type {string} */ text) => write('ask', at, [], { ...PERSON, text }).id;
   const decide = (/** @type {string} */ at, /** @type {string} */ question, /** @type {string} */ text, content = {}) => write('decide', at, ['--answers', question], { ...PERSON, text, why: `Why: ${text}`, ...content }).id;
   const find = (/** @type {string} */ at, /** @type {string} */ text) => write('find', at, [], { ...MADE, text, how: 'read in the code', known: 'read' }).id;
@@ -94,7 +94,7 @@ const world = fixtureFrom('spec-land-', (dir) => {
   made.taken = ask(cards, 'Which cards are taken?');
   made.cardsOld = decide(cards, made.taken, 'Visa alone.');
   made.cards = replace(cards, made.cardsOld, 'Visa and Mastercard.');
-  made.radius = decide(cards, ask(cards, 'What radius are the corners?'), 'Ten points.', { ...MADE, given: 'dont-care' });
+  made.radius = handedOver(cards, { answers: ask(cards, 'What radius are the corners?'), text: 'Ten points.', why: 'Why: Ten points.', given: 'dont-care' });
   made.brand = find(cards, 'The form shows the card\'s brand.');
   made.refunds = decide(refunds, ask(refunds, 'Where does a refund go?'), 'Back to the card.');
   made.moved = write('move', refunds, ['--question', ask(refunds, 'Where do chargebacks go?'), '--to', 'cards'], MADE).id;

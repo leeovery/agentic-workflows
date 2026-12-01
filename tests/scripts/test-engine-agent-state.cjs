@@ -10,7 +10,8 @@
 // a validated lifecycle with loud refusals off the legal path. Store is
 // `.ledger/.cache/{wu}/state.json` — cache-resident, purged at close. The
 // background review's back-off arms on the topic's moves on the ledger since
-// the last review's mark (9.8.14), over the ledger suites' world.
+// the last review's mark (9.8.14), and a review, `--final` too, waits on any
+// read of the topic not yet taken in, over the ledger suites' world.
 //
 // Layer: verb.
 // ---------------------------------------------------------------------------
@@ -60,17 +61,17 @@ describe('engine agent — lifecycle store', () => {
     assert.strictEqual(a.id, 'review-001');
     assert.strictEqual(a.file, path.join(dir, '.ledger/.cache/pay/discussion/alpha/review-001.md'));
     assert.ok(!fs.existsSync(a.file), 'no skeleton file');
-    const b = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']);
-    assert.strictEqual(b.id, 'review-002');
+    const b = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'auth']);
+    assert.strictEqual(b.id, 'deep-dive-001-auth', 'kinds number independently, label suffixes');
     const c = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'auth']);
-    assert.strictEqual(c.id, 'deep-dive-001-auth', 'kinds number independently, label suffixes');
+    assert.strictEqual(c.id, 'deep-dive-002-auth');
     const store = readStore(dir, 'pay', 'discussion', 'alpha');
     assert.strictEqual(store.agents['review-001'].status, 'in-flight');
   });
 
   it('each row names the process and conversation that dispatched it — null where Claude Code handed none', () => {
     const named = engineJson(dir, ['agent', 'dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review'], { env: { CLAUDE_CODE_SESSION_ID: 'sess-1', CLAUDE_PID: String(process.pid) } });
-    const unnamed = engineJson(dir, ['agent', 'dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review'], { env: { CLAUDE_CODE_SESSION_ID: undefined, CLAUDE_PID: undefined } });
+    const unnamed = engineJson(dir, ['agent', 'dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'auth'], { env: { CLAUDE_CODE_SESSION_ID: undefined, CLAUDE_PID: undefined } });
     const { agents } = readStore(dir, 'pay', 'discussion', 'alpha');
     const dispatcher = (/** @type {string} */ id) => [agents[id].session_id, agents[id].pid, agents[id].pid_start];
     assert.deepStrictEqual([dispatcher(named.id), dispatcher(unnamed.id)], [['sess-1', process.pid, processStartTime(process.pid)], [null, null, null]]);
@@ -102,29 +103,9 @@ describe('engine agent — lifecycle store', () => {
     assert.match(runFails(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'a/b']).error, /Invalid label/);
   });
 
-  it('review dispatch refuses while the mailbox holds entries, clears when it drains', () => {
+  it('a discussion review dispatches while the topic\'s mailbox holds messages: the reviewer reads the map with their questions on it', () => {
     writeContent(dir, '.ledger/pay/topics/alpha/mail/001-parked.md', '### Parked\n');
-    const err = runFails(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']).error;
-    assert.match(err, /review dispatch blocked: 1 message/);
-    assert.match(err, /topic answered/, 'the refusal names the recovery path');
-    assert.ok(!fs.existsSync(path.join(dir, '.ledger/.cache/pay/discussion/alpha/state.json')), 'nothing recorded');
-    fs.unlinkSync(path.join(dir, '.ledger/pay/topics/alpha/mail/001-parked.md'));
-    const a = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']);
-    assert.strictEqual(a.id, 'review-001', 'a drained mailbox dispatches normally');
-  });
-
-  it('the mailbox guard holds review dispatches only — other kinds pass a full mailbox', () => {
-    writeContent(dir, '.ledger/pay/topics/alpha/mail/001-parked.md', '### Parked\n');
-    const dive = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', 'auth']);
-    assert.strictEqual(dive.id, 'deep-dive-001-auth');
-    assert.match(runFails(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']).error, /review dispatch blocked/);
-    // Non-.md dirt (editor swap files, .DS_Store) and non-file entries never
-    // count as waiting messages — only what `topic mailbox` itself would count.
-    fs.unlinkSync(path.join(dir, '.ledger/pay/topics/alpha/mail/001-parked.md'));
-    writeContent(dir, '.ledger/pay/topics/alpha/mail/.DS_Store', 'dirt');
-    fs.mkdirSync(path.join(dir, '.ledger/pay/topics/alpha/mail/nested.md'), { recursive: true });
-    const a = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']);
-    assert.strictEqual(a.id, 'review-001');
+    assert.strictEqual(runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'review']).id, 'review-001');
   });
 
   it('scan promotes in-flight to pending only once the content file exists with content', () => {
@@ -323,6 +304,20 @@ describe('engine agent — lifecycle store', () => {
       'created rides every row for freshness checks');
   });
 
+  it('every row the scan answers says whether it delivered a report: one in flight or closed with none not, one whose report landed or that recorded findings so', () => {
+    const [ended, running, read, drained] = ['ended', 'running', 'read', 'drained'].map((label) => runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'deep-dive', '--label', label]));
+    runJson(dir, ['incorporate', 'pay', 'discussion', 'alpha', ended.id]);
+    for (const { file } of [read, drained]) writeContent(dir, file);
+    runJson(dir, ['scan', 'pay', 'discussion', 'alpha']);
+    runJson(dir, ['ack', 'pay', 'discussion', 'alpha', drained.id, '--findings', 'F1']);
+    fs.rmSync(path.resolve(dir, drained.file));
+    const scan = runJson(dir, ['scan', 'pay', 'discussion', 'alpha']);
+    const reported = (/** @type {string} */ status) => scan[status].map((/** @type {{id: string, reported: boolean}} */ { id, reported: r }) => [id, r]);
+    assert.deepStrictEqual(['incorporated', 'in_flight', 'pending', 'acknowledged'].map(reported), [
+      [[ended.id, false]], [[running.id, false]], [[read.id, true]], [[drained.id, true]],
+    ]);
+  });
+
   it('incorporate closes from any live state: pending set-members and abandoned in-flight rows; a row closed already answered as its close left it, nothing written', () => {
     const pair = runJson(dir, ['dispatch', 'pay', 'discussion', 'alpha', '--kind', 'perspective', '--label', 'common-path', '--label', 'tail-risk']);
     for (const a of pair.agents) writeContent(dir, a.file);
@@ -430,10 +425,10 @@ describe('engine agent — lifecycle store', () => {
  * over by "your call"; then, past mark D, a review's finding, and the
  * person's answer to it. Each mark is the id of the last line before it.
  */
-const ARMING = writtenWorld('agent-arming-', PHASES, (write) => {
+const ARMING = writtenWorld('agent-arming-', PHASES, (write, { handedOver }) => {
   const ask = (/** @type {string} */ by, address = NOTE) => write('ask', address, [], { by, who_moved_whom: 'none', text: `A question of ${by}'s?` }).id;
-  const decide = (/** @type {string} */ question, /** @type {string} */ by, given = 'own') => write('decide', NOTE, ['--answers', question], {
-    by, given, who_moved_whom: 'none', text: 'The answer.', why: 'The reason.',
+  const decide = (/** @type {string} */ question, /** @type {string} */ by) => write('decide', NOTE, ['--answers', question], {
+    by, who_moved_whom: 'none', text: 'The answer.', why: 'The reason.',
   }).id;
   const [closed, moved, reworded] = [ask('person'), ask('person'), ask('person')];
   const a = reworded;
@@ -443,7 +438,7 @@ const ARMING = writtenWorld('agent-arming-', PHASES, (write) => {
   write('replace', NOTE, ['--replaces', reworded, '--reason', 'changed-mind'], { ...MADE, drops: [], text: 'A question reworded?' });
   const b = ask('person', SPACE);
   const c = decide(ask('claude'), 'claude');
-  const d = decide(ask('person'), 'claude', 'your-call');
+  const d = handedOver(NOTE, { answers: ask('person'), text: 'The answer.', why: 'The reason.' });
   decide(ask('review'), 'person');
   return { a, b, c, d };
 });
@@ -580,7 +575,35 @@ describe('engine agent — discussion review arming (9.8.14)', () => {
     reviewed([full(ARMING.made.a)]);
     const pass = dispatch('closing-pass');
     writeContent(dir, pass.file, '# Closing Pass\n');
+    runJson(dir, ['scan', UNIT, 'discussion', TOPIC]);
+    runJson(dir, ['ack', UNIT, 'discussion', TOPIC, pass.id, '--clean']);
 
     assert.match(refusedReview(), /quiet — 0 of 1 moves since closing-pass-001/);
+  });
+
+  it('a review, --final too, is refused while a read of the topic is not yet taken in, naming the first: a review or closing pass in flight, its report landed or pending, or acknowledged with findings still to surface; a reader lost with its process, a report taken whole, and another kind hold nothing', () => {
+    const live = { env: { CLAUDE_PID: String(process.pid) } };
+    const lost = { env: { CLAUDE_PID: '2147483646' } };
+    const final = () => runFails(dir, ['dispatch', UNIT, 'discussion', TOPIC, '--kind', 'review', '--final']).error;
+    const held = (/** @type {string} */ why) => `review dispatch blocked: ${why} — one read of the topic at a time: take it in before another goes out`;
+    engineJson(dir, ['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'review'], lost);
+    engineJson(dir, ['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'deep-dive', '--label', 'auth'], live);
+    const pass = engineJson(dir, ['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass'], live);
+
+    const running = final();
+    writeContent(dir, pass.file, '# Closing Pass\n');
+    const landed = final();
+    runJson(dir, ['scan', UNIT, 'discussion', TOPIC]);
+    const pending = final();
+    runJson(dir, ['ack', UNIT, 'discussion', TOPIC, pass.id, '--findings', 'F1,F2']);
+    runJson(dir, ['surface', UNIT, 'discussion', TOPIC, pass.id, 'F1']);
+    const acknowledged = [final(), refusedReview()];
+    runJson(dir, ['surface', UNIT, 'discussion', TOPIC, pass.id, 'F2']);
+
+    assert.deepStrictEqual([running, landed, pending, acknowledged], [
+      held('closing-pass-001 is still in flight'), held('closing-pass-001\'s report waits to be taken in'), held('closing-pass-001\'s report waits to be taken in'),
+      [held('closing-pass-001 has findings still to surface: F2'), held('closing-pass-001 has findings still to surface: F2')],
+    ]);
+    assert.strictEqual(dispatch('review', ['--final']).id, 'review-002');
   });
 });

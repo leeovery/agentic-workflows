@@ -25,7 +25,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { ok, output, refusedPristine, sectionOf, readManifest, readState, statePath, layout, FROZEN_MS, FROZEN_AT } = require('./engine-harness.cjs');
+const { ok, output, refusedPristine, sectionOf, readManifest, readState, statePath, layout, closingPassRead, FROZEN_MS, FROZEN_AT } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 const { UNIT, SESSION, MADE, NOTE, SPACE, ledgerHelpers } = require('./ledger-world.cjs');
 const { SOLO, NO_PAYLOAD, NOTE_MAP, writeIn, answeredIn, markAllButTheClosingPass, useDecidedWorld, decidedHelpers } = require('./decided-world.cjs');
@@ -44,6 +44,7 @@ const stagedCandidates = () => JSON.parse(fs.readFileSync(statePath(dir(), '.cac
 
 describe('the decided screen (9.7.3, 9.S21)', () => {
   it('9.S21: shows what the person decided, Claude\'s calls by kind with those unlabelled said so, the lines, the candidates and the skip, then the decided gate; and with --calls lists each call under its kind, one handed over marked so, drawing the gate without the calls row', () => {
+    closingPassRead(dir(), UNIT, 'note-window', SESSION);
     ok(dir(), ['checklist', 'skip', 'decided', UNIT, 'note-window', 'closing-pass', '--reason', 'its third re-read reworded one line, and nothing else moved'], { env: SESSION });
     ok(dir(), ['checklist', 'close', 'decided', UNIT, 'note-window'], { env: SESSION });
     const out = staged({
@@ -68,8 +69,8 @@ describe('the decided screen (9.7.3, 9.S21)', () => {
       '        what removing Fumi takes back.',
       '',
       '  ⚑ Skipped: the closing pass run, and its last re-read changing',
-      '    nothing — its third re-read reworded one line, and nothing',
-      '    else moved',
+      '    nothing or another declined — its third re-read reworded one',
+      '    line, and nothing else moved',
       '',
     ].join('\n'));
     assert.ok(!out.includes('YOUR VERDICT'), 'the person changed no call, so no verdict is asked (16.S34)');
@@ -86,9 +87,10 @@ describe('the decided screen (9.7.3, 9.S21)', () => {
   it('refuses while the checklist is open, writing nothing; once the item is skipped and the checklist closed it shows the skip (6.S12)', () => {
     const shown = ['render', 'decided', `${UNIT}.note-window`, '--file', payload(NO_PAYLOAD)];
     assert.match(refusedPristine(dir(), shown, { env: SESSION }).error, /^render decided: decided\.note-window is open — its items are worked, then it is closed: checklist close decided fumi note-window$/);
+    closingPassRead(dir(), UNIT, 'note-window', SESSION);
     ok(dir(), ['checklist', 'skip', 'decided', UNIT, 'note-window', 'closing-pass', '--reason', 'one reader ran'], { env: SESSION });
     ok(dir(), ['checklist', 'close', 'decided', UNIT, 'note-window'], { env: SESSION });
-    assert.match(output(dir(), shown, { env: SESSION }), /⚑ Skipped: the closing pass run, and its last re-read changing\n {4}nothing — one reader ran/);
+    assert.match(output(dir(), shown, { env: SESSION }), /⚑ Skipped: the closing pass run, and its last re-read changing\n {4}nothing or another declined — one reader ran/);
   });
 
   it('asks a verdict of each call the person changed on the topic, one at a time, a skip moving on, then the gate (16.S33)', () => {
@@ -239,8 +241,11 @@ describe('the wait for agents (9.7.8, 9.S63)', () => {
   const wait = () => output(dir(), ['render', 'wait-agents', `${UNIT}.note-window`], { env: SESSION });
   const RUNNING = { ...SESSION, CLAUDE_PID: String(process.pid) };
 
-  it('shows only while one of the topic\'s agents is running, each by its kind, and is empty once its report lands', () => {
+  it('shows only while one of the topic\'s agents is running, each by its kind — the closing pass\'s reader never among them, the close waiting for it itself — and is empty once its report lands', () => {
     assert.strictEqual(wait(), '', 'nothing runs');
+    const pass = ok(dir(), ['agent', 'dispatch', UNIT, 'discussion', 'note-window', '--kind', 'closing-pass'], { env: RUNNING }).id;
+    assert.strictEqual(wait(), '', 'the closing pass\'s reader alone runs');
+    ok(dir(), ['agent', 'incorporate', UNIT, 'discussion', 'note-window', pass], { env: RUNNING });
     const dive = ok(dir(), ['agent', 'dispatch', UNIT, 'discussion', 'note-window', '--kind', 'deep-dive'], { env: RUNNING }).id;
     ok(dir(), ['agent', 'dispatch', UNIT, 'discussion', 'note-window', '--kind', 'review'], { env: RUNNING });
     assert.strictEqual(sectionOf(wait(), 'MENU: wait for agents'), [

@@ -8,11 +8,11 @@
 // project manifest holding no project_id refuses the write whole, and
 // landed in the command that writes its entry, under the writer lock
 // between the ledger's append and its commit — Claude's answer, by `ledger
-// decide` or its replacement of a decision, a call naming the entry, the
-// person's "your call" and "don't care" among them and none carried over, the
-// person's replacement the departure rule holds standing over a lean the
-// replaced entry held a reversal naming the entry it reverses, wherever that
-// entry stands, and no other write anything; each decision labelled beside
+// decide` or its replacement of a decision, a call naming the entry, none
+// carried over; the person's replacement the departure rule holds standing
+// over a lean the replaced entry held — a call they handed over among them —
+// a reversal naming the entry it reverses, wherever that entry stands, and
+// no other write anything; each decision labelled beside
 // its one-decision check, Claude's own from the question with its answer
 // and what it rules out, the person's from the question alone, its entry
 // taking the kind and the hard-to-undo mark and a call the label; the
@@ -78,7 +78,7 @@ afterEach(() => {
 });
 
 const { write, ledgerText, entries, full, refused, ask, find, decide, change } = ledgerWriteHelpers(() => dir);
-const { carriedOver } = ledgerHelpers(() => dir);
+const { carriedOver, handedOver } = ledgerHelpers(() => dir);
 
 /** An event as these tests compare it: its type, the project it is keyed by and its own fields. @param {Record<string, unknown>} event */
 function keyed({ v: _v, id: _id, at: _at, project_name: _name, model: _model, session: _session, ...own }) {
@@ -123,6 +123,19 @@ describe('calls and reversals (16.13.3, 16.13.4, 16.12.1)', () => {
     assert.deepStrictEqual(logged(), [callOf(call), reversalOf(reversal, call)]);
   });
 
+  it('logs a call for each of Claude\'s decisions written at once, in their order, in the one command that writes them, and none for the person\'s among them', () => {
+    const sized = ask('How big is a note?').id;
+    const snaps = ask('Does a note snap?').id;
+
+    const { ids } = ok(dir, ['ledger', 'decide', NOTE], { env: SESSION, stdin: JSON.stringify([
+      { ...MADE, answers: question, text: 'A panel.', why: 'It floats.' },
+      { by: 'person', who_moved_whom: 'none', answers: sized, text: 'Small.', why: 'Out of the way.' },
+      { ...MADE, answers: snaps, text: 'It snaps.', why: 'Tidy.' },
+    ]) });
+
+    assert.deepStrictEqual(logged(), [callOf(ids[0]), callOf(ids[2])]);
+  });
+
   it('tells the trust log under the writer lock, after the ledger\'s append and before its commit', (t) => {
     const tip = head(dir);
     const append = fs.appendFileSync;
@@ -139,27 +152,24 @@ describe('calls and reversals (16.13.3, 16.13.4, 16.12.1)', () => {
     assert.notStrictEqual(head(dir), tip);
   });
 
-  it('logs a call for Claude\'s replacement of a decision, its own or the person\'s handed to Claude, and no reversal: Claude\'s answer is a call however it is written, and a reversal is the person\'s (5.8.19)', () => {
+  it('logs a call for Claude\'s replacement of its own decision, and no reversal: Claude\'s answer is a call however it is written, and a reversal is the person\'s (5.8.19)', () => {
     const call = decide(question).id;
-    const agreed = decide(question, { by: 'person', who_moved_whom: 'none' }).id;
 
     const own = change(call).id;
-    const persons = change(agreed, { text: 'A floating panel.', why: 'It follows the person.', given: 'your-call' }).id;
 
-    assert.deepStrictEqual(logged(), [callOf(call), callOf(own), callOf(persons)]);
+    assert.deepStrictEqual(logged(), [callOf(call), callOf(own)]);
   });
 
-  it('reads an answer the person handed over or left to the builder as Claude\'s call: each logs a call, and the person\'s change of mind over it a reversal, waiting on a verdict with it as the lean; one the migration carried over is no call, and the person\'s replacement of it no reversal (9.2.14, 9.2.16, 21.6.5)', () => {
-    const handed = decide(question, { given: 'your-call' }).id;
-    const builders = decide(ask('Does a note snap?').id, { text: 'Notes snap to the grid.', given: 'dont-care' }).id;
+  it('reads an answer the person handed over or left to the builder, as a raise\'s answer lands it, as Claude\'s call: the person\'s change of mind over it a reversal, waiting on a verdict with it as the lean; one the migration carried over is no call, and the person\'s replacement of it no reversal (9.2.14, 9.2.16, 21.6.5)', () => {
+    const handed = handedOver(NOTE, { answers: question, text: 'A near-frameless floating note.' });
+    const builders = handedOver(NOTE, { answers: ask('Does a note snap?').id, text: 'Notes snap to the grid.', given: 'dont-care' });
     const carried = carriedOver(NOTE, ask('Does a note dim?').id, 'Notes dim after a minute.');
-    assert.deepStrictEqual(logged(), [callOf(handed), callOf(builders)]);
 
-    const reversal = overrule(handed).id;
+    const reversals = [overrule(handed).id, overrule(builders).id];
     overrule(carried);
 
-    assert.deepStrictEqual(logged(), [callOf(handed), callOf(builders), reversalOf(reversal, handed)]);
-    assert.deepStrictEqual(ok(dir, ['verdict', 'queue']).departures.map((/** @type {Record<string, unknown>} */ d) => [d.id, d.lean]), [[reversal, 'A near-frameless floating note.']]);
+    assert.deepStrictEqual(logged(), [reversalOf(reversals[0], handed), reversalOf(reversals[1], builders)]);
+    assert.deepStrictEqual(ok(dir, ['verdict', 'queue']).departures.map((/** @type {Record<string, unknown>} */ d) => [d.id, d.lean]), [[reversals[0], 'A near-frameless floating note.'], [reversals[1], 'Notes snap to the grid.']]);
   });
 
   it('logs a reversal of the person\'s own answer that took Claude\'s lean, made from another unit, as of Claude\'s call', async () => {

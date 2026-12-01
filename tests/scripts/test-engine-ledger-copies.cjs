@@ -42,7 +42,7 @@ const dir = useCopiesWorld();
 afterEach(clearSeams);
 
 const { write, ask, decide, copy, indexedText, floatingPanel, writtenOn, change, byArea } = copiesHelpers(dir);
-const { full, carriedOver } = ledgerHelpers(dir);
+const { full, carriedOver, handedOver } = ledgerHelpers(dir);
 
 /** The identities the store holds, `{unit}/{phase}/{topic}`, sorted. */
 function identities() {
@@ -98,10 +98,10 @@ describe('a record\'s copy (5.8.12, 22.6.6, 22.6.7)', () => {
     const cites = [{ path: `${UNIT}/discussion/note-window.md`, section: 'Session 1' }];
     const window = ask(NOTE, 'Is a note a window?');
     const persons = decide(NOTE, window, 'A panel.', [], { by: 'person', cites });
-    /** Claude's answer to a question of its own, given as `given` says: its short id. @param {string} text @param {string} answer @param {string} given */
-    const call = (text, answer, given) => decide(NOTE, ask(NOTE, text), answer, [], { given });
+    /** Claude's answer to a question of its own the person handed over as `given` says, as a raise's answer lands it: its short id. @param {string} text @param {string} answer @param {'your-call'|'dont-care'} given */
+    const call = (text, answer, given) => handedOver(NOTE, { answers: ask(NOTE, text), text: answer, why: 'It follows the person.', given });
     const forms = [
-      [call('Does a note float?', 'It floats.', 'own'), 'Decided by Claude'],
+      [decide(NOTE, ask(NOTE, 'Does a note float?'), 'It floats.'), 'Decided by Claude'],
       [call('Does a note snap?', 'It snaps.', 'your-call'), 'Decided by Claude, the person\'s "your call"'],
       [call('What radius are its corners?', 'Ten points.', 'dont-care'), 'Left to the builder, the person\'s "don\'t care"'],
       [carriedOver(NOTE, ask(NOTE, 'Does a note dim?'), 'It dims.'), 'Carried over, who decided it unrecorded'],

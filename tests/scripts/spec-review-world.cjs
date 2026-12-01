@@ -71,13 +71,13 @@ const world = fixtureFrom('spec-review-', (dir) => {
   payments(dir, { cards: 'in-progress', refunds: 'in-progress' });
   createManifest(dir, 'billing', { phases: { discussion: { items: { invoices: { status: 'in-progress' } } } } });
   commitAll(dir, 'init');
-  const { write } = ledgerHelpers(() => dir);
+  const { write, handedOver } = ledgerHelpers(() => dir);
   const ask = (/** @type {string} */ at, /** @type {string} */ text) => write('ask', at, [], { ...PERSON, text }).id;
   const decide = (/** @type {string} */ at, /** @type {string} */ question, /** @type {string} */ text, content = {}, flags = /** @type {string[]} */ ([])) => write('decide', at, ['--answers', question, ...flags], { ...PERSON, text, why: `Why: ${text}`, ...content }).id;
   made.taken = ask(CARDS, 'Which cards are taken?');
   made.cards = decide(CARDS, made.taken, 'Visa and Mastercard.');
   made.radiusAsked = ask(CARDS, 'What radius are the corners?');
-  made.radius = decide(CARDS, made.radiusAsked, 'Ten points.', { ...MADE, given: 'dont-care' });
+  made.radius = handedOver(CARDS, { answers: made.radiusAsked, text: 'Ten points.', why: 'Why: Ten points.', given: 'dont-care' });
   made.speed = write('find', CARDS, [], { ...MADE, text: 'A charge takes 300 ms.', how: 'timed on the bench', known: 'measured', command: 'npm run bench -- charge', result: '300 ms' }).id;
   made.oneAsked = ask(CARDS, 'How many requests does a charge make?');
   made.one = decide(CARDS, made.oneAsked, 'One request a charge.', {}, ['--relies-on', made.speed]);

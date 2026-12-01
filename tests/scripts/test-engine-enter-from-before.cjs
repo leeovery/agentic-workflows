@@ -72,7 +72,7 @@ const world = fixtureFrom('engine-enter-from-before-', (dir) => {
   write('decide', 'fresh.discussion.fresh', ['--answers', asked('fresh.discussion.fresh', 'How is a memo shared?')], { ...MADE, text: 'By link.', why: 'Links travel.' });
   const replaced = carriedOver('moved-on.discussion.moved-on', asked('moved-on.discussion.moved-on', 'Is a memo pinned?'), 'Never.');
   write('replace', 'moved-on.discussion.moved-on', ['--replaces', replaced, '--reason', 'changed-mind'], { ...MADE, drops: ['Never.'], text: 'On request.', why: 'People asked.' });
-  carriedLine(dir, 'asked.discussion.asked', { event: 'asked', text: 'Is a memo ever archived?', part_of: null, from_before: null });
+  carriedLine(dir, 'asked.discussion.asked', { event: 'asked', text: 'Is a memo ever archived?', part_of: null, from_before: null, lean: null });
   carriedLine(dir, 'asked.discussion.asked', { event: 'found', text: 'Memos are kept a year.', how: 'read in the old spec', product_wide: false, known: 'read', command: null, result: null });
   commitAll(dir, 'the records');
 });

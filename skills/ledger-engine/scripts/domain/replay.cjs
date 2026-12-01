@@ -214,7 +214,10 @@ function asks(event, settings, { project, counts, care }) {
     replaced_by: event.replaced_by ?? null,
     always: event.always ?? null,
     from_before: event.from_before === true,
-    measured: event.measured ?? null,
+    // The event keeps no lean's words, only that the question was a soft decision, which is all the rule reads.
+    lean: event.soft === true ? 'discovery\'s lean' : null,
+    // The event keeps the experiment's id alone, not how it stood, and the rule asks either way.
+    measured: typeof event.measured === 'string' ? { title: event.measured, stands: 'running' } : null,
     checked: false,
     project,
     counts: stood,

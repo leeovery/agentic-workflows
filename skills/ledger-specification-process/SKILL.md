@@ -18,8 +18,6 @@ The work unit's one spec, `spec.md`: the document its build reads and the person
 
 Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
 
-Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
-
 ## Done When
 
 The person has picked the build's position at ready to build: the engine then holds the spec concluded, its phase cut on the unit's manifest, and the build begun in that position — a feature's topic decided with it, with the product-record lines and the candidates the pick covered, and a bugfix's investigation concluded.
@@ -32,7 +30,13 @@ Every engine call is `node .claude/skills/ledger-engine/scripts/engine.cjs {verb
 node .claude/skills/ledger-engine/scripts/engine.cjs enter specification {work_unit}
 ```
 
-A refusal names the way on: say it in a line. Otherwise read what the DATA names. Close each `lost` agent with `agent incorporate`; each `landed` report is a review pass's: load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**. A `running` pass is one this conversation sent, still reviewing: its report lands in the unit's store, and once it does, load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**. An `approve the map` call is the sweep's candidates waiting on the person: load **[the-sweep.md](references/the-sweep.md)** and follow its instructions as written, from **Approve the Map**.
+A refusal names the way on: say it in a line. Otherwise read what the DATA names. Close each `lost` agent with `agent incorporate`.
+
+- Each `landed` report is a review pass's: load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**.
+- A `running` pass is one this conversation sent, still reviewing: its report lands in the unit's store.
+
+  Once it does: load **[writing-and-review.md](references/writing-and-review.md)** and follow its instructions as written, from **A Pass's Report**.
+- An `approve the map` call is the sweep's candidates waiting on the person: load **[the-sweep.md](references/the-sweep.md)** and follow its instructions as written, from **Approve the Map**.
 
 Then fetch `checklist show ready-to-build {work_unit}`: its open items say where the spec stands, and **The Spec** takes it on from there. In your own words, say in a line what comes first.
 
@@ -52,7 +56,8 @@ The person meets this phase at approve the map after the sweep, at a gap the mat
 - An agent → `brief sweep|spec-writer|phase-cut {work_unit}`, the writer with the wording the person agreed `--wording {file}`; a review pass → `agent dispatch {work_unit} specification {work_unit} --kind spec-review`, then `brief spec-reviewer {work_unit} --agent {dispatch_id}`, the id the dispatch answers; then the Agent call with the agent and the pointer `brief` answers. A pass's report → `agent scan|ack|surface|incorporate {work_unit} specification {work_unit}`.
 - The sweep's report → `sweep take {work_unit}`; its candidates → `render approve-map {work_unit} [--sweep]`, `approve-map strike|unstrike {work_unit} {n}`; the map changed at Keep shaping → discovery's `topic` verbs; a message to a started topic → `topic send {work_unit} {topic} --from {work_unit}.specification`, then `render send-report`.
 - The spec → `spec land {work_unit}`.
-- A gap → `raise {work_unit}.specification --replaces {decision_id} --reason {reason}` where it changes a decision; otherwise `ledger ask {work_unit}.specification`, then `raise {work_unit}.specification --answers {question_id}`; the person's own decision → `ledger decide|replace {work_unit}.specification`; a fact shown wrong → `ledger replace {work_unit}.specification --reason was-wrong`; what relied on it → `ledger affected {work_unit} {topic}`, `ledger hold {work_unit}.specification`.
+- A gap: load **[writing-and-review.md](references/writing-and-review.md)** from **Gaps**, and follow its instructions as written.
+- The person's own decision → `ledger decide|replace {work_unit}.specification`; a fact shown wrong → `ledger replace {work_unit}.specification --reason was-wrong`; what relied on it → `ledger affected {work_unit} {topic}`, `ledger hold {work_unit}.specification`.
 - The cut → `cut {work_unit}`.
 - The review page → `spec page|published|marks|push {work_unit}`.
 - The close → `checklist show|done|skip|close ready-to-build {work_unit}`, then `render ready-to-build {work_unit} [--page]`, whose picks run `ready-to-build yes`; a feature's topic close, restaged → `decided stage|unstrike {work_unit} {work_unit}`.
@@ -64,7 +69,9 @@ The person meets this phase at approve the map after the sweep, at a gap the mat
 
 Once the cut has landed, ready to build closes on its checklist; `checklist show ready-to-build {work_unit}` lists its items. Yours:
 - `replacements-checked` — each replacement made at the spec holds up against what it replaced, its why says why, and every entry that relied on what it replaced has been confirmed (`ledger hold`) or replaced.
-- `invariants-checked` — each invariant in the spec names the hard check that enforces it, or says no check can. One that does neither is a gap (**[writing-and-review.md](references/writing-and-review.md)**).
+- `invariants-checked` — each invariant in the spec names the hard check that enforces it, or says no check can. One that does neither is a gap.
+
+  For each: load **[writing-and-review.md](references/writing-and-review.md)** from **Gaps**, and follow its instructions as written.
 
 Mark each as it holds, `checklist done ready-to-build {work_unit} {item}`, or skip it with its reason, `checklist skip ready-to-build {work_unit} {item} --reason "{reason}"`.
 
@@ -72,11 +79,15 @@ While `environment-recorded` is open:
 
 Load **[environment-setup.md](../ledger-shared/references/environment-setup.md)** and follow its instructions as written, with from = `ready to build`.
 
-Close the checklist, `checklist close ready-to-build {work_unit}`, then load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written.
+Close the checklist, `checklist close ready-to-build {work_unit}`.
+
+Once it is closed: load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written.
 
 ## Backlogging
 
-The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back". Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `specification`.
+The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back".
+
+Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `specification`.
 
 ## Cancelling the Work
 
@@ -86,12 +97,18 @@ The cancel takes the unit's cache, its agents' rows with it: stop every agent yo
 
 ## Splitting the Epic
 
-An epic's outline or the read across its topics grows unwieldy, or the person asks to split it. Load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written, from **The Split**.
+An epic's outline or the read across its topics grows unwieldy, or the person asks to split it.
+
+Load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written, from **The Split**.
 
 ## A Change at Ready to Build
 
-The person asks at ready to build for a change to the outline or the phase cut, or at a feature's, to what they decided or a product-record line. Load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written, from **A Change Asked For**.
+The person asks at ready to build for a change to the outline or the phase cut, or at a feature's, to what they decided or a product-record line.
+
+Load **[ready-to-build.md](references/ready-to-build.md)** and follow its instructions as written, from **A Change Asked For**.
 
 ## Comments on the Review Page
 
-The person says they have left comments on the review page, or asks about one. Load **[review-page.md](references/review-page.md)** and follow its instructions as written, from **Reading the Marks**.
+The person says they have left comments on the review page, or asks about one.
+
+Load **[review-page.md](references/review-page.md)** and follow its instructions as written, from **Reading the Marks**.
