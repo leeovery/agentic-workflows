@@ -1140,14 +1140,13 @@ function postponedInTalk(sim, wu, topic, postponed, { horizon, named = false }) 
  * How a point the person left to Claude lands once raised
  * (raising-a-call.md C), `handed` how they left it: heard first, or handed
  * with the rest and redrawn, not always theirs, as their "don't care"; named
- * by them, handed over whatever its kind; handed with the rest, unseen and
- * not always theirs, handed over. Null where it is put to them.
+ * by them, whatever its kind, or handed with the rest, not always theirs,
+ * handed over unseen. Null where it is put to them.
  * @param {{redrawn?: boolean, always: boolean}} raised @param {'no'|'all'|'named'|'asked'} handed @returns {string[]|null}
  */
 function handedOver({ redrawn = false, always }, handed) {
   if (handed === 'asked' || (handed === 'all' && redrawn && !always)) return ['--dont-care'];
-  if (handed === 'named') return ['--dont-care', '--handed', '--named'];
-  if (handed === 'all' && !always) return ['--dont-care', '--handed'];
+  if (handed === 'named' || (handed === 'all' && !always)) return ['--dont-care', '--handed'];
   return null;
 }
 

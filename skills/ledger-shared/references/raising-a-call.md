@@ -121,21 +121,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-ca
 
 → Return to caller.
 
-#### If `handed` is `named`
+#### If `handed` is `named`, or `handed` is `all` and `always` is `false`
 
-They handed you this one point by name without hearing your answer, so it lands as yours, handed over, whatever its kind, weighing nothing in what the engine learns of them:
-
-```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care --handed --named
-```
-
-`result` is `landed`.
-
-→ Return to caller.
-
-#### If `handed` is `all` and `always` is `false`
-
-They handed it to you with the rest, without hearing it, so it lands as yours, handed over, weighing nothing in what the engine learns of them:
+They handed it to you without hearing your answer, this one point by name whatever its kind, or with the rest, so it lands as yours, handed over, weighing nothing in what the engine learns of them:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care --handed
