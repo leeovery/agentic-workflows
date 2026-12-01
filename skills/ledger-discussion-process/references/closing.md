@@ -179,7 +179,7 @@ The reader has reported: see what landed, `agent scan {work_unit} discussion {to
 
 What it found is told to the person once, as the close's, then taken in as a review's findings are. Once its findings are taken in, the close goes round once more before your own reads, so what reported while the reader read is taken in first.
 
-Load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
+Load **[review-findings.md](review-findings.md)** and follow its instructions as written.
 
 #### If `result` is `open`
 

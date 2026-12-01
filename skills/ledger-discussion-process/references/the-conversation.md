@@ -269,7 +269,7 @@ Then say in a line where the topic stands and what is still open, and end the tu
 
 **If it is a review:**
 
-Load **[background-review.md](background-review.md)** from **Dispatching the Review**, with asked = `yes`, and follow its instructions as written.
+Load **[background-review.md](background-review.md)** with asked = `yes`, and follow its instructions as written.
 
 → On return, proceed to **L. Your Reply**.
 
@@ -423,7 +423,7 @@ Load **[perspectives.md](perspectives.md)** from **When the Pair Has Reported**,
 
 A review is due: the talk has moved, and no earlier read still has findings to raise. With nothing left open, or the close's talk under way, none goes: the closing reader reads the topic whole.
 
-Load **[background-review.md](background-review.md)** from **Dispatching the Review**, with asked = `no`, and follow its instructions as written.
+Load **[background-review.md](background-review.md)** with asked = `no`, and follow its instructions as written.
 
 → On return, proceed to **G. A Natural Break**.
 
@@ -603,7 +603,7 @@ The person spoke while it read: the close comes round at once to take it in.
 
 #### If it carries a review's findings, or the closing reader's still to raise
 
-Load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
+Load **[review-findings.md](review-findings.md)** and follow its instructions as written.
 
 **If `result` is `open`:**
 
