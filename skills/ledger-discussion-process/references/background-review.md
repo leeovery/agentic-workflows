@@ -24,15 +24,9 @@ Where `asked` is `yes`, add `--final`: it waives the count.
 node .claude/skills/ledger-engine/scripts/engine.cjs agent dispatch {work_unit} discussion {topic} --kind review [--final]
 ```
 
-#### If the dispatch is refused and `asked` is `yes`
+#### If the dispatch is refused
 
 Say in a line what the refusal names: a read already out, or one still to take in, comes first.
-
-→ Return to caller.
-
-#### If the dispatch is refused and `asked` is `no`
-
-Too little has moved since the last review: carry on with the conversation, and dispatch once `agent scan` shows it armed.
 
 → Return to caller.
 

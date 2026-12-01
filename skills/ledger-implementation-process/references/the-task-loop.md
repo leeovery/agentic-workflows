@@ -89,7 +89,7 @@ The task is parked, its builder sent nothing until the answer frees it.
 
 **Otherwise:**
 
-The call landed, or the person answered it: the builder needs it.
+The answer is in: the builder needs it.
 
 → Proceed to **Sending It Back In**.
 

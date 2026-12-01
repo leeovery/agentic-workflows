@@ -19,8 +19,6 @@ After return, the caller reads:
 - `result` — as **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** leaves it: `fact`, the question closed by what checking showed; `landed`; `open`; or `answered`.
 - `convergence` — present where the person's answer carried it.
 
-Where its question is not on the map yet, it goes on first: load **[recording.md](recording.md)** and follow its instructions as written.
-
 `{flags}` are, by what it is:
 - **A question on the map:** `--answers {id}`, adding `--relies-on {entry_id}` for each finding or decision it rests on.
 - **A decision you would now change**, yours or the person's: `--replaces {id} --reason {reason:[new-fact|other-topic|changed-mind|was-wrong]} [--cause {cause_id}]`.
@@ -64,9 +62,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render convergence {work_un
 
 Its DATA holds the `counts`, the offer and its forecast: how many points are open, how many you would settle, which would still come to the person, and which wait on an experiment (`waits`), its report still owed or its result in and read first; and on its `yes` and `no` lines what each answer does.
 
-#### If the DATA reads `nothing_open` or `nothing_to_settle`
+#### If the DATA reads `nothing_to_settle`
 
-There is nothing to offer: nothing is open, or you would settle none of it. `result` is `nothing`.
+There is nothing to offer: you would settle none of what is open. `result` is `nothing`.
 
 → Return to caller.
 

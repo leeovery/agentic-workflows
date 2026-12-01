@@ -93,9 +93,9 @@ They are talking it through at a break, or turned to something else: the decisio
 
 ## C. Its Replacement
 
-`{reason}` is `new-fact` where a finding caused it, `{cause_id}` that finding, or `other-topic` where another topic's decision did, `{cause_id}` that decision.
+`{reason}` is by what `{replacement_id}` is: `new-fact` for a finding; `other-topic` for a decision on another topic; `changed-mind` for a decision on this topic, or a question reworded.
 
-Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--replaces {id} --reason {reason} --cause {cause_id}`, put = `talk`, handed = `{handed}`, and follow its instructions as written.
+Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--replaces {id} --reason {reason} --cause {replacement_id}`, put = `talk`, handed = `{handed}`, and follow its instructions as written.
 
 #### If `result` is `fact`
 

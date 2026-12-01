@@ -68,7 +68,7 @@ Say in a line that it is still reading the topic.
 
 #### If the closing reader's report is `pending`, or its row is `acknowledged` with findings `remaining`
 
-A reader of this close, or one an earlier session sent, has reported: what it found is the close's to take in.
+A reader of this close has reported: what it found is the close's to take in.
 
 → Proceed to **G. What the Reader Found**.
 
@@ -224,7 +224,7 @@ Each is an item of the checklist, run at every close once the reader's findings 
   - The brief against the record: an open question of the brief's that never reached the map goes on it, as does a point it marks as from before, asked with its id from before; and each lean of the person's it carries, a soft decision, has landed by their word: as theirs, after the talk confirmed or changed it, or as yours where they handed it to you themselves, their "your call", or their "don't care" to its raise. One that landed otherwise is noted for them.
 - **`conflicts-read`:** no two current answers on the topic contradict each other. A pair that does is noted for them, to talk through.
 - **`findings-rerun`:** each measured or exploratory finding a decision rests on is run again by its command. A value that has changed is replaced, `--reason was-wrong`, with the new result; each decision relying on it then stands, `ledger hold`, or is noted as a raise of yours, its replacement.
-- **`compliance`:** the record kept the way Ledger keeps it, where the engine cannot see. A call you made in the talk without a raise is noted for them, to confirm. What was written or committed by hand where a door does it is put through its door. Mark the item once the read is done.
+- **`compliance`:** the record kept the way Ledger keeps it, where the engine cannot see. A call you made in the talk without a raise is noted for them, to confirm. What was written by hand where a door does it is put through its door. Mark the item once the read is done.
 
 To record what lands now: load **[recording.md](recording.md)** and follow its instructions as written.
 
@@ -243,14 +243,6 @@ Put it right as its way says.
 ## I. What They Found
 
 Tell the person what your own reads found, once and in plain words: what was missing from the record and is in it now, and what changed and why. Where they found nothing, say so in a line. At a close that told them once already, before another pass, tell only what the reads found since. What still needs them follows, one at a time.
-
-#### If an answer's `warnings` named commits of the state made by hand since the topic was first entered, or since its last close
-
-Say in a line what each changed in the record by hand, and what that means for it.
-
-→ Proceed to **J. What Still Needs Them**.
-
-#### Otherwise
 
 → Proceed to **J. What Still Needs Them**.
 
@@ -356,12 +348,6 @@ It stands as skipped.
 
 → Proceed to **M. The Payload**.
 
-#### If the mark is refused because no closing pass has reported, the first being owed
-
-The reader's report never came in at this close.
-
-→ Return to **C. The Closing Reader**.
-
 #### If the mark is refused because the topic has moved since the latest pass was dispatched
 
 What the reader found, or your own reads, opened a question or replaced an answer since. Offer another pass over what changed, in a line.
@@ -430,12 +416,6 @@ The talk settles it first. `back` is `open`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
-#### If the close is refused for an experiment whose result is in and not yet taken in
-
-The conversation takes its result in at a break, and the close is offered again. `back` is `waiting`.
-
-→ Return to **[the skill](../SKILL.md)** for **Step 2**.
-
 #### If the close is refused for an experiment still out
 
 Its report is owed: the topic closes once it has reported, or once it is abandoned, and the talk takes which. `back` is `open`.
@@ -468,12 +448,6 @@ A feature's topic closes into its spec with no gate, what it decided shown with 
 node .claude/skills/ledger-engine/scripts/engine.cjs decided stage {work_unit} {topic} --file .ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json
 ```
 
-**If the stage is refused because the topic moved since its close:**
-
-A question opened on it, a message came, or its discussion was entered again: the close runs again.
-
-→ Return to **A. What Is Running**.
-
 **If a line is refused for widening a decision the product record already widens:**
 
 Leave the line out of the payload, and say in a line that it is in the record already.
@@ -499,12 +473,6 @@ An epic's topic draws the decided screen:
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render decided {work_unit}.{topic} --file .ledger/.cache/{work_unit}/discussion/{topic}/decided-payload.json
 ```
-
-**If the screen is refused because something came to the topic since its close:**
-
-The topic moved after its checklist closed: the close runs again.
-
-→ Return to **A. What Is Running**.
 
 **If a line is refused for widening a decision the product record already widens:**
 
