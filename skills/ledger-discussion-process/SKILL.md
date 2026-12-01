@@ -41,7 +41,7 @@ Load **[entering.md](references/entering.md)** and follow its instructions as wr
 
 ## Step 2: The Conversation
 
-`back` is `none` on the way in from **Step 1**; where the close, or the settling of what was left, sends the talk back, it is what sent it.
+`back` is `none` on the way in from **Step 1**; where the close, or the settling of what was left, sends the talk back, `back` says why.
 
 Load **[the-conversation.md](references/the-conversation.md)** with back = `{back}`, and follow its instructions as written.
 
