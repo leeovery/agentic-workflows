@@ -4,7 +4,7 @@
 
 ---
 
-This closes the topic, in order: a fresh reader reads it whole, and what it found is told to the person once and taken in; then your own reads of the record and the log, and what they found; then the payload and the close they say yes to. Nothing new is decided here unless a read turns up something that needs it; what needs talking through goes back into the conversation, `back` saying why, and the close is offered again once the talk has taken it up.
+This closes the topic, in order: the closing reader reads it whole, and what it found is told to the person once and taken in; then your own reads of the record and the log, and what they found; then the payload and the close they say yes to. Nothing new is decided here unless a read turns up something that needs it; what needs talking through goes back into the conversation, `back` saying why, and the close is offered again once the talk has taken it up.
 
 Every question on the map is closed before the close, as the conversation settles them: the engine holds the close while one is open.
 
@@ -78,7 +78,7 @@ A reader of this close has reported: what it found is the close's to take in.
 
 ## C. The Closing Reader
 
-The closing pass has two readers: a fresh agent, unanchored by the conversation, reads first, and you, who were in it, read after it (**H. Your Own Reads**). Both read the log.
+The closing pass has two readers: the closing reader, an agent unanchored by the conversation, reads first, and you, who were in it, read after it (**H. Your Own Reads**). Both read the log.
 
 Bring it up to date first: load **[recording.md](recording.md)** and follow its instructions as written.
 
@@ -92,9 +92,9 @@ A pass has read the topic, at this close or an earlier one, and what it found is
 
 #### If two readers of this close ended without a report
 
-Neither left anything to read. Say so in a line, and offer to close without a fresh reader's pass.
+Neither left anything to read. Say so in a line, and offer to close without the closing reader.
 
-→ Proceed to **D. Without a Fresh Reader**.
+→ Proceed to **D. Without the Closing Reader**.
 
 #### Otherwise
 
@@ -102,7 +102,7 @@ The first pass is owed, or a reader of this close ended without a report and goe
 
 → Proceed to **E. Sending the Reader**.
 
-## D. Without a Fresh Reader
+## D. Without the Closing Reader
 
 **STOP.** Wait for the person's answer.
 
@@ -124,7 +124,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs checklist skip decided {wor
 
 Their words take neither way: answer what they said, and ask again whether to close without it.
 
-→ Return to **D. Without a Fresh Reader**.
+→ Return to **D. Without the Closing Reader**.
 
 ## E. Sending the Reader
 

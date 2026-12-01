@@ -141,7 +141,7 @@ The raise is drawn: emit its sections per their markers. The turn ends on it.
 
 #### Otherwise
 
-Put it to the person in the talk, in your own words, from what the answer carries; one call at a time, never a list and never a screen. Where the answer reads `redrawn` true, it was put to them already: remind them of it in a line, never put it whole again.
+Put it to the person in the talk, in your own words, from what the answer carries; one call at a time, never a list. Where the answer reads `redrawn` true, it was put to them already: remind them of it in a line, never put it whole again.
 
 - **The situation first:** the `question` as the product's user would meet it.
 - **The ways:** its `ways` in the order given, each with what the person would notice.
