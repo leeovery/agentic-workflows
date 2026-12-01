@@ -67,16 +67,16 @@ const callOf = (question, keys, sort) => JSON.stringify({
 });
 
 /**
- * Every place `sim` enters stamped as entered, first and last, at the
- * frozen instant, so a learned gate's showing there, which hashes that time,
- * draws alike on every run. @param {import('node:test').TestContext} t @param {Sim} sim
+ * Every place `sim` enters stamped as entered at the frozen instant, so a
+ * learned gate's showing there, which hashes that time, draws alike on
+ * every run. @param {import('node:test').TestContext} t @param {Sim} sim
  */
 function enteredFrozen(t, sim) {
   const engine = sim.engine.bind(sim);
   t.mock.method(sim, 'engine', (/** @type {string[]} */ args, /** @type {any} */ identity, /** @type {string} */ stdin) => {
     const res = engine(args, identity, stdin);
     const { entered, unit, phase, topic = unit } = args[0] === 'enter' && res.code === 0 ? JSON.parse(res.stdout.split('\n')[0]) : {};
-    if (entered === true) fs.writeFileSync(statePath(sim.dir, '.cache', unit, phase, topic, 'entered.json'), JSON.stringify({ at: FROZEN_AT, first: FROZEN_AT }));
+    if (entered === true) fs.writeFileSync(statePath(sim.dir, '.cache', unit, phase, topic, 'entered.json'), JSON.stringify({ at: FROZEN_AT }));
     return res;
   });
 }

@@ -10,8 +10,8 @@
 // message taken in as any report is, a measured finding citing it, and
 // answered by the question it measured; a result reported on a question
 // still open and not yet taken in, which the handover reads before raising
-// that question, or which the person settles first, the close waiting on
-// it until a break takes it in; and
+// that question, or which the person settles first, asking to close
+// reading it first and the break taking it in; and
 // the laboratory left for the menu landing on the start menu, never the
 // laboratory again. Each spawn is handed over as the discussion hands it —
 // its problem, the record, the log, then the spawn gate — and a result is
@@ -30,7 +30,7 @@ const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const {
-  Sim, sessionLog, continueUnit, startMenu, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, topicEntered, experimentHanded, resultTakenIn, settledEach, closingPass, payloadWritten, aBreak,
+  Sim, sessionLog, continueUnit, startMenu, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, topicEntered, experimentHanded, resultTakenIn, settledEach, closingPass, payloadWritten, aBreak, askedToClose,
 } = require('./pipeline-world.cjs');
 const { leaningCall } = require('./ledger-world.cjs');
 
@@ -225,7 +225,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     intoTheSpec(sim, wu);
   });
 
-  it('a result reported on a question the person closes before a break takes it in: the close refused for it, the break the talk comes back to reads it from what waits and takes it in, weighed against their decision, and the topic closes into its spec', () => {
+  it('a result reported on a question the person closes before a break takes it in: asking to close reads what waits first, and the result is the break\'s one item, taken in and weighed against their decision; asked again, nothing waits, and the topic closes into its spec', () => {
     const wu = 'cold-sync';
     const at = `${wu}.discussion.${wu}`;
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Sync on launch', '--session-log-file', sessionLog(sim, wu)]);
@@ -240,16 +240,13 @@ describe('pipeline simulation: experiments, in a feature', () => {
     lab.run(['experiment', 'conclude', wu, wu, e1.made.id, '--verdict', 'a fifth of a second']);
 
     // The person settles the question in the talk before a break takes the
-    // result in, and asks to close: the close is refused for the result. The
-    // talk comes back for it; the break reads it from what waits and takes it
-    // in, weighed against their decision, which it bears out; the close is
-    // offered again and taken, into the spec.
+    // result in, and asks to close: what waits is read first, and the result
+    // is the break's one item, taken in and weighed against their decision,
+    // which it bears out. Asked again, nothing waits: the close, into the spec.
     sim.run(['ledger', 'decide', at, '--answers', budget], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'No more than half a second.', why: 'It must feel instant.' }));
-    closingPass(sim, wu, wu);
-    payloadWritten(sim, wu, wu, { lines: [], candidates: [] });
-    sim.refuses(['checklist', 'close', 'decided', wu, wu], /has reported, its result not yet taken in/);
-    const { experiments: [{ report }] } = aBreak(sim, wu, wu);
+    const { experiments: [{ report }] } = askedToClose(sim, wu, wu);
     resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
+    assert.deepStrictEqual(askedToClose(sim, wu, wu).experiments, [], 'nothing waits once the result is taken in');
     intoTheSpec(sim, wu);
   });
 });

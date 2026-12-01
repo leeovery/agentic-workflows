@@ -3,9 +3,9 @@
 // ---------------------------------------------------------------------------
 // The pipeline simulation's discussion, at its close: a topic's close in
 // the order its skill's prose runs it (ledger-discussion-process,
-// closing.md). The close sent back and come round again: another closing
-// pass declined, then taken; the close refused for a question open and for
-// a message waiting. A closing reader lost with the conversation that sent
+// closing.md). The close sent back and come round again: a question the
+// reads put on the map talked through first, another closing pass
+// declined, then taken; the close refused for a message waiting. A closing reader lost with the conversation that sent
 // it, sent once more and ending with nothing, the pass skipped. A close
 // asked in the same message as an answer, what waits read first and taken
 // in before it; then a reader ending with no report while the person
@@ -58,25 +58,26 @@ describe('pipeline simulation: a topic\'s close', () => {
   /** A break past the shape: what waits, read in one call, the calls landed since named. */
   const atABreak = () => aBreak(sim, WU, TOPIC);
 
-  it('the close sent back and come round again: the reads put a question the brief left open on the map, the person declines another pass, the close refused for that question open, which the talk settles, opening another; at the next close the pass is taken, and a message landing as it closes refuses it, taken in at a break; then the close, another pass taken', () => {
+  it('the close sent back and come round again: the reads put a question the brief left open on the map, which the talk settles, opening another; the close round again, the person declines another pass, and a message landing as it closes refuses it, taken in at a break; then the close, another pass taken', () => {
     const { ids: [shape] } = topicEntered(sim, WU, TOPIC, [{ ...PERSONS, text: 'What does a note window cover?' }]);
     theyDecide([shape, 'A window of its own.']);
 
     // The first close: its reader sent, Claude's reads find the brief's
-    // question never reached the map and put it there; the topic moved, the
-    // person declines another pass; the close is refused for it open, and
-    // the talk settles it, opening a question of its own, settled too.
+    // question never reached the map and put it there; it needs talking
+    // through, and the talk settles it, opening a question of its own,
+    // settled too. The close comes round, the topic moved since its pass,
+    // and the person declines another; a message lands from another topic's
+    // session as it closes, refusing it, and the break the talk comes back
+    // to takes it in.
     let missed = '';
-    closingPass(sim, WU, TOPIC, { another: 'decline', reads: () => { missed = ledger('ask', [], { ...PERSONS, text: 'Does a note remember its place on screen?' }).id; } });
-    payloadWritten(sim, WU, TOPIC, { lines: [], candidates: [] });
-    sim.refuses(['checklist', 'close', 'decided', WU, TOPIC], /questions-closed/);
-    const size = ledger('ask', [], { ...PERSONS, text: 'Does it remember its size too?' }).id;
-    theyDecide([missed, 'It opens where it was.'], [size, 'It keeps its size.']);
-
-    // The next close takes another pass; a message lands from another
-    // topic's session as it closes, refusing it, and the break the talk
-    // comes back to takes it in.
-    closingPass(sim, WU, TOPIC);
+    closingPass(sim, WU, TOPIC, {
+      another: 'decline',
+      reads: () => { missed = ledger('ask', [], { ...PERSONS, text: 'Does a note remember its place on screen?' }).id; },
+      back: () => {
+        const size = ledger('ask', [], { ...PERSONS, text: 'Does it remember its size too?' }).id;
+        theyDecide([missed, 'It opens where it was.'], [size, 'It keeps its size.']);
+      },
+    });
     payloadWritten(sim, WU, TOPIC, { lines: [], candidates: [] });
     send(sim, WU, TOPIC, 'sync', 'late-word');
     sim.refuses(['checklist', 'close', 'decided', WU, TOPIC], /mailbox-empty/);
@@ -85,8 +86,8 @@ describe('pipeline simulation: a topic\'s close', () => {
     sim.run(['topic', 'answered', WU, TOPIC, named(message), '--entry', asked]);
     theyDecide([asked, 'No.']);
     decideTopic(sim, WU, TOPIC);
-    assert.deepStrictEqual(sim.run(['agent', 'scan', WU, 'discussion', TOPIC]).incorporated.map((/** @type {{kind: string}} */ { kind }) => kind), ['closing-pass', 'closing-pass', 'closing-pass'],
-      'the first close sent its reader, and each later one another, the person taking it');
+    assert.deepStrictEqual(sim.run(['agent', 'scan', WU, 'discussion', TOPIC]).incorporated.map((/** @type {{kind: string}} */ { kind }) => kind), ['closing-pass', 'closing-pass'],
+      'the first close sent its reader, and the last another, the person taking it');
   });
 
   it('a closing reader lost with the conversation that sent it: the next entry closes it, and the close sends one once more, which ends with nothing to read; two readers of this close ended, the person closes without one, the pass skipped', () => {

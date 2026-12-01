@@ -1350,11 +1350,13 @@ function ownReads(sim, wu, topic, reads) {
 
 /**
  * How the closing pass goes: `another`, the person's answer where another
- * pass is offered; `reads`, what Claude's own reads put right; `lost` and
- * `ended`, the readers of this close gone with their conversation before it
- * and ending with no report in it; `reading`, the talk while the first
- * reader reads, and `endsReading`, that reader ending with no report.
- * @typedef {{another?: 'take'|'decline', reads?: () => void, lost?: number, ended?: number, reading?: () => void, endsReading?: boolean}} PassOpts
+ * pass is offered; `reads`, what Claude's own reads put right; `back`, the
+ * talk a point they noted is taken back to and settled in (closing.md J);
+ * `lost` and `ended`, the readers of this close gone with their
+ * conversation before it and ending with no report in it; `reading`, the
+ * talk while the first reader reads, and `endsReading`, that reader ending
+ * with no report.
+ * @typedef {{another?: 'take'|'decline', reads?: () => void, back?: () => void, lost?: number, ended?: number, reading?: () => void, endsReading?: boolean}} PassOpts
  */
 
 /**
@@ -1362,19 +1364,28 @@ function ownReads(sim, wu, topic, reads) {
  * begun; the log brought up to date; the first reader sent where no closing
  * pass has reported on the topic (`firstReader`), the close coming round
  * once more after it — a later close sends none yet (C); Claude's own
- * reads (H); then the pass marked (K), but where it was skipped at this
- * close. Refused there because the topic opened a question or replaced an
+ * reads (H); where a point they noted needs talking through (J), the talk
+ * settling it (`back`), what waits read at the break that offers the close
+ * again, and the close round once more, the reads run again; then the pass
+ * marked (K), but where it was skipped at this close. Refused there because the topic opened a question or replaced an
  * answer since the latest pass was dispatched, another is offered (L):
  * taken, the reader sent again, its report taken in, the close round once
  * more and the reads run again, then marked; declined, marked with the
  * decline.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {PassOpts} [opts]
  */
-function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, lost = 0, ended = 0, reading, endsReading } = {}) {
+function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, back, lost = 0, ended = 0, reading, endsReading } = {}) {
   const scan = closeBegun(sim, wu, topic);
   logged(sim, wu, topic, 'The topic comes to its close.');
   const skipped = !scan.incorporated.some((/** @type {{kind: string, reported: boolean}} */ { kind, reported }) => kind === 'closing-pass' && reported) && firstReader(sim, wu, topic, { lost, ended, reading, endsReading });
   ownReads(sim, wu, topic, reads);
+  if (back !== undefined) {
+    back();
+    askedToClose(sim, wu, topic);
+    closeBegun(sim, wu, topic);
+    logged(sim, wu, topic, 'The close comes round again.');
+    ownReads(sim, wu, topic, () => {});
+  }
   if (skipped) return;
   const mark = ['checklist', 'done', 'decided', wu, topic, 'closing-pass'];
   if (sim.attempt(mark, MOVED_SINCE_THE_PASS).done !== undefined) return;
