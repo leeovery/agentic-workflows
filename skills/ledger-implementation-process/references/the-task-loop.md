@@ -61,19 +61,33 @@ Of each report you take its nits, its verdict and its notes for later, each note
 
 ### A Stuck Task
 
-A finding it fixed coming back, or the builder and its reviewers going round on one point, is yours to judge and settle, in either position. Where a change settles it, put what the builder needs onto the task (**A Builder That Stops**) and let the rounds run on. Where the finding is wrong, or nothing more is owed, settle the round: write why, and what was done about it, to `.ledger/.cache/{work_unit}/build/settle.md`, run `task settle {work_unit} {task} --file .ledger/.cache/{work_unit}/build/settle.md`, and send the builder its brief again.
+A finding it fixed coming back, or the builder and its reviewers going round on one point, is yours to judge and settle, in either position.
+
+#### If a change settles it
+
+Put what the builder needs onto the task, and let the rounds run on.
+
+→ Proceed to **Sending It Back In**.
+
+#### If the finding is wrong, or nothing more is owed
+
+Settle the round: write why, and what was done about it, to `.ledger/.cache/{work_unit}/build/settle.md`, run `task settle {work_unit} {task} --file .ledger/.cache/{work_unit}/build/settle.md`, and send the builder its brief again.
+
+→ Return to **Taking Tasks**.
+
+#### If the answer needs the person
 
 Only an answer that needs the person stops the task, and the rest of the build runs on. Its question goes on the ledger for the task, `ledger ask {work_unit}.{place} --task {task}`.
 
 Then raise it for the task: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
 
-#### If `result` is `waiting`
+**If `result` is `waiting`:**
 
 The task is parked, its builder sent nothing until the answer frees it.
 
 → Proceed to **Waiting on the Person**.
 
-#### Otherwise
+**Otherwise:**
 
 The call landed, or the person answered it: the builder needs it.
 
@@ -109,11 +123,15 @@ You thought it through.
 
 Put what the builder should know onto the task, written to `.ledger/.cache/{work_unit}/build/addition.md` — a fact about the code the task was written before, an answer to its question, or the person's instruction — `task add {work_unit} {task} --file .ledger/.cache/{work_unit}/build/addition.md --by {by:[orchestrator|person]}`, and send the builder back in, `brief builder {work_unit} {task}` by SendMessage. A decision goes to the ledger, never onto the task. Nothing onto a task sets how its builder works, where it looks or how big the work is, and the builder never edits its task.
 
+→ Return to **Taking Tasks**.
+
 ## Waiting on the Person
 
 A question raised for a task, or for the phase, can wait on the person.
 
 Load **[waiting-on-the-person.md](waiting-on-the-person.md)** and follow its instructions as written.
+
+→ On return, proceed to **Taking Tasks**.
 
 ## Landing
 
