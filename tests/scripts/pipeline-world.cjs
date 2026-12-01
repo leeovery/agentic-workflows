@@ -837,25 +837,28 @@ const waitingOn = (sim, wu, topic) => JSON.parse(sim.read(['topic', 'waiting', w
 /**
  * A topic's discussion entered as entering.md enters it: the entry (A); what
  * the opening needs read (B) — the product record by the call the DATA
- * names, and what came in since in one read — and each agent the DATA names
- * lost closed (C); then what is open put on the map in one call (D),
- * `open` the questions — the brief's, discovery's soft decisions, each
- * waiting message's — as `ledger ask`'s JSON array, or what answers them
- * from what waits. Answers the entry's answer, its sections as `data`, what
- * waits, the agents closed, and the questions' short ids, in the order given.
+ * names, what came in since in one read, and, where the DATA names reports
+ * agents left since (`landed`), the agents scanned so the opening's break
+ * can take them in — and each agent the DATA names lost closed (C); then
+ * what is open put on the map in one call (D), `open` the questions — the
+ * brief's, discovery's soft decisions, each waiting message's — as `ledger
+ * ask`'s JSON array, or what answers them from what waits. Answers the
+ * entry's answer, its sections as `data`, what waits, the reports landed,
+ * the agents closed, and the questions' short ids, in the order given.
  * @param {Sim} sim @param {string} wu @param {string} topic
  * @param {object[]|((waiting: ReturnType<typeof waitingOn>) => object[])} [open]
  */
 function topicEntered(sim, wu, topic, open = []) {
   const entered = enterEntry(sim, wu, 'discussion', topic);
   const data = sim.sections;
-  const [[product], lost] = ['product', 'lost'].map((key) => dataLines(sim, key));
+  const [[product], landed, lost] = ['product', 'landed', 'lost'].map((key) => dataLines(sim, key));
   sim.read(dataCall(product));
   const waiting = waitingOn(sim, wu, topic);
+  if (landed.length > 0) sim.run(['agent', 'scan', wu, 'discussion', topic]);
   for (const agent of lost) sim.run(['agent', 'incorporate', wu, 'discussion', topic, agent]);
   const questions = typeof open === 'function' ? open(waiting) : open;
   const ids = questions.length === 0 ? [] : sim.run(['ledger', 'ask', discussionAt(wu, topic)], null, JSON.stringify(questions)).ids;
-  return { entered, data, waiting, lost, ids };
+  return { entered, data, waiting, landed, lost, ids };
 }
 
 /**
@@ -900,10 +903,59 @@ function aBreak(sim, wu, topic) {
 }
 
 /**
+ * The person asking to close, in a message of its own or with an answer to
+ * a call put to them (the-conversation.md D, I, J): what the message
+ * settled recorded, then what waits read in one call, as at a break,
+ * whatever the shape; something waiting is taken in first, one item, and
+ * with nothing waiting the close is reached. Answers what waits.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ */
+const askedToClose = (sim, wu, topic) => aBreak(sim, wu, topic);
+
+/** Whether an agent's report is on disk at the path its dispatch answered. @param {{file: string}} agent */
+const reportOnDisk = ({ file }) => fs.existsSync(file) && fs.statSync(file).size > 0;
+
+/**
+ * A background agent's notification taken in the loop (the-conversation.md
+ * D) or while the close waits on its reader (closing.md F): where it left no
+ * report, its row closed there and then, so nothing waits on it. Answers
+ * whether it left one.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {{id: string, file: string}} agent
+ */
+function notified(sim, wu, topic, agent) {
+  if (reportOnDisk(agent)) return true;
+  sim.run(['agent', 'incorporate', wu, 'discussion', topic, agent.id]);
+  return false;
+}
+
+/**
+ * One half of a perspective pair back, its notification taken in the loop
+ * (the-conversation.md D): closed where it left no report, then the pair
+ * scanned; with the other half still out, one line is said; with both in,
+ * the synthesis goes out at once (perspectives.md, When the Pair Has
+ * Reported), or, a half having ended with nothing, the other is closed and
+ * the perspectives offered again. Answers the synthesis's dispatch, null
+ * where none went out.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {{id: string, file: string}} half
+ */
+function halfBack(sim, wu, topic, half) {
+  notified(sim, wu, topic, half);
+  const scan = sim.run(['agent', 'scan', wu, 'discussion', topic]);
+  const rows = [...scan.in_flight, ...scan.pending, ...scan.incorporated];
+  const { set } = rows.find(({ id }) => id === half.id);
+  const pair = rows.filter((row) => row.kind === 'perspective' && row.set === set);
+  if (pair.some(({ status }) => status === 'in-flight')) return null;
+  if (pair.every(({ status }) => status === 'pending')) return synthesisSent(sim, wu, topic, set, pair);
+  for (const { id, status } of pair) if (status === 'pending') sim.run(['agent', 'incorporate', wu, 'discussion', topic, id]);
+  return null;
+}
+
+/**
  * A natural pause past its writes (the-conversation.md F), `shape` whether
  * the topic's shape is agreed and `out` whether an agent of the topic is
  * out: where either holds, the agents scanned; a pair's synthesis sent out
- * once both halves reported, quietly, and the scan run again; then a review
+ * where both halves reported unseen, taking no break, and the scan run
+ * again; then a review
  * dispatched and briefed where one is due. Answers the syntheses sent, and
  * the review sent, null where none was.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {{shape?: boolean, out?: boolean}} [opts]
@@ -1021,15 +1073,17 @@ function horizonTaken(sim, pick, horizon) {
  * Points put off for later onto the roadmap as backlogging.md puts them
  * (B–E), taken together: `items`, each named with the questions of the
  * topic that go to it, on the person's `horizon` — named with them
- * (`named`), or asked once for them all over one pick — then each item
- * added, its source the topic's log, and its questions moved to it.
+ * (`named`), or asked once for them all over one pick, a new horizon named
+ * with its row never asked again — then every item added in one batch, its
+ * source the topic's log, and each question moved to its item.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {{item: string, questions: string[]}[]} items
  * @param {{horizon: string, named?: boolean}} given
  */
 function backlogged(sim, wu, topic, items, { horizon, named = false }) {
   if (!named) horizonTaken(sim, ['horizon-pick', '--park', items.map(({ item }) => item).join(',')], horizon);
+  const entries = items.map(({ item }) => ({ name: item, horizon, summary: `${item} for later`, origin: `park:${wu}`, sources: [`${wu}/topics/${topic}`] }));
+  sim.run(['roadmap', 'add-batch', '--file', sim.write(`${STATE_DIR_NAME}/.cache/${wu}/discussion/${topic}/roadmap-items.json`, entries)]);
   for (const { item, questions } of items) {
-    sim.run(['roadmap', 'add', item, '--horizon', horizon, '--summary', `${item} for later`, '--origin', `park:${wu}`, '--source', `${wu}/topics/${topic}`]);
     for (const question of questions) sim.run(['ledger', 'move', discussionAt(wu, topic), '--question', question, '--to', `roadmap:${item}`], null, JSON.stringify(PERSONS));
   }
 }
@@ -1102,31 +1156,37 @@ async function raisedInTalk(sim, place, flags, call, { handed = 'no', answer } =
 /**
  * What is left settled point by point (filling-gaps.md, Settling Each
  * Point), `handed` `all` where the person handed it to Claude, `no` on their
- * yes to the offer: each question standing open on the map that no
- * experiment still measures raised in the talk, `calls` its call by
- * question, landing as Claude's or put to the person as the raise and the
- * handing say. Where the person turns from the point `turnsFrom` put to
- * them, its raise left open, the settling stops there, to carry on once
- * they answer it, `landed` the calls landed before it stopped; else the
- * calls that landed are named together and marked looked at. Answers each
- * raise's answer, by question, and the calls landed.
+ * yes to the offer: each result an experiment reported on an open question,
+ * not yet taken in, read first (experiments.md, When It Reports); then each
+ * question standing open on the map that no experiment still measures
+ * raised in the talk, `calls` its call by question, landing as Claude's or
+ * put to the person as the raise and the handing say. Where the person
+ * turns from the point `turnsFrom` put to them, its raise left open, the
+ * settling stops there, to carry on once they answer it, `landed` the calls
+ * landed before it stopped; else the calls that landed are named together
+ * and marked looked at. Answers each raise's answer, by question, the
+ * findings that took results in, and the calls landed.
  * @param {Sim} sim @param {string} wu @param {string} topic
  * @param {{handed: 'all'|'no', calls?: Record<string, Record<string, any>>, turnsFrom?: string, landed?: string[]}} how
- * @returns {Promise<{raised: Record<string, any>, landed: string[]}>}
+ * @returns {Promise<{raised: Record<string, any>, read: string[], landed: string[]}>}
  */
 async function settledEach(sim, wu, topic, { handed, calls = {}, turnsFrom, landed = [] }) {
-  const open = JSON.parse(sim.read(['ledger', 'map', wu, topic])).questions
-    .filter((/** @type {{stands: string, waiting_on: {stands: string}|null}} */ q) => q.stands === 'open' && q.waiting_on?.stands !== 'running');
+  /** @typedef {{id: string, stands: string, waiting_on: {experiment: string, stands: string}|null}} Point */
+  const points = () => /** @type {Point[]} */ (JSON.parse(sim.read(['ledger', 'map', wu, topic])).questions).filter((q) => q.stands === 'open');
+  const reported = points().filter((q) => q.waiting_on?.stands === 'reported');
+  const { experiments } = reported.length === 0 ? { experiments: [] } : waitingOn(sim, wu, topic);
+  const read = reported.map(({ waiting_on: on }) => resultTakenIn(sim, wu, topic, /** @type {string} */ (experiments.find(({ title, id }) => id === on?.experiment || title === on?.experiment)?.report)));
+  const open = points().filter((q) => q.waiting_on?.stands !== 'running');
   /** @type {Record<string, any>} */
   const raised = {};
   for (const { id } of open) {
     const res = await raisedInTalk(sim, discussionAt(wu, topic), ['--answers', id], calls[id] ?? leaningCall('As Claude leans.', 'Another way.'), { handed, answer: id === turnsFrom ? null : undefined });
     raised[id] = res.raised;
     if (res.landed !== null) landed.push(res.landed);
-    if (id === turnsFrom) return { raised, landed };
+    if (id === turnsFrom) return { raised, read, landed };
   }
   callsShown(sim, wu, topic, landed.map((id) => ({ id })));
-  return { raised, landed };
+  return { raised, read, landed };
 }
 
 /**
@@ -1208,11 +1268,24 @@ function readerSent(sim, wu, topic) {
 }
 
 /**
+ * The close come round once more after the reader (closing.md G, A, C):
+ * where its agents stand scanned again, so what reported while it read is
+ * taken in first, and the log brought up to date for the reads after it.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ */
+function cameRound(sim, wu, topic) {
+  sim.run(['agent', 'scan', wu, 'discussion', topic]);
+  logged(sim, wu, topic, 'The close comes round.');
+}
+
+/**
  * The closing reader sent and its report taken in (closing.md E–G): its
  * report written as the agent writes it, scanned in once its notification
- * comes, and acknowledged clean. Where `reading` is given, the person spoke
- * while it read (F): the talk takes their words, `reading`, and the
- * reader's notification brings the close round at once (A, B).
+ * comes, and acknowledged clean; then the close comes round once more
+ * (`cameRound`). Where `reading` is given, the person spoke while it read
+ * (F): the talk takes their words, `reading`, and with nothing open and no
+ * call waiting on them the reader's notification brings the close round at
+ * once (the-conversation.md D; closing.md A, B).
  * @param {Sim} sim @param {string} wu @param {string} topic @param {() => void} [reading]
  */
 function readerRead(sim, wu, topic, reading) {
@@ -1222,31 +1295,42 @@ function readerRead(sim, wu, topic, reading) {
   if (reading === undefined) sim.run(['agent', 'scan', wu, 'discussion', topic]);
   else closeBegun(sim, wu, topic);
   sim.run(['agent', 'ack', wu, 'discussion', topic, pass.id, '--clean']);
+  cameRound(sim, wu, topic);
 }
 
 /**
- * A closing reader that ended with no report (closing.md E, F): sent, then
- * its row closed with nothing to read.
- * @param {Sim} sim @param {string} wu @param {string} topic
+ * A closing reader that ended with no report (closing.md E, F): sent, and
+ * its notification closing its row there and then, nothing to read; the
+ * close then counts it ended (C), the log brought up to date. Where
+ * `reading` is given, the person spoke while it read: its notification
+ * comes in the talk (the-conversation.md D), which, nothing open and no
+ * call waiting on them, brings the close round at once.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {() => void} [reading]
  */
-function readerEnded(sim, wu, topic) {
-  sim.run(['agent', 'incorporate', wu, 'discussion', topic, readerSent(sim, wu, topic).id]);
+function readerEnded(sim, wu, topic, reading) {
+  const pass = readerSent(sim, wu, topic);
+  reading?.();
+  assert.strictEqual(notified(sim, wu, topic, pass), false, 'the reader left no report');
+  if (reading !== undefined) closeBegun(sim, wu, topic);
+  logged(sim, wu, topic, 'The reader ended with nothing to read.');
 }
 
 /**
  * The first closing reader of a topic sent as closing.md C–F sends it,
  * `lost` readers of this close gone with the conversation that sent them,
- * closed at the entry, and `ended` ending with no report here: after one in
- * all, it goes out once more and its report is taken in (`reading` as
- * `readerRead` takes it); after two, the person closes without one (D), and
- * the pass is skipped. Answers whether it was.
+ * closed at the entry, and `ended` ending with no report here, the first of
+ * them while the person speaks where `reading` is given and `endsReading`
+ * holds: after one in all, it goes out once more and its report is taken
+ * in (`reading`, where no ended reader took it, as `readerRead` takes it);
+ * after two, the person closes without one (D), and the pass is skipped.
+ * Answers whether it was.
  * @param {Sim} sim @param {string} wu @param {string} topic
- * @param {{lost: number, ended: number, reading?: () => void}} readers
+ * @param {{lost: number, ended: number, reading?: () => void, endsReading?: boolean}} readers
  */
-function firstReader(sim, wu, topic, { lost, ended, reading }) {
-  for (let n = 0; n < ended; n += 1) readerEnded(sim, wu, topic);
+function firstReader(sim, wu, topic, { lost, ended, reading, endsReading = false }) {
+  for (let n = 0; n < ended; n += 1) readerEnded(sim, wu, topic, n === 0 && endsReading ? reading : undefined);
   if (lost + ended < 2) {
-    readerRead(sim, wu, topic, reading);
+    readerRead(sim, wu, topic, endsReading ? undefined : reading);
     return false;
   }
   sim.run(['checklist', 'skip', 'decided', wu, topic, 'closing-pass', '--reason', 'Two readers ended with nothing to read; the person closed without one.']);
@@ -1269,25 +1353,27 @@ function ownReads(sim, wu, topic, reads) {
  * pass is offered; `reads`, what Claude's own reads put right; `lost` and
  * `ended`, the readers of this close gone with their conversation before it
  * and ending with no report in it; `reading`, the talk while the first
- * reader reads.
- * @typedef {{another?: 'take'|'decline', reads?: () => void, lost?: number, ended?: number, reading?: () => void}} PassOpts
+ * reader reads, and `endsReading`, that reader ending with no report.
+ * @typedef {{another?: 'take'|'decline', reads?: () => void, lost?: number, ended?: number, reading?: () => void, endsReading?: boolean}} PassOpts
  */
 
 /**
  * The closing pass as closing.md runs it (A–L), to its mark: the close
  * begun; the log brought up to date; the first reader sent where no closing
- * pass has reported on the topic (`firstReader`) — a later close sends none
- * yet (C); Claude's own reads (H); then the pass marked (K), but where it
- * was skipped at this close. Refused there because the topic opened a
- * question or replaced an answer since the latest pass was dispatched,
- * another is offered (L): taken, the reader sent again, its report taken in
- * and the reads run again, then marked; declined, marked with the decline.
+ * pass has reported on the topic (`firstReader`), the close coming round
+ * once more after it — a later close sends none yet (C); Claude's own
+ * reads (H); then the pass marked (K), but where it was skipped at this
+ * close. Refused there because the topic opened a question or replaced an
+ * answer since the latest pass was dispatched, another is offered (L):
+ * taken, the reader sent again, its report taken in, the close round once
+ * more and the reads run again, then marked; declined, marked with the
+ * decline.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {PassOpts} [opts]
  */
-function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, lost = 0, ended = 0, reading } = {}) {
+function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, lost = 0, ended = 0, reading, endsReading } = {}) {
   const scan = closeBegun(sim, wu, topic);
   logged(sim, wu, topic, 'The topic comes to its close.');
-  const skipped = !scan.incorporated.some((/** @type {{kind: string, reported: boolean}} */ { kind, reported }) => kind === 'closing-pass' && reported) && firstReader(sim, wu, topic, { lost, ended, reading });
+  const skipped = !scan.incorporated.some((/** @type {{kind: string, reported: boolean}} */ { kind, reported }) => kind === 'closing-pass' && reported) && firstReader(sim, wu, topic, { lost, ended, reading, endsReading });
   ownReads(sim, wu, topic, reads);
   if (skipped) return;
   const mark = ['checklist', 'done', 'decided', wu, topic, 'closing-pass'];
@@ -1355,7 +1441,8 @@ function decideTopic(sim, wu, topic, payload = { lines: [], candidates: [] }, op
  * is open, answered by its question; the topic's shape asked, talked
  * through and agreed, the person's decisions landing at one pause in one
  * call; each later message taken in at a break of its own, and its answer
- * at the next pause; the log written; then the close. Answers what the yes,
+ * at the next pause; the log written; then the person asks to close, what
+ * waits read first, and the close. Answers what the yes,
  * or the stage, answered.
  * @param {Sim} sim @param {string} wu @param {string} topic
  * @param {{question?: string, answer?: string, payload?: {lines: object[], candidates: object[]}}} [opts]
@@ -1383,6 +1470,7 @@ function discussed(sim, wu, topic, { question = `What does ${topic} cover, and h
     decide([takenIn(n)]);
   }
   logged(sim, wu, topic, `${question} ${answer}`);
+  askedToClose(sim, wu, topic);
   return decideTopic(sim, wu, topic, payload);
 }
 
@@ -2172,6 +2260,8 @@ const worlds = Object.freeze({
   }),
   /** An epic, SPEC_TO_BUILD_UNIT, through its spec to ready to build's pick in auto, its cut two phases (`twoPhaseEpic`), handed off into its build. */
   twoPhaseEpic: namedWorld('twoPhaseEpic', (sim) => twoPhaseEpic(sim, SPEC_TO_BUILD_UNIT)),
+  /** An epic, `notes`, its map of two topics, the note window and sync, each with its brief, approved: the discussion's scenarios start from it. */
+  notesMapped: namedWorld('notesMapped', (sim) => mappedEpic(sim, 'notes', ['note-window', 'sync'])),
 });
 
 // The verify setup the first task's builder records, its mutation tool
@@ -2446,5 +2536,5 @@ function finished(sim, wu, { closed = false } = {}) {
 module.exports = {
   Sim, worldFrom, worlds, readyForSim, shownRows, SPEC_TO_BUILD_UNIT, CUT_CLOSED_UNIT, sessionLog, handoffEntry, enterEntry, labEntry, specEntry, handoff, answerGate, typeAtGate, gatesAnswered, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, startUnit, mapTopics, roadmapMenu, pullFromRoadmap, decideTopic, discussed, askedOn,
   investigationCache, rootCaused, reported, validated, fixDirected, concluded, investigated, startMenu, startPick, continueUnit, continueInto, startRow, backToStart, startNew, startBare, startWith, arrive, send, mappedEpic, continueEpic, menuEntry, epicMenuAt, arriveAtEpicMenu, epicMenuLooked, epicRow, epicSetAside, epicPick, epicBuildPick, epicKey, literal, sendArgv, presenceRow, carryOn, triagePick, workTheSet, pickRoute, buildEntry, startPhase, writePhaseTasks, writeTasks, specReviewed, passTakenIn, passSurfaced, cutTheSpec, readyToBuild, specToBuild, intoTheBuild, briefOf, scratchCalls, deadReader, laidBeside, placeIn, landed, handoffBy, follow,
-  DECIDED_ITEMS, closingPass, payloadWritten, topicEntered, aBreak, earlierWork, callsShown, paused, perspectivesSent, experimentHanded, resultTakenIn, backlogged, postponedInTalk, leansTo, raisedInTalk, settledEach, affectedSettled, logged, PERSONS, CLAUDES, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
+  DECIDED_ITEMS, closingPass, payloadWritten, topicEntered, aBreak, askedToClose, notified, halfBack, earlierWork, callsShown, paused, perspectivesSent, experimentHanded, resultTakenIn, backlogged, postponedInTalk, leansTo, raisedInTalk, settledEach, affectedSettled, logged, PERSONS, CLAUDES, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
 };
