@@ -7,7 +7,10 @@
 // experiment and on to its specification; the question on the map an
 // experiment measures, and its report reaching the topic as a message once
 // that question closed, the close waiting on it while it is out, the
-// message taken in as any report is, a measured finding citing it; and
+// message taken in as any report is, a measured finding citing it; a
+// result reported on a question still open and not yet taken in, which the
+// handover puts to the person, the talk turning to it until a break takes
+// it in; and
 // the laboratory left for the menu landing on the start menu, never the
 // laboratory again. Each spawn is handed over as the discussion hands it —
 // its problem, the record, the log, then the spawn gate — and a result is
@@ -26,8 +29,9 @@ const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const {
-  Sim, sessionLog, continueUnit, startMenu, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, topicEntered, experimentHanded, resultTakenIn, settledEach, closingPass, payloadWritten, aBreak,
+  Sim, sessionLog, continueUnit, startMenu, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, topicEntered, experimentHanded, resultTakenIn, settledEach, closingPass, payloadWritten, aBreak, leansTo,
 } = require('./pipeline-world.cjs');
+const { leaningCall } = require('./ledger-world.cjs');
 
 /**
  * An experiment handed over on the feature's question `question`, and the
@@ -191,6 +195,40 @@ describe('pipeline simulation: experiments, in a feature', () => {
     const measured = resultTakenIn(sim, wu, wu, report);
     sim.run(['topic', 'answered', wu, wu, path.basename(sent, '.md'), '--entry', asked]);
     ledger(['decide', at, '--answers', asked, '--relies-on', measured], { ...person, text: 'No — 0.8 s holds it.', why: 'The report measured it.' });
+    intoTheSpec(sim, wu);
+  });
+
+  it('a reported result not yet taken in: the handover puts the question it measured to the person, always theirs while its result waits to be read, and they turn from it to hear it first; a break takes the result in, a measured finding citing it, they answer, the settling carries on, and the topic closes into its spec', async () => {
+    const wu = 'warm-start';
+    const at = `${wu}.discussion.${wu}`;
+    sim.run(['workunit', 'create', wu, 'feature', '--description', 'Warm launch time', '--session-log-file', sessionLog(sim, wu)]);
+    continueUnit(sim, wu);
+    topicEntered(sim, wu, wu);
+    const shape = askedOn(sim, wu, wu, 'What does warm launch cover?');
+    sim.run(['ledger', 'decide', at, '--answers', shape], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'A relaunch from memory.', why: 'The person said so.' }));
+
+    // The experiment, worked later in the laboratory's own conversation,
+    // reports on the question while it is still open.
+    const budget = askedOn(sim, wu, wu, 'What warm launch time do we hold to?');
+    const e1 = spawned(sim, wu, budget, 'warm-budget', 'l');
+    const lab = sim.session('lab');
+    lab.run(['enter', 'experiment', wu, wu, '--record', e1.made.id]);
+    for (const step of ['advance', 'approve', 'advance']) lab.run(['experiment', step, wu, wu, e1.made.id]);
+    lab.write(path.relative(sim.dir, path.join(e1.made.dir, 'report.md')), '# Report — E1\n\n## Results\n\nWarm launch lands at 0.3 s.\n');
+    lab.run(['experiment', 'conclude', wu, wu, e1.made.id, '--verdict', 'a third of a second holds']);
+
+    // Before a break takes the result in, the person hands the rest over:
+    // the question is raised, always theirs while its result waits to be
+    // read, and they turn from it to hear the result first, the settling
+    // stopping there. The break takes it in; they answer, and the settling
+    // carries on from the next point, none left, to the close.
+    const call = { ...leaningCall('Under half a second.', 'Under a second.'), question: 'What warm launch time do we hold to?' };
+    const first = await settledEach(sim, wu, wu, { handed: 'all', calls: { [budget]: call }, turnsFrom: budget });
+    assert.strictEqual(first.raised[budget].always, true, 'a question whose result waits to be taken in comes to the person, the handover landing nothing');
+    const { experiments: [{ report }] } = aBreak(sim, wu, wu);
+    resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
+    sim.run(['raise', 'answer', first.raised[budget].raise, '--pick', leansTo(first.raised[budget], call)], null, JSON.stringify({ why: 'The report measured it.' }));
+    await settledEach(sim, wu, wu, { handed: 'all', landed: first.landed });
     intoTheSpec(sim, wu);
   });
 });

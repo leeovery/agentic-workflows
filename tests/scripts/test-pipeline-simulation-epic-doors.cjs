@@ -23,11 +23,13 @@ const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const {
   Sim, topicEntered, mappedEpic, startUnit, handoff, follow, answerGate, askedOn, briefDraft, decideTopic, discussed, send, epicKey, epicMenuAt, epicPick,
-  epicSetAside, startMenu,
+  epicSetAside, startMenu, affectedSettled, aBreak, paused, callsShown, logged,
 } = require('./pipeline-world.cjs');
+const { leaningCall } = require('./ledger-world.cjs');
 const { screenOf } = require('./engine-harness.cjs');
 
 const CLAUDE = Object.freeze({ by: 'claude', who_moved_whom: 'none' });
+const PERSON = Object.freeze({ by: 'person', who_moved_whom: 'none' });
 
 describe('pipeline simulation: the epic menu\'s doors', () => {
   let sim;
@@ -93,7 +95,7 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
     topicEntered(sim, wu, 'alpha');
   });
 
-  it('18.S52, 10.2.6: a decided topic an answer it relied on, replaced since, holds waits first on the epic\'s menu; its door opens it, still decided, and once each such entry still holds it is decided again with no key', () => {
+  it('18.S52, 10.2.6: a decided topic an answer it relied on, replaced since, holds waits first on the epic\'s menu; its door opens it, still decided, and once each such entry still holds it is decided again with no key', async () => {
     const wu = 'relies';
     mappedEpic(sim, wu, ['alpha', 'beta']);
     topicEntered(sim, wu, 'beta');
@@ -111,13 +113,62 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
     const row = epicKey(sim, wu, 'alpha');
     assert.deepStrictEqual([row.key, row.recommended, row.head], ['1', true, '"Alpha": a decision it relies on changed']);
     follow(sim, answerGate(sim, 'epic menu', '--pick', row.key).next);
-    assert.match(topicEntered(sim, wu, 'alpha').data, /^stays decided: /m);
+    const { data, waiting: { affected } } = topicEntered(sim, wu, 'alpha');
+    assert.match(data, /^stays decided: /m);
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'completed', 'the topic stays decided');
 
-    sim.run(['ledger', 'hold', `${wu}.discussion.alpha`, '--entry', relying, '--after', replaced], null, JSON.stringify(CLAUDE));
+    // The opening settles each without asking whether to: Claude's still
+    // holds; the log brought up to date, the session hands back to the menu.
+    assert.strictEqual((await affectedSettled(sim, wu, 'alpha', affected, 'all', { [relying]: 'holds' })).result, 'taken');
+    logged(sim, wu, 'alpha', `${relying} still holds after ${replaced}.`);
     handoff(sim, `/ledger-continue-epic ${wu}`);
     assert.match(epicMenuAt(sim, wu), /^DECIDED\n {2}└─ Alpha$/m);
     sim.refuses(['handoff', 'topic', wu, 'alpha'], /^the topic "alpha" is decided — it reopens through a message sent to it, or through the epic menu's discovery row$/);
+  });
+
+  it('a decided topic stays decided through a turn-away: the opening\'s settling raises Claude\'s call that must change as its replacement, put to the person and answered, then puts the person\'s decision to them, and they turn from it; the talk takes their words, a later break holds theirs on their word, and with nothing waiting or open the session names the call replaced and hands back to the epic\'s menu, never to a close', async () => {
+    const wu = 'stays';
+    mappedEpic(sim, wu, ['alpha', 'beta']);
+    topicEntered(sim, wu, 'beta');
+    const homes = askedOn(sim, wu, 'beta', 'Does a space remember its notes?');
+    const homed = sim.run(['ledger', 'decide', `${wu}.discussion.beta`, '--answers', homes], null, JSON.stringify({ ...CLAUDE, text: 'It does.', why: 'Spaces remember.' })).id;
+    const alphaAt = `${wu}.discussion.alpha`;
+    const { ids: [opens, sorts] } = topicEntered(sim, wu, 'alpha', [{ ...CLAUDE, text: 'Where does a note open?' }, { ...PERSON, text: 'How are a space\'s notes sorted?' }]);
+    const relying = sim.run(['ledger', 'decide', alphaAt, '--answers', opens, '--relies-on', homed], null, JSON.stringify({ ...CLAUDE, text: 'In its space.', why: 'Spaces remember.' })).id;
+    const theirs = sim.run(['ledger', 'decide', alphaAt, '--answers', sorts, '--relies-on', homed], null, JSON.stringify({ ...PERSON, text: 'By when they were last opened.', why: 'The space remembers it.' })).id;
+    decideTopic(sim, wu, 'alpha');
+    topicEntered(sim, wu, 'beta');
+    sim.run(['ledger', 'replace', `${wu}.discussion.beta`, '--replaces', homed, '--reason', 'changed-mind'], null,
+      JSON.stringify({ by: 'person', drops: ['the old answer'], text: 'It does not.', why: 'The person wants it so.' }));
+
+    sim.handOver();
+    follow(sim, answerGate(sim, 'epic menu', '--pick', epicKey(sim, wu, 'alpha').key).next);
+    const { data, waiting: { affected } } = topicEntered(sim, wu, 'alpha');
+    assert.match(data, /^stays decided: /m);
+
+    // The opening settles each without asking whether to: Claude's, which
+    // must change, raised as its replacement, put to the person and
+    // answered; then the person's put to them, and they turn from it.
+    const call = { ...leaningCall('Where it was last open.', 'In the space it was made in.'), question: 'Where does a note open?' };
+    const opening = await affectedSettled(sim, wu, 'alpha', affected, 'all', { [relying]: { call }, [theirs]: 'turns' });
+    assert.deepStrictEqual([opening.result, opening.raised[relying].answered !== null], ['open', true], 'Claude\'s replacement answered, the person turned from their own decision put to them');
+
+    // The loop takes their words; at a lull, the pause and a break: the
+    // break carries their decision again, which they say stands.
+    paused(sim, wu, 'alpha', { shape: true });
+    const { result } = await affectedSettled(sim, wu, 'alpha', aBreak(sim, wu, 'alpha').affected, 'one', { [theirs]: 'stands' });
+    assert.strictEqual(result, 'taken');
+
+    // At the next lull nothing waits and nothing is open: the session names
+    // the call replaced, brings the log up to date, and hands back to the
+    // epic's menu.
+    paused(sim, wu, 'alpha', { shape: true });
+    assert.deepStrictEqual(aBreak(sim, wu, 'alpha').affected, [], 'nothing waits');
+    logged(sim, wu, 'alpha', `${relying} replaced; ${theirs} stands.`);
+    callsShown(sim, wu, 'alpha', [{ id: relying }]);
+    handoff(sim, `/ledger-continue-epic ${wu}`);
+    assert.match(epicMenuAt(sim, wu), /^DECIDED\n {2}└─ Alpha$/m);
+    assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'completed', 'the topic stays decided');
   });
 
   it('18.S56: a feature cancelled inside its own session is confirmed, cancelled as manage cancels it, and the session carries on with no menu drawn unasked', () => {
