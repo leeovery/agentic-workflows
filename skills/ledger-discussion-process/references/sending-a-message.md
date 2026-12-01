@@ -26,81 +26,19 @@ Say which topic it belongs to and why, and that you would send it there; where t
 
 Say so, and offer to add it to the epic's map as a topic of its own, with its brief.
 
-**STOP.** Wait for the person's answer.
-
-**If they say yes:**
-
-→ Proceed to **D. A New Topic**.
-
-**If they put it off for later:**
-
-Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
-
-→ On return, return to caller.
-
-**If they keep it here:**
-
-It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
-
-→ Return to caller.
-
-**Otherwise:**
-
-Their words turned to something else: it stays here as work no topic owns, noted in the log for the close's payload, and the talk takes what they said. `result` is `open`.
-
-→ Return to caller.
+→ Proceed to **C. Their Word on Work No Topic Owns**.
 
 #### If the unit is a single topic and the point needs decisions of its own
 
 Say so, and offer to make the work an epic, so the point can be a topic of its own.
 
-**STOP.** Wait for the person's answer.
-
-**If they say yes:**
-
-→ Proceed to **C. The Pivot**.
-
-**If they put it off for later:**
-
-Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
-
-→ On return, return to caller.
-
-**If they keep it here:**
-
-It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
-
-→ Return to caller.
-
-**Otherwise:**
-
-Their words turned to something else: it stays here as work no topic owns, noted in the log for the close's payload, and the talk takes what they said. `result` is `open`.
-
-→ Return to caller.
+→ Proceed to **C. Their Word on Work No Topic Owns**.
 
 #### Otherwise
 
 Work no topic owns, needing no decisions of its own here: say plainly where it goes, put off for later on the roadmap or in the inbox, or kept for the close to put to the person as a candidate.
 
-**STOP.** Wait for the person's answer.
-
-**If they put it off for later:**
-
-Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
-
-→ On return, return to caller.
-
-**If they keep it here:**
-
-It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
-
-→ Return to caller.
-
-**Otherwise:**
-
-Their words turned to something else: it stays here as work no topic owns, noted in the log for the close's payload, and the talk takes what they said. `result` is `open`.
-
-→ Return to caller.
+→ Proceed to **C. Their Word on Work No Topic Owns**.
 
 ## B. Their Word
 
@@ -108,7 +46,7 @@ Their words turned to something else: it stays here as work no topic owns, noted
 
 **If they say to send it:**
 
-→ Proceed to **E. The Message**.
+→ Proceed to **F. The Message**.
 
 **If they keep it here, or let it go:**
 
@@ -122,7 +60,37 @@ Their words turned to something else: the point stays where it was, and the talk
 
 → Return to caller.
 
-## C. The Pivot
+## C. Their Word on Work No Topic Owns
+
+**STOP.** Wait for the person's answer.
+
+**If they say yes to a topic of its own:**
+
+→ Proceed to **E. A New Topic**.
+
+**If they say yes to making the work an epic:**
+
+→ Proceed to **D. The Pivot**.
+
+**If they put it off for later:**
+
+Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
+
+→ On return, return to caller.
+
+**If they keep it here:**
+
+It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words turned to something else: it stays here as work no topic owns, noted in the log for the close's payload, and the talk takes what they said. `result` is `open`.
+
+→ Return to caller.
+
+## D. The Pivot
 
 The work is made an epic first, so the point can be a topic of its own.
 
@@ -130,9 +98,9 @@ Load **[pivot-to-epic.md](../../ledger-shared/references/pivot-to-epic.md)** wit
 
 It is an epic from here: `work_type` is `epic`.
 
-→ Proceed to **D. A New Topic**.
+→ Proceed to **E. A New Topic**.
 
-## D. A New Topic
+## E. A New Topic
 
 The point is a new topic on the epic's map, `{new_topic}`. Draft its brief at `.ledger/.cache/{work_unit}/discussion/{topic}/brief-{new_topic}.md`: what the point is, where it came up, why it matters, and its open questions. Then add it:
 
@@ -146,13 +114,13 @@ Its brief holds the point, and the conversation carries on in this topic.
 
 It goes there with a message, `{target}` the new topic.
 
-→ Proceed to **E. The Message**.
+→ Proceed to **F. The Message**.
 
 #### Otherwise
 
 → Return to caller.
 
-## E. The Message
+## F. The Message
 
 The target is named as the map names it, never a part of one.
 
@@ -165,9 +133,9 @@ Write the message to `.ledger/.cache/{work_unit}/discussion/{topic}/message-{slu
 node .claude/skills/ledger-engine/scripts/engine.cjs topic send {work_unit} {target} --from {topic} --content .ledger/.cache/{work_unit}/discussion/{topic}/message-{slug}.md --slug {slug}
 ```
 
-→ Proceed to **F. Move Its Questions**.
+→ Proceed to **G. Move Its Questions**.
 
-## F. Move Its Questions
+## G. Move Its Questions
 
 #### If the message names a question of this topic's
 
@@ -179,13 +147,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger move {work_unit}.dis
 JSON
 ```
 
-→ Proceed to **G. The Report**.
+→ Proceed to **H. The Report**.
 
 #### Otherwise
 
-→ Proceed to **G. The Report**.
+→ Proceed to **H. The Report**.
 
-## G. The Report
+## H. The Report
 
 Draw the report from the path the send answered, its `message_path`:
 
