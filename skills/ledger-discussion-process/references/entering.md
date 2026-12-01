@@ -85,15 +85,15 @@ It is closed quietly: a later review, or the close, sends another.
 
 → Return to **C. What Was Lost**.
 
-**If it is one half of a perspective pair whose other half is still out:**
+**If it is one half of a perspective pair:**
 
-It is said when the other reports.
+The synthesis reads the pair whole, and this one never will be: close the other half too, `agent incorporate {work_unit} discussion {topic} {other_half}`, unread where it left a report. The opening names the pair in a line, never a half's report apart, and offers it again.
 
 → Return to **C. What Was Lost**.
 
 **Otherwise:**
 
-A deep dive, a synthesis, or a perspective pair with both halves lost: the opening names it in a line, and offers it again.
+A deep dive or a synthesis: the opening names it in a line, and offers it again.
 
 → Return to **C. What Was Lost**.
 

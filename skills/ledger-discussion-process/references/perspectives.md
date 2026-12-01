@@ -30,7 +30,7 @@ No half of the pair is still running. The perspectives feed the synthesis, never
 
 #### If one of the pair was lost
 
-It closed without a report: it ended without one, or went with the session that dispatched it. The synthesis has no whole pair to read: close the other, `agent incorporate {work_unit} discussion {topic} {agent}`, say in a line that one side was lost, and offer the perspectives again.
+It ended without a report, and the synthesis has no whole pair to read: close the other, `agent incorporate {work_unit} discussion {topic} {agent}`, say in a line that one side was lost, and offer the perspectives again.
 
 → Return to caller.
 
