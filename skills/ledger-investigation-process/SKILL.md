@@ -39,8 +39,6 @@ Then open the conversation; never stop in silence once you have read. The openin
 
 ## The Hunt
 
-A call, or a fact only the person holds, its place and flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
-
 The rigour holds — the symptoms, then the code, and the root cause settled before any fix is set out. Within it the work is yours to order.
 
 ### Symptoms
@@ -71,11 +69,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render investigation-check-
 
 ### What Only the Person Can Say
 
-Each is a question on the map, saying what was tried and why it blocks the trace:
-- a fact only the person holds — whether a behaviour is intended, the environment, a reproduction that fails here — goes to `raise --fact`;
-- what the product should do is a call, and goes to `raise`.
+Each is a question on the map, saying what was tried and why it blocks the trace, `{id}` the question, then raised:
+- a fact only the person holds — whether a behaviour is intended, the environment, a reproduction that fails here: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--answers {id} --fact`, put = `screen`, and follow its instructions as written.
+- what the product should do, a call: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--answers {id}`, put = `screen`, and follow its instructions as written.
 
-Whether anything may run against a live server is a call of the person's, every time and before it runs. It is a permission for the hunt, never a rule the fix keeps: ask it at the investigation's own level, `{work_unit}.investigation`, through `raise` marked `--always live-server`. The project's verify setup, where it has one, holds how to run the product safely.
+Whether anything may run against a live server is a call of the person's, every time and before it runs. It is a permission for the hunt, never a rule the fix keeps: ask it at the investigation's own level, its question `ledger ask {work_unit}.investigation`, marked to always ask: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.investigation`, flags = `--answers {id} --always live-server`, put = `screen`, and follow its instructions as written.
+
+The project's verify setup, where it has one, holds how to run the product safely.
 
 ### The Root Cause
 
@@ -94,7 +94,7 @@ It runs in the background while the work goes on: the step back, while the root 
 
 When a report lands, `agent scan {work_unit} investigation {work_unit}` lists it. Read it, then record its findings by the ids its headings carry — `agent ack {work_unit} investigation {work_unit} {id} --findings {F1,F2}`, or `--clean` where it found none. Check each against the code. One that holds lands as your finding, then is marked taken, `agent surface {work_unit} investigation {work_unit} {id} {finding}`:
 - one that breaks the root cause: the root cause is replaced for it, `--cause` the finding, and logged again;
-- one that changes what the fix does for the person reaches them as a product question: `raise` replacing the fix, `--cause` the finding, then surfaced as that replacement, `--replaces {fix} --reason new-fact`;
+- one that changes what the fix does for the person reaches them as a product question, its raise replacing the fix: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--replaces {fix} --reason new-fact --cause {finding}`, put = `screen`, and follow its instructions as written. Then it is surfaced as that replacement, `--replaces {fix} --reason new-fact`;
 - one that puts to the person what the product should do, before any fix stands: asked and raised as **What Only the Person Can Say** says, then surfaced as that question, `--question {question}`;
 - any other stands as a finding of the hunt.
 
@@ -106,13 +106,13 @@ Before setting out fix options, step back from the bug. Was the implementation w
 
 ### The Fix Direction
 
-The fix is a question on the map, set out through `raise`, its call holding besides `"stepped_back"`, a line for each thing the step back found. Each row is a way to fix it, said as what the person would notice. Where the cause sits in the design or the area keeps breaking, it carries one row more: rework the area as a feature. Where the root cause is a design problem, each raise of the fix direction is marked `--always design-problem`. The direction says what the fix does, never how it is written — that is the spec's.
+The fix is a question on the map, `{id}`, set out through a raise, its call holding besides `"stepped_back"`, a line for each thing the step back found. Each row is a way to fix it, said as what the person would notice. Where the cause sits in the design or the area keeps breaking, it carries one row more: rework the area as a feature. Where the root cause is a design problem, each raise of the fix direction is marked `--always design-problem`. The direction says what the fix does, never how it is written — that is the spec's. Raise it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--answers {id} [--always design-problem]`, put = `screen`, and follow its instructions as written.
 
 Once the fix is decided, log the fix direction (`investigation-log fix-direction`); then dispatch the fix's validation. Reworking the area as a feature, decided, dispatches no validation: go on to **Reworking It as a Feature**.
 
 ### Mail
 
-Messages wait in `topic mailbox {work_unit} {work_unit}`, which nothing announces: a message is what was found elsewhere for this investigation to settle. Put the question it raises on the map, asked with its id from before where the message carries a point from before, then remove the message: `topic answered {work_unit} {work_unit} {NNN-slug} --entry {question}`.
+Messages wait in `topic mailbox {work_unit} {work_unit}`: a message is what was found elsewhere for this investigation to settle. Put the question it raises on the map, asked with its id from before where the message carries a point from before, then remove the message: `topic answered {work_unit} {work_unit} {NNN-slug} --entry {question}`.
 
 ### The Log
 
@@ -132,7 +132,7 @@ Content is one JSON object on stdin; `{place}` is `{work_unit}.investigation.{wo
 - A question → `ledger ask {place}`, `{"text", "by": "person|claude", "who_moved_whom": "none"}`, adding `"from_before": "{id}"` for a point from before.
 - A finding → `ledger find {place} [--relies-on {id} …]`, adding `"how"`, `"known"`, and `"command"` and `"result"` where exploratory.
 - A decision → `ledger decide {place} --answers {id} [--relies-on {id} …]`, `{"text", "why", "rules_out", "by", "who_moved_whom": "none"}`; a changed one → `ledger replace {place} --replaces {id} --reason {reason:[new-fact|changed-mind|was-wrong]} [--cause {id}]`, the content of the kind it replaces with `"drops"`, a line for each part of the old it drops.
-- A call → `raise {place} --answers {id}`; a fix a validation changes for the person → `raise {place} --replaces {id} --reason new-fact --cause {id}`; a fix settled afresh once the person keeps shaping → `raise {place} --replaces {id} --reason changed-mind`; each of the fix direction's adding `--always design-problem` where the root cause is a design problem; a fact only the person holds → `raise {place} --answers {id} --fact`; a run against a live server → `ledger ask {work_unit}.investigation`, then `raise {work_unit}.investigation --answers {id} --always live-server`.
+- A call, a fact only the person holds, a run against a live server → raised as **What Only the Person Can Say** says; the fix → **The Fix Direction**; a fix a validation changes for the person → **Validations**; a fix settled afresh once the person keeps shaping → **Reworking It as a Feature**.
 - The topic as it stands → `ledger record|map {work_unit} {work_unit}`.
 - A validation's agent → `agent dispatch`, then `brief root-cause-validation|fix-validation`, then the Agent call; its report → `agent scan|ack|surface|incorporate`; a finding that reached the person → `agent surface {work_unit} investigation {work_unit} {id} {finding} --replaces {fix} --reason new-fact`, or `--question {question}`.
 - Earlier work → `knowledge query "{term}" …`.
@@ -189,4 +189,6 @@ node .claude/skills/ledger-engine/scripts/engine.cjs workunit move {work_unit} -
 
 A refusal names what to fix. At the gate, follow the `next` of what the answer ran: the handoff into the feature's discussion.
 
-The person keeping shaping at start this work, the bugfix staying one, settles the fix afresh: replace the fix through `raise --replaces {fix} --reason changed-mind`, its call holding what the step back found again, then carry on as **The Fix Direction** says once it is decided.
+The person keeping shaping at start this work, the bugfix staying one, settles the fix afresh: its replacement is raised, its call holding what the step back found again: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--replaces {fix} --reason changed-mind [--always design-problem]`, put = `screen`, and follow its instructions as written.
+
+Once it is decided, carry on as **The Fix Direction** says.

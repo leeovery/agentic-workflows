@@ -6,8 +6,6 @@
 
 Each task goes from ready to done: started, built by its builder in a worktree of its own, reviewed whole by the reviewers you chose for it until a round passes, its nits fixed by you, its account taken, then landed into its phase's stack. The loop takes on as many tasks as can run, and runs until every task of phase {N} is done or closed. A quick-fix's tasks differ where **A Quick-Fix's Tasks** says. Its calls and questions land at `{work_unit}.{place}`, the place the caller names: the build's, `implementation`, or the review phase's for its fix tasks.
 
-A call, or a question for the person, met in a task, its flags as **[outside-the-plan.md](outside-the-plan.md)** gives them: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
-
 ## Taking Tasks
 
 `task ready {work_unit} {N}` answers what can start. Tasks that share no files run side by side, each in its own worktree; work on a shared file runs one task at a time. Start each task you take, `task start {work_unit} {task}`. A refusal says why the task cannot start yet, and it waits.
@@ -38,7 +36,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs brief builder {work_unit} {
 
 Every later message to the task's builder goes to the id its Agent call answered, by SendMessage of a pointer `brief` issued — the id held in the entry's `in flight` after a compaction. A builder is never replaced while its task is in flight here. An agent this conversation holds no id for, one an earlier conversation dispatched, is sent nothing: its brief goes in an Agent call of its own, as **The Builder** and **The Reviewers** make them.
 
-When it reports, land what it lists first. Each call — a way it took that the record left open — goes on the ledger for its task, `ledger ask {work_unit}.{place} --task {task}`, then `raise {work_unit}.{place} --answers {question_id} --parks {task}`, its way your lean. Each question it lists goes the same way. Each note goes into the notes for later, `task note {work_unit} --file {note}`, written to `.ledger/.cache/{work_unit}/build/note.md`. Then go on by its status:
+When it reports, land what it lists first. Each call — a way it took that the record left open — goes on the ledger for its task, `ledger ask {work_unit}.{place} --task {task}`, then is raised for the task, its way your lean: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.{place}`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
+
+Each question it lists goes the same way. Each note goes into the notes for later, `task note {work_unit} --file {note}`, written to `.ledger/.cache/{work_unit}/build/note.md`. Then go on by its status:
 - **Built**, or **fixed** — its reviewers read it (**The Reviewers**).
 - **Stopped** — **A Builder That Stops**.
 - **Accounted** — its account is written (**Landing**).

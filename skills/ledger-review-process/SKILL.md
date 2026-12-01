@@ -46,8 +46,6 @@ Each ends by entering again, whose DATA says what comes next.
 
 ## The Round
 
-A question for the person, its flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.review`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
-
 Each move once the one before it holds:
 1. **The readers.** For each area `reads` names, its pair: `brief review-area {work_unit} --area {n} --base {base} --letter {letter:[a|b]}`, once for each letter; and where it names the test surface, its one reader: `brief test-surface {work_unit} --base {base}`. `{n}` is the area's number, `{base}` the entry's `base`. A report the entry names `report in` is in already, and its reader is not briefed again. Make the Agent call with the agent and the pointer each brief answers. The round waits for every report.
 2. **The findings.** Each report is whole in its file; the agent's final message holds only its nits, its notes for later and its verdict. Every item of every report is answered by exactly one finding, and each finding lands somewhere:
@@ -69,7 +67,7 @@ Each move once the one before it holds:
 
 ### A Round That Fails Again
 
-A round that fails on findings its fix tasks already addressed is yours to settle, as a stuck task is: judge what is wrong and settle it. Where the fix missed, a new fix task carries what it missed, and its finding's text says so: the earlier round's fix missed it, and what the new task carries. Where the findings were fixed in an earlier round or are rightly dropped, the round makes no fix task and its `settled` says how. No count stops the rounds, and settling one stops for the person only where the answer needs them: a question to them goes through `raise` (**The Person**).
+A round that fails on findings its fix tasks already addressed is yours to settle, as a stuck task is: judge what is wrong and settle it. Where the fix missed, a new fix task carries what it missed, and its finding's text says so: the earlier round's fix missed it, and what the new task carries. Where the findings were fixed in an earlier round or are rightly dropped, the round makes no fix task and its `settled` says how. No count stops the rounds, and settling one stops for the person only where the answer needs them: a question to them is raised (**The Person**).
 
 ### The Working Tree
 
@@ -111,7 +109,9 @@ Once a round's fix tasks are done, the next round reads again, whole, every area
 
 ## The Person
 
-Every question for the person goes through `raise`, at the review's place: one asked in plain prose is a slip. One that waits — raised in a round, as one is settled, or for a fix task — is never a gate. Load **[waiting-on-the-person.md](../ledger-implementation-process/references/waiting-on-the-person.md)** and follow its instructions as written.
+Every question for the person is raised, at the review's place: one asked in plain prose is a slip. Its question goes on the ledger first, `ledger ask {work_unit}.review`, with `--task {task}` where it was met in a fix task; then raise it, `--parks {task}` naming that task: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.review`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+Where `result` is `waiting` — raised in a round, as one is settled, or for a fix task — the question is never a gate. Load **[waiting-on-the-person.md](../ledger-implementation-process/references/waiting-on-the-person.md)** and follow its instructions as written.
 
 ## Doors
 
@@ -123,8 +123,8 @@ Every question for the person goes through `raise`, at the review's place: one a
 - The tree changed → `render review-tree {work_unit}`, its rows running `review restore-tree` or `review accept-tree {work_unit}`.
 - The builders' notes → `review notes {work_unit} --file {path}`, its file `{findings}`, each finding as the round's.
 - The round → `review reads|round|accept-tree {work_unit}`, the round's file `{can_now, findings, settled?}`: `can_now`, each line of what the person can now do that they could not; each finding's `area` by its name, `tests` for the test surface, `scope` `in` or `out`, `call`, `text` and `from`, the report items it answers as `{report}#{n}`, a note for later as `{report}#n{k}`, a builder's note as `notes#{k}`, a bugfix's reproducing test passing on the unfixed code again as `unfixed#1`, then where it landed — `fix` its task, `inbox` the item filed, or `drop` why — and `ledger`, your call's id, where you made one; `settled`, how a round that makes no fix task was settled. Its report → `render review-report {work_unit} [--round {r}]`.
-- A question for the person → `ledger ask {work_unit}.review [--task {task}]`, then `raise {work_unit}.review --answers {question_id} [--parks {task}]`.
-- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer `raise answer {id} …`.
+- A question for the person → raised as **The Person** says.
+- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer taken as **Ready to Discuss a Question** says.
 - An inbox item the work resolved → `inbox close {work_unit} {path} …`.
 - An inbox item closed wrongly, asked back → `inbox restore {path}`, its archived path, which answers its receipt.
 - The close → `checklist show|done|skip|close finish {work_unit}`, then `render finish {work_unit}`, whose yes runs `finish yes`.

@@ -55,9 +55,11 @@ No task ready with a phase still to start means that phase starts next.
 
 ### The Person
 
-A call, or a question for the person, its flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
+A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where it was met in a task. Then raise it, `--parks {task}` naming that task: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
-Every question for the person goes through `raise`: one asked in plain prose is a slip. A waiting question is never a gate, and the build never goes back to a menu for one.
+A decision that must change is raised as its replacement, `--parks {task}` naming a task that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written. Where it landed or was answered, `ledger affected {work_unit}` lists what relied on it: confirm each entry that still holds, `ledger hold`, or replace it.
+
+Every question for the person goes through a raise: one asked in plain prose is a slip. Where `result` is `waiting`, the question waits on the person: a waiting question is never a gate, and the build never goes back to a menu for one.
 
 ### The Build Log
 
@@ -77,8 +79,8 @@ Append to the build's log, `.ledger/{work_unit}/build/log.md`, as the work goes:
 - A bugfix's reproducing test on the unfixed code, once task 1.1's account is taken → `verify run {work_unit} {scenario} --unfixed --test "{command}"`.
 - A task landing → `task account {work_unit} {task}`, `render task-landed {work_unit} {task}`, `render step-gate {work_unit} {task}`, then `land open|chain {work_unit} {task}` and `task done {work_unit} {task}`; a task given up → `task close {work_unit} {task} --reason "{reason}"`; the phase's mutation run, the `next` of either ending its last task once its notes are consolidated, or named by `brief phase-review`'s refusal → `verify mutants {work_unit} {N}`.
 - A phase's merge → `render phase-merge-gate {work_unit} {N}`, `land phase {work_unit} {N}`; its close → `checklist show|close phase-close {work_unit} {N}`.
-- A call or a question → `ledger ask {work_unit}.implementation [--task {task}]`, then `raise {work_unit}.implementation --answers {question_id} [--parks {task}]`; a decision that must change → `raise {work_unit}.implementation --replaces {decision_id} --reason {reason} [--parks {task}]`; what relied on it → `ledger affected {work_unit}`, `ledger hold`.
-- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer `raise answer {id} …`.
+- A call or a question, and a decision that must change → raised as **The Person** says; what relied on a replaced decision → `ledger affected {work_unit}`, `ledger hold`.
+- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer taken as **Ready to Discuss a Question** says.
 - The work leaving → `render cancel-gate {work_unit}`, whose `next` runs `workunit cancel`, which answers its receipt.
 - A gate's answer → `gate "{name}" --pick {key}`, or `--typed {key}` for a typed row such as a Comment.
 

@@ -1146,7 +1146,8 @@ function checkBackToStartLoads(files, menus = BACK_TO_START_MENUS) {
 // and where it loads raising-a-call.md with its parameters or into one of its
 // sections, the load being the raise it makes there.
 // Each file of a skill's prose that raises loads raising-a-call.md itself, its
-// load no later than its first raise, or is loaded only from files that have
+// load no later than its first raise — but a queued question's draw, which
+// the load after it answers — or is loaded only from files that have
 // it loaded ahead of their load of the file, or through their own callers; a
 // shared reference that raises loads it itself. The load comes at the point a
 // call comes up, never under a skill's `## Instructions`, which holds the
@@ -1179,9 +1180,16 @@ function isSkillProse(file) {
   return /\/skills\/[^/]+\/(?:SKILL\.md|references\/.+\.md)$/.test(posix(file));
 }
 
+const QUEUE_DRAW = /`raise draw\b|engine\.cjs raise draw\b/;
+
 /** The line of a file's first raise draw, or 0 where it draws none. @param {string} file */
 function firstRaiseLine(file) {
   return readLines(file).findIndex((line) => RAISE_DRAW.test(line) || RAISING_LOAD.test(line)) + 1;
+}
+
+/** The line of a file's first raise but a queued question's draw, which the load after it answers; or 0. @param {string} file */
+function firstUnansweredRaiseLine(file) {
+  return readLines(file).findIndex((line) => ((RAISE_DRAW.test(line) && !QUEUE_DRAW.test(line)) || RAISING_LOAD.test(line))) + 1;
 }
 
 /**
@@ -1255,7 +1263,8 @@ function checkAskRuleLoad(corpus, raising = RAISING_SKILLS) {
       continue;
     }
     const own = loadsAsk.get(file);
-    if (own !== undefined && own > firstRaiseLine(file)) {
+    const ahead = firstUnansweredRaiseLine(file);
+    if (own !== undefined && ahead > 0 && own > ahead) {
       out.push({ file, line: own, message: 'raising-a-call.md loads after the file\'s first raise — load it no later than the first raise, draw or answer' });
     }
     if (own !== undefined || (!shared && covered(file, new Set()))) continue;
@@ -2352,7 +2361,7 @@ test('check 28 (Bash grants carry a wildcard) — catches a bare grant inline or
   });
 });
 
-test('check 40 (raising-a-call.md\'s load) — catches a file that raises with raising-a-call.md loaded neither by itself nor by every file loading it, a caller whose load comes only after its load of the file, a cycle under a caller without it in either order, a file that draws, answers or shows a raise as one that raises, a file whose own load comes after its first raise, a shared reference that raises without its own load, a skill CONVENTIONS does not name as raising carrying it, with its parameters or none, or naming a raise, a shared reference that never raises loading it, and a load under Instructions; permits the start skill\'s migration directive answering raises with no load, a load at the point of a call in the backbone, a load ahead of the file\'s, a reference loaded only from files that have it, at any depth, a cycle under a caller with it, a file loading it itself, a skill naming only the verbs that queue a raise or set it aside, a shared reference that raises loading it, one whose raise is its load of it with its parameters, a load in a phase CONVENTIONS names, a migration\'s directive, and fenced content', () => {
+test('check 40 (raising-a-call.md\'s load) — catches a file that raises with raising-a-call.md loaded neither by itself nor by every file loading it, a caller whose load comes only after its load of the file, a cycle under a caller without it in either order, a file that draws, answers or shows a raise as one that raises, a file whose own load comes after its first raise, a shared reference that raises without its own load, a skill CONVENTIONS does not name as raising carrying it, with its parameters or none, or naming a raise, a shared reference that never raises loading it, and a load under Instructions; permits the start skill\'s migration directive answering raises with no load, a load at the point of a call in the backbone, a load ahead of the file\'s, a reference loaded only from files that have it, at any depth, a cycle under a caller with it, a file loading it itself, a skill naming only the verbs that queue a raise or set it aside, a shared reference that raises loading it, one whose raise is its load of it with its parameters, a load in a phase CONVENTIONS names, a queued question\'s draw answered by the load after it, a migration\'s directive, and fenced content', () => {
   withTemp((dir) => {
     const FRAMEWORK = 'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.';
     const ASK = 'Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.';
@@ -2406,8 +2415,10 @@ test('check 40 (raising-a-call.md\'s load) — catches a file that raises with r
     const answering = write(dir, 'skills/ledger-h-process/SKILL.md', [...backbone(), 'Its answer → `raise answer {id} --pick {n}`, then `raise show {id}`.', ''].join('\n'));
     const drawing = write(dir, 'skills/ledger-h-process/references/waiting.md', '# Waiting\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs raise draw {work_unit} Q{n}\n```\n');
     const lateLoad = write(dir, 'skills/ledger-h-process/references/late.md', `# Late\n\n${RAISE}\n\n${DEEP_ASK}\n`);
-    const drawn = checkAskRuleLoad([answering, drawing, lateLoad], RAISING);
-    assert.deepStrictEqual(drawn.map((x) => [rel(x.file).split(path.sep).slice(-1)[0], x.line]), [['SKILL.md', 8], ['waiting.md', 4], ['late.md', 5]], `an answer, a draw and a late load are caught at their lines, got ${report(drawn)}`);
+    // A queued question's draw is answered by the load after it, entering at its answer.
+    const answeredDraw = write(dir, 'skills/ledger-h-process/references/answered.md', `# Answered\n\n\`\`\`bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs raise draw {work_unit} Q{n}\n\`\`\`\n\nIts answer: ${DEEP_ASK.replace('Load', 'load').replace(' and follow', ' from **D. Their Answer**, with id = \`{raise}\`, and follow')}\n`);
+    const drawn = checkAskRuleLoad([answering, drawing, lateLoad, answeredDraw], RAISING);
+    assert.deepStrictEqual(drawn.map((x) => [rel(x.file).split(path.sep).slice(-1)[0], x.line]), [['SKILL.md', 8], ['waiting.md', 4], ['late.md', 5]], `an answer, a draw and a late load are caught at their lines, and a draw answered by the load after it is not, got ${report(drawn)}`);
     assert.match(drawn[2].message, /^raising-a-call\.md loads after the file's first raise — load it no later than the first raise, draw or answer$/);
 
     // The start skill's migration directive answers the raises its directive draws with no load of the ask rule, and is passed by.

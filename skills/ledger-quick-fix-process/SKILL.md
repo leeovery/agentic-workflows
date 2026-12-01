@@ -71,9 +71,11 @@ A refusal names the way on.
 
 ### The Person
 
-A call, or a question for the person, its flags as its door under **Doors** gives them: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `{flags}`, put = `screen`, and follow its instructions as written.
+A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where a fix's builder met it. Then raise it, `--parks {task}` naming that fix: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
-Every question for the person goes through `raise`: one asked in plain prose is a slip. One you raise in this conversation is drawn here, and parks nothing. One a fix's builder asks parks its fix, as the task loop says, and waits on the person; the other fixes carry on.
+A decision that must change is raised as its replacement, `--parks {task}` naming a fix that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written. Where it landed or was answered, `ledger affected {work_unit}` lists what relied on it: confirm each entry that still holds, `ledger hold`, or replace it.
+
+Every question for the person goes through a raise: one asked in plain prose is a slip. One you raise in this conversation is drawn here, and parks nothing. One a fix's builder asks parks its fix, as the task loop says: its `result` is `waiting`, and it waits on the person; the other fixes carry on.
 
 ### The Build Log
 
@@ -90,8 +92,8 @@ Append to the build's log, `.ledger/{work_unit}/build/log.md`, as the work goes:
 - A fix's short record → `quick-fix record {work_unit} {task} --file {record}`.
 - A note for later → `task note {work_unit} --file {note}`; the notes answered at the close → `quick-fix notes {work_unit} --file {path}` (**Closing**).
 - Your call on a note → `ledger ask {work_unit}.implementation`, `{"text", "by": "claude", "who_moved_whom": "none"}`; then `ledger decide {work_unit}.implementation --answers {question_id}`, `{"text", "why", "by": "claude", "who_moved_whom": "none"}`; a note filed → `inbox file {work_unit} --file {item}`, `{"kind", "text", "call"}`: its kind `idea`, `bug` or `quick-fix`, its text opening on its `# Title`, its call your decision's id.
-- A call or a question → `ledger ask {work_unit}.implementation [--task {task}]`, then `raise {work_unit}.implementation --answers {question_id} [--parks {task}]`; a decision that must change → `raise {work_unit}.implementation --replaces {decision_id} --reason {reason} [--parks {task}]`; what relied on it → `ledger affected {work_unit}`, `ledger hold`.
-- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer `raise answer {id} …`.
+- A call or a question, and a decision that must change → raised as **The Person** says; what relied on a replaced decision → `ledger affected {work_unit}`, `ledger hold`.
+- A question waiting → `raise waiting|draw|aside {work_unit} …`, its answer taken as **Ready to Discuss a Question** says.
 - Earlier work → `knowledge query "{term}" …`.
 - An inbox item the work resolved → `inbox close {work_unit} {path} …`.
 - An inbox item closed wrongly, asked back → `inbox restore {path}`, its archived path, which answers its receipt.

@@ -30,6 +30,12 @@ Either could be right, the decision looks right and the later code wrong, or the
 
 Load **[raising-a-call.md](raising-a-call.md)** with place = `{place}`, flags = `--replaces {decision} --reason new-fact --cause {finding} --always built-otherwise [--parks {task}]`, put = `{put}`, and follow its instructions as written.
 
-The person's keep holds the decision, and the build changes the code to match. The work that changes it then replaces the finding with what the code does, `ledger replace {place} --replaces {finding} --reason was-wrong --relies-on {decision} [--task {task}]`, `{"drops": ["{what the finding said}"], "text", "how", "known": "read", "by": "claude", "who_moved_whom": "none"}`.
+**If `result` is `answered` and the person picked the keep row:**
+
+Their keep holds the decision, and the build changes the code to match. The work that changes it then replaces the finding with what the code does, `ledger replace {place} --replaces {finding} --reason was-wrong --relies-on {decision} [--task {task}]`, `{"drops": ["{what the finding said}"], "text", "how", "known": "read", "by": "claude", "who_moved_whom": "none"}`.
+
+→ Return to caller.
+
+**Otherwise:**
 
 → Return to caller.
