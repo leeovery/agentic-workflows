@@ -2,8 +2,9 @@
 
 // ---------------------------------------------------------------------------
 // The pipeline simulation's epic topic lifecycle: a topic cancelled before
-// and after its discussion starts; and the holds a cancel, a postpone or a
-// reactivate releases, or leaves standing. A topic postponed to the roadmap and pulled back is
+// and after its discussion starts; a topic postponed inside its own session
+// on a new horizon; and the holds a cancel, a postpone or a reactivate
+// releases, or leaves standing. A topic postponed to the roadmap and pulled back is
 // test-pipeline-simulation-epic-postpone.cjs.
 //
 // Layer: simulation. World: the project every scenario starts from
@@ -17,7 +18,7 @@ require('./hermetic-env.cjs');
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const {
-  Sim, topicEntered, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, decideTopic, experimentHanded, answerGate,
+  Sim, topicEntered, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, decideTopic, experimentHanded, answerGate, postponedInTalk,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic-topics', () => {
@@ -150,14 +151,18 @@ describe('pipeline simulation: epic-topics', () => {
     assert.match(arriveAtEpicMenu(sim, wu, taken.next), /^SET ASIDE\n {2}└─ Alpha — cancelled$/m);
   });
 
-  it('a postpone releases its own hold and never a peer\'s, whose next commit over it clears rather than beats', () => {
+  it('a postpone inside its session, on a new horizon named in the talk, releases its own hold and never a peer\'s, whose next commit over it clears rather than beats', () => {
     const wu = 'putsoff';
     const peer = sim.session('peer-session', 1);
     mappedEpic(sim, wu, ['alpha', 'beta']);
     topicEntered(sim, wu, 'alpha');
     peer.run(['enter', 'discussion', wu, 'beta']);
 
-    const taken = sim.run(['topic', 'postpone', wu, 'alpha', '--horizon', 'next']);
+    // Postponed inside its own session, the person naming no horizon: the
+    // pick offers the roadmap's, its new row is named in the talk, and the
+    // confirm's yes postpones it.
+    sim.run(['roadmap', 'add', 'dark-mode', '--horizon', 'now', '--summary', 'Dark mode']);
+    const taken = postponedInTalk(sim, wu, 'alpha', 'alpha', { horizon: 'next' });
     assert.deepStrictEqual(taken.postponed, [{ phase: 'discussion', previous_status: 'in-progress' }]);
     assert.strictEqual(presenceRow(sim.run(['presence', 'scan', wu]), 'discussion', 'alpha'), undefined, 'the caller\'s own hold leaves with the topic');
     assert.match(arriveAtEpicMenu(sim, wu, taken.next), /^SET ASIDE\n {2}└─ Alpha — postponed · roadmap next$/m, '18.S56: a postpone inside its session lands on the epic menu');

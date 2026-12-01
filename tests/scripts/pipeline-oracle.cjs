@@ -1030,9 +1030,10 @@ function auditCopies(root, events, shownAt, placed, headings, full, ctx) {
 // from the record of the person: none there of its project and kind added
 // when it says, nor dropped before it was added (16.5.2).
 /**
- * The experiment each seal and first park of a scenario was raised under, by
- * its id, as the oracle first saw it: its memory across the scenario's
- * audits, an experiment's record keeping no time it stopped running.
+ * The experiment holding the question each seal and first park of a scenario
+ * was raised on, by its id, as the oracle first saw it: its memory across the
+ * scenario's audits, an experiment's record keeping no time it stopped
+ * running, nor the ledger when its result was taken in.
  * @type {WeakMap<object, Map<string, string|null>>}
  */
 const measuredAtSight = new WeakMap();
@@ -1135,12 +1136,21 @@ function auditTrust(sim, label, ran = []) {
     });
   /** What a raise event says its call was decided from, of `fields`. @type {(event: Record<string, any>, fields: string[]) => Record<string, unknown>} */
   const decidedFrom = (event, fields) => Object.fromEntries(fields.map((f) => [f, event[f]]));
-  /** The experiment of `unit` running now on the question whose first wording is `chain`, by its id, null for none. @type {(unit: string, chain: string|null) => string|null} */
-  const runningOn = (unit, chain) => {
+  /**
+   * The experiment of `unit` holding the question whose first wording is `chain` from Claude's call now,
+   * by its id, null for none: one running on it, else one concluded whose result no finding of the unit
+   * takes in, citing a file in its folder. @type {(unit: string, chain: string|null) => string|null}
+   */
+  const holdingOn = (unit, chain) => {
     const file = statePath(sim.dir, unit, 'manifest.json');
-    const items = fs.existsSync(file) ? Object.values(JSON.parse(fs.readFileSync(file, 'utf8')).phases?.experiment?.items ?? {}) : [];
-    return items.flatMap((item) => Object.entries(/** @type {Record<string, any>} */ (item).experiments ?? {}))
-      .find(([, record]) => chain !== null && !EXPERIMENT_TERMINAL_STATUSES.includes(record.status) && typeof record.question === 'string' && firstWording(record.question) === chain)?.[0] ?? null;
+    const items = fs.existsSync(file) ? Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')).phases?.experiment?.items ?? {}) : [];
+    const measuring = items.flatMap(([topic, item]) => Object.entries(/** @type {Record<string, any>} */ (item).experiments ?? {})
+      .filter(([, record]) => chain !== null && typeof record.question === 'string' && firstWording(record.question) === chain)
+      .map(([id, record]) => ({ id, record, folder: `${recordDir(unit, topic, id, item.experiments)}/` })));
+    const running = measuring.find(({ record }) => !EXPERIMENT_TERMINAL_STATUSES.includes(record.status));
+    if (running !== undefined) return running.id;
+    const cited = entries.filter((e) => (e.event === 'found' || (e.event === 'replaced' && e.of === 'finding')) && e.unit === unit).flatMap((e) => (e.cites ?? []).map((/** @type {{path: string}} */ c) => c.path));
+    return measuring.find(({ record, folder }) => record.status === 'concluded' && !cited.some((cite) => cite.startsWith(folder)))?.id ?? null;
   };
   const sighted = measuredAtSight.get(sim) ?? new Map();
   measuredAtSight.set(sim, sighted);
@@ -1149,14 +1159,14 @@ function auditTrust(sim, label, ran = []) {
     ...entries.filter((p) => p.event === 'parked' && firstParkOf(p) === p),
   ];
   for (const { id, unit, chain, measured } of raisedUnder) {
-    if (!sighted.has(id)) sighted.set(id, runningOn(unit, chain));
-    assert.strictEqual(measured, sighted.get(id), ctx(`${id} does not hold the experiment running on its question as it was raised, ${sighted.get(id)}`));
+    if (!sighted.has(id)) sighted.set(id, holdingOn(unit, chain));
+    assert.strictEqual(measured, sighted.get(id), ctx(`${id} does not hold the experiment holding its question as it was raised, ${sighted.get(id)}`));
   }
   for (const park of entries.filter((p) => p.event === 'parked')) {
     assert.deepStrictEqual(decidedFrom(park, ['blocks_build', 'replaced_by', 'always', 'measured', 'chain']), parkDecidedFrom(firstParkOf(park)),
       ctx(`the park ${park.id} does not hold what its question's first park was decided from`));
   }
-  /** What an answer's raise was decided from, by the ledger: its question's first park's where it waited in the build, else no build work blocked, the decision it replaces or keeps whose it was, the question it answers by its first wording, and the experiment running on it as its seal was first seen. @type {(e: Record<string, any>) => Record<string, unknown>} */
+  /** What an answer's raise was decided from, by the ledger: its question's first park's where it waited in the build, else no build work blocked, the decision it replaces or keeps whose it was, the question it answers by its first wording, and the experiment holding it as its seal was first seen. @type {(e: Record<string, any>) => Record<string, unknown>} */
   const answerDecidedFrom = (e) => {
     const [first] = parksWaited(e);
     if (first !== undefined) return parkDecidedFrom(first);
