@@ -41,7 +41,7 @@ Load **[entering.md](references/entering.md)** and follow its instructions as wr
 
 ## Step 2: The Conversation
 
-`back` is what sent the talk back into the conversation, where something did, the close or the settling of what was left: `waiting`, `point`, `open` or `reading`; `none` on the way in from **Step 1**.
+`back` is `none` on the way in from **Step 1**; where the close, or the settling of what was left, sends the talk back, it is what sent it.
 
 Load **[the-conversation.md](references/the-conversation.md)** with back = `{back}`, and follow its instructions as written.
 
