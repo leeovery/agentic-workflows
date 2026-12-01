@@ -161,9 +161,10 @@ describe('pipeline simulation: epic map', () => {
     assert.deepStrictEqual([answered.remaining, Boolean(answered.committed)], [0, true]);
     assert.strictEqual(betaRow(), '1 → Continue "Beta" — in progress (recommended)', 'the answered mailbox retires the cue');
     assert.strictEqual(movesSeen(), before + 1, 'the question the message raised is a move');
-    decide('beta', escalation, 'The on-call engineer.');
-    // The question the message raised moved the topic since its last pass:
-    // another is offered, and the person declines it.
+    sim.run(['ledger', 'decide', `${wu}.discussion.beta`, '--answers', escalation], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'The on-call engineer.', why: 'The person said so.' }));
+    // The question the message raised, which the person answered, opened
+    // the topic since its last pass: another is offered, and the person
+    // declines it.
     decideTopic(sim, wu, 'beta', undefined, { another: 'decline' });
     assert.strictEqual(sim.manifest(wu).checklists.decided.beta.items['closing-pass'].declined, true, 'the decline is kept on the mark');
 

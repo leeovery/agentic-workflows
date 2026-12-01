@@ -17,7 +17,7 @@ require('./hermetic-env.cjs');
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const {
-  Sim, topicEntered, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, decideTopic,
+  Sim, topicEntered, mapTopics, sessionLog, sendArgv, mappedEpic, presenceRow, arriveAtEpicMenu, epicSetAside, askedOn, decideTopic, experimentHanded, answerGate,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic-topics', () => {
@@ -63,11 +63,9 @@ describe('pipeline simulation: epic-topics', () => {
     // released first, so the flag lands on the holder while it is still
     // live.
     topicEntered(sim, wu, 'auth');
-    sim.write(`.ledger/${wu}/topics/auth/log.md`, '# Discussion — Auth\n');
     const latency = askedOn(sim, wu, 'auth', 'What latency does auth hold to?');
-    const e1 = sim.run(['experiment', 'create', wu, 'auth', '--slug', 'latency', '--from', 'discussion', '--question', latency,
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/auth/problem.md`, '# Problem — latency\n')]);
-    assert.strictEqual(e1.id, 'E1');
+    experimentHanded(sim, wu, 'auth', latency, 'latency');
+    answerGate(sim, 'experiment spawn gate', '--pick', 'l');
     sim.write('.ledger/.cache/scratch/message-scratch.md', 'Token lifetime\n\nHow long?\n');
     sim.run(['topic', 'send', wu, 'auth', '--from', 'billing', '--content', '.ledger/.cache/scratch/message-scratch.md', '--slug', 'token-lifetime']);
     assert.match(sim.render(['cancel-gate', `${wu}.discovery.auth`], { expect: 'content' }).replace(/\n\u00a0+/g, ' '),
@@ -131,8 +129,8 @@ describe('pipeline simulation: epic-topics', () => {
     // it, a peer sitting in the laboratory.
     mappedEpic(sim, wu, ['alpha']);
     topicEntered(sim, wu, 'alpha');
-    sim.run(['experiment', 'create', wu, 'alpha', '--slug', 'latency', '--from', 'discussion', '--question', askedOn(sim, wu, 'alpha', 'What latency does alpha hold to?'),
-      '--problem', sim.write(`.ledger/.cache/${wu}/discussion/alpha/problem.md`, '# Problem — latency\n')]);
+    experimentHanded(sim, wu, 'alpha', askedOn(sim, wu, 'alpha', 'What latency does alpha hold to?'), 'latency');
+    answerGate(sim, 'experiment spawn gate', '--pick', 'l');
     peer.run(['presence', 'beat', wu, 'experiment', 'alpha']);
 
     const before = sim.run(['presence', 'scan', wu]);

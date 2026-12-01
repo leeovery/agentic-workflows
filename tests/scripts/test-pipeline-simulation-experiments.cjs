@@ -54,8 +54,12 @@ describe('pipeline simulation: experiments, in an epic', () => {
     epicPick(sim, wu, 'timing');
     topicEntered(sim, wu, 'timing');
     const placement = askedOn(sim, wu, 'timing', 'Where does a new window open?');
-    // A pause before it, its shape agreed: the first review goes out.
-    const { review } = paused(sim, wu, 'timing');
+    // The shape agreed lands as the person's, and at the pause the first
+    // review goes out.
+    const shape = sim.run(['ledger', 'ask', `${wu}.discussion.timing`], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'What does timing cover?' })).id;
+    sim.run(['ledger', 'decide', `${wu}.discussion.timing`, '--answers', shape], null, JSON.stringify({ by: 'person', who_moved_whom: 'none', text: 'When a window opens.', why: 'The person said so.' }));
+    const { review } = paused(sim, wu, 'timing', { shape: true });
+    assert.ok(review !== null, 'the first review goes out once the shape is agreed');
     const e1 = experimentHanded(sim, wu, 'timing', placement, 'window-placement');
 
     // Each topic with an experiment waiting is one row into the laboratory —
@@ -127,12 +131,12 @@ describe('pipeline simulation: experiments, in an epic', () => {
     // laboratory lands, scanned in at a pause and taken in clean at a
     // break, and timing is decided.
     epicPick(sim, wu, 'timing');
-    const [report] = topicEntered(sim, wu, 'timing').experiments.map((line) => line.split(' ')[2]);
-    const measured = resultTakenIn(sim, wu, 'timing', report);
+    const { waiting: { experiments: [{ report }] } } = topicEntered(sim, wu, 'timing');
+    const measured = resultTakenIn(sim, wu, 'timing', /** @type {string} */ (report));
     const placed = await sim.runAsync(['raise', `${wu}.discussion.timing`, '--answers', placement, '--relies-on', measured], null, JSON.stringify(leaningCall('Where the last window closed.', 'Centred on the screen.')));
     sim.run(['raise', 'answer', placed.raise, '--pick', '1'], null, JSON.stringify({ why: 'E1 placed every layout correctly.' }));
     sim.write(review.file, '# Findings\n');
-    paused(sim, wu, 'timing');
+    paused(sim, wu, 'timing', { shape: true });
     sim.run(['agent', 'ack', wu, 'discussion', 'timing', review.id, '--clean']);
     decideTopic(sim, wu, 'timing');
 

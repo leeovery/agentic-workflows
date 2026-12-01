@@ -24,8 +24,9 @@ const assert = require('node:assert');
 const fs = require('fs');
 const { readManifest } = require('./engine-harness.cjs');
 const path = require('path');
+const { leaningCall } = require('./ledger-world.cjs');
 const {
-  Sim, mapTopics, sessionLog, send, decideTopic, discussed, mappedEpic, topicEntered, namedSince, handoff, follow, epicMenuAt, epicRow, epicKey, epicPick, startNew, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, carryOn, presenceRow,
+  Sim, mapTopics, sessionLog, send, decideTopic, discussed, mappedEpic, topicEntered, callsShown, raisedInTalk, handoff, follow, epicMenuAt, epicRow, epicKey, epicPick, startNew, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, carryOn, presenceRow,
 } = require('./pipeline-world.cjs');
 
 describe('pipeline simulation: epic', () => {
@@ -90,7 +91,7 @@ describe('pipeline simulation: epic', () => {
       '20.S9: opened from the epic\'s menu, This session is the topic\'s discussion; back at the menu, the epic\'s page again');
   });
 
-  it('epic: a message lands in the topic\'s one mailbox, its question put on the map at the entry and the message taken in at a break, answered by that question; one to the decided topic sets it back in progress, and its later close offers another closing pass, taken', () => {
+  it('epic: a message lands in the topic\'s one mailbox, its question put on the map at the entry and the message taken in at a break, answered by that question; one to the decided topic sets it back in progress, and its later close offers another closing pass, taken', async () => {
     const wu = 'orbit';
     const log = sessionLog(sim, wu);
     sim.run(['workunit', 'create', wu, 'epic', '--description', 'Orbit', '--session-log-file', log]);
@@ -125,12 +126,13 @@ describe('pipeline simulation: epic', () => {
     const { ids: [asked] } = topicEntered(sim, wu, 'alpha', [{ by: 'claude', who_moved_whom: 'none', text: 'Does a-decision change alpha?' }]);
     sim.run(['topic', 'answered', wu, 'alpha', '001-a-decision', '--entry', asked]);
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress (recommended)');
-    // Claude answers the question the message asks, and alpha closes at
-    // the decided screen, its yes adding the candidate Claude staged to the
-    // map with the brief Claude drafted for it.
-    const claudes = (/** @type {string} */ question, /** @type {string} */ text) => sim.run(['ledger', 'decide', `${wu}.discussion.alpha`, '--answers', question], null,
-      JSON.stringify({ by: 'claude', who_moved_whom: 'none', text, why: 'The message changes nothing alpha decided.' }));
-    claudes(asked, 'It leaves alpha as it stands.');
+    // Claude's call on the question the message asks, raised in the talk,
+    // which the person hears and leaves to Claude; alpha closes at the
+    // decided screen, its yes adding the candidate Claude staged to the map
+    // with the brief Claude drafted for it.
+    /** Claude's call `lean` on `question`, raised, the person leaving it to Claude once heard: the decision. @param {string} question @param {string} lean */
+    const leftToClaude = async (question, lean) => (await raisedInTalk(sim, `${wu}.discussion.alpha`, ['--answers', question], leaningCall(lean, 'It reopens alpha.'), { handed: 'asked' })).landed;
+    const leaves = await leftToClaude(asked, 'It leaves alpha as it stands.');
     const brief = sim.write('.ledger/.cache/scratch/brief-gamma.md', '# Gamma\n\nWhat alpha opened, where, why it matters, and what stays open.\n');
     const decided = decideTopic(sim, wu, 'alpha', { lines: [], candidates: [{ name: 'gamma', reason: 'Alpha opened a question of its own.', brief }] });
     assert.deepStrictEqual(decided.candidates, ['gamma']);
@@ -140,16 +142,17 @@ describe('pipeline simulation: epic', () => {
 
     // A message to the decided topic sets it back in progress, its mail
     // waiting on its row. A later session enters it: the message's question
-    // on the map, the calls landed since named, the message taken in and
-    // answered; the topic moved since its closing pass, so its close offers
-    // another, which the person takes, its checklist worked afresh.
+    // on the map, Claude's call landed since named at the opening, the
+    // message taken in and answered; the topic opened a question since its
+    // closing pass, so its close offers another, which the person takes, its
+    // checklist worked afresh.
     send(sim, wu, 'alpha', 'beta', 'late-call');
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'in-progress');
     assert.strictEqual(row('Alpha'), '1 → Continue "Alpha" — in progress · mail waiting (recommended)');
-    const { ids: [lateQuestion] } = topicEntered(sim, wu, 'alpha', [{ by: 'claude', who_moved_whom: 'none', text: 'Does the late call hold?' }]);
-    namedSince(sim, wu, 'alpha');
+    const { waiting: { calls }, ids: [lateQuestion] } = topicEntered(sim, wu, 'alpha', [{ by: 'claude', who_moved_whom: 'none', text: 'Does the late call hold?' }]);
+    assert.deepStrictEqual(callsShown(sim, wu, 'alpha', calls), [leaves], 'the opening names Claude\'s call landed since the person last looked');
     sim.run(['topic', 'answered', wu, 'alpha', '001-late-call', '--entry', lateQuestion]);
-    claudes(lateQuestion, 'It holds.');
+    await leftToClaude(lateQuestion, 'It holds.');
     decideTopic(sim, wu, 'alpha');
     assert.deepStrictEqual(sim.run(['agent', 'scan', wu, 'discussion', 'alpha']).incorporated.map((/** @type {{kind: string}} */ { kind }) => kind), ['closing-pass', 'closing-pass'],
       'the first close sent its reader, and the later one another, the person taking it');

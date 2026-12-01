@@ -372,8 +372,8 @@ describe('pipeline simulation: discovery\'s entry', () => {
     assert.deepStrictEqual(Object.keys(sim.manifest(EPIC).phases.discovery.items), ['licensing', 'pricing', 'seats', 'offline-notes']);
   });
 
-  // The discussion skill's Moving Up: the log brought up to date, then the
-  // move in the same conversation.
+  // The discussion skill's Points That Belong Elsewhere: the log brought up
+  // to date, then the move in the same conversation.
   it('a topic\'s talk moving up to its epic: the sitting committed and the topic\'s presence gone, in the same conversation (8.S72, 24.S20)', () => {
     mappedEpic(sim, EPIC, ['licensing']);
     topicEntered(sim, EPIC, 'licensing');
@@ -458,7 +458,7 @@ describe('pipeline simulation: discovery\'s entry', () => {
     assert.strictEqual(fs.existsSync(path.join(sim.configDir, 'conversations', sim.env.CLAUDE_CODE_SESSION_ID, 'workflow')), false, 'no door marked the conversation as one that runs Ledger');
 
     sim.run(['boot']);
-    const { mail, data } = topicEntered(sim, EPIC, 'licensing');
+    const { waiting: { mail }, data } = topicEntered(sim, EPIC, 'licensing');
     assert.ok(mail.includes(sent.message_path), 'the message waits for the opening');
     const call = /^product: `node \S+ (ledger product .+)`$/m.exec(data)?.[1];
     const read = JSON.parse(sim.read(/** @type {string} */ (call).split(' ')));

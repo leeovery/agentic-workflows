@@ -77,6 +77,7 @@ const { kindOf, hardToUndo } = require(path.join(ROOT, 'skills/ledger-engine/scr
 const { LEARNED } = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/learned-gates.cjs'));
 const { PERSON } = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/person.cjs'));
 const { EXPERIMENT_TERMINAL_STATUSES } = require(path.join(ROOT, 'skills/ledger-engine/scripts/kernel/manifest-schema.cjs'));
+const { recordDir } = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/experiment-paths.cjs'));
 const { environmentFaults } = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/environment.cjs'));
 const { layoutsFolder, layoutFolderName } = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/project-layout.cjs'));
 const { quickFixBranch } = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/landing-names.cjs'));
@@ -444,8 +445,10 @@ function auditState(dir, label) {
 // while one leads, later where the last live move the map's unit made of it
 // took it to the roadmap and it is neither, moved in from where the last
 // live move to a topic the map's unit made of it was made, while that is
-// live, and waiting on the last experiment of the unit not abandoned that
-// names any wording of it while it is open, where the talk has it while it is
+// live, and marked while it is open by an experiment of the unit naming any
+// wording of it — running; reported until a finding of the unit cites its
+// folder; abandoned until its topic's next entry — one running first, then
+// one reported, the last of each, where the talk has it while it is
 // open — the state the last live line stating it on the topic since the last
 // live move of it there gives, or pending where none does — and decided once
 // answered or merged; a row for each shown question standing on another topic
@@ -567,13 +570,36 @@ function auditLedger(dir, ctx) {
     const last = movesOf(id, standing(id).unit).at(-1);
     return last === undefined || toTopic(last) ? null : last.to;
   };
-  /** The last experiment of `unit` not abandoned that names any wording of `id`'s question, and whether it still runs, or null. @param {string} unit @param {string} id */
+  /** Every file a finding of `unit` cites, by its path from the state root. @param {string} unit */
+  const citedBy = (unit) => events.filter((e) => (e.event === 'found' || (e.event === 'replaced' && e.of === 'finding')) && e.unit === unit).flatMap((e) => (e.cites ?? []).map((/** @type {{path: string}} */ c) => c.path));
+  /** When `unit`'s discussion of `topic` was last entered, or null. @param {string} unit @param {string} topic @returns {string|null} */
+  const lastEntered = (unit, topic) => {
+    const file = path.join(root, '.cache', unit, 'discussion', topic, 'entered.json');
+    return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).at ?? null : null;
+  };
+  /**
+   * How an experiment of `unit` stands on its question, or null where it marks it no longer: running;
+   * concluded, reported until a finding of the unit cites a file in its folder; abandoned, from its
+   * `abandoned_at` until its topic's next entry. @param {string} unit @param {string} topic @param {string} experiment
+   * @param {Record<string, any>} experiments @returns {'running'|'reported'|'abandoned'|null}
+   */
+  const standsOn = (unit, topic, experiment, experiments) => {
+    const record = experiments[experiment];
+    if (!EXPERIMENT_TERMINAL_STATUSES.includes(record.status)) return 'running';
+    const folder = `${recordDir(unit, topic, experiment, experiments)}/`;
+    if (record.status === 'concluded') return citedBy(unit).some((file) => file.startsWith(folder)) ? null : 'reported';
+    const since = lastEntered(unit, topic);
+    return since !== null && record.abandoned_at > since ? 'abandoned' : null;
+  };
+  const MARKS = ['abandoned', 'reported', 'running'];
+  /** The experiment of `unit` marking any wording of `id`'s question, and how it stands — one running before one reported before one abandoned, the last of a kind — or null. @param {string} unit @param {string} id */
   const waitingOn = (unit, id) => {
     const items = manifests.get(unit)?.phases?.experiment?.items ?? {};
-    const named = Object.values(items).flatMap((item) => Object.entries(item?.experiments ?? {}))
-      .filter(([, r]) => byId.has(r.question) && r.status !== 'abandoned' && firstOf(r.question).id === firstOf(id).id);
-    const last = named.at(-1);
-    return last === undefined ? null : { experiment: last[0], running: last[1].status !== 'concluded' };
+    const marks = Object.entries(items).flatMap(([topic, item]) => Object.entries(item?.experiments ?? {})
+      .filter(([, r]) => byId.has(r.question) && firstOf(r.question).id === firstOf(id).id)
+      .map(([experiment]) => ({ experiment, stands: standsOn(unit, topic, experiment, item.experiments) })))
+      .filter(({ stands }) => stands !== null);
+    return marks.reduce((/** @type {{experiment: string, stands: string}|null} */ best, mark) => (best === null || MARKS.indexOf(mark.stands) >= MARKS.indexOf(best.stands) ? mark : best), null);
   };
   /** What the late check last found of each entry it judged. @type {Map<string, string>} */
   const lateChecks = new Map(events.filter((e) => e.event === 'checked').map((e) => [e.entry, e.rules]));
@@ -935,7 +961,8 @@ function auditCopies(root, events, shownAt, placed, headings, full, ctx) {
 // the sim's own config folder, the project's events alone, each once by its
 // id: a call for each of Claude's answers, a decision or its replacement of
 // one, but one carried over and one landed at a raise's id, the person's
-// "don't care" on it; a reversal, naming the entry it reverses, for
+// "don't care" on it, or their "your call" where its raise was handed over;
+// a reversal, naming the entry it reverses, for
 // each of the person's replacements of a decision that held Claude's lean —
 // Claude leaned down its chain, its own call, handed over or not, or a
 // sealed answer, and it did not stand over the lean — made for a changed
@@ -1038,8 +1065,9 @@ function auditTrust(sim, label, ran = []) {
   const leftToClaude = (/** @type {Record<string, any>} */ e) => isDecision(e) && claudes(e) && sealIds.has(e.id);
   assert.deepStrictEqual(ofType('call').map((e) => e.entry).sort(), entries.filter((e) => isDecision(e) && claudes(e) && !leftToClaude(e)).map((e) => e.id).sort(),
     ctx('the trust log does not hold one call for each of Claude\'s answers, and no other'));
-  assert.deepStrictEqual(entries.filter(leftToClaude).filter((e) => e.given !== 'dont-care').map((e) => e.id), [],
-    ctx('Claude\'s answer landed at a raise\'s id is given otherwise than as the person\'s "don\'t care"'));
+  const handedOver = new Set(ofType('raise').filter((e) => e.handed).map((e) => e.entry));
+  assert.deepStrictEqual(entries.filter(leftToClaude).filter((e) => e.given !== (handedOver.has(e.id) ? 'your-call' : 'dont-care')).map((e) => e.id), [],
+    ctx('Claude\'s answer landed at a raise\'s id is given otherwise than as the person\'s "your call" where they handed it over, else their "don\'t care"'));
   /** @type {(e: Record<string, any>) => boolean} */
   const leaned = (e) => claudes(e) || typeof e.sealed === 'string' || (e.event === 'replaced' && leaned(byId.get(e.replaces)));
   const reversing = entries.filter((e) => e.event === 'replaced' && e.of === 'decision' && e.by === 'person' && e.sealed === null

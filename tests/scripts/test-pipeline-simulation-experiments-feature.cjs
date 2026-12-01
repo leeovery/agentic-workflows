@@ -25,7 +25,7 @@ const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const {
-  Sim, sessionLog, continueUnit, startMenu, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, topicEntered, experimentHanded, resultTakenIn,
+  Sim, sessionLog, continueUnit, startMenu, labEntry, handoffBy, follow, answerGate, decideTopic, askedOn, topicEntered, experimentHanded, resultTakenIn, settledEach, closingPass, payloadWritten,
 } = require('./pipeline-world.cjs');
 
 /**
@@ -124,8 +124,8 @@ describe('pipeline simulation: experiments, in a feature', () => {
     // measured finding citing the report, which the question it measured is
     // settled on.
     assert.strictEqual(leaveTheLab(sim, wu, concluded), `/ledger-discussion-process feature ${wu}`);
-    const [report] = topicEntered(sim, wu, wu).experiments.map((line) => line.split(' ')[2]);
-    const measured = resultTakenIn(sim, wu, wu, report);
+    const { waiting: { experiments: [{ report }] } } = topicEntered(sim, wu, wu);
+    const measured = resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
 
     // A second spawn holds the conversation again; the record's abandon, the
     // conversation's own for one no one will run, is the release — the wait
@@ -151,7 +151,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     intoTheSpec(sim, wu);
   });
 
-  it('the question an experiment measures, closed by the person first: the close waits on the experiment still out, the talk carrying on, then its report, a message, taken in at a break, and the topic closed into its spec', () => {
+  it('the question an experiment measures, closed by the person first, the rest handed over with nothing open: the close refused for the experiment still out, the talk carrying on while it runs, then its report, a message, taken in at a break, and the topic closed into its spec, another closing pass taken', async () => {
     const wu = 'cold-start';
     sim.run(['workunit', 'create', wu, 'feature', '--description', 'Launch time', '--session-log-file', sessionLog(sim, wu)]);
     continueUnit(sim, wu);
@@ -169,12 +169,17 @@ describe('pipeline simulation: experiments, in a feature', () => {
     lab.run(['enter', 'experiment', wu, wu, '--record', e1.made.id]);
     for (const step of ['advance', 'approve', 'advance']) lab.run(['experiment', step, wu, wu, e1.made.id]);
 
-    // The person closes the question themselves and asks to close: the
-    // experiment still out holds the close (11.2.1), and they wait on it, the
-    // talk carrying on. Once concluded, its report reaches the topic as a
-    // message, taken in at a break and answered there; nothing then holds the
-    // close, and the topic closes into its spec.
+    // The person closes the question themselves and hands the rest over:
+    // nothing is left open to settle, so the topic goes to its close, which
+    // the experiment still out refuses (11.2.1); the talk takes it, and they
+    // wait on it. Once concluded, its report reaches the topic as a message,
+    // taken in at a break and answered there; nothing then holds the close,
+    // and the topic closes into its spec.
     ledger(['decide', at, '--answers', budget], { ...person, text: 'Under a second.', why: 'It feels instant.' });
+    await settledEach(sim, wu, wu, { handed: 'all' });
+    closingPass(sim, wu, wu);
+    payloadWritten(sim, wu, wu, { lines: [], candidates: [] });
+    sim.refuses(['checklist', 'close', 'decided', wu, wu], /experiment E1 is still out/);
     lab.write(path.relative(sim.dir, path.join(e1.made.dir, 'report.md')), '# Report — E1\n\nCold launch lands at 0.8 s.\n');
     const { report_sent: sent } = lab.run(['experiment', 'conclude', wu, wu, e1.made.id, '--verdict', 'under a second holds']);
     const message = path.basename(sent.message_path, '.md');
