@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.8] - 2026-12-01
+
+Discussions now run as a conversation between two engineers, with the record kept quietly beside the talk.
+
+## ✨ Added
+
+- Questions on a topic's map show where the talk has them — pending, exploring or converging, then decided once answered.
+- Soft decisions — where discovery leaned to an answer, the topic's brief carries the lean and the discussion puts it to you to confirm or change rather than building on it.
+- Settle what's left by saying "settle what's left", "decide the rest" or "your call on the rest" — each point is still raised, and the ones that always come to you still do.
+- Claude offers to close the topic once nothing is left open, or names what remains and offers to settle it, put it on the roadmap, or keep talking.
+- Discovery offers to move the talk on once it seems to have come to rest on a piece of work, and you can keep talking instead.
+- A new point that no topic owns can become a topic of its own in an epic, added mid-talk on your word.
+- Several points put off at once go on the roadmap together, sharing one item and one horizon, and a horizon you name as you pick it is never asked for again.
+- Experiments are named by their title, and the map marks a question as reported or abandoned until you have taken the result in.
+
+## 🔧 Changed
+
+- Discussions open in a few lines and get you talking, instead of meeting you with a wall of process.
+- Claude writes down what was settled at natural pauses rather than on every turn, and names the calls it made at the next natural break.
+- Questions raised in a discussion are put in Claude's own words rather than drawn as screens.
+- Until a topic's shape is agreed, Claude makes no calls on its own and works every point through with you; background reviews start only after that.
+- Messages, reports, experiment results and changed decisions are taken in one at a time at natural breaks instead of at the opening.
+- Saying "your call" before hearing Claude's view hands that point over and counts for nothing in the trust evidence; after hearing it, it counts as agreement.
+- Closing a topic now has Claude read the record against the conversation both ways, and tell you once what was missing and what changed.
+- After the first closing pass, another is offered only if the topic opened something since, and it runs on your yes.
+- A decided topic that comes back opens with a short recap and goes straight to what brought it back.
+- Investigation questions start with what matters most instead of a barrage.
+- After a compaction, the note also tells Claude to re-read the part of the skill the work was in.
+- Closing a topic waits on any experiment that has reported until its result is taken in.
+
+## 🐛 Fixed
+
+- Pressing or typing a gate row works in either case, such as `Yes` or `yes`.
+- Citations given as `.ledger/…` paths now resolve to the same file as plain state paths.
+- Migration helper agents can write the files they compose.
+
 ## [0.9.7] - 2026-11-26
 
 🔧 Changed
