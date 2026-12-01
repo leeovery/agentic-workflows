@@ -262,7 +262,7 @@ describe('a question an experiment measures (9.1.11)', () => {
     measuring('abandoned', { reason: 'moot', abandoned_at: '2026-11-30T09:00:00.000Z' });
     assert.deepStrictEqual(waits(), [[snapping, null], [reworded, null]], 'an abandonment with no entry recorded is never said');
     measuring('concluded');
-    decide(NOTE, reworded, 'In 4 ms.');
+    decide(NOTE, reworded, 'In 4 ms.', [], { by: 'person' });
     assert.deepStrictEqual(waits(), [[snapping, null], [reworded, null]]);
   });
 });

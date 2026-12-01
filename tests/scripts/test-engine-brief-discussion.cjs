@@ -353,25 +353,33 @@ describe('the closing-pass reader\'s brief (9.9)', () => {
     assert.deepStrictEqual([cancelled.includes(MENU_TEXT), cancelled.startsWith('## space-homing'), reactivated.includes(MENU_TEXT)], [false, true, true]);
   });
 
-  it('9.9.6: the gap review — owed with none run; run once a review dispatched after the topic\'s last decision has reported, a closing pass among them; owed again after a later decision, however many reviews are left without a report', () => {
-    const first = dispatch('closing-pass');
-    const none = pass(first.id).gap;
+  it('9.9.6: the gap review — owed with none run; run once a review dispatched after the topic\'s last decision has reported, a closing pass among them; owed again after a later decision while a review dispatched after it has no report yet', () => {
+    /** A read's report written and taken in, clean. @param {{id: string, file: string}} read @param {string} report */
+    const takenIn = (read, report) => {
+      fs.writeFileSync(read.file, report);
+      ok(dir, ['agent', 'scan', UNIT, 'discussion', TOPIC]);
+      ok(dir, ['agent', 'ack', UNIT, 'discussion', TOPIC, read.id, '--clean']);
+    };
+    const unread = dispatch('closing-pass');
+    const none = pass(unread.id).gap;
+    ok(dir, ['agent', 'incorporate', UNIT, 'discussion', TOPIC, unread.id]);
     const review = dispatch('review');
-    fs.writeFileSync(review.file, '# Findings\n');
-    const reviewed = pass(first.id).gap;
+    takenIn(review, '# Findings\n');
+    const before = dispatch('closing-pass');
+    const reviewed = pass(before.id).gap;
     write('decide', NOTE, ['--answers', WORLD.made.open], { by: 'person', who_moved_whom: 'none', text: 'The current Space.', why: 'Where they are.' });
+    takenIn(before, '# Closing Pass\n');
     dispatch('review');
-    fs.writeFileSync(first.file, '# Closing Pass\n');
-    const decided = pass(first.id).gap;
-    const second = dispatch('closing-pass');
-    fs.writeFileSync(second.file, '# Closing Pass\n');
+    const after = dispatch('closing-pass');
+    const decided = pass(after.id).gap;
+    fs.writeFileSync(after.file, '# Closing Pass\n');
     const passed = pass(dispatch('closing-pass').id).gap;
 
     assert.deepStrictEqual([none, reviewed, decided, passed], [
       'No gap review has run since this topic\'s last decision.',
       `A gap review has run since this topic's last decision: ${review.id}.`,
       'No gap review has run since this topic\'s last decision.',
-      `A gap review has run since this topic's last decision: ${second.id}.`,
+      `A gap review has run since this topic's last decision: ${after.id}.`,
     ]);
   });
 });
