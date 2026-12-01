@@ -6,15 +6,15 @@
 
 Putting something off for later: on the roadmap, or in the inbox.
 
-The roadmap is the person's timeline: placed on it, on a horizon they name, the item goes there now, from an epic's topic or a single-topic unit's alike. The inbox holds what is not yet decided, an idea, a bug or a quick-fix, for the person to triage later. A point of this topic goes on the roadmap: its question on the map, asked first where it is not, moves there, closing here. Several put off at once are taken in turn, those that belong together going to one item, each question moved to it.
+The roadmap is the person's timeline: placed on it, on a horizon they name, the item goes there now, from an epic's topic or a single-topic unit's alike. The inbox holds what is not yet decided, an idea, a bug or a quick-fix, for the person to triage later. A point of this topic goes on the roadmap: its question on the map, asked first where it is not, moves there, closing here. Several put off at once are taken together: those that belong together go to one item, each question moved to it, and one horizon is asked for them all, a horizon each only where the person splits them.
 
 → Proceed to **A. Where It Goes**.
 
 ## A. Where It Goes
 
-#### If their words say the roadmap
+#### If their words say the roadmap, for some or all of them
 
-→ Proceed to **B. The Item**.
+→ Proceed to **B. The Items**.
 
 #### If their words say the inbox
 
@@ -26,9 +26,9 @@ Ask them: the roadmap, or the inbox.
 
 **STOP.** Wait for the person's answer.
 
-**If they say the roadmap:**
+**If they say the roadmap, for some or all of them:**
 
-→ Proceed to **B. The Item**.
+→ Proceed to **B. The Items**.
 
 **If they say the inbox:**
 
@@ -46,11 +46,11 @@ Their words take neither way: answer what they said.
 
 → Return to **A. Where It Goes**.
 
-## B. The Item
+## B. The Items
 
-Name the item: a kebab-case `{item}`, one the roadmap does not hold yet, and a one-line `{summary}` saying it in the product's terms; `--kind` where it is a bug or a quick-fix. The horizon is the person's.
+Name each item going on the roadmap: a kebab-case `{item}`, one the roadmap does not hold yet, and a one-line `{summary}` saying it in the product's terms; `--kind` where it is a bug or a quick-fix. `{items}` is their names, comma-joined. The horizon is the person's.
 
-#### If they named a horizon
+#### If they named a horizon for them
 
 → Proceed to **E. On the Roadmap**.
 
@@ -60,43 +60,47 @@ Name the item: a kebab-case `{item}`, one the roadmap does not hold yet, and a o
 
 ## C. The Pick
 
-Offer the roadmap's horizons:
+Offer the roadmap's horizons, once for all the items:
 
 ```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick --park {item}
+node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick --park {items}
 ```
 
 #### If the pick was refused, the roadmap holding no horizon to pick
 
 → Proceed to **D. Ask for One**.
 
+#### If they picked a new horizon
+
+→ Proceed to **D. Ask for One**.
+
 #### Otherwise
 
-The horizon is the one picked, or the one the person names.
+The horizon picked, or the one the person names, is every item's; where they name one for each, splitting them, each takes its own.
 
 → Proceed to **E. On the Roadmap**.
 
 ## D. Ask for One
 
-There is no horizon to pick from: ask which horizon it goes on, in the person's own staging words — launch, v1, someday.
+Ask in the talk which horizon they go on, in the person's own staging words — launch, v1, someday: one for all of them.
 
 **STOP.** Wait for the person's answer.
 
 **If they name one:**
 
-That label is the horizon.
+That label is every item's horizon.
 
 → Proceed to **E. On the Roadmap**.
 
-**If they leave it where it is and more were put off with it:**
+**If they split them, naming one for each:**
 
-It stays here.
+Each item takes the label named for it.
 
-→ Return to **A. Where It Goes**.
+→ Proceed to **E. On the Roadmap**.
 
-**If they leave it where it is and nothing more was put off with it:**
+**If they leave them where they are:**
 
-It stays here.
+They stay here.
 
 → Return to caller.
 
@@ -107,6 +111,8 @@ Their words name no horizon: answer what they said.
 → Return to **D. Ask for One**.
 
 ## E. On the Roadmap
+
+Add each item, on its horizon:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs roadmap add {item} --horizon "{horizon}" --summary "{summary}" [--kind {kind:[bug|quick-fix]}] --origin park:{work_unit} --source {work_unit}/topics/{topic}
@@ -120,9 +126,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger move {work_unit}.dis
 JSON
 ```
 
-#### If more were put off with it
+#### If some were put off for the inbox
 
-→ Return to **A. Where It Goes**.
+→ Proceed to **F. In the Inbox**.
 
 #### Otherwise
 
@@ -130,18 +136,12 @@ JSON
 
 ## F. In the Inbox
 
-An H1 title over what it is, where it came up and why it matters, on stdin:
+Capture each, an H1 title over what it is, where it came up and why it matters, on stdin:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs inbox capture {kind:[idea|bug|quick-fix]} <<'ITEM'
 {text}
 ITEM
 ```
-
-#### If more were put off with it
-
-→ Return to **A. Where It Goes**.
-
-#### Otherwise
 
 → Return to caller.

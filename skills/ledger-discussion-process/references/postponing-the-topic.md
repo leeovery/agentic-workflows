@@ -64,7 +64,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick {work_u
 
 ## D. Ask for One
 
-There is no horizon to pick from: ask which horizon the topic goes on, in the person's own staging words — launch, v1, someday.
+Ask in the talk which horizon the topic goes on, in the person's own staging words — launch, v1, someday.
 
 **STOP.** Wait for the person's answer.
 
@@ -93,6 +93,10 @@ Their words name no horizon: answer what they said.
 The confirm comes again with it.
 
 → Return to **B. The Confirm**.
+
+#### If they picked a new horizon
+
+→ Return to **D. Ask for One**.
 
 #### If the postpone ran
 
