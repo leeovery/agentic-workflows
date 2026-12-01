@@ -6,8 +6,6 @@
 
 One call you would make for the person, raised: the engine seals your answer, then decides whether it reaches them; where it does, it is put to them, and their answer is recorded against it.
 
-Where this conversation has read this file already, with no compaction since, follow it from that reading.
-
 It takes, from its caller's load:
 
 - `place` — where the raise lands, `{work_unit}.{phase}` or `{work_unit}.{phase}.{topic}`.

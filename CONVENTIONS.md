@@ -394,6 +394,8 @@ Load **[framework.md](../ledger-shared/references/framework.md)** and follow its
 
 The section holds nothing else.
 
+The framework holds, once, the rule for a file loaded again: where Claude can still see its whole reading in the conversation, it follows that reading; where it can't, it reads the file again. No reference carries a line of its own for it.
+
 A raise is a function call. The phases that raise a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — load `raising-a-call.md` at each point a call comes up, used as a function (References): it takes its parameters from the load, as the file names them, and leaves `result` for its caller, which branches on it where it acts on it. The load is the raise. It carries its parameters every time, and no skill's prose names a raw `raise` beside it or anywhere else, but the build's queue verbs (`raise waiting`, `raise draw`, `raise aside`) and the start skill's migration directive, which answers the old system's raises by their ids (`raise show`, `raise answer … --didnt-follow`) and raises no call of its own. No skill but those phases, and no shared reference but one that raises a call itself, loads it (lint check 40):
 
 ```markdown
@@ -410,7 +412,7 @@ The person is talking it through: the conversation takes their answer when it co
 → Return to **J. The Gaps on the Map**.
 ```
 
-`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the kinds that always reach the person, the call's payload field by field, what the raise answers, how a call that reaches the person is put to them — drawn on a screen, or said in the talk — and how their answer is recorded. A phase skill keeps the load at each point it raises, with its parameters at that point, and restates nothing `raising-a-call.md` says. Below its purpose line, the file's next line says that where the conversation has read it already, with no compaction since, Claude follows it from that reading. Discovery raises nothing, and never loads it.
+`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the kinds that always reach the person, the call's payload field by field, what the raise answers, how a call that reaches the person is put to them — drawn on a screen, or said in the talk — and how their answer is recorded. A phase skill keeps the load at each point it raises, with its parameters at that point, and restates nothing `raising-a-call.md` says. Discovery raises nothing, and never loads it.
 
 An opening skill met later in a conversation — without the mod, a handoff invokes the next skill in the same one — carries on from the load already made. A skill only ever opened in place carries neither the section nor the load (lint check 27).
 
