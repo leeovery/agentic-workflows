@@ -51,9 +51,9 @@ function experiments(records) {
   }
 }
 
-/** `topic waiting` on the topic: its answer. */
-function waiting() {
-  const { ok: _ok, ...answer } = ok(dir, ['topic', 'waiting', UNIT, TOPIC], { env: SESSION });
+/** `topic waiting` on `topic`: its answer. */
+function waiting(topic = TOPIC) {
+  const { ok: _ok, ...answer } = ok(dir, ['topic', 'waiting', UNIT, topic], { env: SESSION });
   return answer;
 }
 
@@ -130,6 +130,21 @@ describe('topic waiting', () => {
     written('find', NOTE, [], { ...MADE, text: 'Top left is found fastest.', how: 'Its report.', known: 'measured', command: 'node run.cjs', result: 'Top left.', cites: [{ path: report, section: 'Results' }] });
 
     assert.deepStrictEqual([closed, named()], [['E1'], []]);
+  });
+
+  it('names an abandonment by the topic its question stands on, that topic\'s entries reading since when — as a reported result is named — and not by the topic whose series holds it', () => {
+    const moved = ask(NOTE, 'Does a note sync?');
+    experiments({ E1: { slug: 'sync-cost', status: 'abandoned', reason: 'Moot.', abandoned_at: '2026-11-02T00:00:00.000Z', question: full(moved) } });
+    written('move', NOTE, ['--question', moved, '--to', 'space-homing'], { by: 'person', who_moved_whom: 'none' });
+    const entered = (/** @type {string} */ topic, /** @type {string} */ at) => writeState(dir, layout.cache(UNIT, 'discussion', topic, 'entered.json'), JSON.stringify({ at, first: at }));
+    const named = (/** @type {string} */ topic) => waiting(topic).experiments.map((/** @type {{id: string}} */ { id }) => id);
+
+    entered(TOPIC, '2026-11-01T00:00:00.000Z');
+    entered('space-homing', '2026-11-03T00:00:00.000Z');
+    const afterItsEntry = [named(TOPIC), named('space-homing')];
+    entered('space-homing', '2026-11-01T00:00:00.000Z');
+
+    assert.deepStrictEqual([afterItsEntry, named(TOPIC), named('space-homing')], [[[], []], [], [`${TOPIC}/E1`]]);
   });
 
   it('answers each part empty where nothing waits', () => {

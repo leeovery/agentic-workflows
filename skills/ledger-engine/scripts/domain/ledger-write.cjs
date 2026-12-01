@@ -114,9 +114,11 @@
 //   its raise as any call's (raise.cjs); Claude's own `ledger replace` of
 //   one is refused, checked with the links, before the call and under the
 //   lock. One they hand Claude is written as Claude's, given as they gave
-//   it, through the raise they answered alone: `decide` and `replace`
-//   refuse Claude's decision given `your-call` or `dont-care`, so a
-//   handover never passes by what always comes to the person.
+//   it, through the raise they answered, or carried over by the migration
+//   where the record shows them handing it over (ledger-carry.cjs):
+//   `decide` and `replace` refuse Claude's decision given `your-call` or
+//   `dont-care`, so a handover never passes by what always comes to the
+//   person.
 // - What the engine sets: a replacement's kind; the question a replaced
 //   decision answers, in its wording as the replacement is written — the
 //   last of its line, whatever wording the replaced decision named — so it
@@ -317,9 +319,10 @@ const { loadWorkUnitManifest, saveWorkUnitManifest } = require('../kernel/manife
  * labeller gives one; the id it lands as, minted by its raise,
  * or null for one minted under the lock; what it checks of the ledger under
  * the lock before its links resolve, and after, and what it sets from it
- * there; the trust log's event it logs, or null; and the ledger as it stood
- * before the lock, folded the first time a step reads it.
- * @typedef {{verb: string, said: string, write: Write, at: Address, session: string, given: Map<string, string[]>, kind: EntryKind|null, content: Record<string, unknown>, unchecked: boolean, label: Label|null, id: string|null, checkRead: ReadCheck, checkLinks: LinksCheck, mints: Mints, logs: Logs|null, before: () => Before}} Request
+ * there; the trust log's event it logs, or null; the ledger as it stood
+ * before the lock, folded the first time a step reads it; and where what
+ * its reads said is pushed.
+ * @typedef {{verb: string, said: string, write: Write, at: Address, session: string, given: Map<string, string[]>, kind: EntryKind|null, content: Record<string, unknown>, unchecked: boolean, label: Label|null, id: string|null, checkRead: ReadCheck, checkLinks: LinksCheck, mints: Mints, logs: Logs|null, before: () => Before, warnings: string[]}} Request
  */
 
 /**
@@ -1253,12 +1256,12 @@ const CLOSES = Object.freeze({ decided: 'answers', moved: 'question', merged: 'q
  * is read and taken in first.
  * @param {Request} request @param {Linked} linked @param {Folded} read
  */
-function checkUnmeasured({ said, write, at, content }, linked, read) {
+function checkUnmeasured({ said, write, at, content, warnings }, linked, read) {
   const field = CLOSES[write.event];
   const handed = write.event === 'decided' && content.given !== 'own';
   if (field === undefined || content.by !== 'claude' || handed) return;
   const question = /** @type {string} */ (linked[field]);
-  const held = holdingIn(at.unit, /** @type {Record<string, any>} */ (manifestOf(at.root, at.unit)), read.facts, question, () => takenInAt(at.root, at.unit, []));
+  const held = holdingIn(at.unit, /** @type {Record<string, any>} */ (manifestOf(at.root, at.unit)), read.facts, question, () => takenInAt(at.root, at.unit, warnings));
   if (held === null) return;
   const short = shortId(question, read.facts.keys());
   throw new Error(held.stands === 'running'
@@ -1377,6 +1380,7 @@ function requestOf(cwd, verb, args, stdin, warnings) {
     mints: NOTHING_MINTED,
     logs: trustEventOf(kind, fields, reason, replaced),
     before,
+    warnings,
   };
 }
 
@@ -1417,7 +1421,7 @@ function raisedRequest(cwd, { said, place, lands, linked, content, label = null,
     content: contentFields(said, write, content, replaced),
     unchecked: true,
     label,
-    id, checkRead, checkLinks: linksUnchecked, mints, logs, before,
+    id, checkRead, checkLinks: linksUnchecked, mints, logs, before, warnings,
   };
 }
 
