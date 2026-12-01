@@ -24,6 +24,26 @@ node .claude/skills/ledger-engine/scripts/engine.cjs brief perspective {work_uni
 
 → Return to caller.
 
+## One Half Back
+
+One half of a pair has sent its notification. Where it left no report, its file not at the path its dispatch answered, close its row, `agent incorporate {work_unit} discussion {topic} {agent}`. Then see where the pair stands, the scan moving a report written to `pending`:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs agent scan {work_unit} discussion {topic}
+```
+
+#### If the other half is still `in_flight`
+
+Say in one plain line that one side is back; the person hears the synthesis once the pair is in.
+
+→ Return to caller.
+
+#### Otherwise
+
+The pair is in: the synthesis goes out at once.
+
+→ Proceed to **When the Pair Has Reported**.
+
 ## When the Pair Has Reported
 
 No half of the pair is still running. The perspectives feed the synthesis, never the conversation; the person may ask to read a lens's report, and it is theirs to read.

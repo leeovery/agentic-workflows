@@ -295,25 +295,7 @@ Load **[back-from-the-close.md](back-from-the-close.md)** from **The Closing Rea
 
 #### If the turn is the notification of one half of a perspective pair
 
-Where it left no report, its file not at the path its dispatch answered, close its row, `agent incorporate {work_unit} discussion {topic} {agent}`. Then see where the pair stands, the scan moving a report written to `pending`:
-
-```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs agent scan {work_unit} discussion {topic}
-```
-
-**If the other half is still `in_flight`:**
-
-Say in one plain line that one side is back; the person hears the synthesis once the pair is in.
-
-**STOP.** Wait for the person's answer.
-
-→ Return to **D. The Session Loop**.
-
-**Otherwise:**
-
-The pair is in: the synthesis goes out at once.
-
-Load **[perspectives.md](perspectives.md)** from **When the Pair Has Reported**, and follow its instructions as written.
+Load **[perspectives.md](perspectives.md)** from **One Half Back**, and follow its instructions as written.
 
 **STOP.** Wait for the person's answer.
 
