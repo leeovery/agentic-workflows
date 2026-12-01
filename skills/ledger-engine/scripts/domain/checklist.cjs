@@ -50,21 +50,18 @@
 // the person, no item the build's log claims resolved left live in the
 // inbox, and the unit's records indexed (finish-checks.cjs); a directive's
 // check passing (directives.cjs); and a topic's record kept as the doors keep
-// it (record-kept.cjs), a commit made by hand since the topic was entered
-// named as a warning — what the engine cannot see of that, a call made
-// without a raise or a file written by hand where a door writes it, and what
-// a hand commit changed, left to Claude's own `compliance` item. One of
-// Claude's items the engine sees part of, and refuses its mark while it finds
-// it wanting: decided's closing pass, done or skipped only once a pass has
-// reported on the topic, or skipped or declined once two readers went out
-// since the topic's last close and were lost and the person closes without
-// one; done while the topic has opened nothing since the
-// latest pass's mark — no question asked or moved to it, no answer replaced
-// (agent-state.cjs, `closingPasses`) — or where it has and the person
-// declined another, the mark recording `declined`, a decline refused while
-// there is nothing to decline; and the close asks it again of the mark,
-// so one gone stale since is marked again. What a call reads for them is read
-// once (`reads`). Whether every engine item of a checklist holds is read
+// it (record-kept.cjs) — what the engine cannot see of that, a call made
+// without a raise or a file written by hand where a door writes it, left to
+// Claude's own `compliance` item. One of Claude's items the engine sees part
+// of, and refuses its mark while it finds it wanting: decided's closing
+// pass, done or skipped only once a pass has reported on the topic, or
+// skipped once two readers went out since the topic's last close and were
+// lost and the person closes without one; done while the topic has opened
+// nothing since the latest pass's mark — no question asked or moved to it,
+// no answer replaced (agent-state.cjs, `closingPasses`) — or where it has
+// and the person declined another, the mark recording `declined`. What a
+// call reads for them is read once (`reads`). Whether every engine item of
+// a checklist holds is read
 // beside the verbs too, as the build's stop asks it of a phase's start
 // (`engineItemsHold`). An open engine item may name its way on: the phase
 // review's, what stands in the way of it, its settlement among them
@@ -160,18 +157,16 @@ const unitBranch = require('./unit-branch.cjs');
  * }} Named
  */
 
-/** A mark of Claude's as given, or as kept and asked again at the close (`kept`): done or skipped, and whether the person declined a further pass. @typedef {{state: Mark['state'], declined: boolean, kept?: boolean}} Marking */
+/** A mark of Claude's as given: done or skipped, and whether the person declined a further pass. @typedef {{state: Mark['state'], declined: boolean}} Marking */
 
 /**
  * An item of a point: its key and text; how the engine checks it, where it
- * does, the way on it names while open, where it names one, and whether it
- * is asked at the close alone, a close made never taken back by it; where it
+ * does, and the way on it names while open, where it names one; where it
  * applies, where not everywhere; and of Claude's, why the engine refuses a
- * mark of it, where it sees part of it, and whether a mark may say the
- * person declined a further pass.
+ * mark of it, where it sees part of it.
  * @typedef {{
- *   key: string, text: string, check?: (named: Named) => boolean, way?: (named: Named) => string, atClose?: true, applies?: (named: Named) => boolean,
- *   refuses?: (named: Named, marking: Marking) => string|null, declinable?: true,
+ *   key: string, text: string, check?: (named: Named) => boolean, way?: (named: Named) => string, applies?: (named: Named) => boolean,
+ *   refuses?: (named: Named, marking: Marking) => string|null,
  * }} Item
  */
 
@@ -267,39 +262,21 @@ function resultsUntaken({ cwd, unit, manifest, topic, warnings }) {
 
 /**
  * Why a mark of the closing pass is refused: no pass has reported on the
- * topic, the first being owed whatever the mark (`firstOwed`); or, done,
- * the topic opened something since the latest pass was dispatched — a
- * question asked or moved to it, an answer replaced — and the person has
- * not declined another; or, given, it opened nothing, so there is no
- * further pass to decline. A decline kept holds once the topic opens
- * nothing: a pass run after it found nothing to open.
+ * topic, the first being owed, but a skip once two readers went out since
+ * the topic's last close and ended with no report; or, done, the topic
+ * opened something since the latest pass was dispatched — a question asked
+ * or moved to it, an answer replaced — and the person has not declined
+ * another.
  * @param {Named} named @param {Marking} marking
  */
-function passRefusal({ cwd, unit, topic, manifest }, { state, declined, kept = false }) {
+function passRefusal({ cwd, unit, topic, manifest }, { state, declined }) {
   const since = recordAt(manifest, ['decided', /** @type {string} */ (topic)])?.closed ?? null;
   const { run, lost, opened } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), since);
-  if (run === 0) return firstOwed(/** @type {string} */ (topic), lost, state === 'skipped' || declined);
-  const moved = /** @type {number} */ (opened) > 0;
-  if (state === 'skipped' || moved === declined || (declined && kept)) return null;
-  return declined
-    ? `${topic} has opened nothing since its latest closing pass was dispatched — no question asked or moved to it, no answer replaced — so there is no further pass to decline — mark it done without --declined`
-    : `${topic} has opened a question or replaced an answer since its latest closing pass was dispatched — offer the person another: mark it once a pass opens nothing, or with --declined where they decline one`;
-}
-
-/**
- * Why a closing pass mark is refused while none has reported, or null,
- * counting the readers `lost` since the topic's last close: none lost, the
- * first is owed; one lost, it is dispatched once more; two or more, the
- * person may close without one, a mark closing without one, `without`,
- * holding.
- * @param {string} topic @param {number} lost @param {boolean} without
- * @returns {string|null}
- */
-function firstOwed(topic, lost, without) {
-  if (lost === 0) return `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
-  if (lost === 1) return `no closing pass has reported on ${topic}: its reader was lost — dispatch it once more, and mark it once its report is read`;
-  if (without) return null;
-  return `no closing pass has reported on ${topic}: ${lost} of its readers were lost — the person may close without one: skip it, or mark it --declined; or dispatch it once more, and mark it once its report is read`;
+  if (run === 0) {
+    return state === 'skipped' && lost >= 2 ? null : `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
+  }
+  if (state === 'skipped' || declined || opened === 0) return null;
+  return `${topic} has opened a question or replaced an answer since its latest closing pass was dispatched — offer the person another: mark it once a pass opens nothing, or with --declined where they decline one`;
 }
 
 /**
@@ -308,10 +285,9 @@ function firstOwed(topic, lost, without) {
  * @param {Named} named
  * @returns {string[]}
  */
-function recordFaultsOf({ cwd, unit, topic, manifest, warnings, reads }) {
+function recordFaultsOf({ cwd, unit, topic, warnings, reads }) {
   const key = `record-kept ${unit} ${topic}`;
-  const closed = recordAt(manifest, ['decided', /** @type {string} */ (topic)])?.closed;
-  if (!reads.has(key)) reads.set(key, recordFaults(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), closed, warnings));
+  if (!reads.has(key)) reads.set(key, recordFaults(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic), warnings));
   return reads.get(key);
 }
 
@@ -454,7 +430,7 @@ const POINTS = Object.freeze({
     items: [
       { key: 'questions-closed', text: 'every question of the person\'s closed', check: questionsClosed },
       {
-        key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing or another declined', refuses: passRefusal, declinable: true,
+        key: 'closing-pass', text: 'the closing pass run, and its last re-read changing nothing or another declined', refuses: passRefusal,
       },
       { key: 'decisions-entered', text: 'the record read against the conversation and the log, both ways' },
       { key: 'conflicts-read', text: 'the read for conflicting answers run within the topic' },
@@ -462,12 +438,11 @@ const POINTS = Object.freeze({
       { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message taken in and answered', check: mailboxEmpty },
       {
         key: 'record-kept',
-        text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry',
+        text: 'the record kept as the doors keep it: every file the topic\'s log links linked from an entry',
         check: (named) => recordFaultsOf(named).length === 0,
         way: (named) => recordFaultsOf(named).join('; '),
-        atClose: true,
       },
-      { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written or committed by hand where a door does it' },
+      { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door does it' },
       { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close' },
     ],
     shows: ownSkips,
@@ -722,8 +697,8 @@ function show(checklist) {
 /**
  * Claude's mark of an item: done, saying where it may that the person
  * declined a further pass, or skipped with its reason. Refuses an item the
- * checklist lacks, one the engine checks, a decline on one that takes none,
- * and a mark the engine refuses for what it sees of the item.
+ * checklist lacks, one the engine checks, and a mark the engine refuses for
+ * what it sees of the item.
  * @param {Named} checklist @param {string} key @param {Mark['state']} state @param {{reason?: string, declined?: boolean}} [given]
  */
 function mark(checklist, key, state, { reason, declined = false } = {}) {
@@ -731,7 +706,6 @@ function mark(checklist, key, state, { reason, declined = false } = {}) {
   const item = items.find((candidate) => candidate.key === key);
   if (item === undefined) throw new Error(`${nameOf(checklist)} has no item "${key}" — its items are ${items.map((each) => each.key).join(', ')}`);
   if (item.check !== undefined) throw new Error(`${key} is the engine's to check, never marked — it reads done once it holds`);
-  if (declined && item.declinable !== true) throw new Error(`${key} takes no --declined — only a pass the person may decline does`);
   const refused = item.refuses?.(checklist, { state, declined }) ?? null;
   if (refused !== null) throw new Error(`${key} is not ${state}: ${refused}`);
   const at = new Date().toISOString();
@@ -741,20 +715,13 @@ function mark(checklist, key, state, { reason, declined = false } = {}) {
 }
 
 /**
- * Refuse a checklist's close while any item is open (6.4.4), or a mark of
- * Claude's the engine sees part of no longer holds as made, naming why; then
- * as its point refuses it beyond them.
+ * Refuse a checklist's close while any item is open (6.4.4); then as its
+ * point refuses it beyond them.
  * @param {Named} checklist
  */
 function refuseClose(checklist) {
-  const states = itemStates(checklist);
-  const open = states.filter((item) => item.state === 'open').map((item) => item.key);
+  const open = itemStates(checklist).filter((item) => item.state === 'open').map((item) => item.key);
   if (open.length > 0) throw new Error(`${nameOf(checklist)} has items open: ${open.join(', ')}`);
-  for (const item of itemsOf(checklist)) {
-    const marked = states.find((each) => each.key === item.key);
-    const stale = marked === undefined || marked.by !== 'claude' ? null : item.refuses?.(checklist, { state: /** @type {Mark['state']} */ (marked.state), declined: marked.declined === true, kept: true }) ?? null;
-    if (stale !== null) throw new Error(`${nameOf(checklist)}'s ${item.key} no longer holds as marked: ${stale} — it is marked again once it does`);
-  }
   const refused = POINTS[checklist.point].refuses?.(checklist) ?? null;
   if (refused !== null) throw new Error(refused);
 }
@@ -883,15 +850,14 @@ function finishClose(cwd, unit, reads) {
 
 /**
  * A close standing as its gate shows it: refused while an item the engine
- * checks fails now, but one asked at the close alone; else the close and the
- * skips marked before it.
+ * checks fails now; else the close and the skips marked before it.
  * @param {Named} checklist @param {Checklist} record @param {string} closedAt
  * @returns {{closed: string, skips: Skip[], warnings: string[]}}
  */
 function standingClose(checklist, record, closedAt) {
   const name = nameOf(checklist);
   const items = itemsOf(checklist);
-  const failing = items.filter((item) => item.check !== undefined && item.atClose !== true && !item.check(checklist)).map((item) => item.key);
+  const failing = items.filter((item) => item.check !== undefined && !item.check(checklist)).map((item) => item.key);
   if (failing.length > 0) throw new Error(`${name} has items open since its close: ${failing.join(', ')} — they are worked, and it is closed again`);
   const skips = items.flatMap((item) => {
     const made = record.items[item.key];

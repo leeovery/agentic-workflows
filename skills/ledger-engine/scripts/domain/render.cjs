@@ -284,25 +284,9 @@ function experimentSpawnGateSurface(cwd, { dotpath, id }) {
   if (!awaitedExperiments(manifest, phase, topic).includes(/** @type {string} */ (id))) {
     throw new Error(`render experiment-spawn-gate: ${phase} "${topic}" holds no evidence wait on ${id} — the gate follows the recorded spawn (experiment create)`);
   }
-  const slug = spawnedSlug(manifest, topic, /** @type {string} */ (id));
+  const { slug } = manifest.phases.experiment.items[topic].experiments[/** @type {string} */ (id)];
   const step = decisionPoint.gateStep('experiment spawn gate', { cwd, place: { unit: workUnit, phase, topic }, key: id });
   return experimentSpawnGate({ phase, id: /** @type {string} */ (id), slug, unit: workUnit, topic, workType: manifest.work_type }, step);
-}
-
-/**
- * The slug of experiment `id` in `topic`'s series, refused where the series
- * holds no record of it with one.
- * @param {Record<string, unknown>} manifest @param {string} topic @param {string} id @returns {string}
- */
-function spawnedSlug(manifest, topic, id) {
-  const phases = isObject(manifest.phases) ? manifest.phases : {};
-  const items = isObject(phases.experiment) && isObject(phases.experiment.items) ? phases.experiment.items : {};
-  const series = isObject(items[topic]) && isObject(items[topic].experiments) ? items[topic].experiments : {};
-  const record = Object.hasOwn(series, id) ? series[id] : null;
-  if (!isObject(record) || typeof record.slug !== 'string') {
-    throw new Error(`render experiment-spawn-gate: "${topic}"'s series holds no record of ${id} — the gate follows the recorded spawn (experiment create)`);
-  }
-  return record.slug;
 }
 
 // ---------------------------------------------------------------------------
@@ -972,7 +956,7 @@ const SURFACES = {
   triage: (cwd, { file }) => triageSurface(cwd, file),
   archived: (cwd, { file }) => archivedSurface(cwd, file),
   'archived-item': (cwd, { path: given, file }) => archivedItemSurface(cwd, given, file),
-  convergence: (cwd, { dotpath, item, ...flags }) => convergenceSurface(cwd, item === undefined ? dotpath : undefined, flags),
+  convergence: (cwd, { dotpath, item }) => convergenceSurface(cwd, item === undefined ? dotpath : undefined),
   roadmap: (cwd) => roadmapSurface(cwd),
   'roadmap-harvest': (cwd, { file }) => roadmapHarvestSurface(cwd, file),
   matrix: (cwd) => matrixSurface(cwd),

@@ -7,7 +7,7 @@
 // the decision's and its question's short ids kept, and another unit with
 // an asset of its own, everything committed through the engine, built once
 // and copied; and the helpers over a copy — the checklist's marks and its
-// show, the topic's entry stamp and its log.
+// show, and the topic's log.
 // ---------------------------------------------------------------------------
 
 const fs = require('fs');
@@ -70,19 +70,10 @@ function itemsHelpers(dir) {
   /** The engine's `record-kept` as `checklist show` answers it. */
   const recordKept = () => run(['checklist', 'show', 'decided', UNIT, TOPIC]).items.find((/** @type {{key: string}} */ item) => item.key === 'record-kept');
 
-  /** The topic first entered at `first`, and last at `at`, as `enter` stamps it. @param {string} first @param {string} [at] */
-  const enteredAt = (first, at = first) => writeState(dir(), layout.cache(UNIT, 'discussion', TOPIC, 'entered.json'), JSON.stringify({ at, first }));
-
-  /** The topic's entry stamp as kept. */
-  const entry = () => JSON.parse(fs.readFileSync(statePath(dir(), layout.cache(UNIT, 'discussion', TOPIC, 'entered.json')), 'utf8'));
-
-  /** The warnings `checklist show` answers. */
-  const shownWarnings = () => run(['checklist', 'show', 'decided', UNIT, TOPIC]).warnings;
-
   /** The topic's log, written. @param {string} text */
   const logged = (text) => writeState(dir(), layout.doc(UNIT, 'discussion', TOPIC), `# Note window\n\n${text}\n`);
 
-  return { write, run, mark, refused, markOf, asked, ownCall, markTheRest, recordKept, enteredAt, entry, shownWarnings, logged };
+  return { write, run, mark, refused, markOf, asked, ownCall, markTheRest, recordKept, logged };
 }
 
 module.exports = { TOPIC, OTHERS, made, world, itemsHelpers };

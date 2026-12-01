@@ -191,7 +191,6 @@ describe('record (16.13.4)', () => {
     const unfollowed = disagree('raise', 'a raise not followed has no answer, no reading and no entry, and is no "don\'t care"');
     const careless = disagree('raise', 'a "don\'t care" lands the sealed answer, typed, as no free text');
     const unlanded = disagree('raise', 'a raise answered has the ledger entry its answer landed as');
-    const unhanded = disagree('raise', 'an answer handed over is a "don\'t care"');
     /** @type {[string, Record<string, unknown>, string][]} */
     const refusals = [
       ['gate', { ...freeText, via: 'pressed' }, gate.keyboard],
@@ -211,8 +210,6 @@ describe('record (16.13.4)', () => {
       ['raise', { ...notFollowed, reading: '2' }, unfollowed],
       ['raise', { ...notFollowed, with_text: true }, raise.keyboard],
       ['raise', { ...notFollowed, dont_care: true }, unfollowed],
-      ['raise', { ...notFollowed, handed: true }, unfollowed],
-      ['raise', { ...SAMPLES.raise, handed: true }, unhanded],
       ['raise', { ...dontCare, answer: '2' }, careless],
       ['raise', { ...dontCare, via: 'pressed' }, careless],
       ['raise', { ...dontCare, answer: null, with_text: true }, careless],

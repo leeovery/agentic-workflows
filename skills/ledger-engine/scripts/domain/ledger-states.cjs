@@ -12,12 +12,11 @@
 //
 // - Where: a discussion topic, as a ledger write names its place
 //   (ledger-write.cjs, `addressOf`) — live, before the spec, its item held —
-//   the one place a question is talked through on a map: never the unit's
-//   own level, nor another phase.
+//   the one place a question is talked through on a map.
 // - What: each question by a prefix of its id, a current question of the
 //   unit standing on the topic, as `ledger decide --answers` names one, and
 //   open: an answered question is decided, whatever is stated of it. Each
-//   once, and each state exploring or converging.
+//   state exploring or converging.
 // - When: argv, the place and the session are refused before the writer
 //   lock; under it the ledger is folded, the place read live again, every
 //   question resolved and checked, the lines appended and the ledger
@@ -69,19 +68,15 @@ function pairsOf(pairs) {
 /**
  * Each pair's question resolved against the ledger folded under the lock,
  * as a link of a ledger write is: refused where it names no current
- * question of the unit standing on the topic, where its question is not
- * open, and where two pairs name one question.
+ * question of the unit standing on the topic, and where its question is not
+ * open.
  * @param {import('./ledger-write.cjs').Address} at @param {Pair[]} pairs @param {import('./ledger-fold.cjs').Folded} read
  * @returns {{id: string, state: string}[]}
  */
 function resolvedPairs(at, pairs, read) {
   const short = (/** @type {string} */ id) => shortId(id, read.facts.keys());
-  /** @type {Set<string>} */
-  const named = new Set();
   return pairs.map(({ pair, prefix, state }) => {
     const id = resolveLink(SAID, at, QUESTION, prefix, read, `${SAID}: ${pair}`);
-    if (named.has(id)) throw new Error(`${SAID}: ${short(id)} is named twice — a question has one state`);
-    named.add(id);
     const stands = questionStands(read, id);
     if (stands !== 'open') throw new Error(`${SAID}: ${short(id)} is ${stands === 'later' ? 'later, on the roadmap' : stands} — only an open question is stated; one a decision answers is decided`);
     return { id, state };
@@ -104,7 +99,6 @@ function stateLedger(cwd, args) {
   const warnings = [];
   try {
     const at = addressOf(cwd, SAID, dotpath, STATED);
-    if (at.phase !== 'discussion' || at.topic === null) throw new Error(`${SAID}: a question's state is on a discussion topic's map — name the topic: ${at.unit}.discussion.<topic>`);
     const session = handedSession();
     if (session === null) throw new Error(`${SAID}: no session to tag the lines with — CLAUDE_CODE_SESSION_ID is not set`);
     const { states, outcome } = withStateLock(at.root, () => {

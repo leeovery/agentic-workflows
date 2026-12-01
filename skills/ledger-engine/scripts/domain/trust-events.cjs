@@ -260,12 +260,12 @@ function answerContradiction(row, { via, with_text: withText, reading }) {
 
 /**
  * Where a raise the person didn't follow contradicts itself: it has no
- * answer, no reading and no entry, is no "don't care", handed over or not,
- * and free text came from the keyboard.
+ * answer, no reading and no entry, is no "don't care", and free text came
+ * from the keyboard.
  * @param {Record<string, unknown>} event @returns {string|null}
  */
-function notFollowedContradiction({ entry, answer, reading, via, with_text: withText, dont_care: dontCare, handed }) {
-  if (entry !== null || answer !== null || reading !== null || dontCare || handed) return 'a raise not followed has no answer, no reading and no entry, and is no "don\'t care"';
+function notFollowedContradiction({ entry, answer, reading, via, with_text: withText, dont_care: dontCare }) {
+  if (entry !== null || answer !== null || reading !== null || dontCare) return 'a raise not followed has no answer, no reading and no entry, and is no "don\'t care"';
   return withText && via !== 'typed' ? KEYBOARD : null;
 }
 
@@ -280,13 +280,11 @@ function dontCareContradiction({ answer, sealed, via, with_text: withText, readi
 
 /**
  * Where a raise the person followed contradicts itself: it has its entry,
- * an answer handed over is a "don't care", and its answer agrees with how
- * it came — a "don't care" as one does.
+ * and its answer agrees with how it came — a "don't care" as one does.
  * @param {Record<string, unknown>} event @returns {string|null}
  */
 function followedContradiction(event) {
   if (event.entry === null) return 'a raise answered has the ledger entry its answer landed as';
-  if (event.handed && !event.dont_care) return 'an answer handed over is a "don\'t care"';
   return event.dont_care ? dontCareContradiction(event) : answerContradiction(event.answer, event);
 }
 

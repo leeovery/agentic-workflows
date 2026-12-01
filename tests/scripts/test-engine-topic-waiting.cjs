@@ -151,13 +151,11 @@ describe('topic waiting', () => {
     assert.deepStrictEqual(waiting(), { unit: UNIT, topic: TOPIC, mail: [], affected: [], experiments: [], calls: [] });
   });
 
-  it('refuses a unit or a topic that is not there, and a call that names no topic', () => {
+  it('refuses a unit that is not there, and a call that names no topic', () => {
     assert.deepStrictEqual([
-      refusedPristine(dir, ['topic', 'waiting', UNIT, 'menu-bar']).error,
       refusedPristine(dir, ['topic', 'waiting', UNIT]).error,
       refusedPristine(dir, ['topic', 'waiting', UNIT, TOPIC, SPACE]).error,
     ], [
-      `topic waiting: ${UNIT} has no topic "menu-bar"`,
       'Usage: engine topic waiting <work-unit> <topic>',
       'Usage: engine topic waiting <work-unit> <topic>',
     ]);

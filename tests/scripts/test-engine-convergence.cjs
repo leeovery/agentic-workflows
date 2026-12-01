@@ -14,8 +14,8 @@
 // the rule's on each open question, each labelled at once, under the
 // person's care entries, a question an experiment still running measures
 // waiting on it, and the topic with it before it closes, one whose
-// experiment has reported having its result read first, nothing open or
-// nothing to settle said in its DATA (16.8.2, 16.8.9,
+// experiment has reported having its result read first, nothing to settle
+// said in its DATA (16.8.2, 16.8.9,
 // 16.S25, 9.1.11); the yes logged in the trust log as stated intent, keyed
 // by the project, each yes its own event (16.8.6, 16.S26, 16.S45), and the
 // no kept in the topic's cache, no offer coming until the next run (16.8.4,
@@ -166,12 +166,6 @@ const agreeing = (h, n, from = 0) => made.here.slice(from, from + n).forEach((en
 
 /** The offer due on `topic` as the decision point reads it: its run, or null. */
 const due = (topic = TOPIC) => withEnv({ LEDGER_CONFIG_DIR: config() }, () => offerDue(dir, UNIT, topic));
-
-/** Why the offer is refused on the note window. */
-const notDue = () => refusedPristine(dir, ['render', 'convergence', AT], { env: conversation() }).error;
-
-/** The refusal of an offer not due on the note window at `run` agreements in a row. @param {number} run */
-const notDueAt = (run) => `render convergence: no offer is due on Note Window at ${run} agreement${run === 1 ? '' : 's'} in a row — the offer is said when the person's answer carries it`;
 
 /** The offer said in the conversation `env` names: the whole render. @param {Record<string, string>} [env] */
 const offer = (env = {}) => output(dir, ['render', 'convergence', AT], { env: conversation(env) });
@@ -333,7 +327,7 @@ describe('the run (16.8.7)', () => {
     assert.strictEqual(due(SPACE), null);
   });
 
-  it('after the person\'s yes, no offer comes while a question open at the yes is still open, however long the run since — none cued, and its render refused; once each is closed, one comes on a question asked since', (t) => {
+  it('after the person\'s yes, no offer comes while a question open at the yes is still open, however long the run since; once each is closed, one comes on a question asked since', (t) => {
     const { asked, decided } = planting(statePath(dir));
     t.mock.timers.enable({ apis: ['Date'], now: Date.now() - 2 * DAY });
     const before = asked(TOPIC, 'Does a note keep its place?');
@@ -342,11 +336,11 @@ describe('the run (16.8.7)', () => {
       h.converged(UNIT, TOPIC);
       Object.values(made.open).forEach((question, n) => h.answered(decided(TOPIC, question, n), '1'));
     });
-    const settling = [due(), notDue()];
+    const settling = due();
     asked(TOPIC, 'Does a note pin to the desktop?');
     logOf((h) => h.answered(decided(TOPIC, before, 8), '1'), Date.now());
 
-    assert.deepStrictEqual([settling, due()], [[null, notDueAt(8)], 9]);
+    assert.deepStrictEqual([settling, due()], [null, 9]);
   });
 });
 
@@ -411,11 +405,7 @@ describe('the offer (16.8.2)', () => {
 
     assert.deepStrictEqual(sectionOf(out, 'DATA').split('\n').slice(0, 3), ['nothing_to_settle: true', 'counts: 8 open: all 8 come to you — 8 of a kind I couldn\'t tell.', `open ${shortOf('opens')}: yours, no kind`]);
     logOf((h) => agreeing(h, 1), Date.now() + 1000);
-    assert.deepStrictEqual([notDue(), saidInTalk()], [notDueAt(1), null]);
-  });
-
-  it('nothing open says so in its DATA, whatever the run', () => {
-    assert.strictEqual(sectionOf(output(dir, ['render', 'convergence', `${UNIT}.${SPACE}`], { env: conversation() }), 'DATA'), 'nothing_open: true\n');
+    assert.deepStrictEqual([due(), saidInTalk()], [null, null]);
   });
 
   it('16.8.5: the forecast reads the person\'s care entries — a quiet kind under one in this project comes to them', () => {
@@ -427,16 +417,13 @@ describe('the offer (16.8.2)', () => {
     assert.deepStrictEqual([forecastFor(out, 'opens'), forecastFor(out, 'scrolls')], [`open ${shortOf('opens')}: yours, behaviour`, `open ${shortOf('scrolls')}: yours, behaviour`]);
   });
 
-  it('refuses, writing nothing, an offer not due, a topic under no discussion, a unit the project lacks, an address of another shape, any flag, and a call with no conversation', () => {
-    logOf((h) => agreeing(h, 3));
+  it('refuses, writing nothing, a topic under no discussion, a unit the project lacks, an address of another shape, and a call with no conversation', () => {
     const refused = (/** @type {string[]} */ args, env = conversation()) => refusedPristine(dir, ['render', 'convergence', ...args], { env }).error;
 
-    assert.deepStrictEqual([notDue(), refused([`${UNIT}.menu-bar`]), refused(['kumo.notes']), refused([UNIT]), refused([AT, '--talk']), refused([AT], conversation({ CLAUDE_CODE_SESSION_ID: '' }))], [
-      notDueAt(3),
+    assert.deepStrictEqual([refused([`${UNIT}.menu-bar`]), refused(['kumo.notes']), refused([UNIT]), refused([AT], conversation({ CLAUDE_CODE_SESSION_ID: '' }))], [
       `render convergence: ${UNIT} has no topic "menu-bar" under discussion — the offer settles the rest of a topic under discussion`,
       'render convergence: there is no work unit "kumo" — the start menu lists the work in progress',
       `render convergence: address must be <work-unit>.<topic>, got "${UNIT}"`,
-      'render convergence takes the topic alone, no --talk — Usage: engine render convergence <work-unit>.<topic>',
       'render convergence: no conversation to say the offer in — Claude Code hands every command it runs a session id, and this one has none',
     ]);
   });
@@ -462,13 +449,13 @@ describe('the person\'s answer (16.8.3, 16.8.4, 16.8.6)', () => {
 
     const yes = ok(dir, ['convergence', 'accept', UNIT, TOPIC], { env: conversation() });
     ok(dir, ['convergence', 'accept', UNIT, TOPIC], { env: conversation() });
-    const restarted = [due(), notDue()];
+    const restarted = due();
     ok(dir, ['convergence', 'accept', UNIT, TOPIC], { env: elsewhere });
 
     assert.deepStrictEqual(yes, { ok: true, convergence: 'accepted', unit: UNIT, topic: TOPIC });
     const [{ id, at: _at, project_name: _name, ...event }, ...more] = accepted();
     assert.deepStrictEqual([event, more.map((again) => again.id === id)], [{ v: 1, type: 'convergence', project: project(), model: null, session: SESSION, unit: UNIT, topic: TOPIC }, [true, false]]);
-    assert.deepStrictEqual(restarted, [null, notDueAt(0)]);
+    assert.strictEqual(restarted, null);
   });
 
   it('16.S27: their no is kept in the topic\'s cache, when they gave it, and no offer comes again until the next run of 8', (t) => {
@@ -489,25 +476,19 @@ describe('the person\'s answer (16.8.3, 16.8.4, 16.8.6)', () => {
     assert.deepStrictEqual([afterNo, seven, due(), accepted()], [null, null, 8, []]);
   });
 
-  it('refuses, writing nothing, an answer on no offer this conversation said — none said, another topic\'s, one kept in no shape it reads, or unreadable — and a call of another shape', () => {
+  it('refuses, writing nothing, an answer on no offer this conversation said — none said, or another topic\'s — and a call of another shape', () => {
     logOf((h) => settling(h, 8));
     const refused = (/** @type {string[]} */ args) => refusedPristine(dir, ['convergence', ...args], { env: conversation() }).error;
     const before = refused(['accept', UNIT, TOPIC]);
     dueOffer();
     const other = refused(['decline', UNIT, SPACE]);
-    fs.writeFileSync(inFolder('convergence-said.json'), JSON.stringify({ unit: UNIT, topic: TOPIC }));
-    const misshapen = refused(['accept', UNIT, TOPIC]);
-    fs.writeFileSync(inFolder('convergence-said.json'), '{');
-    const unread = refused(['accept', UNIT, TOPIC]);
 
-    assert.deepStrictEqual([before, other, misshapen, refused(['accept', UNIT, TOPIC, '--talk']), refused(['settle', UNIT, TOPIC])], [
+    assert.deepStrictEqual([before, other, refused(['accept', UNIT, TOPIC, '--talk']), refused(['settle', UNIT, TOPIC])], [
       `convergence accept: this conversation said no offer to settle the rest of ${TOPIC} in the talk — render convergence ${UNIT}.${TOPIC} says it, and nothing is written`,
       `convergence decline: this conversation said no offer to settle the rest of ${SPACE} in the talk — render convergence ${UNIT}.${SPACE} says it, and nothing is written`,
-      `convergence accept: the offer this conversation said is kept in no shape this engine reads (${inFolder('convergence-said.json')}) — say it again, render convergence ${UNIT}.${TOPIC}, and nothing is written`,
       'Usage: engine convergence accept <work-unit> <topic>   (the person\'s yes on the convergence offer, said in the talk)',
       'Usage: engine convergence <accept|decline> …\nconvergence accept <work-unit> <topic>   (the person\'s yes on the convergence offer, said in the talk)\nconvergence decline <work-unit> <topic>   (the person\'s no on it)',
     ]);
-    assert.match(unread, /^convergence accept: the offer this conversation said does not read \(.*convergence-said\.json\): .* — say it again, render convergence /);
     assert.deepStrictEqual([accepted(), fs.existsSync(declinedFile())], [[], false]);
   });
 });

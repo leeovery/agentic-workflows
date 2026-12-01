@@ -54,7 +54,7 @@
 const { messageOf } = require('../kernel/call.cjs');
 const { isObject } = require('../kernel/manifest-io.cjs');
 const { stateRoot } = require('../kernel/state-root.cjs');
-const { isParentExperimentId, EXPERIMENT_TERMINAL_STATUSES } = require('../kernel/manifest-schema.cjs');
+const { EXPERIMENT_TERMINAL_STATUSES } = require('../kernel/manifest-schema.cjs');
 const { recordDir } = require('./experiment-paths.cjs');
 const { resolveId, shortId } = require('./ledger-ids.cjs');
 const { ID_FACTS, readFolded, factsOf, isCurrent, mapOf, standingOf } = require('./ledger-fold.cjs');
@@ -212,8 +212,7 @@ function takenInAt(root, unit, warnings) {
  * @returns {Holding|null}
  */
 function holdingIn(unit, manifest, facts, question, takenIn) {
-  const root = facts.get(question)?.root;
-  if (root === undefined) return null;
+  const { root } = /** @type {{root: string}} */ (facts.get(question));
   /** @type {((folder: string) => boolean)|null} */
   let read = null;
   const isTakenIn = (/** @type {string} */ folder) => (read ??= takenIn())(folder);
@@ -327,7 +326,7 @@ function reportsToTakeIn(cwd, unit, topic, manifest, warnings) {
   const reported = ({ at, stands }) => {
     const head = { id: namedFrom(topic, at), title: titleOf(at.record) };
     if (stands === 'reported') return [{ ...head, status: 'concluded', report: `${folderOf(unit, at)}/report.md` }];
-    return stands === 'abandoned' && isParentExperimentId(at.id) ? [{ ...head, status: 'abandoned', report: null }] : [];
+    return stands === 'abandoned' ? [{ ...head, status: 'abandoned', report: null }] : [];
   };
   return withMap(cwd, unit, topic, warnings, (folded, rows, entryAt) => marksOn(unit, records, folded, rows, entryAt, since).flatMap(reported));
 }

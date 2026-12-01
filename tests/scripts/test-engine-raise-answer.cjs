@@ -10,8 +10,7 @@
 // command writing both (16.S44); their "don't care" landing Claude's lean
 // as the builder's, marked so, and cueing the drop of a care entry (16.S19,
 // P6), and handed over landing Claude's lean as its call, given your-call,
-// marked handed — with the rest, refused on a call that always reaches the
-// person; by name, landing whatever always puts it to them;
+// marked handed, by name landing whatever always puts it to them;
 // who moved whom the engine's alone; pressed or typed (6.6.4); "I don't
 // follow" logged in the trust log alone, the raise left open (F1); every
 // refusal writing nothing; an answer given again, after a kill at a step
@@ -317,32 +316,6 @@ describe('"don\'t care" (16.5.4, 16.S19, P6)', () => {
     assert.deepStrictEqual(logged(), [raiseEvent(id, { dont_care: true, handed: true })]);
   });
 
-  it('handed over with the rest, refused on a call that always reaches the person — a point from before, read from the ledger as it stands — naming why, nothing written; the person\'s own "don\'t care" on it lands', async () => {
-    const point = write('ask', NOTE, [], { ...MADE, text: 'Does a gift expire?', from_before: 'D5' }).id;
-    const id = await draw(point);
-
-    const refused = refusedAnswer([id, '--dont-care', '--handed'], null);
-    const res = answer(id, ['--dont-care'], null);
-
-    assert.strictEqual(refused, 'raise answer: --handed lands my answer on a call the person never saw, and this one always comes to them — It was where you had got to before, so it comes to you once. Put it to them, or, where they named this point and handed it over, --handed --named.');
-    assert.deepStrictEqual([res.ok, logged().at(-1)?.handed, logged().at(-1)?.dont_care], [true, false, true]);
-  });
-
-  it('handed over with the rest, refused once an experiment measuring its question has reported, its result not yet taken in — read as it stands, the raise drawn before it reported — naming the experiment by its title, nothing written; the person\'s own "don\'t care" on it lands (9.1.11)', async () => {
-    const id = await draw();
-    const problem = '.ledger/.cache/fumi/scratch/placement-problem.md';
-    fs.mkdirSync(path.join(dir, path.dirname(problem)), { recursive: true });
-    fs.writeFileSync(path.join(dir, problem), '# Problem — placement\n');
-    ok(dir, ['experiment', 'create', UNIT, 'note-window', '--slug', 'note-placement', '--from', 'discussion', '--problem', problem, '--question', asked.where]);
-    for (const step of [['advance'], ['approve'], ['advance'], ['conclude', '--verdict', 'the cursor wins']]) ok(dir, ['experiment', step[0], UNIT, 'note-window', 'E1', ...step.slice(1)]);
-
-    const refused = refusedAnswer([id, '--dont-care', '--handed'], null);
-    const res = answer(id, ['--dont-care'], null);
-
-    assert.strictEqual(refused, 'raise answer: --handed lands my answer on a call the person never saw, and this one always comes to them — The Note Placement experiment has reported on this question and its result is in, to be read first, so it comes to you. Put it to them, or, where they named this point and handed it over, --handed --named.');
-    assert.deepStrictEqual([res.ok, lastEntry().by, lastEntry().given], [true, 'claude', 'dont-care'], 'the person\'s own "don\'t care" on it lands');
-  });
-
   it('handed over by name, the person naming this one point: it lands on a call that always reaches them, given your-call, its raise event marked handed', async () => {
     const point = write('ask', NOTE, [], { ...MADE, text: 'Does a gift expire?', from_before: 'D5' }).id;
     const id = await draw(point);
@@ -355,22 +328,20 @@ describe('"don\'t care" (16.5.4, 16.S19, P6)', () => {
 });
 
 describe('a soft decision', () => {
-  it('always comes to the person, the reason naming discovery\'s lean; handed over with the rest it is refused; their answer lands as theirs, its raise event marked soft, weighing nothing; Claude\'s own decision of it is refused, naming the raise', async () => {
+  it('always comes to the person, the reason naming discovery\'s lean; their answer lands as theirs, its raise event marked soft, weighing nothing; Claude\'s own decision of it is refused, naming the raise', async () => {
     const point = write('ask', NOTE, [], { ...MADE, text: 'Does a note keep its colour?', lean: 'it keeps the colour it was made with' }).id;
     const drawn = (await okSectionsAsync(dir, ['raise', NOTE, '--answers', point], { env: conversation(), stdin: JSON.stringify(CALL) })).res;
 
-    const handed = refusedAnswer([drawn.raise, '--dont-care', '--handed'], null);
     const own = refusedPristine(dir, ['ledger', 'decide', NOTE, '--answers', point], { env: conversation(), stdin: JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'It keeps it.', why: 'Simple.' }) }).error;
     answer(drawn.raise, ['--pick', '1'], { why: WHY });
 
     const reason = 'Discovery leaned to it keeps the colour it was made with, and it\'s yours to confirm, so it always comes to you.';
     assert.deepStrictEqual([drawn.decision, drawn.reason, drawn.always], ['ask', reason, true]);
-    assert.strictEqual(handed, `raise answer: --handed lands my answer on a call the person never saw, and this one always comes to them — ${reason} Put it to them, or, where they named this point and handed it over, --handed --named.`);
     assert.strictEqual(own, `ledger decide: ${point} is a soft decision, discovery leaning to it keeps the colour it was made with — Claude never closes one with a call of its own; it comes to the person: raise ${NOTE} --answers ${point}`);
     assert.deepStrictEqual([lastEntry().by, logged().at(-1)?.soft], ['person', true]);
   });
 
-  it('the third in a row on a kind under a care entry in this project cues the drop, naming the entry by the project\'s name now, its kind and the run; the second cues nothing, nor the third given again; handed over, a call on that kind is refused, as it always reaches the person', async () => {
+  it('the third in a row on a kind under a care entry in this project cues the drop, naming the entry by the project\'s name now, its kind and the run; the second cues nothing, nor the third given again', async () => {
     const here = { project: project(), name: projectName(dir) };
     fs.writeFileSync(path.join(config(), 'person.md'), `# The record of you\n\n## Care entries\n\n- Fumi: scope · ${here.project} · 2025-12-01T00:00:00.000Z\n`);
     const first = history({ project: here.project });
@@ -379,11 +350,9 @@ describe('a soft decision', () => {
     const second = await draw(asked.where, { env: LABELLED });
     const third = await draw(asked.size, { env: LABELLED });
 
-    const handed = refusedAnswer([second, '--dont-care', '--handed'], null);
     const answered = [answer(second, ['--dont-care'], null), answer(third, ['--dont-care'], null)].map((res) => res.care_drop ?? null);
     const again = answer(third, ['--dont-care'], null);
 
-    assert.strictEqual(handed, `raise answer: --handed lands my answer on a call the person never saw, and this one always comes to them — It's scope, and you've asked that scope always comes to you in ${here.name}. Put it to them, or, where they named this point and handed it over, --handed --named.`);
     assert.deepStrictEqual(answered, [null, { care: `${here.name}: scope`, kind: 'scope', dont_cares: 3 }]);
     assert.deepStrictEqual([again.already, again.care_drop], [true, undefined]);
   });

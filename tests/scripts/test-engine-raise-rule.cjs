@@ -365,9 +365,9 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const design = (await raised(NOTE, ['--answers', made.note, '--always', 'design-problem'], CALL, checkable)).res;
     const server = (await raised(BUILD, ['--answers', made.where, '--parks', '2.3', '--always', 'live-server'], CALL, checkable)).res;
 
-    assert.deepStrictEqual([[design.decision, design.reason, design.always], [server.decision, server.parked, server.reason, server.always]], [
+    assert.deepStrictEqual([[design.decision, design.reason, design.always], [server.decision, server.parked, server.reason]], [
       ['ask', 'The root cause is a design problem, so it always comes to you.', true],
-      ['ask', 'Q1', 'It means testing against a live server, so it always comes to you.', true],
+      ['ask', 'Q1', 'It means testing against a live server, so it always comes to you.'],
     ]);
   });
 
@@ -413,7 +413,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
 
     const { res } = await raised(BUILD, ['--answers', made.where, '--parks', '2.3'], CALL, labelledAs(CALL, 'process', { yes: ['danger', 'checkable'] }));
 
-    assert.deepStrictEqual([res.decision, res.parked, res.task, res.reason, res.always, sentToCheck()], ['ask', 'Q1', '2.3', 'An answer here could lose data or weaken security, so it always comes to you.', true, null]);
+    assert.deepStrictEqual([res.decision, res.parked, res.task, res.reason, sentToCheck()], ['ask', 'Q1', '2.3', 'An answer here could lose data or weaken security, so it always comes to you.', null]);
   });
 
   it('16.S72: mid-build, replacing the person\'s decision of a quiet kind asks, parking its task, whatever the counts; replacing Claude\'s call of the same kind follows the rule, and proceeds, landing Claude\'s replacement (16.5.7, 12.9.2)', async () => {
@@ -423,7 +423,7 @@ describe('the rule\'s decisions as a raise meets them', () => {
     const yours = (await raised(BUILD, ['--replaces', made.yours, '--reason', 'was-wrong', '--parks', '2.4'], FRAMED, labelledFrame)).res;
     const mine = (await raised(BUILD, ['--replaces', made.mine, '--reason', 'was-wrong', '--parks', '2.5'], FRAMED, labelledFrame)).res;
 
-    assert.deepStrictEqual([yours.decision, yours.parked, yours.reason, yours.always], ['ask', 'Q1', 'You decided this yourself, so changing it always comes to you.', true]);
+    assert.deepStrictEqual([yours.decision, yours.parked, yours.reason], ['ask', 'Q1', 'You decided this yourself, so changing it always comes to you.']);
     assert.deepStrictEqual([mine.decision, mine.always, lastEntry().event, lastEntry().replaces, lastEntry().by, lastEntry().task], ['proceed', false, 'replaced', full(made.mine), 'claude', '2.5']);
   });
 

@@ -500,7 +500,7 @@ describe('mid-build (16.17.6, 12.13)', () => {
     const drawn = okSections(dir, ['raise', 'draw', BUILT, 'Q1'], { env: conversation() });
 
     assert.deepStrictEqual(res, {
-      ok: true, decision: 'blind', reason: BLIND, always: false, parked: 'Q1', task: null, id: res.id, committed: res.committed,
+      ok: true, decision: 'blind', reason: BLIND, parked: 'Q1', task: null, id: res.id, committed: res.committed,
       line: `Q1 waits for you, parking no task: ${CALL.question} The build carries on.`,
       landed: { id: res.landed.id, committed: res.landed.committed },
     });

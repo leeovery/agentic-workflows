@@ -1144,8 +1144,7 @@ function runTopic(call, argv) {
       const [workUnit, topic] = rest;
       if (!workUnit || !topic || rest.length !== 2) throw new Error(`Usage: engine ${WAITING_USAGE}`);
       const waiting = topicWaiting(call.cwd, workUnit, topic);
-      const phase = mailPhaseOf(call.cwd, workUnit);
-      if (phase !== null) refreshQuietly(call.cwd, workUnit, phase, topic);
+      refreshQuietly(call.cwd, workUnit, /** @type {string} */ (mailPhaseOf(call.cwd, workUnit)), topic);
       respond(call, waiting);
       return;
     }

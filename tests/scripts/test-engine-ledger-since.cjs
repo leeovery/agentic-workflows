@@ -338,7 +338,7 @@ describe('since you last looked (5.8.7, 5.8.14, 5.8.15)', () => {
     assert.match(refuses(dir, ['ledger', 'shown', UNIT, 'dock']).error, /^ledger shown: fumi has no topic "dock"$/);
     call(NOTE, 'A note is a panel.');
     assert.deepStrictEqual([refuses(dir, ['ledger', 'shown', UNIT, '--call', 'Zz9Zz9']).error, refuses(dir, ['ledger', 'shown', UNIT, '--call']).error, refuses(dir, ['ledger', 'since', UNIT, '--call', 'Zz9Zz9']).error, marks()], [
-      'ledger shown --call: no ledger entry\'s id begins "Zz9Zz9"', 'Usage: engine ledger shown <work-unit> [<topic>] [--call <id> …]', 'Usage: engine ledger since <work-unit> [<topic>]', null,
+      'no ledger entry\'s id begins "Zz9Zz9"', 'Usage: engine ledger shown <work-unit> [<topic>] [--call <id> …]', 'Usage: engine ledger since <work-unit> [<topic>]', null,
     ]);
     const file = marksFile();
     fs.mkdirSync(path.dirname(file), { recursive: true });
