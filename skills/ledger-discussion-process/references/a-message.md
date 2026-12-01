@@ -6,7 +6,7 @@
 
 Taking in another topic's reasoning about something this topic owns. It is decided here, in this topic's frame.
 
-`{message}` is the message's `NNN-slug` file name, and `{entry}` the entry that answers it: its question on the map, or, for a message that brings an experiment's report, the finding that took the report's result in.
+`{message}` is the message's `NNN-slug` file name, and `{entry}` the entry that answers it: its question on the map, or, for a message that brings an experiment's report, the question that experiment measured, which stands on this topic.
 
 → Proceed to **A. Its Question**.
 
@@ -14,7 +14,7 @@ Taking in another topic's reasoning about something this topic owns. It is decid
 
 #### If the message brings an experiment's report
 
-It asks no question: the finding that takes its result in answers it.
+It asks no question of its own: `{entry}` is the question its experiment measured.
 
 → Proceed to **B. Taking It In**.
 
@@ -36,7 +36,7 @@ To ask it: load **[recording.md](recording.md)** and follow its instructions as 
 
 #### If the message brings an experiment's report that `topic waiting` still names
 
-The laboratory sent its result here because the question it measured was settled before it reported, and its result is not yet taken in. `{entry}` is the finding that takes it in.
+The laboratory sent its result here because the question it measured was settled before it reported, and its result is not yet taken in.
 
 Load **[experiments.md](experiments.md)** from **When It Reports**, and follow its instructions as written.
 
@@ -44,7 +44,7 @@ Load **[experiments.md](experiments.md)** from **When It Reports**, and follow i
 
 #### If the message brings an experiment's report that `topic waiting` no longer names
 
-A break took its result in already: it is in the record, and nothing more is said of it. `{entry}` is the finding that took it in, the one citing the report.
+A break took its result in already: it is in the record, and nothing more is said of it.
 
 → Proceed to **C. Answered**.
 
