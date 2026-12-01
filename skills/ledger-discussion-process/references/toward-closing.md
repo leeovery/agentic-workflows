@@ -6,6 +6,14 @@
 
 The talk turning toward the close: what still holds it, the ways what is open can close, and the offer to close once nothing is left.
 
+It takes, from its caller's load:
+
+- `back` — what sent the talk back into the conversation, where something did: `waiting`, `point`, `open` or `reading`; `none` otherwise.
+
+After return, the caller reads:
+
+- `back` — `none` once the close is offered, what sent the talk back taken up; as it came in otherwise.
+
 It returns to its caller where the person's words are the loop's to take; the close, and your reply, it reaches by its own routes.
 
 → Proceed to **A. What Holds the Close**.

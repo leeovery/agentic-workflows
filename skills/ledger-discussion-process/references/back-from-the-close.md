@@ -10,6 +10,10 @@ It returns to its caller where the person's words are the loop's to take; every 
 
 ## What Sent It Back
 
+It takes, from its caller's load:
+
+- `back` — what sent the talk back: `waiting`, `point`, `open` or `reading`.
+
 No opening is replayed: say in a line what brought the talk back, and take it up. `back` holds until what it brought back is taken up, then it is `none`: the close is offered again in a line, never resumed unasked.
 
 #### If `back` is `waiting`
@@ -43,6 +47,10 @@ The person spoke while the closing reader reads: their words are the loop's to t
 → Return to caller for **H. Toward Closing**.
 
 ## The Closing Reader's Notification
+
+It takes, from its caller's load:
+
+- `back` — `reading`: the person spoke while the reader read.
 
 The reader the close was waiting on is done. Where it left no report, its file not at the path its dispatch answered, close its row, `agent incorporate {work_unit} discussion {topic} {agent}`, so the close counts it ended.
 

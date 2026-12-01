@@ -75,7 +75,7 @@ One thread, pushed on, not a checklist: Claude disagreed with the framing, gave 
 
 #### Otherwise
 
-Load **[back-from-the-close.md](back-from-the-close.md)** from **What Sent It Back**, and follow its instructions as written.
+Load **[back-from-the-close.md](back-from-the-close.md)** from **What Sent It Back**, with back = `{back}`, and follow its instructions as written.
 
 → On return, proceed to **D. The Session Loop**.
 
@@ -289,7 +289,7 @@ Load **[experiments.md](experiments.md)** from **One No One Will Run**, and foll
 
 #### If `back` is `reading` and the turn is the closing reader's notification
 
-Load **[back-from-the-close.md](back-from-the-close.md)** from **The Closing Reader's Notification**, and follow its instructions as written.
+Load **[back-from-the-close.md](back-from-the-close.md)** from **The Closing Reader's Notification**, with back = `{back}`, and follow its instructions as written.
 
 → On return, proceed to **D. The Session Loop**.
 
@@ -401,7 +401,7 @@ When unsure, it is not a break. Waiting a turn costs nothing; interrupting a thr
 
 ## H. Toward Closing
 
-Load **[toward-closing.md](toward-closing.md)** and follow its instructions as written.
+Load **[toward-closing.md](toward-closing.md)** with back = `{back}`, and follow its instructions as written.
 
 → On return, proceed to **D. The Session Loop**.
 
