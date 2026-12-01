@@ -30,7 +30,7 @@ Say so, and offer to add it to the epic's map as a topic of its own, with its br
 
 **If they say yes:**
 
-→ Proceed to **C. A New Topic**.
+→ Proceed to **D. A New Topic**.
 
 **If they put it off for later:**
 
@@ -58,9 +58,7 @@ Say so, and offer to make the work an epic, so the point can be a topic of its o
 
 **If they say yes:**
 
-Load **[pivot-to-epic.md](../../ledger-shared/references/pivot-to-epic.md)** with work_unit = `{work_unit}`, and follow its instructions as written.
-
-→ On return, proceed to **C. A New Topic**.
+→ Proceed to **C. The Pivot**.
 
 **If they put it off for later:**
 
@@ -110,7 +108,7 @@ Their words turned to something else: it stays here as work no topic owns, noted
 
 **If they say to send it:**
 
-→ Proceed to **D. The Message**.
+→ Proceed to **E. The Message**.
 
 **If they keep it here, or let it go:**
 
@@ -124,17 +122,27 @@ Their words turned to something else: the point stays where it was, and the talk
 
 → Return to caller.
 
-## C. A New Topic
+## C. The Pivot
+
+The work is made an epic first, so the point can be a topic of its own.
+
+Load **[pivot-to-epic.md](../../ledger-shared/references/pivot-to-epic.md)** with work_unit = `{work_unit}`, and follow its instructions as written.
 
 #### If the pivot was refused
 
-`result` was `refused`: what holds the feature was said in a line. The point is work no topic owns, which the close puts to the person as a candidate: note it in the log, where the close's payload takes it up.
+What holds the feature was said in a line. The point is work no topic owns, which the close puts to the person as a candidate: note it in the log, where the close's payload takes it up. `result` is `taken`.
 
 → Return to caller.
 
 #### Otherwise
 
-Where the work was pivoted, it is an epic from here: `work_type` is `epic`. The point is a new topic on the epic's map, `{new_topic}`. Draft its brief at `.ledger/.cache/{work_unit}/discussion/{topic}/brief-{new_topic}.md`: what the point is, where it came up, why it matters, and its open questions. Then add it:
+It is an epic from here: `work_type` is `epic`.
+
+→ Proceed to **D. A New Topic**.
+
+## D. A New Topic
+
+The point is a new topic on the epic's map, `{new_topic}`. Draft its brief at `.ledger/.cache/{work_unit}/discussion/{topic}/brief-{new_topic}.md`: what the point is, where it came up, why it matters, and its open questions. Then add it:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic add {work_unit} {new_topic} --summary "{summary}" --brief .ledger/.cache/{work_unit}/discussion/{topic}/brief-{new_topic}.md
@@ -142,17 +150,17 @@ node .claude/skills/ledger-engine/scripts/engine.cjs topic add {work_unit} {new_
 
 Its brief holds the point, and the conversation carries on in this topic.
 
-**If a question on this topic's map is the new topic's to decide:**
+#### If a question on this topic's map is the new topic's to decide
 
 It goes there with a message, `{target}` the new topic.
 
-→ Proceed to **D. The Message**.
+→ Proceed to **E. The Message**.
 
-**Otherwise:**
+#### Otherwise
 
 → Return to caller.
 
-## D. The Message
+## E. The Message
 
 The target is named as the map names it, never a part of one.
 
@@ -165,9 +173,9 @@ Write the message to `.ledger/.cache/{work_unit}/discussion/{topic}/message-{slu
 node .claude/skills/ledger-engine/scripts/engine.cjs topic send {work_unit} {target} --from {topic} --content .ledger/.cache/{work_unit}/discussion/{topic}/message-{slug}.md --slug {slug}
 ```
 
-→ Proceed to **E. Move Its Questions**.
+→ Proceed to **F. Move Its Questions**.
 
-## E. Move Its Questions
+## F. Move Its Questions
 
 #### If the message names a question of this topic's
 
@@ -179,13 +187,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger move {work_unit}.dis
 JSON
 ```
 
-→ Proceed to **F. The Report**.
+→ Proceed to **G. The Report**.
 
 #### Otherwise
 
-→ Proceed to **F. The Report**.
+→ Proceed to **G. The Report**.
 
-## F. The Report
+## G. The Report
 
 Draw the report from the path the send answered, its `message_path`, or its `inbox_path` where the target is cancelled:
 
