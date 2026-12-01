@@ -64,11 +64,11 @@ Their words turned to something else: the point stays where it was, and the talk
 
 **STOP.** Wait for the person's answer.
 
-**If they say yes to a topic of its own:**
+**If the unit is an epic and you offered it a topic of its own and they say yes:**
 
 → Proceed to **E. A New Topic**.
 
-**If they say yes to making the work an epic:**
+**If the unit is a single topic and you offered to make the work an epic and they say yes:**
 
 → Proceed to **D. The Pivot**.
 
