@@ -113,7 +113,7 @@ How each is written:
 - **`by`:** `person` for what the brief or discovery leaves open, and for the person's leans; `claude` for a point you see and a message's question.
 - **A point from before**, which the brief or a message marks with its id, adds `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean.
 - **A lean of the person's**, a soft decision the brief carries, is ground discovery took loosely, never locked in: its text asks the question, and it adds `"lean": "{the answer discovery leaned to}"`, so it always comes to the person, for the talk to confirm or change.
-- **A message waiting** puts its question on the map quietly: a message sent with a question moves that question here already. Read the message for what it asks, and ask that. The message itself is taken in as conversation at a natural break.
+- **A message waiting** puts its question on the map quietly: a message sent with a question moves that question here already. Read the message for what it asks, and ask that. The message itself is taken in as conversation at a natural break. A message that brings an experiment's report asks nothing: the finding that takes its result in answers it.
 
 #### If there are points to add
 

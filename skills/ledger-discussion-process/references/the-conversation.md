@@ -471,9 +471,17 @@ Then say in a line what changed: each call of yours replaced, and what replaced 
 node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}
 ```
 
-#### If points are still open on the map that no experiment measures
+#### If an experiment the topic had out has reported and its result is not yet taken in
 
-Name what is still open, and offer the ways it can close: you settle what is left, points go on the roadmap, or you carry on talking them through. A point an experiment still measures waits on its report; one whose result is in waits for it to be taken in, at the next break.
+Its result is in: take it in now, before the close is offered, since what it measured may settle what is open.
+
+Load **[experiments.md](experiments.md)** from **When It Reports**, and follow its instructions as written.
+
+→ On return, proceed to **H. Toward Closing**.
+
+#### If no result waits to be taken in and points are still open on the map that no experiment measures
+
+Name what is still open, and offer the ways it can close: you settle what is left, points go on the roadmap, or you carry on talking them through. A point an experiment still measures waits on its report.
 
 **STOP.** Wait for the person's answer.
 
@@ -497,7 +505,7 @@ They carry on talking: their words are the loop's to take.
 
 → Return to **D. The Session Loop**.
 
-#### If no such point is open and an experiment the topic has out holds the close
+#### If no result waits to be taken in and every open point is one an experiment measures and an experiment the topic has out holds the close
 
 Its report is owed: the topic closes once it has reported, or once it is abandoned. Say which experiment, and ask whether to wait for it or abandon it.
 

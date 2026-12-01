@@ -62,7 +62,7 @@ Read what settling the rest would do:
 node .claude/skills/ledger-engine/scripts/engine.cjs render convergence {work_unit}.{topic}
 ```
 
-Its DATA holds the `counts`, the offer and its forecast: how many points are open, how many you would settle, which would still come to the person, and which wait on an experiment's report (`waits`); and on its `yes` and `no` lines what each answer does.
+Its DATA holds the `counts`, the offer and its forecast: how many points are open, how many you would settle, which would still come to the person, and which wait on an experiment (`waits`), its report still owed or its result in and read first; and on its `yes` and `no` lines what each answer does.
 
 #### If the DATA reads `nothing_open` or `nothing_to_settle`
 
@@ -72,7 +72,7 @@ There is nothing to offer: nothing is open, or you would settle none of it. `res
 
 #### Otherwise
 
-Say it in the talk, in a line or two, from the counts: how many points are open, how many you would settle, which would still come to them, and which wait on an experiment's report, its result answering them. Then offer to settle the rest now, saying what a yes does, as the DATA's `yes` line says it: the topic closes, or closes into its spec. It is said, never drawn.
+Say it in the talk, in a line or two, from the counts: how many points are open, how many you would settle, which would still come to them, and which wait on an experiment, its result answering them once it is read. Then offer to settle the rest now, saying what a yes does as the DATA's `yes` line says it. It is said, never drawn.
 
 → Proceed to **Their Answer to the Offer**.
 
@@ -138,7 +138,15 @@ After return, the caller reads:
 
 The points are the open questions on the map. A question an experiment still measures stays open: its experiment answers it.
 
-#### If an open question is left that no experiment still measures
+#### If an experiment has reported on an open question and its result is not yet taken in
+
+Its result is in: read it before the question is raised, since it may answer it.
+
+Load **[experiments.md](experiments.md)** from **When It Reports**, and follow its instructions as written.
+
+→ On return, proceed to **Settling Each Point**.
+
+#### If no result waits to be taken in and an open question is left that no experiment still measures
 
 Raise it, `{id}` the question, its ways from the record and the talk.
 
