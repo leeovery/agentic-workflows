@@ -141,7 +141,7 @@ describe('approve the map, the screen (8.8.4, 8.S17)', () => {
     approved({ topics: topics.map(({ name }) => fresh(name, name)), parks: [park('gift-expiry', 'Gift expiry (D5)', 'later')] });
     fs.appendFileSync(statePath(dir(), LOG), '\n## Not taken\n\n- Refunds on gifts (D9) — they never refund a gift\n');
     writeState(dir(), layout.mailbox(EPIC, 'search', '001-sender.md'), '# Search by sender\nFrom: note-model\n\nD7 bears on search.\n');
-    const ask = (/** @type {string} */ topic, /** @type {string} */ point) => /** @type {string} */ (appendEntry(statePath(dir()), { event: 'asked', unit: EPIC, topic, phase: 'discussion', session: SESSION_ID, by: 'claude', who_moved_whom: 'none', text: `About ${point}?`, part_of: null, relies_on: [], cites: [], task: null, from_before: point }, []).id);
+    const ask = (/** @type {string} */ topic, /** @type {string} */ point) => /** @type {string} */ (appendEntry(statePath(dir()), { event: 'asked', unit: EPIC, topic, phase: 'discussion', session: SESSION_ID, by: 'claude', who_moved_whom: 'none', text: `About ${point}?`, part_of: null, relies_on: [], cites: [], task: null, from_before: point, lean: null }, []).id);
     ask('sharing', 'D11');
     ask('gift-wrap', 'D13');
     appendEntry(statePath(dir()), {

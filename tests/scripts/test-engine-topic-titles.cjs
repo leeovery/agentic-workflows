@@ -298,7 +298,7 @@ describe('every other verb, render and entry that names a topic takes its title,
       return lineOf(okSections(dir, ['topic', 'cancel', UNIT, 'discovery', NAME]).sections, /^Cancelled /);
     }, `Cancelled "${TITLE}".`],
     ['render map', () => lineOf(output(dir, ['render', 'map', `${UNIT}.${NAME}`]), /^Map — /), `Map — ${TITLE}`],
-    ['render convergence', () => refusedPristine(dir, ['render', 'convergence', `${UNIT}.${NAME}`, '--asked'], { env: SESSION }).error, `render convergence: nothing is open on ${TITLE} to settle`],
+    ['render convergence', () => lineOf(output(dir, ['render', 'convergence', `${UNIT}.${NAME}`], { env: SESSION }), /^nothing_open: /), 'nothing_open: true'],
     ['enter discussion', () => ok(dir, ['enter', 'discussion', UNIT, NAME, '--take'], { env: SESSION }).topic, KEY],
     ['handoff topic', () => lineOf(output(dir, ['handoff', 'topic', UNIT, NAME]), /^args: /), `args: epic ${UNIT} ${KEY}`],
   ];
@@ -401,6 +401,10 @@ describe('every screen names a topic through one helper', () => {
     ],
     'an experiment, by its slug where the question it measures is not on the ledger': [
       'projections/board-experiment.cjs › experimentView › record.slug',
+    ],
+    'an experiment, by its title, its slug\'s words': [
+      'ledger-units.cjs › experimentTitle › slug',
+      'projections/experiment.cjs › experimentSpawnGate › slug',
     ],
     'a spike, by its folder\'s slug': [
       "projections/board-discovery.cjs › spikesAt › spike.replace(/^\\d+-/, '')",

@@ -241,8 +241,10 @@ describe('the wait for agents (9.7.8, 9.S63)', () => {
   const wait = () => output(dir(), ['render', 'wait-agents', `${UNIT}.note-window`], { env: SESSION });
   const RUNNING = { ...SESSION, CLAUDE_PID: String(process.pid) };
 
-  it('shows only while one of the topic\'s agents is running, each by its kind, and is empty once its report lands', () => {
+  it('shows only while one of the topic\'s agents is running, each by its kind — the closing pass\'s reader never among them, the close waiting for it itself — and is empty once its report lands', () => {
     assert.strictEqual(wait(), '', 'nothing runs');
+    ok(dir(), ['agent', 'dispatch', UNIT, 'discussion', 'note-window', '--kind', 'closing-pass'], { env: RUNNING });
+    assert.strictEqual(wait(), '', 'the closing pass\'s reader alone runs');
     const dive = ok(dir(), ['agent', 'dispatch', UNIT, 'discussion', 'note-window', '--kind', 'deep-dive'], { env: RUNNING }).id;
     ok(dir(), ['agent', 'dispatch', UNIT, 'discussion', 'note-window', '--kind', 'review'], { env: RUNNING });
     assert.strictEqual(sectionOf(wait(), 'MENU: wait for agents'), [

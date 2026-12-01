@@ -15,12 +15,14 @@
 //   never one standing from before Ledger, which the raise gives as
 //   `carried`, whoever its line says made it (raise.cjs); a
 //   question an experiment still running measures, which only the person
-//   may close meanwhile (9.1.11); and a question Claude marks as a design
-//   problem (19.4.22), testing against a live server (19.4.20), or code
-//   built otherwise than a decision from before Ledger (21.6.16), a mark
-//   that can only make it ask; and a question that is a point of the
-//   record the person brought from before, as the question says
-//   (`from_before`, raise.cjs), so it comes to them once.
+//   may close meanwhile (9.1.11), the experiment named by its title; a
+//   question that is a point of the record the person brought from before,
+//   as the question says (`from_before`, raise.cjs), so it comes to them
+//   once; a soft decision, a question discovery leaned on, as the question
+//   says (`lean`, raise.cjs), the lean the person's to confirm; and a
+//   question Claude marks as a design problem (19.4.22), testing against a
+//   live server (19.4.20), or code built otherwise than a decision from
+//   before Ledger (21.6.16), a mark that can only make it ask.
 // - Always ask where the label tells: a danger question, read from the
 //   label's ninth answer whatever kind it composes (16.5.1); its kind under a
 //   care entry in this project (16.5.2).
@@ -53,7 +55,8 @@
 //
 // A call always reaches the person (`alwaysReason`) by the first two rules
 // alone: an entry of the person's replaced, an experiment still measuring
-// its question, a point from before, Claude's mark, danger, a care entry.
+// its question, a point from before, a soft decision, Claude's mark,
+// danger, a care entry.
 // No label, or a check that could not settle it, asks too, for want of a
 // judgement, not because the call is the person's: they may hand it to
 // Claude.
@@ -81,9 +84,10 @@ const { HARD_TO_UNDO, ASK_AGAIN, buildRaised, midBuild } = require('./trust-sett
  * @property {{unit: string, phase: string, topic: string|null}} place where the call is made
  * @property {boolean} blocks_build made in the build for a task, which a question asked parks
  * @property {DecidedBy|null} replaced_by whose the entry the call would replace is — `carried` where it stands from before Ledger, else who decided it, or as the person's keep of it since was given, theirs or their "don't care" — null where it replaces none
- * @property {string|null} measured the experiment still running that measures the question the call answers, null for none
+ * @property {string|null} measured the experiment still running that measures the question the call answers, by its title, null for none
  * @property {Always|null} always the mark it always asks by, null for none
  * @property {boolean} from_before whether its question is a point of the record the person brought from before
+ * @property {string|null} lean discovery's lean on its question, a soft decision, null for none
  * @property {boolean} checked sent to check once already
  * @property {{id: string, name: string}} project the project the call is made in
  * @property {Counts} counts the counts on the project, for the session's model, as of now
@@ -100,6 +104,9 @@ const ALWAYS = Object.freeze({
 });
 
 const FROM_BEFORE = 'It was where you had got to before, so it comes to you once.';
+
+/** Why a soft decision always asks: discovery leaned to `lean`, and it is the person's to confirm. @param {string} lean */
+const soft = (lean) => `Discovery leaned to ${lean}, and it's yours to confirm, so it always comes to you.`;
 
 const UNLABELLED = 'I couldn\'t tell what kind of question this is, so it comes to you.';
 const CHECK_IT = 'You can find this out: check it — read the code or the record, or run something — and raise it again only if checking can\'t settle it.';
@@ -153,20 +160,21 @@ function lineOf({ settings, blocks_build: blocks }, hard) {
 
 /**
  * What `alwaysReason` reads of a call.
- * @typedef {Pick<Context, 'replaced_by'|'measured'|'from_before'|'always'|'label'|'care'> & {project: Pick<Context['project'], 'id'|'name'>}} AlwaysContext
+ * @typedef {Pick<Context, 'replaced_by'|'measured'|'from_before'|'lean'|'always'|'label'|'care'> & {project: Pick<Context['project'], 'id'|'name'>}} AlwaysContext
  */
 
 /**
  * Why the call asks before its label is read — replacing an entry of the
  * person's, on a question an experiment still running measures, on a point
- * from before, or under Claude's mark — or null.
+ * from before, on a soft decision, or under Claude's mark — or null.
  * @param {AlwaysContext} context
  * @returns {string|null}
  */
-function asksUnread({ replaced_by: by, measured, from_before: fromBefore, always }) {
+function asksUnread({ replaced_by: by, measured, from_before: fromBefore, lean, always }) {
   if (by === 'person') return YOURS;
-  if (measured !== null) return `Experiment ${measured}, still running, measures this question, so it comes to you.`;
+  if (measured !== null) return `The ${measured} experiment, still running, measures this question, so it comes to you.`;
   if (fromBefore) return FROM_BEFORE;
+  if (lean !== null) return soft(lean);
   return always === null ? null : ALWAYS[always];
 }
 

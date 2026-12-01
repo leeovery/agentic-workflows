@@ -8,7 +8,8 @@
 // once its links pass — one rule lands checked, several are refused for the
 // writer to split, the label's call beside it cancelled, never waited on,
 // and a call that cannot run, or fails in any way, lands the entry
-// unchecked; a write its links refuse makes no call, the label's neither;
+// unchecked; several decisions written at once judged and labelled at
+// once; a write its links refuse makes no call, the label's neither;
 // then, at a later start,
 // boot launches the late check, detached and one at a time, no
 // conversation's, which records what it finds beside each unchecked
@@ -232,6 +233,20 @@ describe('the one-decision check, as a decision is written (5.5.2, 5.5.3, 16.19.
     const made = fs.readdirSync(meet).map(Number);
     for (const by = Date.now() + 5000; made.some(running) && Date.now() < by;) await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepStrictEqual([made.length, made.filter(running), fs.readdirSync(temp)], [2, [], []]);
+  });
+
+  it('judges each of several decisions written at once, every check and label started before any is waited on — four calls meeting — and refuses the whole where one holds several rules, nothing appended, naming the rules', () => {
+    const [opens, sized] = [ask(NOTE, 'Where does a note open?'), ask(NOTE, 'How big is a note?')];
+    const meet = path.join(dir, 'meet');
+    fs.mkdirSync(meet);
+    const decisions = [{ ...MADE, answers: opens, text: PANEL, why: 'It floats.' }, { ...MADE, answers: sized, text: SYNC, why: 'It follows.' }];
+    const env = { ...armed({ 'The answer: ': rules('one'), '': 'misfit' }), CLAUDE_STUB_MEET: `4:${meet}` };
+
+    const res = ok(dir, ['ledger', 'decide', NOTE], { env, stdin: JSON.stringify(decisions) });
+    const several = refusedPristine(dir, ['ledger', 'decide', NOTE], { env: armed({ [`The answer: ${SYNC}`]: rules(PANEL, SYNC), 'The answer: ': rules('one'), '': 'misfit' }), stdin: JSON.stringify(decisions) });
+
+    assert.deepStrictEqual([res.ids.map((/** @type {string} */ id) => eventOf(id).unchecked), fs.readdirSync(meet).length], [[false, false], 4]);
+    assert.strictEqual(several.error, `ledger decide: the decision holds 2 rules, and an entry holds one — nothing appended. Split it: decide each as its own entry answering ${sized}:\n  1. ${PANEL}\n  2. ${SYNC}`);
   });
 
   it('refuses a replacement holding several rules the same way: one rule replaces the old, and each other is decided answering the question it answers', () => {

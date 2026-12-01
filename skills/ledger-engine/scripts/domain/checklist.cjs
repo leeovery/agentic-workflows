@@ -56,10 +56,12 @@
 // a hand commit changed, left to Claude's own `compliance` item. One of
 // Claude's items the engine sees part of, and refuses its mark while it finds
 // it wanting: decided's closing pass, done or skipped only once a pass has
-// reported on the topic; done while the topic has not moved since the latest
-// pass's mark (agent-state.cjs, `closingPasses`), or where it moved and the
-// person declined another, the mark recording `declined`, a decline refused
-// while there is nothing to decline; and the close asks it again of the mark,
+// reported on the topic, or skipped or declined once a reader went out and
+// was lost and the person closes without one; done while the topic has opened nothing since the
+// latest pass's mark — no question asked or moved to it, no answer replaced
+// (agent-state.cjs, `closingPasses`) — or where it has and the person
+// declined another, the mark recording `declined`, a decline refused while
+// there is nothing to decline; and the close asks it again of the mark,
 // so one gone stale since is marked again. What a call reads for them is read
 // once (`reads`). Whether every engine item of a checklist holds is read
 // beside the verbs too, as the build's stop asks it of a phase's start
@@ -248,21 +250,36 @@ function experimentsOut({ unit, manifest, topic }) {
 
 /**
  * Why a mark of the closing pass is refused: no pass has reported on the
- * topic, the first being owed whatever the mark; or, done, the topic moved
- * since the latest pass was dispatched — by what it found or by Claude's own
- * reads — and the person has not declined another; or, given, it has not
- * moved, so there is no further pass to decline. A decline kept holds once
- * the topic stands still: a pass run after it changed nothing.
+ * topic, the first being owed whatever the mark — but where a reader went
+ * out and was lost, when the person closes without one, skipped or
+ * declined; never where none went out; or, done, the topic opened
+ * something since the latest pass was dispatched — a question asked or
+ * moved to it, an answer replaced — and the person has not declined
+ * another; or, given, it opened nothing, so there is no further pass to
+ * decline. A decline kept holds once the topic opens nothing: a pass run
+ * after it found nothing to open.
  * @param {Named} named @param {Marking} marking
  */
 function passRefusal({ cwd, unit, topic }, { state, declined, kept = false }) {
-  const { run, moves } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic));
-  if (run === 0) return `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
-  const moved = /** @type {number} */ (moves) > 0;
+  const { run, lost, opened } = closingPasses(cwd, /** @type {string} */ (unit), /** @type {string} */ (topic));
+  if (run === 0) return firstOwed(/** @type {string} */ (topic), lost, state === 'skipped' || declined);
+  const moved = /** @type {number} */ (opened) > 0;
   if (state === 'skipped' || moved === declined || (declined && kept)) return null;
   return declined
-    ? `${topic} has not moved since its latest closing pass was dispatched, so there is no further pass to decline — mark it done without --declined`
-    : `${topic} has moved since its latest closing pass was dispatched — offer the person another: mark it once a pass changes nothing, or with --declined where they decline one`;
+    ? `${topic} has opened nothing since its latest closing pass was dispatched — no question asked or moved to it, no answer replaced — so there is no further pass to decline — mark it done without --declined`
+    : `${topic} has opened a question or replaced an answer since its latest closing pass was dispatched — offer the person another: mark it once a pass opens nothing, or with --declined where they decline one`;
+}
+
+/**
+ * Why a closing pass mark is refused while none has reported, or null: a
+ * mark closing without one, `without`, holds once a reader was lost.
+ * @param {string} topic @param {number} lost @param {boolean} without
+ * @returns {string|null}
+ */
+function firstOwed(topic, lost, without) {
+  if (lost === 0) return `no closing pass has reported on ${topic}, and the first is owed — dispatch the closing-pass reader, and mark it once its report is read`;
+  if (without) return null;
+  return `no closing pass has reported on ${topic}: ${lost === 1 ? 'its reader was' : `${lost} of its readers were`} lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined`;
 }
 
 /**

@@ -201,7 +201,7 @@ describe('engine workunit absorb — happy path', () => {
           status: 'in-progress',
           experiments: {
             E1: { slug: 'webhook-dup-rate', status: 'concluded', verdict: 'duplicates at 5% — idempotency built for v1' },
-            'E1.1': { slug: 'sandbox-only', status: 'abandoned', reason: 'the sandbox export already covers it' },
+            'E1.1': { slug: 'sandbox-only', status: 'abandoned', reason: 'the sandbox export already covers it', abandoned_at: '2026-01-02T10:00:00.000Z' },
             E2: { slug: 'retry-window', status: 'running' },
           },
         },

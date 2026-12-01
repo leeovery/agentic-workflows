@@ -284,7 +284,7 @@ describe('manage\'s rows followed (8.8.8, 18.3.4)', () => {
     assert.strictEqual(refusedPristine(dir, ['render', 'cancel-gate', CANCELLED]).error, `render cancel-gate: "${CANCELLED}" is cancelled — only work in progress is cancelled`);
   });
 
-  it('18.4.22, 8.8.8: a whole epic cancelled through its confirm ends the open experiments of every topic abandoned, a split\'s with its parent, their waits released — the confirm naming them as a topic\'s cancel does — and its reactivate leaves them abandoned', () => {
+  it('18.4.22, 8.8.8: a whole epic cancelled through its confirm ends the open experiments of every topic abandoned, a split\'s with its parent, each holding when, their waits released — the confirm naming them as a topic\'s cancel does — and its reactivate leaves them abandoned', () => {
     const manifest = readManifest(dir, EPIC);
     manifest.phases.discovery.items.layouts = { source: 'discovery', summary: 'Layouts per pane', order: 2 };
     manifest.phases.discussion = { items: { 'agent-mode': { status: 'in-progress', awaiting_experiments: ['E1'] }, layouts: { status: 'in-progress' } } };
@@ -305,8 +305,9 @@ describe('manage\'s rows followed (8.8.8, 18.3.4)', () => {
     followed(dir, managing(dir, EPIC).rows.r);
 
     const back = readManifest(dir, EPIC).phases;
-    const ENDED = { status: 'abandoned', reason: 'work unit cancelled' };
-    assert.deepStrictEqual([back.experiment.items, back.discussion.items['agent-mode']], [
+    const stamped = (/** @type {unknown} */ items) => JSON.parse(JSON.stringify(items, (key, value) => (key === 'abandoned_at' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value) ? 'an instant' : value)));
+    const ENDED = { status: 'abandoned', reason: 'work unit cancelled', abandoned_at: 'an instant' };
+    assert.deepStrictEqual([stamped(back.experiment.items), back.discussion.items['agent-mode']], [
       {
         'agent-mode': { status: 'completed', experiments: { E1: { slug: 'pane-cost', ...ENDED }, E2: { slug: 'done', status: 'concluded', verdict: 'It holds.' } } },
         layouts: { status: 'completed', experiments: { E1: { slug: 'grid', ...ENDED }, 'E1.1': { slug: 'grid-wide', ...ENDED } } },

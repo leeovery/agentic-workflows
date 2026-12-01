@@ -56,10 +56,13 @@
 //   conversation, or parked in the build — the event's own time is its
 //   answer's, which may come long after; and whether it was asked blind,
 //   Claude's answer held back (16.17.2), so an answer given cold reads as
-//   one on its own, wherever its draw names; and whether a "don't care"
-//   was handed over with the rest of a topic, the call never seen
-//   (`handed`, added at version 3, false on a line before it), which weighs
-//   nothing too.
+//   one on its own, wherever its draw names; whether a "don't care" was
+//   handed over, with the rest of a topic or by naming the point, the call
+//   never seen (`handed`, added at version 3, false on a line before it),
+//   which weighs nothing too; and whether its question is a soft decision,
+//   discovery's lean the person's to confirm (`soft`, added at version 3,
+//   false on a line before it), whose answer weighs nothing as a point
+//   from before's does.
 //   Whether it was sent to check first is not logged: a call whose label
 //   says Claude could find it out never proceeds — the rule sends it to
 //   check, or asks — so a replay never counts it as one it would skip, and
@@ -223,6 +226,7 @@ const SCHEMA = {
       field('blind', FLAG),
       field('from_before', FLAG, { version: 2, default: false }),
       field('handed', FLAG, { version: 3, default: false }),
+      field('soft', FLAG, { version: 3, default: false }),
     ]),
     call: event([field('entry', ID), field('kind', KIND), field('label', LABEL), field('sort', SORT), field('blocks_build', nullable(FLAG))]),
     verdict: event([field('entry', ID), field('verdict', oneOf(...VERDICTS)), field('point', oneOf(...VERDICT_POINTS))]),

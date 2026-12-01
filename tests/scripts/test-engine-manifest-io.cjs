@@ -27,13 +27,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { labelAnswers } = require('./labels.cjs');
 
 const harness = require('./engine-harness.cjs');
 const io = require('../../skills/ledger-engine/scripts/kernel/manifest-io.cjs');
 const PROCESS_PATH = path.join(__dirname, '../../skills/ledger-engine/scripts/kernel/process.cjs');
 const { PS_TIMEOUT_MS, processStartTime } = require(PROCESS_PATH);
 const { COMMANDS, WRITER_LOCK_EXEMPT } = require('../../skills/ledger-engine/scripts/engine.cjs');
+const { conversationDir } = require('../../skills/ledger-engine/scripts/domain/conversation.cjs');
 
 const {
   ok, childLimits, stateGit, commitAll, cleanupFixture, lockAttempts, contend, withEnv, setupGitFixture, statePath, layout, createFile, writeState, readManifest, STATE_DIR_NAME, startItem,
@@ -589,6 +589,7 @@ const EXEMPT_CALLS = [
   ['render', 'signpost', 'Hello'],
   ['handoff', 'ledger-continue-epic', 'payments'],
   ['topic', 'mailbox', 'payments', 'auth-flow'],
+  ['topic', 'waiting', 'payments', 'auth-flow'],
   ['roadmap', 'state'],
   ['scratch', 'remove', 'payments-1.1-a'],
   ['verdict', 'queue'],
@@ -695,9 +696,8 @@ describe('engine writes take the writer lock', () => {
     t.after(() => fs.rmSync(path.join(/** @type {string} */ (process.env.LEDGER_CONFIG_DIR), 'person.md'), { force: true }));
     harness.ok(dir, ['gate', 'record proposal', '--pick', 'y'], { env });
     harness.ok(dir, ['person', 'keep'], { env });
-    const checkable = JSON.stringify({ 'Who signs a user in?': labelAnswers('internals', { yes: ['checkable'] }), '': 'no-login' });
-    harness.output(dir, ['render', 'convergence', 'payments.auth-flow', '--asked'], { env: { ...env, CLAUDE_STUB_ANSWERS: checkable } });
-    harness.ok(dir, ['gate', 'convergence offer', '--pick', 'n'], { env });
+    fs.mkdirSync(conversationDir(env.CLAUDE_CODE_SESSION_ID), { recursive: true });
+    fs.writeFileSync(path.join(conversationDir(env.CLAUDE_CODE_SESSION_ID), 'convergence-said.json'), JSON.stringify({ unit: 'payments', topic: 'auth-flow', at: new Date().toISOString() }));
     harness.ok(dir, ['convergence', 'decline', 'payments', 'auth-flow'], { env });
     t.after(() => fs.rmSync(path.join(/** @type {string} */ (process.env.LEDGER_CONFIG_DIR), 'config.json'), { force: true }));
     for (const [flag, verb, rate] of [['--threshold', 'threshold', '25'], ['--build', 'build-threshold', '30']]) {

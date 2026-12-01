@@ -93,7 +93,7 @@ const FRAMED = Object.freeze({
 });
 
 /** A question's content beyond its text, asked for no task. */
-const ASKED = Object.freeze({ part_of: null, relies_on: [], cites: [], task: null, from_before: null });
+const ASKED = Object.freeze({ part_of: null, relies_on: [], cites: [], task: null, from_before: null, lean: null });
 
 /** A decision's content beyond what it answers, its text and its why: Claude's own call, made for no task. */
 const DECIDED = Object.freeze({

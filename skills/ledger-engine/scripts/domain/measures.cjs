@@ -56,8 +56,9 @@
 // question a review asked on the project's ledger, still live, by what
 // settled it — apply, merged into what the record already held, a decision
 // or a finding (5.5.5); route, moved to another topic, or to the roadmap as
-// later; walked, answered by the person, their "your call" and "don't care"
-// among it, since each was asked them; decide, settled by Claude's own call.
+// later; walked, answered by the person, their "don't care" among it, since
+// it was asked them; decide, settled by Claude's own call, a call the
+// person handed over unseen, their "your call", among it.
 // A move routes it however it is answered after, as a merge applies it;
 // one still open is in no lane yet. An answer is read by its first entry,
 // how the finding was settled at the review — a later replacement is an
@@ -233,8 +234,8 @@ function measured(cwd, measure, projects) {
 
 // The lanes, in the order the matrix lists them.
 const LANES = Object.freeze(/** @type {Lane[]} */ (['apply', 'decide', 'walked', 'route']));
-// Who decided an answer the person was asked, as `decidedBy` names them.
-const ASKED = new Set(['person', 'your-call', 'dont-care']);
+// Who decided an answer the person walked through, as `decidedBy` names them.
+const ASKED = new Set(['person', 'dont-care']);
 
 /**
  * The lane a review's finding went to (the header's), by its question's

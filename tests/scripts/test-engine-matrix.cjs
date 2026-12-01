@@ -66,7 +66,7 @@ function addCare(dir, kind) {
 const on = (topic = 'note-window') => ({ unit: UNIT, topic, phase: 'discussion', session: SESSION });
 
 /** A question asked by `by`, as its line holds it. @param {string} text @param {string} [by] @param {string} [topic] */
-const asked = (text, by = 'review', topic = undefined) => ({ event: 'asked', ...on(topic), by, who_moved_whom: 'none', text, part_of: null, relies_on: [], cites: [], task: null, from_before: null });
+const asked = (text, by = 'review', topic = undefined) => ({ event: 'asked', ...on(topic), by, who_moved_whom: 'none', text, part_of: null, relies_on: [], cites: [], task: null, from_before: null, lean: null });
 
 /** An answer to `question`, as its line holds it: decided by `by`, given `given`. @param {string} question @param {string} by @param {string} [given] */
 const answered = (question, by, given = 'own') => ({
@@ -161,7 +161,7 @@ function drawnHistory(project) {
 /** The decision point's ruling on a behaviour question in the project at `dir`, blocking build work where `blocks`, its id one the blind draw never takes. @param {string} dir @param {boolean} blocks */
 function behaviourRuled(dir, blocks) {
   return withFrozenClock(() => decide(/** @type {any} */ ({ sort: 'several' }), {
-    label: labelled('behaviour'), place: { unit: UNIT, phase: 'implementation', topic: null }, blocks_build: blocks, replaced_by: null, always: null, from_before: false, measured: null, checked: false,
+    label: labelled('behaviour'), place: { unit: UNIT, phase: 'implementation', topic: null }, blocks_build: blocks, replaced_by: null, always: null, from_before: false, lean: null, measured: null, checked: false,
     project: { root: statePath(dir), name: 'Fumi' }, model: MODEL, now: FROZEN_MS, chain: UNDRAWN,
   }));
 }
@@ -251,7 +251,7 @@ describe('the matrix (16.15.1, 17.1.2, 17.1.3)', () => {
     logHolding(h.events);
 
     const reason = withFrozenClock(() => decide(/** @type {any} */ ({ sort: 'several' }), {
-      label: labelled('behaviour'), place: { unit: UNIT, phase: 'discussion', topic: 'note-window' }, blocks_build: false, replaced_by: null, always: null, from_before: false, measured: null, checked: false,
+      label: labelled('behaviour'), place: { unit: UNIT, phase: 'discussion', topic: 'note-window' }, blocks_build: false, replaced_by: null, always: null, from_before: false, lean: null, measured: null, checked: false,
       project: { root: statePath(dir), name: 'Fumi' }, model: null, now: FROZEN_MS,
     }).reason);
 
@@ -338,7 +338,7 @@ describe('the matrix (16.15.1, 17.1.2, 17.1.3)', () => {
     ]);
   });
 
-  it('P11: each review finding falls in the lane of what settled it — merged into what the record holds, apply; moved to another topic or to the roadmap, route, however it is answered after; the person\'s answer, their "your call" and "don\'t care" among it, theirs the migration carried over, and a call of Claude\'s they kept since, walked; Claude\'s own call, decide, the person\'s replacement of it since counted elsewhere — and one still open, Claude\'s own question and one on a topic since cancelled, put on the roadmap before it was, in none', () => {
+  it('P11: each review finding falls in the lane of what settled it — merged into what the record holds, apply; moved to another topic or to the roadmap, route, however it is answered after; the person\'s answer, their "don\'t care" among it, theirs the migration carried over, and a call of Claude\'s they kept since, walked; Claude\'s own call, one the person handed over unseen, their "your call", among it, decide, the person\'s replacement of it since counted elsewhere — and one still open, Claude\'s own question and one on a topic since cancelled, put on the roadmap before it was, in none', () => {
     const { dir } = fumi();
     ledgerHolding(dir, (add) => {
       const found = add({
@@ -366,8 +366,8 @@ describe('the matrix (16.15.1, 17.1.2, 17.1.3)', () => {
     assert.deepStrictEqual(block(matrix(dir), 'HOW REVIEW FINDINGS SPLIT', 5), [
       'HOW REVIEW FINDINGS SPLIT (10 across Fumi\'s reviews)',
       '  apply    1  10%  the record or a fact settles it',
-      '  decide   2  20%  Claude\'s call',
-      '  walked   5  50%  asked you',
+      '  decide   3  30%  Claude\'s call',
+      '  walked   4  40%  asked you',
       '  route    2  20%  belongs to another topic',
     ]);
   });

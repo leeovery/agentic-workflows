@@ -20,9 +20,11 @@
 // - An open question is drawn where it stands in the talk (9.5.6), pending,
 //   exploring or converging, as the ledger's map reads it (ledger-fold.cjs),
 //   and the map's counts break its open questions down so where any is
-//   taken up. One its experiment measures is marked waiting on it, still
-//   running or reported with its result to write (9.1.11); one moved in
-//   from another topic, as the message it came as.
+//   taken up. One its experiment measures is marked with it, still running,
+//   reported with its result to write, or abandoned and the question open
+//   again, until the topic's next entry says so (9.1.11); one moved in from
+//   another topic, as the message it came as. A board shows a running or
+//   reported experiment alone.
 // ---------------------------------------------------------------------------
 
 const { stateRoot } = require('../kernel/state-root.cjs');
@@ -46,7 +48,7 @@ const { mapScreen } = require('./projections/map.cjs');
  * @typedef {{
  *   id: string, text: string, by: string, given?: string, stands: string,
  *   moved_from: string|null, moved_to: string|null, stands_in: {unit: string, topic: string|null}|null,
- *   part_of: string|null, answers: RowAnswer[], waiting_on: {experiment: string, running: boolean}|null,
+ *   part_of: string|null, answers: RowAnswer[], waiting_on: {experiment: string, stands: import('./experiment-question.cjs').Stands}|null,
  *   state: 'pending'|'exploring'|'converging'|'decided'|null,
  * }} Row
  */
@@ -89,6 +91,22 @@ function closedBy(answers) {
 }
 
 /**
+ * The experiment an open row waits on, as a board shows it: its id and
+ * whether it still runs, null where none does or it was abandoned.
+ * @param {Row} row @returns {{id: string, running: boolean}|null}
+ */
+function waitedOn({ waiting_on: waiting }) {
+  return waiting === null || waiting.stands === 'abandoned' ? null : { id: waiting.experiment, running: waiting.stands === 'running' };
+}
+
+/** What each mark says beneath an open row. @type {Readonly<Record<import('./experiment-question.cjs').Stands, (experiment: string) => string>>} */
+const MARK_NOTES = Object.freeze({
+  running: (experiment) => `↳ Waiting on experiment ${experiment}, still running`,
+  reported: (experiment) => `↳ Experiment ${experiment} has reported — its result is still to write`,
+  abandoned: (experiment) => `↳ Experiment ${experiment} was abandoned — the question is open again`,
+});
+
+/**
  * Where a row stands for the person: open, gone on, or decided — theirs,
  * carried over, or Claude's.
  * @param {Row} row @returns {'open'|'moved'|'yours'|'carried'|'claudes'}
@@ -127,7 +145,7 @@ function goneTo({ stands, moved_to: to, stands_in: standsIn }, unit, named) {
 /** What an open question waits on, beneath it. @param {Row} row @param {string} unit @param {Namer} named @returns {string[]} */
 function openNotes({ moved_from: from, waiting_on: waiting }, unit, named) {
   const notes = from === null ? [] : [`↳ From ${named(unit, from)}'s message`];
-  if (waiting !== null) notes.push(waiting.running ? `↳ Waiting on experiment ${waiting.experiment}, still running` : `↳ Experiment ${waiting.experiment} has reported — its result is still to write`);
+  if (waiting !== null) notes.push(MARK_NOTES[waiting.stands](waiting.experiment));
   return notes;
 }
 
@@ -242,4 +260,4 @@ function mapSurface(cwd, { dotpath }) {
   }
 }
 
-module.exports = { rowStanding, answersOn, claudesCalls, handedTag, topicAddress, mapView, mapSurface };
+module.exports = { rowStanding, waitedOn, answersOn, claudesCalls, handedTag, topicAddress, mapView, mapSurface };

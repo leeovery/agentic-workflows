@@ -22,11 +22,11 @@
 // - A unit's live topics: those it names that are live.
 // - A roadmap item, which a question moves to as later (9.5.4): an item of
 //   the project's roadmap, by its name.
-// - What a unit's experiments measure (9.1.11): each experiment but an
-//   abandoned one that names the question it measures, by the question's
-//   full id, on its record's `question`, and whether it still runs —
-//   neither concluded nor abandoned. A concluded one's question still waits
-//   on it, until the discussion writes the result.
+// - Which experiment still running — neither concluded nor abandoned —
+//   measures a question (9.1.11): the one whose record's `question` names
+//   it by its full id, in any wording. How every experiment marks the map
+//   is experiment-question.cjs's. An experiment is said by its title, its
+//   slug's words.
 // - What is live, marked unit by unit: a value two reads of a unit's
 //   manifest answer alike exactly when they set the same of its topics, or
 //   the unit, aside, so a change to what is live is seen however it was
@@ -40,6 +40,7 @@ const { isObject, workUnitManifestPath, readWorkUnitManifest, readProjectManifes
 const { EXPERIMENT_TERMINAL_STATUSES, TOPIC_PHASES } = require('../kernel/manifest-schema.cjs');
 const { PRODUCT } = require('./ledger-events.cjs');
 const { computeTopicLifecycle } = require('./derivations.cjs');
+const { titlecase } = require('./conventions.cjs');
 
 /** The topic lifecycles that are not live. */
 const SET_ASIDE = Object.freeze(['cancelled', 'postponed']);
@@ -73,20 +74,6 @@ function roadmapItemNamed(root, item) {
 }
 
 /**
- * The questions a unit's experiments measure, each with the experiment's id
- * and whether it still runs: an abandoned experiment measures nothing.
- * @param {Record<string, any>} manifest the unit's
- * @returns {{experiment: string, question: string, running: boolean}[]}
- */
-function experimentWaits(manifest) {
-  const items = manifest.phases?.experiment?.items;
-  if (!isObject(items)) return [];
-  return Object.values(items).flatMap((item) => (isObject(item) && isObject(item.experiments) ? Object.entries(item.experiments) : []))
-    .filter(([, record]) => isObject(record) && typeof record.question === 'string' && record.status !== 'abandoned')
-    .map(([experiment, record]) => ({ experiment, question: record.question, running: !EXPERIMENT_TERMINAL_STATUSES.includes(record.status) }));
-}
-
-/**
  * The experiment of the unit still running that measures `question`, by
  * any wording of it — the first entry of its chain, as the map matches it
  * — null where none does.
@@ -95,7 +82,24 @@ function experimentWaits(manifest) {
  */
 function measuredBy(manifest, facts, question) {
   const root = facts.get(question)?.root;
-  return experimentWaits(manifest).find((wait) => wait.running && root !== undefined && facts.get(wait.question)?.root === root)?.experiment ?? null;
+  const items = manifest.phases?.experiment?.items;
+  if (root === undefined || !isObject(items)) return null;
+  const records = Object.values(items).flatMap((item) => (isObject(item) && isObject(item.experiments) ? Object.entries(item.experiments) : []));
+  return records.find(([, record]) => isObject(record) && typeof record.question === 'string' && !EXPERIMENT_TERMINAL_STATUSES.includes(record.status)
+    && facts.get(record.question)?.root === root)?.[0] ?? null;
+}
+
+/**
+ * The unit's experiment `id` by its title, its slug's words, whichever
+ * topic's series holds it; its id where none does.
+ * @param {Record<string, any>} manifest the unit's @param {string} id
+ * @returns {string}
+ */
+function experimentTitle(manifest, id) {
+  const items = manifest.phases?.experiment?.items;
+  const records = isObject(items) ? Object.values(items).map((item) => (isObject(item) && isObject(item.experiments) ? item.experiments[id] : undefined)) : [];
+  const slug = records.find(isObject)?.slug;
+  return typeof slug === 'string' ? titlecase(slug) : id;
 }
 
 /**
@@ -226,6 +230,6 @@ function changedUnits(root, before) {
 }
 
 module.exports = {
-  TOPIC_PHASES, hasItem, hasTopic, manifestOf, roadmapItemNamed, experimentWaits, measuredBy, liveness, finishedUnits, liveTopics, unitMark, livenessMarks, manifestStamps, changedUnits,
+  TOPIC_PHASES, hasItem, hasTopic, manifestOf, roadmapItemNamed, measuredBy, experimentTitle, liveness, finishedUnits, liveTopics, unitMark, livenessMarks, manifestStamps, changedUnits,
   topicsOf,
 };

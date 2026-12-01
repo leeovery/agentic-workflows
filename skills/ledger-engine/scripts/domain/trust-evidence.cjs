@@ -27,18 +27,18 @@
 //   - a raise the person didn't follow: no weight (16.12.3); their
 //     "don't care" on a blind question, Claude's answer never shown them,
 //     so it tells nothing of Claude's judgement: no weight (16.17.1); their
-//     "don't care" handed over with the rest of a topic (`handed`,
-//     raise.cjs), the call never shown them, for the same reason: no
-//     weight; and any answer to a point from before, its raise saying so
-//     (`from_before`, raise.cjs): Claude's lean there is the person's own
-//     answer from before, so it too tells nothing of Claude's judgement: no
-//     weight;
+//     "don't care" handed over, with the rest of a topic or by naming the
+//     point (`handed`, raise.cjs), the call never shown them, for the same
+//     reason: no weight; and any answer to a point from before or to a soft
+//     decision, its raise saying so (`from_before`, `soft`, raise.cjs):
+//     Claude's lean there is the person's own, from before or from
+//     discovery, so it too tells nothing of Claude's judgement: no weight;
 //   - a call: Claude's own call — but one a blind question was drawn on, a
 //     blind draw naming its entry, which went ahead while the question
 //     waits mid-build (16.17.6): no weight, the person's answer to the
 //     question its evidence, so the call is never counted beside it;
 //   - a reversal: a departure (16.10.10) — but of an answer to a point from
-//     before, no weight, as that answer is. It cancels the answer whose entry
+//     before or a soft decision, no weight, as that answer is. It cancels the answer whose entry
 //     it reverses, an agreement or a call — the person's keep of Claude's
 //     call gone ahead among them, its event naming the call it kept
 //     (raise.cjs) — and rewrites nothing: that answer's event stays as it
@@ -89,12 +89,15 @@ const { readProjectEvents } = require('./trust-log.cjs');
 
 /** Where an answer stands, by its event's type, `drawn` the entries blind questions were drawn on and `answered` each answer's event by its entry. @type {Readonly<Record<string, StandsBy>>} */
 const STANDING = Object.freeze(/** @type {Record<string, StandsBy>} */ ({
-  raise: ({ didnt_follow: didntFollow, dont_care: dontCare, blind, from_before: fromBefore, handed, answer, reading, sealed }) => {
-    if (didntFollow || (blind && dontCare) || handed || fromBefore) return 'no-weight';
+  raise: ({ didnt_follow: didntFollow, dont_care: dontCare, blind, from_before: fromBefore, soft, handed, answer, reading, sealed }) => {
+    if (didntFollow || (blind && dontCare) || handed || fromBefore || soft) return 'no-weight';
     return (answer ?? reading) === sealed ? 'agreement' : 'departure';
   },
   call: ({ entry }, drawn) => (drawn.has(entry) ? 'no-weight' : 'call'),
-  reversal: ({ reverses }, _drawn, answered) => (answered.get(reverses)?.from_before === true ? 'no-weight' : 'departure'),
+  reversal: ({ reverses }, _drawn, answered) => {
+    const reversed = answered.get(reverses);
+    return reversed?.from_before === true || reversed?.soft === true ? 'no-weight' : 'departure';
+  },
 }));
 
 /** An event's time. @param {Record<string, unknown>} event @returns {number} */

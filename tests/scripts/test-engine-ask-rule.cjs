@@ -62,7 +62,7 @@ const HARD = labelled('behaviour', { hardToUndo: true });
  */
 function contextOf(h, more = {}) {
   return {
-    label: BEHAVIOUR, place: TOPIC, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: false, checked: false,
+    label: BEHAVIOUR, place: TOPIC, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: false, lean: null, checked: false,
     project: MINT, counts: countsFrom(h.events, { project: PROJECT_ID, model: MODEL, now: FROZEN_MS }), settings: DEFAULTS, care: [],
     ...more,
   };
@@ -100,7 +100,8 @@ const LIVE = 'It means testing against a live server, so it always comes to you.
 const DESIGN = 'The root cause is a design problem, so it always comes to you.';
 const UNLABELLED = 'I couldn\'t tell what kind of question this is, so it comes to you.';
 const DANGER = 'An answer here could lose data or weaken security, so it always comes to you.';
-const MEASURED = 'Experiment E1, still running, measures this question, so it comes to you.';
+const MEASURED = 'The Note Placement experiment, still running, measures this question, so it comes to you.';
+const SOFT = 'Discovery leaned to a note opening where the cursor is, and it\'s yours to confirm, so it always comes to you.';
 
 /** A rule asking, for `reason`, whatever the counts. @param {string} reason */
 const asked = (reason) => ({ decision: 'ask', reason, by: 'rule' });
@@ -122,7 +123,7 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
   });
 
   it('what always asks with no label to tell it gives its own reason with none: replacing an entry of the person\'s, a question an experiment still running measures and Claude\'s mark each ask as such, and only a call none holds asks for want of a label (9.1.11)', () => {
-    assert.deepStrictEqual([{ replaced_by: /** @type {const} */ ('person') }, { measured: 'E1' }, { always: /** @type {const} */ ('live-server') }, {}].map((more) => ruling(QUIET, { label: null, ...more })), [
+    assert.deepStrictEqual([{ replaced_by: /** @type {const} */ ('person') }, { measured: 'Note Placement' }, { always: /** @type {const} */ ('live-server') }, {}].map((more) => ruling(QUIET, { label: null, ...more })), [
       asked(YOURS), asked(MEASURED), asked(LIVE), asked(UNLABELLED),
     ]);
   });
@@ -137,7 +138,7 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
 
   it('what always asks comes before the check, which settles a fact and never the person\'s consent: a question Claude could find out asks with its own reason, sent to check before or not, replacing an entry of the person\'s, measured by an experiment still running, under Claude\'s mark, as a danger question and under a care entry (16.5.1, 16.5.2, 16.5.7, 9.1.11, 19.4.20, 19.4.22)', () => {
     const always = [
-      { replaced_by: /** @type {const} */ ('person') }, { measured: 'E1' }, { always: /** @type {const} */ ('live-server') }, { always: /** @type {const} */ ('design-problem') },
+      { replaced_by: /** @type {const} */ ('person') }, { measured: 'Note Placement' }, { always: /** @type {const} */ ('live-server') }, { always: /** @type {const} */ ('design-problem') },
       { label: labelled('process', { yes: ['checkable', 'danger'] }) }, { care: [{ project: PROJECT_ID, kind: /** @type {const} */ ('behaviour') }] },
     ];
     const care = 'It\'s behaviour, and you\'ve asked that behaviour always comes to you in Mint.';
@@ -194,26 +195,27 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
     assert.deepStrictEqual(KINDS.map((kind) => ruling(quietKinds, { label: labelled(kind), replaced_by: 'person' })), KINDS.map(() => yours));
   });
 
-  it('a mark Claude gives a question asks, however quiet its kind and sorted one or several: a design problem (19.4.22), testing against a live server (19.4.20), code built otherwise than a decision from before Ledger (21.6.16); and so does a question that is a point of the record the person brought from before, under no mark', () => {
+  it('a mark Claude gives a question asks, however quiet its kind and sorted one or several: a design problem (19.4.22), testing against a live server (19.4.20), code built otherwise than a decision from before Ledger (21.6.16); and so does a question that is a point of the record the person brought from before, or a soft decision, discovery\'s lean the person\'s to confirm, under no mark', () => {
     assert.deepStrictEqual([
       ruling(QUIET, { always: 'design-problem' }), ruling(QUIET, { always: 'live-server' }, 'one'),
       ruling(QUIET, { always: 'built-otherwise', replaced_by: 'carried' }), ruling(QUIET, { always: 'built-otherwise', replaced_by: 'claude' }, 'one'),
-      ruling(QUIET, { from_before: true }, 'one'),
+      ruling(QUIET, { from_before: true }, 'one'), ruling(QUIET, { lean: 'a note opening where the cursor is' }, 'one'),
     ], [
       { decision: 'ask', reason: 'The root cause is a design problem, so it always comes to you.', by: 'rule' },
       { decision: 'ask', reason: 'It means testing against a live server, so it always comes to you.', by: 'rule' },
       ...Array(2).fill({ decision: 'ask', reason: 'The code was built otherwise than a decision from before Ledger, so it always comes to you.', by: 'rule' }),
       { decision: 'ask', reason: 'It was where you had got to before, so it comes to you once.', by: 'rule' },
+      { decision: 'ask', reason: SOFT, by: 'rule' },
     ]);
   });
 
-  it('what always reaches the person, whatever the counts and whatever they hand Claude, says why — the person\'s own entry replaced, an experiment still measuring the question, a point from before, Claude\'s mark, danger, a care entry on its kind here — and no label, or a quiet kind, gives none: the rule asks with no label for want of a judgement, not because the call is theirs', () => {
+  it('what always reaches the person, whatever the counts and whatever they hand Claude, says why — the person\'s own entry replaced, an experiment still measuring the question, by its title, a point from before, a soft decision, Claude\'s mark, danger, a care entry on its kind here — and no label, or a quiet kind, gives none: the rule asks with no label for want of a judgement, not because the call is theirs', () => {
     const always = (/** @type {Partial<Context>} */ more) => alwaysReason(contextOf(QUIET, more));
 
     assert.deepStrictEqual([
-      always({ replaced_by: 'person' }), always({ measured: 'E1' }), always({ from_before: true }), always({ always: 'live-server' }),
+      always({ replaced_by: 'person' }), always({ measured: 'Note Placement' }), always({ from_before: true }), always({ lean: 'a note opening where the cursor is' }), always({ always: 'live-server' }),
       always({ label: labelled('behaviour', { yes: ['danger'] }) }), always({ label: labelled('look'), care: [{ project: PROJECT_ID, kind: 'look' }] }),
-    ], [YOURS, MEASURED, 'It was where you had got to before, so it comes to you once.', LIVE, DANGER, 'It\'s look, and you\'ve asked that look always comes to you in Mint.']);
+    ], [YOURS, MEASURED, 'It was where you had got to before, so it comes to you once.', SOFT, LIVE, DANGER, 'It\'s look, and you\'ve asked that look always comes to you in Mint.']);
     assert.deepStrictEqual([always({ label: null }), always({}), always({ label: CHECKABLE }), always({ replaced_by: 'dont-care' })], [null, null, null, null]);
     assert.deepStrictEqual([ruling(QUIET, { label: null }), ruling(QUIET, { label: CHECKABLE, checked: true })], [asked(UNLABELLED), asked('Checking couldn\'t settle it, so it comes to you.')]);
   });
@@ -475,7 +477,7 @@ describe('the rule as the decision point gives it (decision-point.cjs `decide`)'
     fs.writeFileSync(logPath(), lines(...h.events));
     const call = /** @type {any} */ ({ sort: 'several' });
     const at = (/** @type {number} */ now) => ({
-      label: BEHAVIOUR, place: TOPIC, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: false, checked: false, project: { root: statePath(dir), name: 'Mint' }, model: MODEL, now, chain: UNDRAWN,
+      label: BEHAVIOUR, place: TOPIC, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: false, lean: null, checked: false, project: { root: statePath(dir), name: 'Mint' }, model: MODEL, now, chain: UNDRAWN,
     });
     const decided = [decide(call, at(FROZEN_MS)).decision, decide(call, { ...at(FROZEN_MS), model: 'claude-sonnet-5' }).decision, decide(call, at(twelfth + 500)).decision];
     fs.writeFileSync(path.join(folder(), 'config', 'config.json'), JSON.stringify({ trust: { threshold: 0.15 } }));
@@ -494,7 +496,7 @@ describe('the rule as the decision point gives it (decision-point.cjs `decide`)'
   function drawn(h, chain, { sort = 'several', label = BEHAVIOUR } = {}) {
     fs.mkdirSync(path.dirname(logPath()), { recursive: true });
     fs.writeFileSync(logPath(), lines(...h.events));
-    const at = { label, place: TOPIC, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: false, checked: false, project: { root: statePath(project('mint')), name: 'Mint' }, model: MODEL, now: FROZEN_MS, chain };
+    const at = { label, place: TOPIC, blocks_build: false, replaced_by: null, measured: null, always: null, from_before: false, lean: null, checked: false, project: { root: statePath(project('mint')), name: 'Mint' }, model: MODEL, now: FROZEN_MS, chain };
     return decide(/** @type {any} */ ({ sort }), at);
   }
 
