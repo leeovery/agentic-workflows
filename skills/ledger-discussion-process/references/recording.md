@@ -78,7 +78,7 @@ JSON
 
 ## A Changed Answer
 
-#### If a decision or a finding changes, an entry still stands after a replacement, or a question is answered by a decision already made
+#### If a decision or a finding changes, a lean of theirs from discovery that landed as yours is confirmed by them, an entry still stands after a replacement, or a question is answered by a decision already made
 
 Load **[changing-an-answer.md](changing-an-answer.md)** and follow its instructions as written.
 
