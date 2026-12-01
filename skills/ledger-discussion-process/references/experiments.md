@@ -39,7 +39,7 @@ It runs later: the question it measures waits for its result, and the talk carri
 
 ## When It Reports
 
-An experiment the topic had out has reported or been abandoned, as `topic waiting {work_unit} {topic}` names it, with its `title`: `concluded` with its report's path, or `abandoned`. A report is its `report.md`, in its folder under `.ledger/{work_unit}/topics/{topic}/experiments/`.
+An experiment the topic had out has reported or been abandoned, as `topic waiting {work_unit} {topic}` names it, with its `title`: `concluded` with its report's path, or `abandoned`. A report whose question was settled before it came is sent as a message instead, and taken in the same way. A report is its `report.md`, in its folder under `.ledger/{work_unit}/topics/{topic}/experiments/`; the topic closes only once a finding cites it.
 
 #### If it concluded with a report
 
@@ -51,7 +51,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.dis
 JSON
 ```
 
-Tell the person what it measured and what it found, in the product's terms, and take up the question it was measuring.
+Tell the person what it measured and what it found, in the product's terms, and take up the question it was measuring; where that question was settled before it reported, weigh the result against the decision, and where it bears on it, the talk takes that.
 
 → Return to caller.
 

@@ -28,7 +28,23 @@ To ask it: load **[recording.md](recording.md)** and follow its instructions as 
 
 ## B. Taking It In
 
-Take it in as conversation: what it says, and what it touches here. Then mark the message answered:
+#### If the message brings an experiment's report
+
+The laboratory sent its result here because the question it measured was settled before it reported.
+
+Load **[experiments.md](experiments.md)** from **When It Reports**, and follow its instructions as written.
+
+→ On return, proceed to **C. Answered**.
+
+#### Otherwise
+
+Take it in as conversation: what it says, and what it touches here.
+
+→ Proceed to **C. Answered**.
+
+## C. Answered
+
+Mark the message answered:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic answered {work_unit} {topic} {message} --entry {id}
