@@ -447,7 +447,7 @@ function auditState(dir, label) {
 // live move to a topic the map's unit made of it was made, while that is
 // live, and marked while it is open by an experiment of the unit naming any
 // wording of it — running; reported until a finding of the unit cites its
-// folder; abandoned until its topic's next entry — one running first, then
+// folder; abandoned until the next entry of the topic it stands on — one running first, then
 // one reported, the last of each, where the talk has it while it is
 // open — the state the last live line stating it on the topic since the last
 // live move of it there gives, or pending where none does — and decided once
@@ -585,7 +585,8 @@ function auditLedger(dir, ctx) {
   /**
    * How an experiment of `unit` stands on its question, or null where it marks it no longer: running;
    * concluded, reported until a finding of the unit cites a file in its folder; abandoned, from its
-   * `abandoned_at` through the session its topic's next entry opens. @param {string} unit @param {string} topic @param {string} experiment
+   * `abandoned_at` through the session the next entry of the topic its question stands on opens — the
+   * series' own topic where it stands on none of the unit's. @param {string} unit @param {string} topic @param {string} experiment
    * @param {Record<string, any>} experiments @returns {'running'|'reported'|'abandoned'|null}
    */
   const standsOn = (unit, topic, experiment, experiments) => {
@@ -593,7 +594,8 @@ function auditLedger(dir, ctx) {
     if (!EXPERIMENT_TERMINAL_STATUSES.includes(record.status)) return 'running';
     const folder = `${recordDir(unit, topic, experiment, experiments)}/`;
     if (record.status === 'concluded') return citedBy(unit).some((file) => file.startsWith(folder)) ? null : 'reported';
-    const since = markedSince(unit, topic);
+    const now = standing(record.question);
+    const since = markedSince(unit, now.unit === unit && now.topic !== null ? now.topic : topic);
     return since !== null && record.abandoned_at > since ? 'abandoned' : null;
   };
   const MARKS = ['abandoned', 'reported', 'running'];

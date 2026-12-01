@@ -21,10 +21,11 @@
 //   abandoned; concluded, reported until its result is taken in — a finding
 //   of the unit citing a file in its record's folder, as taking a result in
 //   is a measured finding citing its report; abandoned, marked from its
-//   `abandoned_at` through the session the topic's next entry opens, which
-//   names it, to the entry after: marked since the entry before the topic's
-//   last (`markedSince`), since its last where none is recorded before it,
-//   and with no entry recorded there, never. An experiment is said by its
+//   `abandoned_at` through the session the next entry of the topic its
+//   question stands on opens, which names it, to the entry after: marked
+//   since the entry before that topic's last (`markedSince`), since its last
+//   where none is recorded before it, and with no entry recorded there,
+//   never. An experiment is said by its
 //   title, its slug's words.
 // - The marks on the map (ledger-read.cjs): each experiment of the unit
 //   whose question the ledger holds, as it stands, while it marks it.
@@ -152,6 +153,16 @@ function reportRoute(cwd, unit, topic, id, warnings) {
  * @typedef {{topic: string, id: string, record: Record<string, any>, series: Record<string, {slug: string}>}} SeriesRecord
  */
 
+/**
+ * The topic of `unit` the question a record measures stands on, the
+ * series' own topic where it stands in none of the unit's.
+ * @param {Folded} folded @param {string} unit @param {SeriesRecord} at
+ */
+function standsOn(folded, unit, at) {
+  const now = standingOf(folded, at.record.question);
+  return now.unit === unit && now.topic !== null ? now.topic : at.topic;
+}
+
 /** An experiment by its title, its slug's words. @param {Record<string, any>} record */
 const titleOf = (record) => titlecase(String(record.slug));
 
@@ -250,8 +261,8 @@ function standsOf({ status, abandoned_at: at }, folder, takenIn, since) {
 
 /**
  * Every mark the unit's experiments make on the questions the ledger holds
- * they measure (the header's), each series' topic read for since when its
- * abandonments mark (`markedSince`).
+ * they measure (the header's), the topic each question stands on read for
+ * since when an abandonment marks it (`markedSince`).
  * @param {string} cwd @param {string} unit @param {Record<string, any>} manifest the unit's
  * @param {Folded} folded @param {(place: import('./ledger.cjs').EntryPlace) => Record<string, unknown>} entryAt
  * @returns {Mark[]}
@@ -265,9 +276,9 @@ function experimentMarks(cwd, unit, manifest, folded, entryAt) {
     return /** @type {string|null} */ (since.get(topic));
   };
   return seriesRecords(manifest).flatMap((at) => {
-    const { id, record, topic } = at;
+    const { id, record } = at;
     if (typeof record.question !== 'string' || !folded.facts.has(record.question)) return [];
-    const stands = standsOf(record, folderOf(unit, at), takenIn, sinceOf(topic));
+    const stands = standsOf(record, folderOf(unit, at), takenIn, sinceOf(standsOn(folded, unit, at)));
     return stands === null ? [] : [{ experiment: id, question: record.question, stands }];
   });
 }
