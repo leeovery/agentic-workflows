@@ -144,7 +144,7 @@ Where it asks a question not on the map yet, the question goes on first, `"by": 
 
 Mark it surfaced before it is raised: `--question {id}` for the question it is asked as, or `--replaces {decision_id} --reason {reason}` for the decision it would replace.
 
-Load **[filling-gaps.md](filling-gaps.md)** from **A Gap**, with gap = `{finding}`, and follow its instructions as written.
+Load **[filling-gaps.md](filling-gaps.md)** with gap = `{finding}`, and follow its instructions as written.
 
 **If `result` is `fact` or `landed`:**
 

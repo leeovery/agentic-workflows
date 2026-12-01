@@ -69,7 +69,7 @@ Any other: load **[sending-a-message.md](references/sending-a-message.md)** and 
 
 ### Settling What Is Left
 
-The person hands what is still open to you ("settle what's left", "decide the rest", "your call on the rest"): load **[filling-gaps.md](references/filling-gaps.md)** from **The Handover**, and follow its instructions as written.
+The person hands what is still open to you ("settle what's left", "decide the rest", "your call on the rest"): load **[settling-the-rest.md](references/settling-the-rest.md)** from **The Handover**, and follow its instructions as written.
 
 ### Backlogging
 

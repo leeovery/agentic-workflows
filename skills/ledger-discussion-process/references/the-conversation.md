@@ -215,7 +215,7 @@ The handover, or the yes to your offer, is still in force: settling carries on f
 
 Settling takes the topic on to its close; where it returns, it stopped again on a point the person is talking through, and their words are the loop's to take.
 
-Load **[filling-gaps.md](filling-gaps.md)** from **Settling Each Point**, with handed = `{handed}`, and follow its instructions as written.
+Load **[settling-the-rest.md](settling-the-rest.md)** from **Settling Each Point**, with handed = `{handed}`, and follow its instructions as written.
 
 → On return, proceed to **D. The Session Loop**.
 
@@ -487,7 +487,7 @@ Name what is still open, and offer the ways it can close: you settle what is lef
 
 Settling takes the topic on to its close; where it returns, it stopped on a point the person is talking through, and their words are the loop's to take.
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Handover**, and follow its instructions as written.
+Load **[settling-the-rest.md](settling-the-rest.md)** from **The Handover**, and follow its instructions as written.
 
 → On return, proceed to **D. The Session Loop**.
 
@@ -697,7 +697,7 @@ Nothing is waiting, nothing is open, and nothing holds the close.
 
 Raise the gaps on the map one at a time, the one that bears most on the point in hand first. Most land as yours, and the break goes on to the next; the first that reaches the person ends the break, and the rest wait for a later one.
 
-Load **[filling-gaps.md](filling-gaps.md)** from **A Gap**, with gap = `{gap}`, and follow its instructions as written.
+Load **[filling-gaps.md](filling-gaps.md)** with gap = `{gap}`, and follow its instructions as written.
 
 #### If `result` is `fact` or `landed` and another gap is on the map
 
@@ -729,7 +729,7 @@ Reply as **A. How You Take Part** says: on the point in hand, or wherever the pe
 
 An answer carried `convergence`: the person has agreed with your leans enough times running, and settling the rest is yours to offer.
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
+Load **[settling-the-rest.md](settling-the-rest.md)** from **The Offer**, and follow its instructions as written.
 
 #### If `result` is `open`
 

@@ -197,7 +197,7 @@ The talk takes them: the findings still to raise, one at a break; the close is o
 
 The person has agreed with your leans enough times running: the offer to settle the rest comes before the close goes round again.
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
+Load **[settling-the-rest.md](settling-the-rest.md)** from **The Offer**, and follow its instructions as written.
 
 **If `result` is `open`:**
 
@@ -254,7 +254,7 @@ What your own reads noted, one at a time, in the talk.
 
 The person has agreed with your leans enough times running: the offer to settle the rest comes before the next point.
 
-Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
+Load **[settling-the-rest.md](settling-the-rest.md)** from **The Offer**, and follow its instructions as written.
 
 **If `result` is `open`:**
 
