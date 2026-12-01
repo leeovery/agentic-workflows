@@ -8,7 +8,7 @@ Guidance for Claude Code working in this repo.
 
 **A skill defines the session first, then its tools.** What the phase is for, how Claude takes part, the steps of its arc, and the moments that call for each tool: conduct is written as concretely as the tools, since a loaded skill is Claude's definition of the job. A field is a fence with paths Claude follows by default and leaves where the work calls for it; a corridor is prescribed move by move.
 
-**A skill reads as its own flowchart.** Its steps load references that work like functions; each reaction to what the engine returns, or to what the person says, is a conditional block ending on its route; every path ends on a route, a stop or a handoff. The lint holds what is decidable.
+**A skill reads as its own flowchart.** Its steps load references that work like functions; each reaction to what the engine returns, or to what the person says, is a conditional block ending on its route; every path ends on a route, a stop, a handoff or an invoke. The lint holds what is decidable.
 
 **When Ledger feels wrong in use, delete the prose that causes it; never answer it with a counter-rule.** A contract that keeps slipping gets a verb or a check. `design/soul.md` and CONVENTIONS.md (The Aim, Fields and Corridors, Conditional Routing) hold the detail.
 

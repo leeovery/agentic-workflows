@@ -133,8 +133,10 @@ The rules the read checks, each against its section of CONVENTIONS.md:
   where the way on is not the one the refusal names.
 - **The framework load** — `## Instructions` holds the framework's load
   and nothing else, only in a skill a conversation opens on;
-  `raising-a-call.md` loaded at the point a call comes up, by each file
-  that raises or by every file that loads that file; no framework rule
+  `raising-a-call.md` loaded as a function at each point a call comes
+  up, with that point's place, flags and `put`, its caller branching on
+  the `result` it leaves where it acts on it; no raw `raise` beside it,
+  and no load of it in a skill that never raises; no framework rule
   restated in a skill.
 - **Presentation register** — the line between what Claude says to the
   person and what it writes into the record: the conversation in Claude's

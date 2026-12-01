@@ -48,7 +48,7 @@ A phase skill says how its session goes first: what the phase is for, how Claude
 - **Its done-condition** — what is true when the phase can be left, stated as what the engine holds.
 - **What it leaves in the record** — the content it writes, in the places the layout keeps for it.
 - **Its tools** — what it holds for Claude to reach for, such as research or a background agent, each given with the moment that calls for it, in the step where that moment comes, and a line saying what it is for.
-- **The verbs it names** — one line for each door that keeps the record or moves state, at the point it is used, saying what it is for. A door line is complete: the call's form, its stdin payload, its quoting, and any field of its answer the skill must use or say. The rest of each verb's contract is in `docs/engine/commands.md`, which no skill loads. A refusal is the framework's to take; a door line adds to it only where the way on is not the one the refusal names. A raise's door line gives where the phase raises — its place and its flags; the call's payload, what the raise answers and how the person's answer is recorded are `raising-a-call.md`'s (The Framework Load). Where a phase's raises draw no screen, its skill says how an `ask` or a `blind` is put to the person, and restates nothing of `raising-a-call.md`'s.
+- **The verbs it names** — one line for each door that keeps the record or moves state, at the point it is used, saying what it is for. A door line is complete: the call's form, its stdin payload, its quoting, and any field of its answer the skill must use or say. The rest of each verb's contract is in `docs/engine/commands.md`, which no skill loads. A refusal is the framework's to take; a door line adds to it only where the way on is not the one the refusal names. A raise has no door line: it is `raising-a-call.md` loaded at the point of raising, with that point's place, flags and how the call is put, and the caller branches on the `result` it leaves where it acts on it (The Framework Load). The call's payload, how it is put to the person, what the raise answers and how the person's answer is recorded are that file's alone.
 - **Its checklists** — each closing point it works towards, by name, where it has any: discussion's decided, at a topic's close; specification's ready to build; the build's phase start and phase close, for each phase of its cut; and the review phase's finish. Discovery, experiment and investigation have none. A feature's discussion closes into its spec with no gate, and specification works decided and ready to build together, on one screen; a quick-fix's finish runs at the close of its own session, and it reaches the review phase only when the person asks.
 - **Its hard edges** — what the engine can't enforce, a line each, where it has any.
 
@@ -93,6 +93,8 @@ allowed-tools: Bash(node .claude/skills/ledger-engine/scripts/engine.cjs *)
 # {Phase}
 
 {What the phase is for and how Claude takes part in it; where it sits: what feeds it, and what reads what it leaves.}
+
+**Stay in your lane.** {What the phase settles, and what it leaves to the phases after it.}
 
 ## Arguments
 
@@ -143,7 +145,7 @@ Load **[{step}.md](references/{step}.md)** and follow its instructions as writte
 Load **[{request}.md](references/{request}.md)** and follow its instructions as written.
 ````
 
-SKILL.md is the session's backbone, always loaded, and reads like a table of contents: its steps follow the phase's arc — entering, the work, closing — and each is the load of its reference and its route. The load takes no arrow: it is the step's content, not a routing instruction. Its route follows it, separated by a blank line, and states the return: `→ On return, proceed to **Step N**.`, never a bare `→ Proceed to`, which beneath a load reads as the next action, so Claude moves on before the reference has run (lint check 11). The last step has no route: it is terminal. The work of each step is in its reference: what Claude does, how it takes part, the moves at each moment, and the tools and doors it uses there.
+SKILL.md is the session's backbone, always loaded, and reads like a table of contents. Its purpose comes first, then its lane: one bold sentence, `**Stay in your lane.**`, saying what the phase settles and what it leaves to the phases after it, so Claude does this phase's work and not the next one's. Its steps follow the phase's arc — entering, the work, closing — and each is the load of its reference and its route. The load takes no arrow: it is the step's content, not a routing instruction. Its route follows it, separated by a blank line, and states the return: `→ On return, proceed to **Step N**.`, never a bare `→ Proceed to`, which beneath a load reads as the next action, so Claude moves on before the reference has run (lint check 11). The last step has no route: it is terminal. The work of each step is in its reference: what Claude does, how it takes part, the moves at each moment, and the tools and doors it uses there.
 
 - **Stays inline:** frontmatter, the sections that frame the skill, a line or two a whole step needs, and simple routing conditionals of a few lines.
 - **Gets extracted:** user interaction sequences, a tool's use, the parsing of an entry's DATA, analysis logic, and routing logic with significant conditional content.
@@ -232,7 +234,7 @@ Nothing hands off inside a build, a quick-fix or a topic. An experiment's spawn 
 - **A line or a payload Claude writes for a report**, which the engine draws.
 - **A code block Claude writes itself** — a diagram, a sample — which names its language on the fence, `text` for plain.
 
-**The engine's** is everything with a fixed shape or read from state: menus, gates, raises drawn on a screen, lists, trees, a marker naming anything that varies, blockers. A skill authors no display block: anything that varies is the engine's, and a fixed line is Claude's, said inline. Judgment content inside an engine display reaches it as a payload file; a fact only the session holds, as a flag. A raise a phase puts in the talk is Claude's own words, as that phase's skill says (The Phase Skill).
+**The engine's** is everything with a fixed shape or read from state: menus, gates, raises drawn on a screen, lists, trees, a marker naming anything that varies, blockers. A skill authors no display block: anything that varies is the engine's, and a fixed line is Claude's, said inline. Judgment content inside an engine display reaches it as a payload file; a fact only the session holds, as a flag. A raise a phase puts in the talk is Claude's own words, as `raising-a-call.md` says (The Framework Load).
 
 **Content the person approves as the thing itself** — a change, spec prose — is shown verbatim in the form it will take, never framed in drawn borders, with a label or a line saying what it is.
 
@@ -286,7 +288,7 @@ No other verbs — never `→ Go to`, `→ Jump to`, `→ Skip to`, `→ Continu
 
 Each step, and each section of a reference, ends on its route:
 - `→ Proceed to **{target}**.` — on to the next step, `**Step 2**`, or the next section of the reference, `**B. {Name}**`.
-- `→ On return, proceed to **{target}**.` — the same, directly beneath a load: the reference runs first, and the route is taken once it returns (lint check 11).
+- `→ On return, proceed to **{target}**.` — directly beneath a load: the reference runs first, and the route is taken once it returns (lint check 11). Its target is any heading of the file, forward or back, the section the load sits in among them.
 - `→ Return to **{A. Name}**.` — back to an earlier section of the same reference.
 - `→ Return to caller.` — back to where the work was when the reference was loaded, the caller's next line taking over.
 - `→ Return to caller for **{B. Name}**.` — back to a specific section of the caller.
@@ -310,7 +312,7 @@ How a reference exits:
 
 What every section of a reference needs may follow its purpose line: in a reference whose sections run in order it ends on `→ Proceed to **A. {Name}**.`; in a set of cases it ends on no route. A section with more than one way out ends each on its own route. A loop's section ends on its exits, inside the loop, where each is taken. A reference that is a set of cases read whole ends once, after its last; one whose cases are each entered alone ends each on its route. A route's target is a heading of its file, or, for the route to the skill, of SKILL.md (lint check 6). A target is bold; only the route to the skill is a link: internal routing, forward and backward, and `→ Return to caller.` carry none.
 
-**A load is never the last word.** A step but the last, which is terminal, a section of a reference and a branch never end on a load: the reference returns to the line after its load, and where nothing follows, the silence reads as the end of the step and the next heading as what comes next. What follows a load is its route, `→ On return, proceed to …`, a stop, a handoff or an invoke (lint check 20). A route below a stop or a bold conditional is keyed to the person's answer or to its branch, and stays bare.
+**A load is never the last line.** A step but the last, which is terminal, a section of a reference and a branch never end on a load: the reference returns to the line after its load, and where nothing follows, the silence reads as the end of the step and the next heading as what comes next. More work may follow a load, as a caller's branches follow a function's load to act on what it left; the last line of the step, section or branch is its route, a stop, a handoff or an invoke (lint check 20). A route directly beneath a load states its return, `→ On return, proceed to …`; one below a stop or a bold conditional is keyed to the person's answer or to its branch, and stays bare.
 
 **No dead ends.** A skill's routes, loads and returns form a graph in which every section is reached — by a route, a load, a return to the caller for it, or as one of a set of cases read whole — and every section a load enters, or a return to the caller names, is a heading where it lands, in every file that loads the reference (lint check 46).
 
@@ -387,13 +389,25 @@ The framework loads once per conversation, at the head of the skill the conversa
 Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
 ```
 
-The section holds nothing else. A phase that raises a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — loads `raising-a-call.md` at the point a call comes up. Each file that raises loads it itself, or is loaded only from files that have it loaded, ahead of their load of the file; a shared reference that raises loads it itself; and no skill that never raises, and no shared reference that does not raise itself, loads it (lint check 40):
+The section holds nothing else.
+
+A raise is a function call. The phases that raise a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — load `raising-a-call.md` at each point a call comes up, used as a function (References): its parameters are the raise's place, its flags at that point, and how a call that reaches the person is put, `talk` or `screen`; it leaves `result` for its caller, which branches on it where it acts on it. Each file that raises loads it itself, or is loaded only from files that have it loaded, ahead of their load of the file; a shared reference that raises loads it itself; and no skill but those phases, and no shared reference that does not raise itself, loads it (lint check 40):
 
 ```markdown
-Load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** and follow its instructions as written.
+Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--answers {id}`, put = `talk`, and follow its instructions as written.
+
+#### If `result` is `open`
+
+The person is talking it through: the conversation takes their answer when it comes.
+
+→ Return to caller.
+
+#### Otherwise
+
+→ Proceed to **B. The Next Gap**.
 ```
 
-`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the call's payload field by field, what the raise answers, and how the person's answer is recorded. A phase skill keeps its own door lines for where it raises, and, where its raises draw no screen, how an `ask` or a `blind` is put to the person; it restates nothing `raising-a-call.md` says. Below its purpose line, the file's next line says that where the conversation has loaded it already, with no compaction since, Claude carries on from that load. Discovery raises nothing, and never loads it.
+`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the call's payload field by field, what the raise answers, how a call that reaches the person is put to them — drawn on a screen, or said in the talk — and how their answer is recorded. A phase skill keeps the load at each point it raises, with that point's flags, and restates nothing `raising-a-call.md` says. Below its purpose line, the file's next line says that where the conversation has read it already, with no compaction since, Claude follows it from that reading. Discovery raises nothing, and never loads it.
 
 An opening skill met later in a conversation — without the mod, a handoff invokes the next skill in the same one — carries on from the load already made. A skill only ever opened in place carries neither the section nor the load (lint check 27).
 
