@@ -28,7 +28,9 @@ Its `waiting` lists each comment waiting for you: **Answering a Comment**. A lin
 
 ## Answering a Comment
 
-Answer each comment beneath its line, as it stands when read. While you answer, keep the page told: ArtifactData `set` on `live/status`, `{"x": "Answering {number}", "at": "{now}"}`, then `{"x": "", "at": "{now}"}` once done, `{now}` in ISO 8601. Each answer is ArtifactData `update` on its `doc` of `marks`, pinned to the version listed, with `{"m": {"{id}": {"t": {"c{ms}": {"by": "c", "x": "{answer}"}}}}}` and nothing else — `{id}` the line's id, `{ms}` the time now in epoch milliseconds, read from the clock. Say in plain words what will change, or ask back. The person can answer back as often as they like, each answered the same way. Never write a tick, a mark's state or the person's messages. A comment that turns on what the person wants is a call: raise it as a gap is raised (**[writing-and-review.md](writing-and-review.md)**), and answer beneath the line once it is decided.
+Answer each comment beneath its line, as it stands when read. While you answer, keep the page told: ArtifactData `set` on `live/status`, `{"x": "Answering {number}", "at": "{now}"}`, then `{"x": "", "at": "{now}"}` once done, `{now}` in ISO 8601. Each answer is ArtifactData `update` on its `doc` of `marks`, pinned to the version listed, with `{"m": {"{id}": {"t": {"c{ms}": {"by": "c", "x": "{answer}"}}}}}` and nothing else — `{id}` the line's id, `{ms}` the time now in epoch milliseconds, read from the clock. Say in plain words what will change, or ask back. The person can answer back as often as they like, each answered the same way. Never write a tick, a mark's state or the person's messages. A comment that turns on what the person wants is a call, raised as a gap is, and answered beneath the line once it is decided.
+
+To raise it: load **[writing-and-review.md](writing-and-review.md)** from **Gaps**, and follow its instructions as written.
 
 ## An Agreed Change
 

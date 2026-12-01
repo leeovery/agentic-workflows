@@ -73,7 +73,11 @@ Each is a question on the map, saying what was tried and why it blocks the trace
 - a fact only the person holds — whether a behaviour is intended, the environment, a reproduction that fails here: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--answers {id} --fact`, put = `screen`, and follow its instructions as written.
 - what the product should do, a call: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--answers {id}`, put = `screen`, and follow its instructions as written.
 
-Whether anything may run against a live server is a call of the person's, every time and before it runs. It is a permission for the hunt, never a rule the fix keeps: ask it at the investigation's own level, its question `ledger ask {work_unit}.investigation`, marked to always ask: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.investigation`, flags = `--answers {id} --always live-server`, put = `screen`, and follow its instructions as written.
+Whether anything may run against a live server is a call of the person's, every time and before it runs.
+
+It is a permission for the hunt, never a rule the fix keeps. Its question goes at the investigation's own level, `ledger ask {work_unit}.investigation`.
+
+Raise it, marked to always ask: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.investigation`, flags = `--answers {id} --always live-server`, put = `screen`, and follow its instructions as written.
 
 The project's verify setup, where it has one, holds how to run the product safely.
 
@@ -94,7 +98,11 @@ It runs in the background while the work goes on: the step back, while the root 
 
 When a report lands, `agent scan {work_unit} investigation {work_unit}` lists it. Read it, then record its findings by the ids its headings carry — `agent ack {work_unit} investigation {work_unit} {id} --findings {F1,F2}`, or `--clean` where it found none. Check each against the code. One that holds lands as your finding, then is marked taken, `agent surface {work_unit} investigation {work_unit} {id} {finding}`:
 - one that breaks the root cause: the root cause is replaced for it, `--cause` the finding, and logged again;
-- one that changes what the fix does for the person reaches them as a product question, its raise replacing the fix, marked `--always design-problem` where the root cause is a design problem, and surfaced as that replacement once raised, `--replaces {fix} --reason new-fact`: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--replaces {fix} --reason new-fact --cause {finding} [--always design-problem]`, put = `screen`, and follow its instructions as written.
+- one that changes what the fix does for the person reaches them as a product question, its raise replacing the fix, marked `--always design-problem` where the root cause is a design problem.
+
+  Raise it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--replaces {fix} --reason new-fact --cause {finding} [--always design-problem]`, put = `screen`, and follow its instructions as written.
+
+  Where `result` is `fact`, nothing was raised, and it is marked taken as it stands. Otherwise it is marked taken as that replacement, `agent surface {work_unit} investigation {work_unit} {id} {finding} --replaces {fix} --reason new-fact`.
 - one that puts to the person what the product should do, before any fix stands: asked and raised as **What Only the Person Can Say** says, then surfaced as that question, `--question {question}`;
 - any other stands as a finding of the hunt.
 
@@ -106,7 +114,9 @@ Before setting out fix options, step back from the bug. Was the implementation w
 
 ### The Fix Direction
 
-The fix is a question on the map, `{id}`, set out through a raise, its call holding besides `"stepped_back"`, a line for each thing the step back found. Each row is a way to fix it, said as what the person would notice. Where the cause sits in the design or the area keeps breaking, it carries one row more: rework the area as a feature. Where the root cause is a design problem, each raise of the fix direction is marked `--always design-problem`. The direction says what the fix does, never how it is written — that is the spec's. Raise it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--answers {id} [--always design-problem]`, put = `screen`, and follow its instructions as written.
+The fix is a question on the map, `{id}`, set out through a raise, its call holding besides `"stepped_back"`, a line for each thing the step back found. Each row is a way to fix it, said as what the person would notice. Where the cause sits in the design or the area keeps breaking, it carries one row more: rework the area as a feature. Where the root cause is a design problem, each raise of the fix direction is marked `--always design-problem`. The direction says what the fix does, never how it is written — that is the spec's.
+
+Raise it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--answers {id} [--always design-problem]`, put = `screen`, and follow its instructions as written.
 
 Once the fix is decided, log the fix direction (`investigation-log fix-direction`); then dispatch the fix's validation. Reworking the area as a feature, decided, dispatches no validation: go on to **Reworking It as a Feature**.
 
@@ -161,7 +171,9 @@ A refusal names the way on: work it, then stage it again. Then follow its `next`
 
 ## Backlogging
 
-The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back". Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `investigation`.
+The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back".
+
+Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `investigation`.
 
 ## Postponing the Investigation
 
@@ -175,7 +187,11 @@ The cancel takes the unit's cache, its agents' rows with it: stop every task you
 
 ## A Shared File
 
-The person shares a file, a path or an image — a log, an export, a screenshot of the failure. Load **[importing-shared-files.md](../ledger-shared/references/importing-shared-files.md)** with home = `{work_unit}`, phase = `investigation`, topic = `{work_unit}`, and follow its instructions as written. What a file shows is evidence like any other: link each from the finding it informs, `asset add {work_unit} {path} --entry {finding} --status reference`, or from the log. The log's line for a folder names what the import renamed in it.
+The person shares a file, a path or an image — a log, an export, a screenshot of the failure.
+
+Load **[importing-shared-files.md](../ledger-shared/references/importing-shared-files.md)** with home = `{work_unit}`, phase = `investigation`, topic = `{work_unit}`, and follow its instructions as written.
+
+What a file shows is evidence like any other: link each from the finding it informs, `asset add {work_unit} {path} --entry {finding} --status reference`, or from the log. The log's line for a folder names what the import renamed in it.
 
 ## Reworking It as a Feature
 
@@ -189,6 +205,8 @@ node .claude/skills/ledger-engine/scripts/engine.cjs workunit move {work_unit} -
 
 A refusal names what to fix. At the gate, follow the `next` of what the answer ran: the handoff into the feature's discussion.
 
-The person keeping shaping at start this work, the bugfix staying one, settles the fix afresh: its replacement is raised, its call holding what the step back found again: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--replaces {fix} --reason changed-mind [--always design-problem]`, put = `screen`, and follow its instructions as written.
+The person keeping shaping at start this work, the bugfix staying one, settles the fix afresh.
+
+Its replacement is raised, its call holding what the step back found again: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{place}`, flags = `--replaces {fix} --reason changed-mind [--always design-problem]`, put = `screen`, and follow its instructions as written.
 
 Once it is decided, carry on as **The Fix Direction** says.

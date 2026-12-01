@@ -22,7 +22,9 @@ Phase {N}'s tasks are written as it starts, against the code the phases before i
 
 3. Each call its status names — a design several tasks touch, settled as it wrote them — and each gap goes on the ledger as a call made in no task, its question asked first, `ledger ask {work_unit}.implementation`, then raised: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id}`, put = `screen`, and follow its instructions as written.
 
-   Where `result` is `waiting`, the raise parks nothing by itself: raise it again for each written task it bears on, so each waits with it: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
+   Where `result` is `waiting`, the raise parks nothing by itself, so it is raised again for each written task it bears on, each waiting with it.
+
+   For each task: load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} --parks {task}`, put = `screen`, and follow its instructions as written.
 
    Where it waits on the person: load **[waiting-on-the-person.md](waiting-on-the-person.md)** and follow its instructions as written.
 
