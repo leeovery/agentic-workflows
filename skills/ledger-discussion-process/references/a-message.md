@@ -26,7 +26,7 @@ The message came in since the entry: its question goes on now, read from what it
 
 ## B. Taking It In
 
-Take it in as conversation: what it says, what it touches here, and what you would do about it. Then mark the message answered:
+Take it in as conversation: what it says, and what it touches here. Then mark the message answered:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs topic answered {work_unit} {topic} {message} --entry {id}

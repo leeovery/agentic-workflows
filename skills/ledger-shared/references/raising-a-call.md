@@ -201,9 +201,9 @@ A raise is not a gate: its answer never goes to `gate`.
 
 #### If `put` is `talk` and their answer has a problem you can see and the call was not asked blind and you have not pushed back on this answer yet
 
-Say so, once, with the reason, as you would of anything said in the talk. The raise stays open, its answer taken when it comes: where they hold to it, it stands, recorded as they give it. `result` is `open`. A blind question's first answer is recorded as given, since that is what it measures.
+Say so, once, with the reason, as you would of anything said in the talk; that is your reply, and the raise stays open for their answer. Where they hold to it, it stands, recorded as they give it. A blind question's first answer is recorded as given, since that is what it measures.
 
-→ Return to caller.
+→ Return to **D. Their Answer**.
 
 #### If they picked one of the ways
 

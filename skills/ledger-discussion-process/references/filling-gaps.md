@@ -8,11 +8,11 @@ Once the topic's shape is agreed, the talk leaves ground it has not covered: an 
 
 ## A Gap
 
-Raising one gap: one you noted as the talk went, or a finding that became a call.
+Raising one gap: a question you put on the map as the talk passed it, or a finding that became a call.
 
 It takes, from its caller's load:
 
-- `gap` — the ground to fill, as you noted it or as the finding gives it.
+- `gap` — the ground to fill, as the map holds it or as the finding gives it.
 
 After return, the caller reads:
 
@@ -36,7 +36,7 @@ What checking showed is recorded as a finding, and the question closes by it: me
 
 #### If `result` is `landed`
 
-It is named, with the others landed since, at a later natural break.
+It is named, with the others landed since, in the line a later break carries.
 
 → Return to caller.
 
@@ -49,7 +49,7 @@ It is named, with the others landed since, at a later natural break.
 Your offer, after a run of agreements: an answer carried `convergence`, the person having agreed with your leans enough times running. Read what settling the rest would do:
 
 ```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs render convergence {work_unit}.{topic} --talk
+node .claude/skills/ledger-engine/scripts/engine.cjs render convergence {work_unit}.{topic}
 ```
 
 Its DATA holds the `counts`, the offer and its forecast: how many points are open, how many you would settle, and which would still come to the person; and on its `yes` and `no` lines what each answer does.
@@ -73,20 +73,22 @@ Say it in the talk, in a line or two, from the counts: how many points are open,
 **If they say yes:**
 
 ```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs convergence accept {work_unit} {topic} --talk
+node .claude/skills/ledger-engine/scripts/engine.cjs convergence accept {work_unit} {topic}
 ```
 
-Their yes is the yes to close as well. `handed` is `no`.
+Their yes is the yes to close as well.
+
+`handed` is `no`.
 
 → Proceed to **Settling Each Point**.
 
 **If they say no, or turn to something else:**
 
 ```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs convergence decline {work_unit} {topic} --talk
+node .claude/skills/ledger-engine/scripts/engine.cjs convergence decline {work_unit} {topic}
 ```
 
-The offer waits for the next run of agreements.
+The offer waits for the next run of agreements; where they turned to something else, the conversation takes what they said.
 
 → Return to caller.
 
@@ -98,11 +100,15 @@ They asked about it: answer from what the DATA holds, and ask again whether to s
 
 ## The Handover
 
-The person handed what is still open to you. Each point is still raised, so the ones that always come to them, a point from before, a danger, a kind under one of their care entries or a change to a decision of theirs, still do, one at a time; the rest land as yours, handed over. `handed` is `yes`.
+The person handed what is still open to you. Each point is still raised, so the ones that always come to them, the kinds **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** lists, still do, one at a time; the rest land as yours, handed over.
+
+`handed` is `all`.
 
 → Proceed to **Settling Each Point**.
 
 ## Settling Each Point
+
+It takes `handed`: `all` where the person handed what is left to you; `no` where they said yes to your offer.
 
 The points are the open questions on the map. A question an experiment still measures stays open: its experiment answers it.
 
@@ -114,7 +120,7 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 **If `result` is `open`:**
 
-The person is talking it through, or turned to something else, and the settling stops there; the rest stay open.
+The person is talking it through, or turned to something else, and the settling stops there; the rest stay open, and it carries on once that point settles.
 
 → Return to caller.
 
@@ -128,14 +134,14 @@ What checking showed closes the question: load **[recording.md](recording.md)** 
 
 → Return to **Settling Each Point**.
 
-#### If none is left and `handed` is `yes`
+#### If none is left and an experiment the topic has out still measures a question
 
-Name what landed, together and briefly, each as what the product now does; and in a line each question an experiment still measures, which its result will answer.
+Name what landed, together and briefly, each as what the product now does, and in a line each question an experiment still measures, which its result will answer. Mark the calls you named looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`. The close waits on the experiment: `back` is `open`.
 
-→ Return to caller.
+→ Return to **[the skill](../SKILL.md)** for **Step 2**.
 
 #### Otherwise
 
-Name what landed, together and briefly, each as what the product now does; the topic goes to its close.
+Name what landed, together and briefly, each as what the product now does, and mark the calls you named looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`. The topic goes to its close.
 
 → Return to **[the skill](../SKILL.md)** for **Step 3**.

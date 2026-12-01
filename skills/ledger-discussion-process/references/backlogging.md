@@ -6,7 +6,7 @@
 
 Putting something off for later: on the roadmap, or in the inbox.
 
-The roadmap is the person's timeline: placed on it, on a horizon they name, the item goes there now, from an epic's topic or a single-topic unit's alike. The inbox holds what is not yet decided, an idea, a bug or a quick-fix, for the person to triage later. A point of this topic goes on the roadmap: its question on the map, asked first where it is not, moves there, closing here.
+The roadmap is the person's timeline: placed on it, on a horizon they name, the item goes there now, from an epic's topic or a single-topic unit's alike. The inbox holds what is not yet decided, an idea, a bug or a quick-fix, for the person to triage later. A point of this topic goes on the roadmap: its question on the map, asked first where it is not, moves there, closing here. Several put off at once are taken in turn, those that belong together going to one item, each question moved to it.
 
 → Proceed to **A. Where It Goes**.
 
@@ -72,11 +72,7 @@ The horizon is the one picked, or the one the person names.
 node .claude/skills/ledger-engine/scripts/engine.cjs roadmap add {item} --horizon "{horizon}" --summary "{summary}" [--kind {kind:[bug|quick-fix]}] --origin park:{work_unit} --source {work_unit}/topics/{topic}
 ```
 
-Say the line its answer's `said` holds.
-
-#### If it is a question of this topic's
-
-Move the question to the item:
+Say the line its answer's `said` holds. Where it holds a question of this topic's, move each to the item:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger move {work_unit}.discussion.{topic} --question {id} --to roadmap:{item} <<'JSON'
@@ -84,7 +80,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger move {work_unit}.dis
 JSON
 ```
 
-→ Return to caller.
+#### If more were put off with it
+
+→ Return to **A. Where It Goes**.
 
 #### Otherwise
 
@@ -99,5 +97,11 @@ node .claude/skills/ledger-engine/scripts/engine.cjs inbox capture {kind:[idea|b
 {text}
 ITEM
 ```
+
+#### If more were put off with it
+
+→ Return to **A. Where It Goes**.
+
+#### Otherwise
 
 → Return to caller.

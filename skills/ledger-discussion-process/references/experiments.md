@@ -23,15 +23,25 @@ Handing a measurement to the laboratory, which measures what a decision rests on
    node .claude/skills/ledger-engine/scripts/engine.cjs render experiment-spawn-gate {work_unit}.discussion.{topic} --id {experiment}
    ```
 
+#### If they work it now
+
+The topic is left for the laboratory.
+
+Its `next` takes the work on.
+
+#### Otherwise
+
+It runs later: the question it measures waits for its result, and the talk carries on.
+
 → Return to caller.
 
 ## When It Reports
 
-An experiment the topic had out has reported or been abandoned: one the entry's DATA named on an `experiment` line, `concluded` with its report's path or `abandoned`, or one a question on `ledger map {work_unit} {topic}` was `waiting_on` that is no longer `running`. A report is its `report.md`, in its folder under `.ledger/{work_unit}/topics/{topic}/experiments/`.
+An experiment the topic had out has reported or been abandoned, as `topic waiting {work_unit} {topic}` names it: `concluded` with its report's path, or `abandoned`. A report is its `report.md`, in its folder under `.ledger/{work_unit}/topics/{topic}/experiments/`.
 
-#### If it concluded with a report and no finding citing it is recorded yet
+#### If it concluded with a report
 
-Read the report, then take its result in once, as a `measured` finding with its command and result, citing the report, `{report}` its path from the state root (the part after `.ledger/`) and `{section}` the section that holds the result. The cite is what takes it in: without it, the entry names the report again.
+Read the report, then take its result in once, as a `measured` finding with its command and result, citing the report, `{report}` its path from the state root (the part after `.ledger/`) and `{section}` the section that holds the result. The cite is what takes it in: without it, `topic waiting` names the report again.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger find {work_unit}.discussion.{topic} <<'JSON'
@@ -40,12 +50,6 @@ JSON
 ```
 
 Tell the person what it measured and what it found, in the product's terms, and take up the question it was measuring.
-
-→ Return to caller.
-
-#### If it concluded with a report and a finding citing it is recorded already
-
-Its result is in the record: take up the question it was measuring.
 
 → Return to caller.
 

@@ -16,6 +16,8 @@ Suggest going there in a line; only the person's word moves it.
 
 **If they keep the talk here:**
 
+Where a point that came up belongs up there, it stays here as work no topic owns: note it in the log, where the close's payload offers it as a candidate.
+
 → Return to caller.
 
 **If it moves to the epic's discovery:**

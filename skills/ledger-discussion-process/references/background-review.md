@@ -10,11 +10,23 @@ The review that reads the topic cold, beside the conversation: dispatching it, a
 
 ## Dispatching the Review
 
-The background review reads the topic cold, from its record and log, never the conversation, hunting for gaps, shallow ground and edges no one raised. The log is up to date from this pause: the reviewer reads it. Add `--final` only where the person asked for a review; it waives the count.
+It takes, from its caller's load:
+
+- `asked` — `yes` where the person asked for a review; `no` where it goes out by itself at a pause.
+
+The background review reads the topic cold, from its record and log, never the conversation, hunting for gaps, shallow ground and edges no one raised. The reviewer reads the log, so bring it up to date first where this is no pause that just did: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Where `asked` is `yes`, add `--final`: it waives the count.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent dispatch {work_unit} discussion {topic} --kind review [--final]
 ```
+
+#### If the dispatch is refused and `asked` is `yes`
+
+Say in a line what the refusal names: a read already out, or one still to take in, comes first.
+
+→ Return to caller.
 
 #### If the dispatch is refused
 
@@ -34,11 +46,13 @@ node .claude/skills/ledger-engine/scripts/engine.cjs brief discussion-reviewer {
 
 ## The Review's Findings
 
-Taking in a report's findings at a break: most settle as your calls without stopping the conversation, and the first that reaches the person ends the break, the rest waiting on the report's row for a later one.
+Taking in a report's findings: most settle as your calls without stopping the conversation, and the first that reaches the person ends the take, the rest waiting on the report's row for a later break.
 
 After return, the caller reads:
 
 - `remaining` — `yes` where findings are still to raise at a later break; `no` once every finding is taken.
+- `result` — `open` where the finding put to the person is still open, their words not yet taken; `taken` otherwise.
+- `convergence` — present where an answer carried it.
 
 #### If the report is `pending`
 
@@ -49,6 +63,14 @@ node .claude/skills/ledger-engine/scripts/engine.cjs agent ack {work_unit} discu
 ```
 
 Where it found none, `--clean` in place of `--findings`, which closes the row.
+
+**If it is the closing reader's:**
+
+Tell the person once, in plain words, what the closing read found, as the close's: each finding in a line, the plain context first; that most are yours to settle; and that what needs them follows, one at a time. Where it found nothing, say so in a line.
+
+→ Proceed to **The Next Finding**.
+
+**Otherwise:**
 
 → Proceed to **The Next Finding**.
 
@@ -62,7 +84,7 @@ Its row is `acknowledged`, with findings `remaining`.
 
 Take the next finding the row has not surfaced: the one that bears most on the point in hand first, then the broadest. Each comes with a lane, the reader's guess at where it goes: start from it, but check the finding against the record before acting on it. No finding is cut to keep the count down. What reaches the person is explained from scratch: the plain context, the real example, then the problem.
 
-Each is marked surfaced once taken, `agent surface {work_unit} discussion {topic} {agent} {finding}`, adding `--question {id}` for the question it was asked as, or `--replaces {decision_id} --reason {reason}` for the decision it was raised to replace; one that asked nothing takes neither. The last closes the row.
+Each is marked surfaced as it is taken, before anything is raised or said of it, `agent surface {work_unit} discussion {topic} {agent} {finding}`, adding `--question {id}` for the question it is asked as, or `--replaces {decision_id} --reason {reason}` for the decision it would replace; one that asks nothing takes neither. The last closes the row.
 
 #### If no finding is left
 
@@ -76,9 +98,9 @@ Drop it with a line saying so, and mark it surfaced.
 
 → Return to **The Next Finding**.
 
-#### If another topic owns it
+#### If it belongs elsewhere, another topic's or work no topic owns
 
-Its lane is `route`. Say where it belongs; it goes there only on the person's word. Mark it surfaced; it reached the person, so the break ends here.
+Its lane is `route`. Mark it surfaced; it reached the person, so the break ends here. Say where it belongs: it goes there only on the person's word.
 
 Load **[sending-a-message.md](sending-a-message.md)** and follow its instructions as written.
 
@@ -92,35 +114,41 @@ Its lane is `product`, the closing reader's alone: a decision of the topic's tha
 
 #### If a current decision states its answer, or the code or a run answers it
 
-Its lane is `apply`. Where a decision states the answer, the question merges into it, nothing decided again; where the code or a run answers it, it closes as your decision on the finding. To record: load **[recording.md](recording.md)** and follow its instructions as written.
+Its lane is `apply`. Where a decision states the answer, the question merges into it, nothing decided again; where the code or a run answers it, it closes as your decision on the finding. Mark it surfaced, then record it: load **[recording.md](recording.md)** and follow its instructions as written.
 
-Mark it surfaced.
-
-→ Return to **The Next Finding**.
+→ On return, proceed to **The Next Finding**.
 
 #### If it is a call and the topic's shape is not yet agreed
 
-Work it through with the person: it goes on the map as a question, `"by": "review"`, and is talked through, never raised. Record it, `{id}` the question it was asked as: load **[recording.md](recording.md)** and follow its instructions as written.
+Work it through with the person: it goes on the map as a question, `"by": "review"`, and is talked through, never raised. Record the question: load **[recording.md](recording.md)** and follow its instructions as written.
 
-Mark it surfaced, `--question {id}`; it reached the person, so the break ends here.
+Mark it surfaced, `--question {id}`, `{id}` the question recorded; it reached the person, so the break ends here.
 
 → Proceed to **The Rest**.
 
 #### Otherwise
 
-A call once the shape is agreed, one the record leaves a single answer to or that contradicts the record among them, or a decision you would replace: a gap of yours to fill, and most land as yours. Its question goes on the map with `"by": "review"`. A fix you cannot stand behind is raised as a call with several defensible answers.
+A call once the shape is agreed, one the record leaves a single answer to or that contradicts the record among them, or a decision you would replace: a gap of yours to fill, and most land as yours. A fix you cannot stand behind is raised as a call with several defensible answers.
+
+Where it asks a question not on the map yet, the question goes on first, `"by": "review"`: load **[recording.md](recording.md)** and follow its instructions as written.
+
+Mark it surfaced before it is raised: `--question {id}` for the question it is asked as, or `--replaces {decision_id} --reason {reason}` for the decision it would replace.
 
 Load **[filling-gaps.md](filling-gaps.md)** from **A Gap**, with gap = `{finding}`, and follow its instructions as written.
 
 **If `result` is `fact` or `landed`:**
 
-Mark it surfaced, as the question it answered or the decision it replaced.
-
 → Return to **The Next Finding**.
+
+**If `result` is `open`:**
+
+It reached the person, and they turned from it: the break ends here, and their words are the talk's. `result` stays `open`.
+
+→ Proceed to **The Rest**.
 
 **Otherwise:**
 
-It reached the person: mark it surfaced, as the question it was asked as or the decision it was raised to replace. A finding they wave off is their "don't care", recorded through its raise, never left open. The break ends here.
+It reached the person, and they answered it: the break ends here. A finding they wave off is their "don't care", recorded through its raise, never left open. `result` is `taken`, with the answer's `convergence` where it carried one.
 
 → Proceed to **The Rest**.
 

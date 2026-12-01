@@ -60,14 +60,22 @@ The confirm comes again with it.
 
 → Return to **B. The Confirm**.
 
-#### If the postpone ran and its `closed_agents` names any
+#### If the postpone ran
 
-Stop the task behind each one you dispatched, with the TaskStop tool.
+Where its `closed_agents` names any, stop the task behind each one you dispatched, with the TaskStop tool.
+
+**If it postponed this topic:**
+
+Its `next` takes the work on.
+
+**Otherwise:**
+
+Another of the epic's topics went to the roadmap: this conversation carries on.
 
 → Return to caller.
 
 #### Otherwise
 
-The postpone ran with no agent to close, or the person kept the topic.
+The person kept the topic.
 
 → Return to caller.

@@ -16,15 +16,21 @@ node .claude/skills/ledger-engine/scripts/engine.cjs enter discussion {work_unit
 
 #### If the entry answered `entered` false
 
-Another session already has the topic open: the entry asks the person first, and enters nothing. Its answer's `next` takes it on.
+Another session already has the topic open: the entry asks the person first, and enters nothing.
 
-**If the `next` ran the entry again, with `--take`, and it answered `entered` true:**
+**If the person took the topic over, its `next` running the entry again with `--take`, and it answered `entered` true:**
 
 → Proceed to **B. Read What the Opening Needs**.
 
+**If the work type is `epic`:**
+
+The person left the topic to that session, and the epic's menu is where the work goes.
+
+Its `next` takes the work on.
+
 **Otherwise:**
 
-The work goes where the `next` took it. Where it carries on with no menu to go back to, as a single-topic unit's does when the person leaves the topic to that session, the turn ends.
+The person left the topic to that session, and a single-topic unit has no menu to go back to: the turn ends.
 
 **STOP.** Do not proceed — terminal condition.
 
@@ -45,21 +51,23 @@ The entry's DATA lists what there is to read. Read what the opening needs:
 
 What the person brought in to start this work, where it is large, is read in full now, and understood before the talk opens: a `seed`, an `earlier` record or log, a file the brief or discovery's log names among the unit's shared files. That is the one exception to reading nothing else yet.
 
-What came in since the topic was last open is read enough for the opening to name it in a line:
+What came in since the topic was last open is read in one call, enough for the opening to name it in a line: the messages waiting, the decisions something changed under, each experiment that has reported or been abandoned and is not yet taken in, and the calls of yours that landed since the person last looked.
 
-- each message waiting, the DATA's `mail`;
-- the decisions something changed under, by running the call the DATA's `affected` names;
-- each experiment the DATA names on an `experiment` line, not yet taken in: `concluded` with its report's path, or `abandoned`.
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs topic waiting {work_unit} {topic}
+```
 
 The rest the DATA names (the decided topics' records, discovery's logs, the spikes, a `legacy` folder) is read when the talk reaches what it bears on. Research nothing else yet: no one knows where the conversation will go.
 
 #### If the DATA names a `lost` agent
 
-It went with the session that dispatched it, and will never report. Close each quietly, saying nothing of it:
+It went with the session that dispatched it, and will never report. Close each:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent incorporate {work_unit} discussion {topic} {agent}
 ```
+
+A review or a closing reader is closed quietly: a later review, or the close, sends another. A deep dive, a synthesis, or a perspective pair with both halves lost, is named at the opening in a line, and offered again. One half of a pair alone is said when the other reports.
 
 → Proceed to **C. The Map**.
 
@@ -69,7 +77,21 @@ node .claude/skills/ledger-engine/scripts/engine.cjs agent incorporate {work_uni
 
 ## C. The Map
 
-What is open goes on the map, so nothing is lost: each as a question, all in one call, as a JSON array on stdin. It answers their `ids` in the order given.
+What is open goes on the map, so nothing is lost, each as a question:
+
+- **A first session**, where the entry answered `started` true: each question the brief leaves open, each lean of the person's it carries, the obvious points you see in the topic that it does not name, and each waiting message's question not on the map yet. They are seeds, not a complete list: the talk adds the rest as it finds them.
+- **A later session**: the brief's questions are there already, and each waiting message's question not on the map yet goes on.
+
+How each is written:
+
+- **`by`:** `person` for what the brief or discovery leaves open, and for the person's leans; `claude` for a point you see and a message's question.
+- **A point from before**, which the brief or a message marks with its id, adds `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean.
+- **A lean of the person's**, a soft decision the brief carries, is ground discovery took loosely, never locked in: its text asks the question, and it adds `"lean": "{the answer discovery leaned to}"`, so it always comes to the person, for the talk to confirm or change.
+- **A message waiting** puts its question on the map quietly: a message sent with a question moves that question here already. Read the message for what it asks, and ask that. The message itself is taken in as conversation at a natural break.
+
+#### If there are points to add
+
+All go on in one call, as a JSON array on stdin. It answers their `ids` in the order given.
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.discussion.{topic} <<'JSON'
@@ -77,20 +99,11 @@ node .claude/skills/ledger-engine/scripts/engine.cjs ledger ask {work_unit}.disc
 JSON
 ```
 
-- **`by`:** `person` for what the brief or discovery leaves open, and for discovery's soft decisions; `claude` for a point you see and a message's question.
-- **A point from before**, which the brief or a message marks with its id, adds `"from_before": "{id}"`, so it always comes to the person, the answer from before your lean.
-- **Discovery's soft decisions.** What the brief carries as settled in discovery is ground taken loosely, never locked in: each goes on as a question, its text naming the answer discovery leaned to, for the talk to confirm with the person or change.
-- **A message waiting** puts its question on the map quietly, where it is not there yet: a message sent with a question moves that question here. Read the message for what it asks, and ask that. The message itself is taken in as conversation at a natural break.
-
-#### If the entry answered `started` true
-
-The first session: each question the brief leaves open goes on the map, with each soft decision it carries, the obvious points you see in the topic that it does not name, and each waiting message's question. They are seeds, not a complete list: the talk adds the rest as it finds them.
-
 → Proceed to **D. Earlier Work**.
 
 #### Otherwise
 
-A later session finds the brief's questions there already: each waiting message's question goes on.
+The map is as the last session left it.
 
 → Proceed to **D. Earlier Work**.
 

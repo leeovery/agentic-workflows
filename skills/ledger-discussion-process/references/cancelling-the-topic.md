@@ -36,7 +36,7 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render cancel-gate {work_un
 
 It took the unit's cache, its agents' rows with it: stop every task you dispatched, with the TaskStop tool.
 
-→ Return to caller.
+Its `next` takes the work on.
 
 **Otherwise:**
 
@@ -78,8 +78,8 @@ Say in a line which experiments went with it.
 
 Say where each stands, in a line: the point it held is open again, raised when the topic is reactivated.
 
-→ Return to caller.
+Its `next` takes the work on.
 
 #### Otherwise
 
-→ Return to caller.
+Its `next` takes the work on.

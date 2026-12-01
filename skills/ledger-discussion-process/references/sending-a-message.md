@@ -14,7 +14,7 @@ A detail that informs a decision here stays here: token refresh in an auth topic
 
 #### If a topic on the epic's map owns it
 
-Say which topic it belongs to and why, and that you would send it there.
+Say which topic it belongs to and why, and that you would send it there; where that topic is decided, that a message opens it again.
 
 → Proceed to **B. Their Word**.
 
@@ -66,7 +66,19 @@ It stays here as work no topic owns: the close puts it to the person as a candid
 
 #### Otherwise
 
-Work no topic owns: say plainly where it goes. Put off for later, it goes on the roadmap or in the inbox (the skill's **Backlogging**); otherwise the close puts it to the person as a candidate, and it is noted in the log, where the close's payload takes it up.
+Work no topic owns, needing no decisions of its own here: say plainly where it goes, put off for later on the roadmap or in the inbox, or kept for the close to put to the person as a candidate.
+
+**STOP.** Wait for the person's answer.
+
+**If they put it off for later:**
+
+Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
+
+→ On return, return to caller.
+
+**Otherwise:**
+
+It stays here as work no topic owns: the close puts it to the person as a candidate. Note it in the log, where the close's payload takes it up.
 
 → Return to caller.
 

@@ -10,6 +10,11 @@ It takes, from its caller's load:
 
 - `settle` — `one` at a natural break, where the first that reaches the person ends the break; `all` where they are the session, the topic entered for them alone.
 
+After return, the caller reads:
+
+- `result` — `open` where, settling one, the person turned from what was put to them, their words not yet taken; `taken` otherwise.
+- `convergence` — present where an answer carried it.
+
 → Proceed to **A. The Next One**.
 
 ## A. The Next One
@@ -17,6 +22,8 @@ It takes, from its caller's load:
 Take the next decision that rests on something replaced, and weigh it against the replacement: `{id}` the decision, `{replacement_id}` the entry that replaced what it rested on.
 
 #### If none is left
+
+`result` is `taken`.
 
 → Return to caller.
 
@@ -68,31 +75,51 @@ It is their replacement, recorded as theirs: load **[recording.md](recording.md)
 
 **If they agree it has to change and leave the answer to you:**
 
-Raise its replacement, `{reason}` and `{cause_id}` as for one of yours. It always comes to them, and they were asked: their word answers it at once, never asking twice.
+Raise its replacement, `{reason}` and `{cause_id}` as for one of yours. It always comes to them, and they handed it to you by name: their word answers it at once, never asking twice.
 
-Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--replaces {id} --reason {reason} --cause {cause_id}`, put = `talk`, handed = `asked`, and follow its instructions as written.
+Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--replaces {id} --reason {reason} --cause {cause_id}`, put = `talk`, handed = `named`, and follow its instructions as written.
 
 → On return, proceed to **C. After Each**.
 
-**Otherwise:**
+**If `settle` is `all`:**
 
 They are weighing it: talk it through, then ask again whether it stands.
 
 → Return to **B. Their Word on It**.
 
+**Otherwise:**
+
+They are talking it through, or turned to something else: the decision stays as it is, for a later break, and the conversation takes what they said. `result` is `open`.
+
+→ Return to caller.
+
 ## C. After Each
+
+Where an answer carried `convergence`, it goes back to the caller with `result`.
+
+#### If `result` is `fact`
+
+What checking showed is recorded as a finding, and the decision is weighed again on it: load **[recording.md](recording.md)** and follow its instructions as written.
+
+→ On return, proceed to **A. The Next One**.
 
 #### If `settle` is `all` and a raise of yours is still open
 
-They are talking your replacement through: talk it through with them, then take their answer, `{raise}` the raise its draw answered.
+They are talking your replacement through: talk it through with them, then take their answer, `{raise}` the raise as raised.
 
 Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** from **D. Their Answer**, with id = `{raise}`, put = `talk`, and follow its instructions as written.
 
 → On return, proceed to **C. After Each**.
 
+#### If `settle` is `one` and a raise of yours is still open
+
+They are talking your replacement through, or turned to something else: the conversation takes what they said, and their answer when it comes. `result` is `open`.
+
+→ Return to caller.
+
 #### If `settle` is `one` and the decision reached the person
 
-A decision of theirs, or your replacement put to them: the break ends here, and the rest wait for a later one.
+A decision of theirs, or your replacement put to them and answered: the break ends here, and the rest wait for a later one. `result` is `taken`.
 
 → Return to caller.
 
