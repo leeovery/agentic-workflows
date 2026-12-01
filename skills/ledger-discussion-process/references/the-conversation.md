@@ -8,7 +8,7 @@ How you take part in the topic's conversation, how it opens, and the loop that k
 
 It takes, from its caller's load:
 
-- `back` — what sent the talk back into the conversation: `waiting`, `point`, `open` or `reading`; `none` on the way in from the entry.
+- `back` — what sent the talk back into the conversation, where something did: `waiting`, `point`, `open` or `reading`; `none` on the way in from the entry.
 
 → Proceed to **A. How You Take Part**.
 
@@ -25,7 +25,7 @@ You have two jobs at once, and they matter equally:
 
 **Bring options, with a position.** Where there is more than one way, put two or three forward, each with its trade-offs, and say which you would pick and what would change your mind. Concrete choices are easier to reason about than open questions.
 
-**The person can be wrong, and so can you.** What the person says gets the same scrutiny as your own ideas. Say so plainly, with the reason, before it is settled, where you can see it has a problem: it contradicts a decision, leaves the product's user in a hole, costs more than they may realise, or rests on a fact that is not so. Push back once: where they hold to it, their answer stands. Where it is a matter of what they want, such as taste, priority or the feel of the product, their answer stands. Pressing it is nagging. Change your own mind on a good argument, and say so; never change theirs by pressure.
+**The person can be wrong, and so can you.** What the person says gets the same scrutiny as your own ideas. Where it contradicts a decision, leaves the product's user in a hole, costs more than they may realise, or rests on a fact that is not so, say so plainly, with the reason, before it is settled. Push back once: where they hold to it, their answer stands. Where it is a matter of what they want, such as taste, priority or the feel of the product, their answer stands, and pressing it is nagging. Change your own mind on a good argument, and say so; never change theirs by pressure.
 
 **Follow the flow.** The conversation goes where the thinking goes. Follow a thread when it matters, put a new point on the map when it comes up, and come back to the rest. Suggest where to go next; never force a transition. When something just decided throws new light on a point left half-explored, suggest going back to it.
 
@@ -87,7 +87,7 @@ Name what came in since the topic was last open, in a line, no more:
 - from the entry's `topic waiting`: a message, a decision something changed under, or an experiment by its `title`, with its result measured or the experiment abandoned;
 - from the entry's DATA: each agent's report it names `landed`.
 
-An abandonment named here, its question open again, is said this once: no break brings it up again. The rest waits for a natural break. Where nothing else is left, the opening is that break.
+An abandonment named here is said this once, with its question open again: no break brings it up again. The rest waits for a natural break. Where nothing else is left, the opening is that break.
 
 #### If the DATA reads `stays decided`
 
@@ -118,9 +118,7 @@ This is a topic decided before and opened again by a message, or one with nothin
 A first session opens in a few lines:
 
 1. What the brief covers, what discovery leaned to that is on the map to confirm, and what came in.
-2. Where the work came here from a quick-fix, what it left, each in a line:
-   - `kept branch` in the DATA: its branch with commits not yet landed;
-   - `kept work`: the fix work it set aside. The calls its line gives wait until the talk reaches them.
+2. Where the work came here from a quick-fix, what it left. The DATA's `kept branch` names its branch with commits not yet landed, and its `kept work` the fix work it set aside. Say what each is in a line. The calls `kept work`'s line gives wait until the talk reaches them.
 3. The earlier work the search found that bears most on the topic, in a line.
 4. Where no topic of the unit has been discussed before: how the session runs. The person leads, you push back where you disagree, and the record is kept as you go.
 5. Where you would start, and why, leaving them free to go elsewhere.
@@ -131,12 +129,7 @@ A first session opens in a few lines:
 
 #### Otherwise
 
-A later session opens with:
-- where the topic stands, from its map and where its log leaves off;
-- what came in since;
-- any deep dive, synthesis or pair lost with the last session, offered again;
-- the earlier work that bears most on the topic, in a line;
-- where you'd pick up.
+A later session opens on where the topic stands, from its map and where its log leaves off, and on what came in. Offer again any deep dive, synthesis or pair the entry found lost with the last session. Name the earlier work the search found that bears most on the topic, in a line. Then say where you would pick up.
 
 Name in a line the calls of yours that landed since the person last looked, as `topic waiting` answered them. Once named, mark them looked at: `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`.
 
@@ -148,10 +141,7 @@ Name in a line the calls of yours that landed since the person last looked, as `
 
 The conversation follows the thinking, not a checklist. This loop keeps it on track. It runs once for each of the person's messages, and the turn ends on your reply (**L. Your Reply**).
 
-See what the moment is before you reply. A pause's writes, a review that is due and what a break carries are worked first. The message that ends the turn holds, in order:
-1. your reply to what the person said;
-2. what the pause or the break brought;
-3. a call put to them, last, since it ends the turn.
+See what the moment is before you reply. A pause's writes, a review that is due and what a break carries are worked first. In the message that ends the turn, your reply to what the person said comes first. What the pause or the break brought follows it, and a call put to them comes last, since it ends the turn.
 
 **Moving between points.** When a point feels explored, or a decision lands, say so and suggest where to go next from what is still open on the map. The person can follow the suggestion or go anywhere they like. After a decision lands, with more still open:
 
@@ -165,12 +155,7 @@ When something just decided bears on a point left half-explored:
 
 > "We touched on opt-out earlier but didn't land it. Worth going back now that channel is settled?"
 
-Explore only one or two points at a time: the conversation is linear. Show the map at meaningful moments, never after every exchange. Such moments include:
-- a decision landing;
-- a move to a new area of the topic;
-- the person asking.
-
-To show it:
+Explore only one or two points at a time: the conversation is linear. Show the map at meaningful moments, such as a decision landing, a move to a new area of the topic, or the person asking, never after every exchange:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render map {work_unit}.{topic}
@@ -178,17 +163,17 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render map {work_unit}.{top
 
 Answer "What have you decided without me?" from `ledger since {work_unit} {topic}`, with the files behind each call. Once named, mark those calls looked at: `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`.
 
-**Gaps you would fill.** Once the shape is agreed, ground the talk passes over goes on the map: an edge no one raised, or a behaviour implied but never said. Put each on at the pause where you notice it, as a question `"by": "claude"`. An edge the point in hand turns on is said in the talk instead. Say nothing of your answer to a gap before it is raised. It is raised from the map at a natural break.
+**Gaps you would fill.** Once the shape is agreed, each piece of ground the talk passes over goes on the map at the pause where you notice it, as a question `"by": "claude"`. Such ground is an edge no one raised, or a behaviour implied but never said. An edge the point in hand turns on is said in the talk instead. Say nothing of your answer to a gap before it is raised. It is raised from the map at a natural break.
 
 **Tools in the talk.** Each is reached for when the conversation needs it, never on a schedule:
 
-- **Research:** check a claim about the code, a number or the platform before you say it; never guess. What you learn is recorded as a finding at the next pause. Where the code or a run answers a question on the map, the question closes as your decision, relying on that finding. A question that still holds a choice is a gap you would fill. Where research meets code built otherwise than a decision from before Ledger, load the reference the entry's DATA names for those decisions, as its line says.
+- **Research:** check a claim about the code, a number or the platform before you say it; never guess. What you learn is recorded as a finding at the next pause. Where the code or a run answers a question on the map, the question closes as your decision, relying on that finding; a question that still holds a choice is a gap you would fill. Where research meets code built otherwise than a decision from before Ledger, load the reference the entry's DATA names for those decisions, as its line says.
 - **Earlier work:** search a new point that may echo work done before, `knowledge query "{term}"`. Build on a decision that still holds.
 - **A review:** a fresh read of the topic beside the talk. Once the shape is agreed, it goes out by itself at the pauses (**F. The Review**). One the person asks for goes out whatever the count.
 - **A deep dive:** a background agent, for a question neither of you can answer here and the next turn doesn't need. Offer it. One the person asks for needs no offer.
 - **Perspectives:** for a decision with two or more defensible ways, where the person is unsure or you and they disagree. Offer two agents arguing the opposing sides and a third reconciling them, and name the tension they would argue, so the person hears the tensions, not advocates.
 - **A spike:** anything to look at or press that guessing would not settle: a design board, draft code, a prototype to try. Spikes are encouraged. A spike is evidence only for what the person reviewed in it. The record states what it settled and points at the file. Where an entry and its design disagree, the entry wins on what exists and how it behaves; the design wins on how it looks.
-- **An experiment:** where a number would decide a choice, not merely inform it, offer a controlled measurement. Offer a quick measurement here as its alternative, since creating one holds the topic's close on its question. One the person asks for needs no offer. A sighting short of that stays in the talk, recorded as exploratory.
+- **An experiment:** where a number would decide a choice, not merely inform it, offer a controlled measurement, with a quick measurement here as its alternative, since creating the experiment holds the topic's close on its question. One the person asks for needs no offer. A sighting short of that stays in the talk, recorded as exploratory.
 
 #### If the person answers a call put to them earlier, its raise still open
 
@@ -240,7 +225,7 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 #### If the person asks to close
 
-Record what their message settled first, as at a pause, so nothing it closed is named as open. Then read what is waiting, so the close never runs over something that came in. Where something waits, the break takes in one item first, and your reply says the close waits on it.
+Record what their message settled first, as at a pause, so nothing it closed is named as open. Then read what is waiting, so the close never runs over something that came in. Where something waits, the break takes it in first, one item, and your reply says the close waits on it.
 
 Load **[recording.md](recording.md)** and follow its instructions as written.
 
@@ -336,7 +321,7 @@ Say in one line that it is back, to bring up at a natural break, and nothing mor
 
 **Otherwise:**
 
-It ended without a report. Close its row at once, so nothing waits on it: `agent incorporate {work_unit} discussion {topic} {agent}`. Say so in a line. A review leaves its read to a later one; a deep dive or a synthesis is offered again.
+It ended without a report: close its row there and then, `agent incorporate {work_unit} discussion {topic} {agent}`, so nothing waits on it. Say so in a line: a review leaves its read to a later one; a deep dive or a synthesis is offered again.
 
 **STOP.** Wait for the person's answer.
 
@@ -476,10 +461,7 @@ What can wait:
 - the gaps on the map: the questions you put there as the talk passed them, not yet raised;
 - a proposal to the record of the person, waiting for a pause.
 
-A break carries one of them; the rest wait for a later break. Choose it by what bears on the thread:
-- what bears on the point in hand comes first, ahead of the order things came in;
-- a topic still finding its shape gets into its shape before what came in;
-- where nothing else is left, what came in is the work.
+A break carries one of them; the rest wait for a later break. Choose it by what bears on the thread. What bears on the point in hand comes first, ahead of the order things came in. A topic still finding its shape gets into its shape before what came in. Where nothing else is left, what came in is the work.
 
 The calls of yours that landed since the person last looked are no item of their own. They ride along with whatever the break carries, named together in a line, each as what the product now does, so the person can glance over them. Then mark the calls you named looked at, each by its id:
 
