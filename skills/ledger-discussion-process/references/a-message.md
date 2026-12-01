@@ -6,7 +6,7 @@
 
 Taking in another topic's reasoning about something this topic owns. It is decided here, in this topic's frame.
 
-`{message}` is the message's `NNN-slug` file name, and `{entry}` the entry that answers it: its question on the map, or, for a message that brings an experiment's report, the question that experiment measured, which stands on this topic.
+`{message}` is the message's `NNN-slug` file name, and `{entry}` the question its answer is marked against, as **A. Its Question** sets it.
 
 → Proceed to **A. Its Question**.
 
@@ -14,7 +14,7 @@ Taking in another topic's reasoning about something this topic owns. It is decid
 
 #### If the message brings an experiment's report
 
-It asks no question of its own: `{entry}` is the question its experiment measured.
+It asks no question of its own: `{entry}` is the question its experiment measured, which stands on this topic.
 
 → Proceed to **B. Taking It In**.
 
