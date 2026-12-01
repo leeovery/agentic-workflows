@@ -20,7 +20,7 @@ Mark each as it holds, `checklist done decided {work_unit} {topic} {item}`, or s
 
 ## A. What Is Running
 
-Background work dispatched before the close may hold something the read needs. See where each agent stands:
+Background work dispatched before the close, or reported while the reader read, may hold something the reads need. See where each agent stands:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs agent scan {work_unit} discussion {topic}
@@ -48,7 +48,7 @@ Then see what has landed since, `agent scan {work_unit} discussion {topic}`.
 
 #### If a perspective's report is `pending` and no half of its pair is still `in_flight`
 
-Its synthesis goes out now, quietly.
+Its synthesis goes out now.
 
 Load **[perspectives.md](perspectives.md)** from **When the Pair Has Reported**, and follow its instructions as written.
 
@@ -86,7 +86,7 @@ The rows `agent scan` answered show whether a closing pass has reported on the t
 
 #### If a `closing-pass` row reads `reported` true
 
-A pass has read the topic at an earlier close: your own reads go on from it, and another is offered once they are done, where the topic has moved since (**K. Another Pass**).
+A pass has read the topic, at this close or an earlier one, and what it found is taken in: your own reads go on from it, and another is offered once they are done, where the topic has moved since (**K. Another Pass**).
 
 → Proceed to **H. Your Own Reads**.
 
@@ -145,19 +145,27 @@ The reader is the close's own work: wait for its notification, with no gate, nev
 
 #### If the person speaks before it reports
 
-Their words go to the talk, and the close comes round once it reports. `back` is `reading`.
+Their words go to the talk, and the close comes round once it is done and nothing in the talk holds it. `back` is `reading`.
 
 → Return to **[the skill](../SKILL.md)** for **Step 2**.
 
 #### If another agent's notification comes
 
+**If its report is on disk, at the path its dispatch answered:**
+
 Its report waits for the close to come round, where **B. What Came Back** takes it in. Say in a line that it is back, and the wait for the reader goes on.
 
 → Return to **F. Waiting for the Reader**.
 
-#### If the reader ended without a report
+**Otherwise:**
 
-Its row stands with nothing to read: close it, `agent incorporate {work_unit} discussion {topic} {agent}`.
+It ended without a report: close its row there and then, `agent incorporate {work_unit} discussion {topic} {agent}`, so nothing waits on it. Say so in a line, and the wait for the reader goes on.
+
+→ Return to **F. Waiting for the Reader**.
+
+#### If the reader's notification comes and its report is not on disk, at the path its dispatch answered
+
+It ended without a report: close its row there and then, `agent incorporate {work_unit} discussion {topic} {agent}`.
 
 → Return to **C. The Closing Reader**.
 
@@ -169,7 +177,7 @@ The reader has reported: see what landed, `agent scan {work_unit} discussion {to
 
 ## G. What the Reader Found
 
-What it found is told to the person once, as the close's, then taken in as a review's findings are: most settle as yours, and the first that reaches the person ends the take.
+What it found is told to the person once, as the close's, then taken in as a review's findings are: most settle as yours, and the first that reaches the person ends the take. Once its findings are taken in, the close goes round once more before your own reads, so what reported while the reader read is taken in first.
 
 Load **[background-review.md](background-review.md)** from **The Review's Findings**, and follow its instructions as written.
 
@@ -187,7 +195,7 @@ The talk takes them: the findings still to raise, one at a break; the close is o
 
 #### If an answer carried `convergence`
 
-The person has agreed with your leans enough times running: the offer to settle the rest comes before your reads.
+The person has agreed with your leans enough times running: the offer to settle the rest comes before the close goes round again.
 
 Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its instructions as written.
 
@@ -199,11 +207,11 @@ The person turned to something else, or settling stopped on a point they are tal
 
 **Otherwise:**
 
-→ Proceed to **H. Your Own Reads**.
+→ Return to **A. What Is Running**.
 
 #### Otherwise
 
-→ Proceed to **H. Your Own Reads**.
+→ Return to **A. What Is Running**.
 
 ## H. Your Own Reads
 

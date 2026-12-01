@@ -101,7 +101,7 @@ A point needs talking through: a contradiction, or a finding that opens ground. 
 
 #### If `back` is `reading`
 
-The person spoke while the closing reader reads: their words are the loop's to take, and the close comes round once it reports. `back` stays `reading` until then.
+The person spoke while the closing reader reads: their words are the loop's to take, and the close comes round once it is done and nothing in the talk holds it. `back` stays `reading` until then.
 
 → Proceed to **D. The Session Loop**.
 
@@ -319,15 +319,41 @@ Load **[experiments.md](experiments.md)** from **One No One Will Run**, and foll
 
 → On return, proceed to **L. Your Reply**.
 
-#### If `back` is `reading` and the turn is the closing reader's notification
+#### If `back` is `reading` and the turn is the closing reader's notification and nothing is open on the map and no raise waits on the person
 
-The reader the close was waiting on is done: the close comes round at once to take in what it found.
+The reader the close was waiting on is done, and nothing in the talk holds the close: it comes round at once, to take in what the reader found. Where it left no report, its file not at the path its dispatch answered, close its row first, `agent incorporate {work_unit} discussion {topic} {agent}`, so the close counts it ended.
 
 → Return to caller.
 
+#### If `back` is `reading` and the turn is the closing reader's notification and a point is open on the map or a raise waits on the person
+
+The thread comes first. Where the reader left no report, its file not at the path its dispatch answered, close its row, `agent incorporate {work_unit} discussion {topic} {agent}`. Say in a line that the read is back: the close comes round at a later break where it left a report (**J. What a Break Carries**), or once nothing is left open (**H. Toward Closing**). `back` stays `reading`.
+
+**STOP.** Wait for the person's answer.
+
+→ Return to **D. The Session Loop**.
+
 #### If the turn is the notification of one half of a perspective pair
 
-Nothing is said of it: the person hears the synthesis, once the pair is in.
+Where it left no report, its file not at the path its dispatch answered, close its row, `agent incorporate {work_unit} discussion {topic} {agent}`. Then see where the pair stands, the scan moving a report written to `pending`:
+
+```bash
+node .claude/skills/ledger-engine/scripts/engine.cjs agent scan {work_unit} discussion {topic}
+```
+
+**If the other half is still `in_flight`:**
+
+Say in one plain line that one side is back; the person hears the synthesis once the pair is in.
+
+**STOP.** Wait for the person's answer.
+
+→ Return to **D. The Session Loop**.
+
+**Otherwise:**
+
+The pair is in: the synthesis goes out at once.
+
+Load **[perspectives.md](perspectives.md)** from **When the Pair Has Reported**, and follow its instructions as written.
 
 **STOP.** Wait for the person's answer.
 
@@ -335,7 +361,17 @@ Nothing is said of it: the person hears the synthesis, once the pair is in.
 
 #### If the turn is another background agent's notification, not a message of the person's
 
+**If its report is on disk, at the path its dispatch answered:**
+
 Say in one line that it is back, to bring up at a natural break, and nothing more.
+
+**STOP.** Wait for the person's answer.
+
+→ Return to **D. The Session Loop**.
+
+**Otherwise:**
+
+It ended without a report: close its row there and then, `agent incorporate {work_unit} discussion {topic} {agent}`, so nothing waits on it. Say so in a line: a review leaves its read to a later one; a deep dive or a synthesis is offered again.
 
 **STOP.** Wait for the person's answer.
 
@@ -379,7 +415,7 @@ It moves the reports that have landed to `pending`, and its `review_arming` says
 
 **If a perspective's report is `pending` and no half of its pair is still `in_flight`:**
 
-Its synthesis goes out now, quietly, taking no break of its own.
+Its synthesis goes out now, taking no break of its own.
 
 Load **[perspectives.md](perspectives.md)** from **When the Pair Has Reported**, and follow its instructions as written.
 
@@ -553,9 +589,9 @@ One they challenge is talked through; a change they make is a replacement of the
 
 #### If it carries the closing reader's report, `pending`
 
-The person spoke while it read, and the close comes round to take it in.
+The person spoke while it read: the close comes round at once to take it in.
 
-→ Return to **H. Toward Closing**.
+→ Return to caller.
 
 #### If it carries the gaps on the map
 
