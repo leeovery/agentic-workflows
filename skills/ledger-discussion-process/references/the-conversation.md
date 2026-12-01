@@ -125,13 +125,9 @@ The person turned from what was put to them: their words are the loop's to take,
 
 **Otherwise:**
 
-Once each is settled, bring the log up to date: load **[recording.md](recording.md)** and follow its instructions as written.
+Each is settled, and the topic, still decided, has nothing to close.
 
-Then say in a line what changed: each call of yours replaced, and what replaced a decision of theirs. Mark the calls you named looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`. The session ends there, back at the epic's menu.
-
-```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}
-```
+→ Proceed to **H. Toward Closing**.
 
 #### If nothing is open on the map but what came in and the DATA does not read `stays decided`
 
