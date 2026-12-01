@@ -21,15 +21,19 @@
 //   reported until its result is taken in — a finding of the unit citing a
 //   file in its record's folder, as taking a result in is a measured
 //   finding citing its report; abandoned, marked from its `abandoned_at`
-//   until the topic's next entry has said so, and with no entry recorded
-//   there, never.
+//   through the session the topic's next entry opens, which names it, to
+//   the entry after: marked since the entry before the topic's last
+//   (`markedSince`), since its last where none is recorded before it, and
+//   with no entry recorded there, never.
 // - The marks on the map (ledger-read.cjs): each experiment of the unit
 //   whose question the ledger holds, as it stands, while it marks it.
 // - What has reported and is not yet taken in, for a discussion's entry to
-//   name (enter.cjs): each top-level experiment of the topic's series
-//   reported while its question still stands open on the topic's map, with
-//   its report's path; and each abandoned since the topic's last entry, its
-//   question open again.
+//   name (enter.cjs), and `topic waiting` (topic-waiting.cjs): each
+//   top-level experiment of the topic's series reported while its question
+//   still stands open on the topic's map, with its report's path; and each
+//   abandoned while it marks its question, open again — the entry, read
+//   before it stamps its own, marking since the topic's last entry, the one
+//   `markedSince` reads once it has.
 // ---------------------------------------------------------------------------
 
 const { messageOf } = require('../kernel/call.cjs');
@@ -39,7 +43,7 @@ const { recordDir } = require('./experiment-paths.cjs');
 const { resolveId, shortId } = require('./ledger-ids.cjs');
 const { ID_FACTS, readFolded, factsOf, isCurrent, mapOf, standingOf } = require('./ledger-fold.cjs');
 const { liveness } = require('./ledger-units.cjs');
-const { enteredAt } = require('./place-entry.cjs');
+const { enteredAt, enteredBefore } = require('./place-entry.cjs');
 
 /** @typedef {import('./ledger-fold.cjs').Folded} Folded */
 /** @typedef {import('./ledger-fold.cjs').MapRow} MapRow */
@@ -110,8 +114,8 @@ function reportRoute(cwd, unit, topic, id, warnings) {
 
 /**
  * How an experiment stands on the question it measures (the header's):
- * still running; reported, its result not yet taken in; or abandoned since
- * its topic was last entered, not yet said.
+ * still running; reported, its result not yet taken in; or abandoned while
+ * it still marks its question.
  * @typedef {'running'|'reported'|'abandoned'} Stands
  */
 /**
@@ -134,9 +138,20 @@ function takenInBy({ facts }, entryAt, unit) {
 }
 
 /**
+ * Since when the topic's abandoned experiments mark their questions (the
+ * header's): the entry before its last, its last where none is recorded
+ * before it; null where no entry is recorded there.
+ * @param {string} cwd @param {string} unit @param {string} topic @returns {string|null}
+ */
+function markedSince(cwd, unit, topic) {
+  const place = { unit, phase: 'discussion', topic };
+  return enteredBefore(cwd, place) ?? enteredAt(cwd, place);
+}
+
+/**
  * How a record stands on its question (`Stands`), or null where it marks it
  * no longer: concluded and taken in, its folder `folder`; or abandoned
- * before `since`, its topic's last entry, or with no entry recorded there.
+ * before `since`, or with no entry of its topic recorded.
  * @param {Record<string, any>} record @param {string} folder @param {(folder: string) => boolean} takenIn @param {string|null} since
  * @returns {Stands|null}
  */
@@ -148,7 +163,8 @@ function standsOf({ status, abandoned_at: at }, folder, takenIn, since) {
 
 /**
  * Every mark the unit's experiments make on the questions the ledger holds
- * they measure (the header's), each series' topic read for its last entry.
+ * they measure (the header's), each series' topic read for since when its
+ * abandonments mark (`markedSince`).
  * @param {string} cwd @param {string} unit @param {Record<string, any>} manifest the unit's
  * @param {Folded} folded @param {(place: import('./ledger.cjs').EntryPlace) => Record<string, unknown>} entryAt
  * @returns {Mark[]}
@@ -160,7 +176,7 @@ function experimentMarks(cwd, unit, manifest, folded, entryAt) {
   return Object.entries(items).flatMap(([topic, item]) => {
     /** @type {Record<string, Record<string, any>>} */
     const experiments = item?.experiments ?? {};
-    const since = enteredAt(cwd, { unit, phase: 'discussion', topic });
+    const since = markedSince(cwd, unit, topic);
     return Object.entries(experiments).flatMap(([experiment, record]) => {
       if (typeof record.question !== 'string' || !folded.facts.has(record.question)) return [];
       const stands = standsOf(record, recordDir(unit, topic, experiment, /** @type {Record<string, {slug: string}>} */ (experiments)), takenIn, since);
@@ -171,10 +187,9 @@ function experimentMarks(cwd, unit, manifest, folded, entryAt) {
 
 /**
  * What of the topic's series has reported and is not yet taken in (the
- * header's), in the series' order, its top-level records alone, as the
- * topic stood at `since`, its last entry before this one: concluded, its
- * question still open on the topic's map; or abandoned since.
- * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest @param {string|null} since the topic's last entry
+ * header's), in the series' order, its top-level records alone: concluded,
+ * its question still open on the topic's map; or abandoned since `since`.
+ * @param {string} cwd @param {string} unit @param {string} topic @param {Record<string, any>} manifest @param {string|null} since since when abandonments are named
  * @param {string[]} warnings
  * @returns {Reported[]}
  */
@@ -198,4 +213,4 @@ function reportsToTakeIn(cwd, unit, topic, manifest, since, warnings) {
   });
 }
 
-module.exports = { measuredQuestion, reportRoute, experimentMarks, reportsToTakeIn };
+module.exports = { measuredQuestion, reportRoute, experimentMarks, reportsToTakeIn, markedSince };

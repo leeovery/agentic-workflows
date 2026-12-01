@@ -572,15 +572,20 @@ function auditLedger(dir, ctx) {
   };
   /** Every file a finding of `unit` cites, by its path from the state root. @param {string} unit */
   const citedBy = (unit) => events.filter((e) => (e.event === 'found' || (e.event === 'replaced' && e.of === 'finding')) && e.unit === unit).flatMap((e) => (e.cites ?? []).map((/** @type {{path: string}} */ c) => c.path));
-  /** When `unit`'s discussion of `topic` was last entered, or null. @param {string} unit @param {string} topic @returns {string|null} */
-  const lastEntered = (unit, topic) => {
+  /**
+   * Since when `unit`'s discussion of `topic` marks an abandonment: the entry before its last, its last
+   * where none is recorded before it, or null. @param {string} unit @param {string} topic @returns {string|null}
+   */
+  const markedSince = (unit, topic) => {
     const file = path.join(root, '.cache', unit, 'discussion', topic, 'entered.json');
-    return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).at ?? null : null;
+    if (!fs.existsSync(file)) return null;
+    const { at = null, before = at } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return before;
   };
   /**
    * How an experiment of `unit` stands on its question, or null where it marks it no longer: running;
    * concluded, reported until a finding of the unit cites a file in its folder; abandoned, from its
-   * `abandoned_at` until its topic's next entry. @param {string} unit @param {string} topic @param {string} experiment
+   * `abandoned_at` through the session its topic's next entry opens. @param {string} unit @param {string} topic @param {string} experiment
    * @param {Record<string, any>} experiments @returns {'running'|'reported'|'abandoned'|null}
    */
   const standsOn = (unit, topic, experiment, experiments) => {
@@ -588,7 +593,7 @@ function auditLedger(dir, ctx) {
     if (!EXPERIMENT_TERMINAL_STATUSES.includes(record.status)) return 'running';
     const folder = `${recordDir(unit, topic, experiment, experiments)}/`;
     if (record.status === 'concluded') return citedBy(unit).some((file) => file.startsWith(folder)) ? null : 'reported';
-    const since = lastEntered(unit, topic);
+    const since = markedSince(unit, topic);
     return since !== null && record.abandoned_at > since ? 'abandoned' : null;
   };
   const MARKS = ['abandoned', 'reported', 'running'];

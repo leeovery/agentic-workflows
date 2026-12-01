@@ -40,9 +40,13 @@ Fetch the confirm with it:
 node .claude/skills/ledger-engine/scripts/engine.cjs render postpone-gate {work_unit}.discovery.{postponed} --horizon "{horizon}"
 ```
 
-→ Proceed to **C. Their Answer**.
+→ Proceed to **E. Their Answer**.
 
 #### Otherwise
+
+→ Proceed to **C. The Pick**.
+
+## C. The Pick
 
 Offer the roadmap's horizons:
 
@@ -50,9 +54,39 @@ Offer the roadmap's horizons:
 node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick {work_unit}.discovery.{postponed}
 ```
 
-→ Proceed to **C. Their Answer**.
+#### If the pick was refused, the roadmap holding no horizon to pick
 
-## C. Their Answer
+→ Proceed to **D. Ask for One**.
+
+#### Otherwise
+
+→ Proceed to **E. Their Answer**.
+
+## D. Ask for One
+
+There is no horizon to pick from: ask which horizon the topic goes on, in the person's own staging words — launch, v1, someday.
+
+**STOP.** Wait for the person's answer.
+
+**If they name one:**
+
+The confirm comes with it.
+
+→ Return to **B. The Confirm**.
+
+**If they keep the topic:**
+
+The person kept the topic.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words name no horizon: answer what they said.
+
+→ Return to **D. Ask for One**.
+
+## E. Their Answer
 
 #### If they named a horizon in words, or a Comment changed it
 

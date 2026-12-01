@@ -968,6 +968,42 @@ function resultTakenIn(sim, wu, topic, report) {
   })).id;
 }
 
+/** The horizon pick refused, the roadmap holding no horizon to pick (backlogging.md C). */
+const NO_HORIZON_TO_PICK = /no roadmap on the project manifest|the roadmap holds no horizons/;
+
+/**
+ * The horizon for `item` asked of the person as backlogging.md asks it
+ * (C, D), `horizon` theirs: the pick over the roadmap's horizons, its row
+ * picked; refused, the roadmap holding none, they name it in the talk.
+ * @param {Sim} sim @param {string} item @param {string} horizon
+ */
+function horizonAsked(sim, item, horizon) {
+  const pick = ['horizon-pick', '--park', item];
+  const drawn = sim.engine(['render', ...pick]);
+  if (drawn.code !== 0) {
+    sim.refused(['render', ...pick], NO_HORIZON_TO_PICK, drawn);
+    return;
+  }
+  sim.render(pick, { expect: 'content' });
+  const row = shownRows(sim).find(({ head }) => head.includes(horizon));
+  assert.ok(row, `the pick offers the roadmap's "${horizon}"`);
+  answerGate(sim, 'horizon pick', '--pick', row.key);
+}
+
+/**
+ * Points of the topic put on the roadmap as backlogging.md puts them (B–E):
+ * one item, `item`, on the person's `horizon` — named with it (`named`), or
+ * else asked (`horizonAsked`) — then the item added, its source the topic's
+ * log, and each of `questions` moved to it.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {string} item @param {string[]} questions
+ * @param {{horizon: string, named?: boolean}} given
+ */
+function backlogged(sim, wu, topic, item, questions, { horizon, named = false }) {
+  if (!named) horizonAsked(sim, item, horizon);
+  sim.run(['roadmap', 'add', item, '--horizon', horizon, '--summary', `${item} for later`, '--origin', `park:${wu}`, '--source', `${wu}/topics/${topic}`]);
+  for (const question of questions) sim.run(['ledger', 'move', discussionAt(wu, topic), '--question', question, '--to', `roadmap:${item}`], null, JSON.stringify(PERSONS));
+}
+
 /**
  * How a point the person left to Claude lands once raised
  * (raising-a-call.md C), `handed` how they left it: heard first, or handed
@@ -1084,6 +1120,34 @@ function readerRead(sim, wu, topic) {
 }
 
 /**
+ * A closing reader that ended with no report (closing.md D, E): dispatched
+ * and briefed, then its row closed with nothing to read.
+ * @param {Sim} sim @param {string} wu @param {string} topic
+ */
+function readerEnded(sim, wu, topic) {
+  const pass = sim.run(['agent', 'dispatch', wu, 'discussion', topic, '--kind', 'closing-pass']);
+  sim.run(['brief', 'closing-pass-reader', wu, topic, '--agent', pass.id]);
+  sim.run(['agent', 'incorporate', wu, 'discussion', topic, pass.id]);
+}
+
+/**
+ * The first closing reader of a topic sent as closing.md C–E sends it,
+ * `ended` readers of this close ending with no report first: after one, it
+ * goes out once more and its report is taken in; after two, the person
+ * closes without one and the pass is skipped. Answers whether it was.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {number} ended
+ */
+function firstReader(sim, wu, topic, ended) {
+  for (let n = 0; n < ended; n += 1) readerEnded(sim, wu, topic);
+  if (ended < 2) {
+    readerRead(sim, wu, topic);
+    return false;
+  }
+  sim.run(['checklist', 'skip', 'decided', wu, topic, 'closing-pass', '--reason', 'Two readers ended with nothing to read; the person closed without one.']);
+  return true;
+}
+
+/**
  * Claude's own reads (closing.md G): the record read fresh, what they put
  * right landing through its door (`reads`), and each read marked.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {() => void} reads
@@ -1096,22 +1160,24 @@ function ownReads(sim, wu, topic, reads) {
 
 /**
  * The closing pass as closing.md runs it (A–J), to its mark: the close
- * begun; the log brought up to date; the reader sent and its report taken
- * in where no closing pass has reported on the topic — a later close sends
- * none yet (C); Claude's own reads, `reads` what they put right; then the
- * pass marked (J). Refused there because the topic opened a question or
- * replaced an answer since the latest pass was dispatched, another is
- * offered, `another` the person's answer: taken, the reader sent again, its
- * report taken in and the reads run again, then marked; declined, marked
- * with the decline.
+ * begun; the log brought up to date; the first reader sent where no closing
+ * pass has reported on the topic (`firstReader`, `ended` of its readers
+ * ending with no report first) — a later close sends none yet (C); Claude's
+ * own reads, `reads` what they put right; then the pass marked (J), but
+ * where it was skipped at this close. Refused there because the topic
+ * opened a question or replaced an answer since the latest pass was
+ * dispatched, another is offered, `another` the person's answer: taken, the
+ * reader sent again, its report taken in and the reads run again, then
+ * marked; declined, marked with the decline.
  * @param {Sim} sim @param {string} wu @param {string} topic
- * @param {{another?: 'take'|'decline', reads?: () => void}} [opts]
+ * @param {{another?: 'take'|'decline', reads?: () => void, ended?: number}} [opts]
  */
-function closingPass(sim, wu, topic, { another = 'take', reads = () => {} } = {}) {
+function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, ended = 0 } = {}) {
   const scan = closeBegun(sim, wu, topic);
   logged(sim, wu, topic, 'The topic comes to its close.');
-  if (!scan.incorporated.some((/** @type {{kind: string}} */ { kind }) => kind === 'closing-pass')) readerRead(sim, wu, topic);
+  const skipped = !scan.incorporated.some((/** @type {{kind: string}} */ { kind }) => kind === 'closing-pass') && firstReader(sim, wu, topic, ended);
   ownReads(sim, wu, topic, reads);
+  if (skipped) return;
   const mark = ['checklist', 'done', 'decided', wu, topic, 'closing-pass'];
   if (sim.attempt(mark, MOVED_SINCE_THE_PASS).done !== undefined) return;
   if (another === 'decline') {
@@ -2251,5 +2317,5 @@ function finished(sim, wu, { closed = false } = {}) {
 module.exports = {
   Sim, worldFrom, worlds, readyForSim, shownRows, SPEC_TO_BUILD_UNIT, CUT_CLOSED_UNIT, sessionLog, handoffEntry, enterEntry, labEntry, specEntry, handoff, answerGate, typeAtGate, gatesAnswered, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, startUnit, mapTopics, roadmapMenu, pullFromRoadmap, decideTopic, discussed, askedOn,
   investigationCache, rootCaused, reported, validated, fixDirected, concluded, investigated, startMenu, startPick, continueUnit, continueInto, startRow, backToStart, startNew, startBare, startWith, arrive, send, mappedEpic, continueEpic, menuEntry, epicMenuAt, arriveAtEpicMenu, epicMenuLooked, epicRow, epicSetAside, epicPick, epicBuildPick, epicKey, literal, sendArgv, presenceRow, carryOn, triagePick, workTheSet, pickRoute, buildEntry, startPhase, writePhaseTasks, writeTasks, specReviewed, passTakenIn, passSurfaced, cutTheSpec, readyToBuild, specToBuild, intoTheBuild, briefOf, scratchCalls, deadReader, laidBeside, placeIn, landed, handoffBy, follow,
-  DECIDED_ITEMS, closingPass, payloadWritten, topicEntered, aBreak, earlierWork, callsShown, paused, perspectivesSent, experimentHanded, resultTakenIn, leansTo, raisedInTalk, settledEach, logged, PERSONS, CLAUDES, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
+  DECIDED_ITEMS, closingPass, payloadWritten, topicEntered, aBreak, earlierWork, callsShown, paused, perspectivesSent, experimentHanded, resultTakenIn, backlogged, leansTo, raisedInTalk, settledEach, logged, PERSONS, CLAUDES, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
 };

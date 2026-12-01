@@ -77,6 +77,25 @@ describe('the closing pass: offered again, never run unasked', () => {
     assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'Its reader was lost twice.' });
   });
 
+  it('a reader that ended with no report, closed by the conversation that sent it, is lost as one whose process went: done refused naming each, the person closing without one, skipped or declined', () => {
+    const ended = () => {
+      const { id } = run(['agent', 'dispatch', UNIT, 'discussion', TOPIC, '--kind', 'closing-pass']);
+      run(['agent', 'incorporate', UNIT, 'discussion', TOPIC, id]);
+    };
+    ended();
+    const once = refused('closing-pass');
+    ended();
+
+    assert.deepStrictEqual([once, refused('closing-pass')], [
+      'checklist done: closing-pass is not done: no closing pass has reported on note-window: its reader was lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined',
+      'checklist done: closing-pass is not done: no closing pass has reported on note-window: 2 of its readers were lost — dispatch it once more and mark it once its report is read; where the person closes without one, skip it or mark it --declined',
+    ]);
+    mark('closing-pass', ['--reason', 'Its reader ended twice with nothing.'], 'skip');
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'skipped', reason: 'Its reader ended twice with nothing.' });
+    mark('closing-pass', ['--declined']);
+    assert.deepStrictEqual(markOf('closing-pass'), { state: 'done', declined: true });
+  });
+
   it('is done once a pass reported and the topic has opened nothing since it was dispatched: a finding, a question asked on another topic, a question\'s state, Claude\'s own call landed, a question answered and one moved away opening nothing; a decline there is refused, there being nothing to decline', () => {
     const snaps = asked(NOTE, 'Does a note snap to the grid?');
     const sized = asked(NOTE, 'How big is a new note?');

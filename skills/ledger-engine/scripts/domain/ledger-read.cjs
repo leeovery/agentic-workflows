@@ -50,8 +50,9 @@
 //   question answers, a row headed by the answer as a row shows one; an
 //   open question one of the unit's experiments measures is marked with it
 //   as it stands — running, reported until a finding cites its report, or
-//   abandoned since the topic was last entered, until an entry has said so
-//   (experiment-question.cjs, `experimentMarks`; 9.1.11). A unit or topic
+//   abandoned, from its abandonment through the session the topic's next
+//   entry, which names it, opens (experiment-question.cjs, `experimentMarks`;
+//   9.1.11). A unit or topic
 //   that is not live has no current entry to show.
 // - Every id is shown in its short form (5.2.1), and an entry shows its line
 //   as written but its schema version, a decision decided as it stands —

@@ -354,9 +354,9 @@ function gapReviewSince(cwd, workUnit, topic) {
 
 /**
  * The closing passes run on a discussion topic: how many reported; how many
- * were lost, dispatched and in flight with the process that dispatched them
- * gone and no report; and what the topic opened since the latest
- * reported one's mark — a question asked or moved to it, an answer
+ * readers were lost, with no report — ended and closed, or in flight with
+ * the process that dispatched them gone; and what the topic opened since
+ * the latest reported one's mark — a question asked or moved to it, an answer
  * replaced, which another pass would read — null where none has reported.
  * Read without promoting or saving anything, tolerant of the store.
  * @param {string} cwd @param {string} workUnit @param {string} topic
@@ -367,7 +367,7 @@ function closingPasses(cwd, workUnit, topic) {
   const rows = derivationRows(dir).filter((r) => r.kind === 'closing-pass').sort(byDispatch);
   const passes = rows.filter((r) => reportBacked(r, dir));
   const standing = inFlightStanding(cwd, workUnit);
-  const lost = rows.filter((r) => r.status === 'in-flight' && standing(r) === 'lost').length;
+  const lost = rows.filter((r) => !reportBacked(r, dir) && (r.status !== 'in-flight' || standing(r) === 'lost')).length;
   const latest = passes.at(-1);
   return { run: passes.length, lost, opened: latest === undefined ? null : openedSince(ledgerFacts(cwd), workUnit, topic, latest.ledger_mark) };
 }

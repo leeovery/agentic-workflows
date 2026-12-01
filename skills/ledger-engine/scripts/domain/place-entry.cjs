@@ -4,21 +4,23 @@
 // Domain ring: when a place was last entered — the time `enter` stamps on
 // the place it enters (enter.cjs), kept beside the place's presence in its
 // cache, `.cache/{unit}/{phase}/{topic}/entered.json`,
-// `{"at": "<ISO>", "first": "<ISO>"}`; the product's conversation's at
-// `product/discovery/product`, as its presence is. Each entry writes `at`
-// afresh, a level move's among them, and keeps `first`, when the place was
-// first entered, as the first entry wrote it; nothing else writes it: it
-// outlives the conversation and goes with the unit's cache at its close.
-// Gitignored, in no commit.
+// `{"at": "<ISO>", "first": "<ISO>", "before": "<ISO>"}`; the product's
+// conversation's at `product/discovery/product`, as its presence is. Each
+// entry writes `at` afresh, a level move's among them, `before` the `at` it
+// replaces, the entry before this one, where one was recorded, and keeps
+// `first`, when the place was first entered, as the first entry wrote it;
+// nothing else writes it: it outlives the conversation and goes with the
+// unit's cache at its close. Gitignored, in no commit.
 //
 // It tells one stay at a place from the next: a learned gate's showing is
-// drawn from it (decision-point.cjs). A gate at no place reads the place
-// the conversation sits at, as its position names it (`sittingPlace`): the
-// product's conversation for the project place `product`, a unit's place
-// for any other; none for a project place discovery never enters, the
-// roadmap, nor a conversation with no position. A position's place is read
-// the same way where a conversation arrives somewhere (`placeAt`,
-// session-label.cjs).
+// drawn from it (decision-point.cjs); a topic's abandoned experiments are
+// marked from the entry before its last (experiment-question.cjs). A gate
+// at no place reads the place the conversation sits at, as its position
+// names it (`sittingPlace`): the product's conversation for the project
+// place `product`, a unit's place for any other; none for a project place
+// discovery never enters, the roadmap, nor a conversation with no position.
+// A position's place is read the same way where a conversation arrives
+// somewhere (`placeAt`, session-label.cjs).
 // ---------------------------------------------------------------------------
 
 const fs = require('fs');
@@ -37,7 +39,7 @@ const entryFile = (cwd, unit, phase, topic) => statePath(cwd, '.cache', unit, ph
 /**
  * The place's entry stamp as kept: `{}` where it names no place whole or no
  * entry is recorded there.
- * @param {string} cwd @param {Place|null} place @returns {{at?: unknown, first?: unknown}}
+ * @param {string} cwd @param {Place|null} place @returns {{at?: unknown, first?: unknown, before?: unknown}}
  */
 function entryOf(cwd, place) {
   if (place === null || place.unit === null || place.phase === null || place.topic === null) return {};
@@ -50,16 +52,16 @@ function entryOf(cwd, place) {
 
 /**
  * Stamp the place `unit`/`phase`/`topic` entered now, keeping when it was
- * first entered.
+ * first entered, and the entry before this one where one was recorded.
  * @param {string} cwd @param {string} unit @param {string} phase @param {string} topic
  */
 function recordEntry(cwd, unit, phase, topic) {
   const file = entryFile(cwd, unit, phase, topic);
   const at = new Date().toISOString();
-  const { first: kept } = entryOf(cwd, { unit, phase, topic });
+  const { at: last, first: kept } = entryOf(cwd, { unit, phase, topic });
   const first = typeof kept === 'string' ? kept : at;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  writeJsonAtomic(file, { at, first });
+  writeJsonAtomic(file, { at, first, ...(typeof last === 'string' ? { before: last } : {}) });
 }
 
 /**
@@ -70,6 +72,16 @@ function recordEntry(cwd, unit, phase, topic) {
 function enteredAt(cwd, place) {
   const { at } = entryOf(cwd, place);
   return typeof at === 'string' ? at : null;
+}
+
+/**
+ * When `place` was entered before its last entry; null where it names no
+ * place whole or no entry is recorded before its last.
+ * @param {string} cwd @param {Place|null} place @returns {string|null}
+ */
+function enteredBefore(cwd, place) {
+  const { before } = entryOf(cwd, place);
+  return typeof before === 'string' ? before : null;
 }
 
 /**
@@ -103,4 +115,4 @@ function sittingPlace() {
 /** Whether two places are one. @param {{unit: string, phase: string, topic: string}|null} a @param {{unit: string, phase: string, topic: string}|null} b */
 const samePlace = (a, b) => a !== null && b !== null && a.unit === b.unit && a.phase === b.phase && a.topic === b.topic;
 
-module.exports = { recordEntry, enteredAt, firstEnteredAt, sittingPlace, placeAt, samePlace };
+module.exports = { recordEntry, enteredAt, enteredBefore, firstEnteredAt, sittingPlace, placeAt, samePlace };

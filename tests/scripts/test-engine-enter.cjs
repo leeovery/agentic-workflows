@@ -398,7 +398,7 @@ describe('where the conversation is working', () => {
     assert.deepStrictEqual(position(), { name: EPIC, phase: 'discussion', topic: 'licence' });
   });
 
-  it('records when it entered the place, beside its presence, afresh at each entry, keeping when it was first entered — the product\'s conversation at product/discovery/product — and nothing on an entry that asks first', (t) => {
+  it('records when it entered the place, beside its presence, afresh at each entry, keeping when it was first entered and the entry before this one — the product\'s conversation at product/discovery/product — and nothing on an entry that asks first', (t) => {
     /** The place entered, `args`, the clock at `ms`. @param {string[]} args @param {number} ms */
     const enterAt = (args, ms) => {
       t.mock.timers.enable({ apis: ['Date'], now: ms });
@@ -422,7 +422,7 @@ describe('where the conversation is working', () => {
     const asked = enter(['discussion', EPIC, 'onboarding']).res.entered;
 
     const again = new Date(later).toISOString();
-    assert.deepStrictEqual([first, entered(EPIC, 'discussion', 'licence'), entered('product', 'discovery', 'product')], [{ at: FROZEN_AT, first: FROZEN_AT }, { at: again, first: FROZEN_AT }, { at: again, first: again }]);
+    assert.deepStrictEqual([first, entered(EPIC, 'discussion', 'licence'), entered('product', 'discovery', 'product')], [{ at: FROZEN_AT, first: FROZEN_AT }, { at: again, first: FROZEN_AT, before: FROZEN_AT }, { at: again, first: again }]);
     assert.deepStrictEqual([asked, entered(EPIC, 'discussion', 'onboarding')], [false, null]);
   });
 

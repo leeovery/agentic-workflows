@@ -92,6 +92,28 @@ describe('topic waiting', () => {
     assert.strictEqual(fs.readFileSync(statePath(dir, layout.ledger), 'utf8'), ledger);
   });
 
+  it('names an abandonment through the session the entry that named it opens: since the entry before the topic\'s last, since its last where none is recorded before it, and none where no entry is', () => {
+    const sized = ask(NOTE, 'How big is a note?');
+    experiments({
+      E1: { slug: 'between', status: 'abandoned', reason: 'Moot.', abandoned_at: '2026-11-02T00:00:00.000Z', question: full(sized) },
+      E2: { slug: 'within', status: 'abandoned', reason: 'Moot.', abandoned_at: '2026-11-04T00:00:00.000Z', question: full(sized) },
+    });
+    /** The experiments waiting with the topic's entry stamp `entry`, none where null. @param {Record<string, string>|null} entry */
+    const named = (entry) => {
+      const file = layout.cache(UNIT, 'discussion', TOPIC, 'entered.json');
+      if (entry === null) fs.rmSync(statePath(dir, file), { force: true });
+      else writeState(dir, file, JSON.stringify(entry));
+      return waiting().experiments.map((/** @type {{id: string}} */ { id }) => id);
+    };
+
+    assert.deepStrictEqual([
+      named({ at: '2026-11-03T00:00:00.000Z', first: '2026-11-01T00:00:00.000Z', before: '2026-11-01T00:00:00.000Z' }),
+      named({ at: '2026-11-05T00:00:00.000Z', first: '2026-11-01T00:00:00.000Z', before: '2026-11-03T00:00:00.000Z' }),
+      named({ at: '2026-11-03T00:00:00.000Z', first: '2026-11-03T00:00:00.000Z' }),
+      named(null),
+    ], [['E1', 'E2'], ['E2'], ['E2'], []]);
+  });
+
   it('answers each part empty where nothing waits', () => {
     assert.deepStrictEqual(waiting(), { unit: UNIT, topic: TOPIC, mail: [], affected: [], experiments: [], calls: [] });
   });

@@ -13,18 +13,20 @@
 // break, and the synthesis's tensions one a break; the message taken in at
 // a break of its own; a gap landed as Claude's and named at a later break.
 // A later session: an agent lost with the last one closed, the calls since
-// named, an experiment's report taken in, and each decision something
-// changed under settled at a break of its own, the person's left to Claude
-// by name. The handover, each point raised and handed where it need not
+// named, an experiment's report taken in and another's abandonment between
+// the sessions named through it, and each decision something changed under
+// settled at a break of its own, the person's left to Claude by name. The handover, each point raised and handed where it need not
 // reach the person, one heard before landing as their "don't care", each
 // kind that always reaches them put to them, the settling carrying on once
 // a late answer comes, and a question an experiment measures left to it.
 // Claude's offer after a run of agreements, said in the talk. The close
 // sent back and come round again: another closing pass declined, then
 // taken; the close refused for a question open and for a message waiting.
-// And points that belong elsewhere: a new topic of the epic's on the
-// person's yes, its question moved there by message, and three points put
-// on the roadmap in one go, two of them together on one item.
+// The closing reader ending twice with nothing, the pass skipped. And
+// points that belong elsewhere: a new topic of the epic's on the person's
+// yes, its question moved there by message, and four points put on the
+// roadmap in one go, two of them together on one item, the first on a
+// horizon named in the talk, the roadmap holding none to pick.
 //
 // Layer: simulation. World: the file's own, an epic of two topics, its map
 // approved, built once on the project every scenario starts from
@@ -41,7 +43,7 @@ const fs = require('fs');
 const path = require('path');
 const {
   Sim, worldFrom, mappedEpic, send, answerGate, shownRows, decideTopic, closingPass, payloadWritten, briefDraft, aBreak, callsShown, leansTo,
-  topicEntered, earlierWork, paused, perspectivesSent, experimentHanded, resultTakenIn, raisedInTalk, settledEach, logged, PERSONS, CLAUDES,
+  topicEntered, earlierWork, paused, perspectivesSent, experimentHanded, resultTakenIn, backlogged, raisedInTalk, settledEach, logged, PERSONS, CLAUDES,
 } = require('./pipeline-world.cjs');
 const { trustLines } = require('./pipeline-oracle.cjs');
 const { leaningCall } = require('./ledger-world.cjs');
@@ -217,16 +219,20 @@ describe('pipeline simulation: a topic\'s discussion', () => {
       JSON.stringify({ by: 'person', text: 'Notes sync through our own service.', why: 'iCloud leaves Windows out.', drops: ['iCloud'] })).id;
 
     // The later session: the entry closes the lost dive, and reads what came
-    // in since; its opening names the calls landed since.
-    const { lost, waiting: { experiments: [report], calls } } = topicEntered(sim, WU, TOPIC);
+    // in since — placement's report, and size abandoned between the
+    // sessions; its opening names the calls landed since.
+    const { lost, waiting: { experiments: [report, dropped], calls } } = topicEntered(sim, WU, TOPIC);
     assert.deepStrictEqual(lost, [dive.id], 'the entry closes the dive lost with the session that sent it');
+    assert.deepStrictEqual(dropped, { id: sizing.id, status: 'abandoned', report: null }, 'what came in names size, abandoned between the sessions');
     assert.deepStrictEqual(callsShown(sim, WU, TOPIC, calls), [holds, changes], 'the opening names Claude\'s calls landed since the person last looked');
 
     // A break takes in placement's report, and the talk settles its question
-    // on it.
+    // on it; the next says size was abandoned, its question open again, still
+    // named by what waits through this session.
     atABreak();
     const measured = resultTakenIn(sim, WU, TOPIC, /** @type {string} */ (report.report));
     ledger('decide', ['--answers', placement, '--relies-on', measured], { ...PERSONS, text: 'Top left.', why: 'E1 found it fastest.' });
+    assert.deepStrictEqual(atABreak().experiments, [dropped], 'a later break of the session still names the abandonment the entry named');
 
     // One break each for the decisions sync's change came under: Claude's
     // that holds held; Claude's that must change raised as its replacement;
@@ -350,10 +356,16 @@ describe('pipeline simulation: a topic\'s discussion', () => {
       'the first close sent its reader, and each later one another, the person taking it');
   });
 
-  it('points that belong elsewhere: one needing decisions no topic owns becomes a topic of the epic\'s on the person\'s yes, its question moved there by message; three put off for later in one go, taken in turn — two that belong together to one item on the horizon they named, the third on a horizon picked from the roadmap\'s — each question moved to its item', () => {
-    const { ids: [sharing, exporting, printing, imaging] } = topicEntered(sim, WU, TOPIC, [
+  it('the closing reader ending twice with nothing to read: each closed as it ends, and the person closes without one, the pass skipped', () => {
+    const { ids: [shape] } = topicEntered(sim, WU, TOPIC, [{ ...PERSONS, text: 'What does a note window cover?' }]);
+    theyDecide([shape, 'A window of its own.']);
+    decideTopic(sim, WU, TOPIC, undefined, { ended: 2 });
+  });
+
+  it('points that belong elsewhere: one needing decisions no topic owns becomes a topic of the epic\'s on the person\'s yes, its question moved there by message; four put off for later in one go, taken in turn — two that belong together to one item, the roadmap holding no horizon to pick, on the one the person names in the talk; the third on a horizon picked from the roadmap\'s; the fourth on the one they named with it — each question moved to its item', () => {
+    const { ids: [sharing, exporting, printing, imaging, linking] } = topicEntered(sim, WU, TOPIC, [
       { ...PERSONS, text: 'Who may see a shared note?' }, { ...CLAUDES, text: 'Does a note export as PDF?' }, { ...CLAUDES, text: 'Does a note print?' },
-      { ...CLAUDES, text: 'Does a note share as an image?' },
+      { ...CLAUDES, text: 'Does a note share as an image?' }, { ...CLAUDES, text: 'Does a note link to another?' },
     ]);
 
     // Sharing needs decisions of its own: on the person's yes it is added
@@ -364,21 +376,14 @@ describe('pipeline simulation: a topic\'s discussion', () => {
     ledger('move', ['--question', sharing, '--to', 'sharing'], PERSONS);
     sim.render(['send-report', `${WU}.sharing`, '--sent', sent.message_path], { expect: 'content' });
 
-    // Export, print and an image put off in one go, taken in turn: export
-    // and print belong together, one item on the horizon the person named,
-    // both questions moved to it; the image, no horizon named, its own item
-    // on one picked from the roadmap's.
-    /** An item put on the roadmap on `horizon`, `questions` moved to it. @param {string} item @param {string} horizon @param {string[]} questions */
-    const parked = (item, horizon, questions) => {
-      sim.run(['roadmap', 'add', item, '--horizon', horizon, '--summary', `${item} for a note`, '--origin', `park:${WU}`, '--source', `${WU}/topics/${TOPIC}`]);
-      for (const question of questions) ledger('move', ['--question', question, '--to', `roadmap:${item}`], PERSONS);
-    };
-    parked('note-output', 'later', [exporting, printing]);
-    sim.render(['horizon-pick', '--park', 'note-image'], { expect: 'content' });
-    const later = shownRows(sim).find(({ head }) => head.includes('later'));
-    assert.ok(later, 'the pick offers the roadmap\'s horizon');
-    answerGate(sim, 'horizon pick', '--pick', later.key);
-    parked('note-image', 'later', [imaging]);
+    // Export, print, an image and links put off in one go, taken in turn:
+    // export and print belong together, one item, no horizon named, and the
+    // roadmap holding none to pick, so the person names one in the talk,
+    // both questions moved to it; the image its own item, on a horizon picked
+    // from the roadmap's; links on the horizon the person named with them.
+    backlogged(sim, WU, TOPIC, 'note-output', [exporting, printing], { horizon: 'later' });
+    backlogged(sim, WU, TOPIC, 'note-image', [imaging], { horizon: 'later' });
+    backlogged(sim, WU, TOPIC, 'note-links', [linking], { horizon: 'someday', named: true });
 
     theyDecide([ledger('ask', [], { ...PERSONS, text: 'What does a note window cover?' }).id, 'A window of its own.']);
     decideTopic(sim, WU, TOPIC);

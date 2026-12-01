@@ -18,7 +18,7 @@ The roadmap is the person's timeline: placed on it, on a horizon they name, the 
 
 #### If their words say the inbox
 
-→ Proceed to **D. In the Inbox**.
+→ Proceed to **F. In the Inbox**.
 
 #### Otherwise
 
@@ -32,7 +32,7 @@ Ask them: the roadmap, or the inbox.
 
 **If they say the inbox:**
 
-→ Proceed to **D. In the Inbox**.
+→ Proceed to **F. In the Inbox**.
 
 **If they leave it where it is:**
 
@@ -52,9 +52,13 @@ Name the item: a kebab-case `{item}`, one the roadmap does not hold yet, and a o
 
 #### If they named a horizon
 
-→ Proceed to **C. On the Roadmap**.
+→ Proceed to **E. On the Roadmap**.
 
 #### Otherwise
+
+→ Proceed to **C. The Pick**.
+
+## C. The Pick
 
 Offer the roadmap's horizons:
 
@@ -62,11 +66,47 @@ Offer the roadmap's horizons:
 node .claude/skills/ledger-engine/scripts/engine.cjs render horizon-pick --park {item}
 ```
 
+#### If the pick was refused, the roadmap holding no horizon to pick
+
+→ Proceed to **D. Ask for One**.
+
+#### Otherwise
+
 The horizon is the one picked, or the one the person names.
 
-→ Proceed to **C. On the Roadmap**.
+→ Proceed to **E. On the Roadmap**.
 
-## C. On the Roadmap
+## D. Ask for One
+
+There is no horizon to pick from: ask which horizon it goes on, in the person's own staging words — launch, v1, someday.
+
+**STOP.** Wait for the person's answer.
+
+**If they name one:**
+
+That label is the horizon.
+
+→ Proceed to **E. On the Roadmap**.
+
+**If they leave it where it is and more were put off with it:**
+
+It stays here.
+
+→ Return to **A. Where It Goes**.
+
+**If they leave it where it is and nothing more was put off with it:**
+
+It stays here.
+
+→ Return to caller.
+
+**Otherwise:**
+
+Their words name no horizon: answer what they said.
+
+→ Return to **D. Ask for One**.
+
+## E. On the Roadmap
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs roadmap add {item} --horizon "{horizon}" --summary "{summary}" [--kind {kind:[bug|quick-fix]}] --origin park:{work_unit} --source {work_unit}/topics/{topic}
@@ -88,7 +128,7 @@ JSON
 
 → Return to caller.
 
-## D. In the Inbox
+## F. In the Inbox
 
 An H1 title over what it is, where it came up and why it matters, on stdin:
 

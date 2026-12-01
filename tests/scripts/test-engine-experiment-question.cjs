@@ -96,7 +96,7 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     assert.match(readManifest(dir, 'lab').phases.experiment.items.timing.experiments.E2.abandoned_at, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
   });
 
-  it('the map marks a question as its experiment stands, by the entry\'s own test: reported until a finding cites the report, then ordinary open ground; abandoned from the abandonment until the topic\'s next entry has said so, and with no entry recorded there, not at all', () => {
+  it('the map marks a question as its experiment stands, by the entry\'s own test: reported until a finding cites the report, then ordinary open ground; abandoned from the abandonment through the session the topic\'s next entry opens, which names it, to the entry after, and with no entry recorded there, not at all', () => {
     const enter = () => okSections(dir, ['enter', 'discussion', 'lab', 'timing'], { env: SESSION });
     const [placement, sizing, colour] = ['Where does a new window open?', 'How big is a new window?', 'What colour is a new window?'].map(ask);
     for (const question of [placement, sizing, colour]) measure(question);
@@ -110,11 +110,14 @@ describe('the question on the map an experiment measures (9.1.11)', () => {
     write('find', [], { ...MADE, text: 'Top left is found fastest.', how: 'E1 measured it', known: 'measured', command: 'node run.cjs', result: 'top left 0.8 s', cites: [{ path: layout.experiment('lab', 'timing', 'E1-window-placement', 'report.md'), section: 'Results' }] });
     const takenIn = map();
     enter();
+    const named = map();
+    enter();
 
     assert.strictEqual(res.report_sent, undefined, 'an open question takes the report in the discussion, never as a message');
-    assert.deepStrictEqual([unentered, reported, takenIn, map()], [
+    assert.deepStrictEqual([unentered, reported, takenIn, named, map()], [
       [[placement, 'open', { experiment: 'E1', stands: 'running' }], [sizing, 'open', null], [colour, 'open', { experiment: 'E3', stands: 'running' }]],
       [[placement, 'open', { experiment: 'E1', stands: 'reported' }], [sizing, 'open', null], [colour, 'open', { experiment: 'E3', stands: 'abandoned' }]],
+      [[placement, 'open', null], [sizing, 'open', null], [colour, 'open', { experiment: 'E3', stands: 'abandoned' }]],
       [[placement, 'open', null], [sizing, 'open', null], [colour, 'open', { experiment: 'E3', stands: 'abandoned' }]],
       [[placement, 'open', null], [sizing, 'open', null], [colour, 'open', null]],
     ]);

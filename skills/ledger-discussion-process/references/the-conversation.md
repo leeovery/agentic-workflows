@@ -119,7 +119,7 @@ Points are still open on the map, or an experiment the topic has out holds the c
 
 The opening is a few lines, never a wall of process: the person is talking straight after it. It decides nothing.
 
-What came in since the topic was last open, as `topic waiting` answered it at the entry, is named in a line, no more: a message, a report that landed, a measured result from an experiment, a decision something changed under. It is taken up at a natural break, the opening's own among them where nothing else is left.
+What came in since the topic was last open, as `topic waiting` answered it at the entry, is named in a line, no more: a message, a report that landed, a measured result from an experiment or one abandoned, a decision something changed under. It is taken up at a natural break, the opening's own among them where nothing else is left.
 
 #### If the DATA reads `stays decided`
 
@@ -559,7 +559,7 @@ Load **[filling-gaps.md](filling-gaps.md)** from **The Offer**, and follow its i
 
 → Proceed to **K. Your Reply**.
 
-#### If it carries an experiment's result
+#### If it carries an experiment that reported or was abandoned
 
 Load **[experiments.md](experiments.md)** from **When It Reports**, and follow its instructions as written.
 
