@@ -23,14 +23,16 @@ After return, the caller reads:
 
 A call is a choice you would make for the person: what the product is and does, and equally a data model, a contract, the code's insides or the process. What the person settles themselves in a conversation, in their own words or by agreeing a view you put to them, is their decision and no call. Every call goes through a raise, the obvious ones included, however sure you are. A raise seals your answer, your lean, before the person sees anything, so their answer shows how well your calls match theirs. The ask rule decides whether a call reaches them; your confidence never does. A call that goes ahead lands as yours, for them to review and replace.
 
-Some calls always reach the person, whatever the counts and whatever they hand you:
+Some calls always reach the person, whatever the counts, and through a handover of every point still open:
 - one that replaces a decision of their own;
 - a point from before;
 - danger: an answer that could destroy, overwrite or expose data or secrets, or weaken permissions or security;
 - a kind under one of their care entries;
-- a question an experiment still measures;
+- a question an experiment still measures, or one whose result is in and not yet taken in;
 - a soft decision, the answer discovery leaned to, theirs to confirm;
 - a call you mark to always ask (`--always`), and a fact only they hold.
+
+A single point they leave to you by name is theirs to hand over: it lands as yours, whatever its kind.
 
 The engine can tell these only at a raise, so a call landed without one skips them; the raise's answer says which, as `always`.
 
