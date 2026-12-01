@@ -18,7 +18,9 @@ A refused brief names what holds it and the way on: take it. Once the writer rep
 node .claude/skills/ledger-engine/scripts/engine.cjs spec land {work_unit}
 ```
 
-A land refused for what `spec.md` says goes back to the writer: brief it again, and call it again. A refusal naming another move is that move's: take it. A land lists the lines that do not trace (`invented`); the next pass takes them up. Each gap the writer's status names is a gap (**Gaps**). While the person's review page is open, each land is pushed to it: load **[review-page.md](review-page.md)** and follow its instructions as written, from **Pushing a Change**, where this conversation has not loaded it already.
+A land refused for what `spec.md` says goes back to the writer: brief it again, and call it again. A refusal naming another move is that move's: take it. A land lists the lines that do not trace (`invented`); the next pass takes them up. Each gap the writer's status names is a gap (**Gaps**).
+
+While the person's review page is open, each land is pushed to it: load **[review-page.md](review-page.md)** and follow its instructions as written, from **Pushing a Change**, where this conversation has not loaded it already.
 
 ## A Review Pass
 

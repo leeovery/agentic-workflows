@@ -22,7 +22,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render {list:[manage|closed
 
 ## Absorb
 
-`o/absorb` draws the pick of an epic. A number picked names the epic in the pick's DATA, `{epic}`: load **[absorb-into-epic.md](absorb-into-epic.md)** with work_unit = `{work_unit}` and epic = `{epic}`.
+`o/absorb` draws the pick of an epic.
+
+A number picked names the epic in the pick's DATA, `{epic}`: load **[absorb-into-epic.md](absorb-into-epic.md)** with work_unit = `{work_unit}` and epic = `{epic}`.
 
 ## Cancel and Reactivate
 

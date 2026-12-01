@@ -30,13 +30,30 @@ function loadsOf(file) {
 // ---------------------------------------------------------------------------
 // Check 7b — a load is its own line (CONVENTIONS: References, loaded by one
 // line): a load directive, `Load **[…](…)**` or `load **[…](…)**`, opens its
-// line — bare, after an arrow or a list marker — or follows a sentence's end
-// or its moment's colon on it, never carried mid-sentence ("…, else load …").
-// Loads inside fences are exempt.
+// line — bare, after an arrow, a list marker or a bold label — or follows
+// its moment, one clause closing on the line's one colon: `{moment}: load
+// …`. It never follows a sentence on its line ("… first. Load …", "…; then
+// record it: load …" after another), nor is carried mid-sentence ("…, else
+// load …"). A code span, a link and a bold label are read as one word, so
+// their own dots and colons count for nothing. Loads inside fences are
+// exempt.
 // ---------------------------------------------------------------------------
 
-/** What may stand before a load on its line: nothing, an arrow or a list marker, or a sentence's end. */
-const LOAD_OPENS = /^\s*(?:(?:→|[-*]|\d+\.)\s+)?$|[.:?!]\**\s+$/;
+/** What may open a line before its load or its moment: an arrow or a list marker, then a bold label. */
+const LINE_OPENING = /^\s*(?:(?:→|[-*]|\d+\.)\s+)?(?:\*\*[^*]+\*\*\s+)?/;
+/** A moment: one clause, with no sentence's end in it, closing on its one colon. */
+const MOMENT = /^[^:]*:\s+$/;
+const SENTENCE_END = /[.?!]\s/;
+
+/** Whether what stands before a load on its line lets the load open it. @param {string} before */
+function loadOpens(before) {
+  const words = before
+    .replace(LINE_OPENING, '')
+    .replace(/`[^`]*`/g, 'x')
+    .replace(/\*\*\[[^\]]*\]\([^)]*\)\*\*/g, 'x')
+    .replace(/\*\*([^*]+)\*\*/g, '$1');
+  return words === '' || (MOMENT.test(words) && !SENTENCE_END.test(words));
+}
 
 function checkLoadLines(files) {
   const out = [];
@@ -46,7 +63,7 @@ function checkLoadLines(files) {
     lines.forEach((line, i) => {
       if (inFence[i]) return;
       for (const at of [...line.matchAll(/\bload \*\*\[/gi)].map(({ index }) => index)) {
-        if (!LOAD_OPENS.test(line.slice(0, at))) out.push({ file, line: i + 1, message: 'a load carried mid-sentence — end the sentence and give the load its own line' });
+        if (!loadOpens(line.slice(0, at))) out.push({ file, line: i + 1, message: 'a load after a sentence on its line, or carried mid-sentence — give the load its own line, standing alone or opened by its moment (`{moment}: load …`)' });
       }
     });
   }

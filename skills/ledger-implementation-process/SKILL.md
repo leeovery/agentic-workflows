@@ -55,7 +55,9 @@ No task ready with a phase still to start means that phase starts next.
 
 ### The Person
 
-A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where it was met in a task. Then raise it, `--parks {task}` naming that task: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where it was met in a task.
+
+Then raise it, `--parks {task}` naming that task: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
 A decision that must change is raised as its replacement, `--parks {task}` naming a task that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
@@ -94,11 +96,15 @@ Invoke `/ledger-review-process {work_type} {work_unit}`.
 
 ## Something Outside the Plan
 
-A bug the person reports, something they ask for, a gap or a find an agent reports beyond its task, anything the plan never held. Load **[outside-the-plan.md](references/outside-the-plan.md)** and follow its instructions as written, with place = `implementation`.
+A bug the person reports, something they ask for, a gap or a find an agent reports beyond its task, anything the plan never held.
+
+Load **[outside-the-plan.md](references/outside-the-plan.md)** and follow its instructions as written, with place = `implementation`.
 
 ## Ready to Discuss a Question
 
-The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued. Load **[questions-waiting.md](references/questions-waiting.md)** and follow its instructions as written.
+The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued.
+
+Load **[questions-waiting.md](references/questions-waiting.md)** and follow its instructions as written.
 
 ## A Task's Account
 
@@ -114,7 +120,9 @@ The person asks to run the build in auto, or in step. Record it, `workunit posit
 
 ## Backlogging
 
-The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back". Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `implementation`.
+The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back".
+
+Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `implementation`.
 
 ## Cancelling the Work
 

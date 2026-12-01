@@ -109,9 +109,13 @@ Once a round's fix tasks are done, the next round reads again, whole, every area
 
 ## The Person
 
-Every question for the person is raised, at the review's place: one asked in plain prose is a slip. Its question goes on the ledger first, `ledger ask {work_unit}.review`, with `--task {task}` where it was met in a fix task; then raise it, `--parks {task}` naming that task: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.review`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+Every question for the person is raised, at the review's place: one asked in plain prose is a slip.
 
-Where `result` is `waiting` — raised in a round, as one is settled, or for a fix task — the question is never a gate. Load **[waiting-on-the-person.md](../ledger-implementation-process/references/waiting-on-the-person.md)** and follow its instructions as written.
+Its question goes on the ledger first, `ledger ask {work_unit}.review`, with `--task {task}` where it was met in a fix task; then raise it, `--parks {task}` naming that task: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.review`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+
+Where `result` is `waiting` — raised in a round, as one is settled, or for a fix task — the question is never a gate.
+
+Load **[waiting-on-the-person.md](../ledger-implementation-process/references/waiting-on-the-person.md)** and follow its instructions as written.
 
 ## Doors
 
@@ -153,11 +157,15 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render review-calls {work_u
 
 ## Something Outside the Plan
 
-At any point in the review, a bug the person reports, something they ask for, or a gap or a find an agent reports beyond its task. Load **[outside-the-plan.md](../ledger-implementation-process/references/outside-the-plan.md)** and follow its instructions as written, with place = `review` and N = the fix phase the entry's `fix phase` line names; a task goes into it once it is written, `task phase {work_unit} {N} --title "{title}"` where it is not.
+At any point in the review, a bug the person reports, something they ask for, or a gap or a find an agent reports beyond its task.
+
+Load **[outside-the-plan.md](../ledger-implementation-process/references/outside-the-plan.md)** and follow its instructions as written, with place = `review` and N = the fix phase the entry's `fix phase` line names; a task goes into it once it is written, `task phase {work_unit} {N} --title "{title}"` where it is not.
 
 ## Ready to Discuss a Question
 
-The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued. Load **[questions-waiting.md](../ledger-implementation-process/references/questions-waiting.md)** and follow its instructions as written.
+The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued.
+
+Load **[questions-waiting.md](../ledger-implementation-process/references/questions-waiting.md)** and follow its instructions as written.
 
 ## A Task's Account
 
@@ -173,7 +181,9 @@ The person asks to run the fix tasks in auto, or in step. Record it, `workunit p
 
 ## Backlogging
 
-The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back". Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `review`.
+The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back".
+
+Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `review`.
 
 ## Cancelling the Work
 

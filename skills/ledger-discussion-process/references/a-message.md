@@ -20,7 +20,9 @@ It went on at the entry, or came with the message.
 
 #### Otherwise
 
-The message came in since the entry: its question goes on now, read from what it asks, with `"from_before"` where the message carries a point from before. To ask it: load **[recording.md](recording.md)** and follow its instructions as written.
+The message came in since the entry: its question goes on now, read from what it asks, with `"from_before"` where the message carries a point from before.
+
+To ask it: load **[recording.md](recording.md)** and follow its instructions as written.
 
 → On return, proceed to **B. Taking It In**.
 

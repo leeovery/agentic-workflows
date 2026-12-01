@@ -42,7 +42,8 @@ The rules the read checks, each against its section of CONVENTIONS.md:
   conditional content left in SKILL.md is a finding.
 - **The load directive** — no arrow before a step's load (it is the step's
   content); `→` before a load inside a reference (there it routes); a load
-  at a moment opens on the moment and a colon; one load names one file;
+  opens its own line, standing alone or after its moment, one clause and a
+  colon, never after a sentence on the same line; one load names one file;
   the link bold and resolving.
 - **"On return" beneath a load.** A route directly beneath a load opens on
   `On return,` — `→ On return, proceed to **…**.`, to any heading of the
@@ -73,7 +74,8 @@ The rules the read checks, each against its section of CONVENTIONS.md:
   dropped. Every branch carries its own route, even where several share a
   destination; a case added is a block added, never a paragraph rewritten.
 - **Stops.** `**STOP.** Wait for the person's answer.` only where a
-  skill's own step ends the turn on a question that is not a gate;
+  skill's own step ends the turn on a question that is not a gate, or, in
+  a phase that talks, on its reply;
   `**STOP.** Do not proceed — terminal condition.` only where the work ends
   with no handoff; where an engine call's `next` takes the work on, the
   path ends on ``Its `next` takes the work on.``, never a stop or a route.
@@ -145,7 +147,8 @@ The rules the read checks, each against its section of CONVENTIONS.md:
   `raising-a-call.md` loaded as a function at each point a call comes
   up, with its parameters at that point, its caller branching on what it
   leaves where it acts on it; no raw `raise` beside it or anywhere in a
-  skill's prose but the build's queue verbs, and no load of it in a skill
+  skill's prose but the build's queue verbs and the migration directive's
+  answers to the old system's raises, and no load of it in a skill
   that never raises; no framework rule restated in a skill.
 - **Presentation register** — the line between what Claude says to the
   person and what it writes into the record: the conversation in Claude's

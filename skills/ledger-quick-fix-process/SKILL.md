@@ -71,7 +71,9 @@ A refusal names the way on.
 
 ### The Person
 
-A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where a fix's builder met it. Then raise it, `--parks {task}` naming that fix: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
+A call, or a question for the person, goes on the ledger first, `ledger ask {work_unit}.implementation`, with `--task {task}` where a fix's builder met it.
+
+Then raise it, `--parks {task}` naming that fix: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--answers {question_id} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
 A decision that must change is raised as its replacement, `--parks {task}` naming a fix that waits on it: load **[raising-a-call.md](../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.implementation`, flags = `--replaces {decision_id} --reason {reason} [--parks {task}]`, put = `screen`, and follow its instructions as written.
 
@@ -126,15 +128,21 @@ A refusal names the way on: take it, then draw the close again. After each verdi
 
 ## Something Outside the Plan
 
-A bug the person reports, something they ask for, a gap or a find an agent reports beyond its fix, anything the change never held. Load **[outside-the-plan.md](../ledger-implementation-process/references/outside-the-plan.md)** and follow its instructions as written, with place = `implementation`; a fix it calls for is one more task of phase 1, a one-line task or one written as **Writing a Fix** says.
+A bug the person reports, something they ask for, a gap or a find an agent reports beyond its fix, anything the change never held.
+
+Load **[outside-the-plan.md](../ledger-implementation-process/references/outside-the-plan.md)** and follow its instructions as written, with place = `implementation`; a fix it calls for is one more task of phase 1, a one-line task or one written as **Writing a Fix** says.
 
 ## Ready to Discuss a Question
 
-The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued. Load **[questions-waiting.md](../ledger-implementation-process/references/questions-waiting.md)** and follow its instructions as written.
+The person says they are ready to talk about a waiting question, or all of them — in their own words, or as a message from the board naming the questions they queued.
+
+Load **[questions-waiting.md](../ledger-implementation-process/references/questions-waiting.md)** and follow its instructions as written.
 
 ## Backlogging
 
-The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back". Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `implementation`.
+The person puts an idea, a bug or a fix aside — "roadmap it", "inbox it", "backlog that", "push it back".
+
+Load **[backlogging.md](../ledger-shared/references/backlogging.md)** with work_unit = `{work_unit}`, topic = `{work_unit}`, phase = `implementation`.
 
 ## Moving It to a Feature or a Bugfix
 

@@ -18,7 +18,11 @@ node .claude/skills/ledger-engine/scripts/engine.cjs investigation stage {work_u
 
 ## The Screen
 
-Pass `--page` where this session can publish a page: the Artifact tool is among its tools. While the review page is open, its marks are read back first: load **[review-page.md](review-page.md)** and follow its instructions as written, from **Reading the Marks**, where this conversation has not loaded it already. Then draw the screen:
+Pass `--page` where this session can publish a page: the Artifact tool is among its tools.
+
+While the review page is open, its marks are read back first: load **[review-page.md](review-page.md)** and follow its instructions as written, from **Reading the Marks**, where this conversation has not loaded it already.
+
+Then draw the screen:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs render ready-to-build {work_unit} [--page]

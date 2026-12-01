@@ -19,15 +19,39 @@ const { withTemp, write } = tempSkills('load-checks-');
 /** @param {{file: string, line: number, message: string}[]} violations */
 const report = (violations) => violations.map((v) => `  ${path.basename(v.file)}:${v.line} — ${v.message}`).join('\n');
 
-test('check 7b (load lines) — catches a load carried mid-sentence, in either case, permits one opening its line, after an arrow or a list marker, or after a sentence\'s end or its moment\'s colon, passes a word ending in load, and skips fences', () => {
+test('check 7b (load lines) — catches a load carried mid-sentence, in either case, after a sentence on its line, and after a moment holding another colon; permits one opening its line, after an arrow, a list marker or a bold label, or after its moment\'s colon, a code span\'s dots and colons among it; passes a word ending in load, and skips fences', () => {
   withTemp((dir) => {
     const load = 'Load **[choosing-a-horizon.md](choosing-a-horizon.md)** with names = `{name}` and follow its instructions as written.';
     const lower = load.replace('Load', 'load');
-    const bad = write(dir, 'skills/x/a.md', `The horizon is the one they named, else ${load}\nFor each they gave none, ${load}\nThe horizon is the one they named, else ${lower}\n`);
-    assert.deepStrictEqual(checkLoadLines([bad]).map(({ line }) => line), [1, 2, 3]);
+    const bad = write(dir, 'skills/x/a.md', [
+      `The horizon is the one they named, else ${load}`,
+      `For each they gave none, ${load}`,
+      `The horizon is the one they named, else ${lower}`,
+      `The person shares a file. ${load}`,
+      `Signing off is a pause. Bring the log up to date: ${lower}`,
+      `Their word makes it theirs: their replacement, recorded as theirs: ${lower}`,
+      `- **A report:** it is read whole. Then: ${lower}`,
+      '',
+    ]);
+    assert.deepStrictEqual(checkLoadLines([bad]).map(({ line }) => line), [1, 2, 3, 4, 5, 6, 7]);
 
-    const good = write(dir, 'skills/x/b.md', `${load}\n→ ${load}\n- ${load}\n2. ${load}\nThe person shares a file. ${load}\nOnce it is drawn: ${load}\nWhere they named none: ${lower}\n- **A report:** ${lower}\nKeep the download **[report.md](report.md)** and reload **[map.md](map.md)** as they are.\n**If the answer is yes.** ${load}\n\`\`\`\nsay so, then ${load}\n\`\`\`\n`);
-    assert.strictEqual(checkLoadLines([good]).length, 0, 'a load opening its line, after an arrow, a list marker or a sentence\'s end, or in a fence, must pass');
+    const good = write(dir, 'skills/x/b.md', [
+      load,
+      `→ ${load}`,
+      `- ${load}`,
+      `2. ${load}`,
+      `Once it is drawn: ${load}`,
+      `Where they named none: ${lower}`,
+      `- **A report:** ${lower}`,
+      `**If the answer is yes.** ${load}`,
+      `Where \`ledger.since\` names a call, or \`a: b\` holds: ${lower}`,
+      'Keep the download **[report.md](report.md)** and reload **[map.md](map.md)** as they are.',
+      '```',
+      `say so. Then ${load}`,
+      '```',
+      '',
+    ]);
+    assert.strictEqual(checkLoadLines([good]).length, 0, 'a load opening its line, after an arrow, a list marker, a bold label or its moment, or in a fence, must pass');
   });
 });
 

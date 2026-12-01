@@ -28,7 +28,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs render triage --file .ledge
 
 ## Putting It on the Roadmap
 
-`r/roadmap` puts what's picked on one horizon, the person's. Each picked item's `{name}` is its file's name without its date and `.md`. The horizon is the one they named with it. Where they named none: load **[choosing-a-horizon.md](../../ledger-shared/references/choosing-a-horizon.md)** with names = the picked items' names, comma-joined, and follow its instructions as written.
+`r/roadmap` puts what's picked on one horizon, the person's. Each picked item's `{name}` is its file's name without its date and `.md`. The horizon is the one they named with it.
+
+Where they named none: load **[choosing-a-horizon.md](../../ledger-shared/references/choosing-a-horizon.md)** with names = the picked items' names, comma-joined, and follow its instructions as written.
 
 Read each picked item, and write one entry for each to `.ledger/.cache/triage-roadmap.json`: its `name`; `summary`, one line in the product's terms; the horizon; and `note`, its path.
 

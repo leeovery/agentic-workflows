@@ -19,11 +19,17 @@ Fetch the roadmap:
 node .claude/skills/ledger-engine/scripts/engine.cjs render roadmap
 ```
 
-The DATA names each number's item; one picked by its number, or asked about, is told from its row in `roadmap state`. A `next` that draws the start menu, `render start-menu`, hands the conversation to the start menu: Load **[start-menu.md](../ledger/references/start-menu.md)** and follow its instructions as written. A `next` that moves into work goes through the handoff: Load **[handing-off.md](../ledger-shared/references/handing-off.md)** with route = `/{skill} {args}`.
+The DATA names each number's item; one picked by its number, or asked about, is told from its row in `roadmap state`.
+
+A `next` that draws the start menu, `render start-menu`, hands the conversation to the start menu: Load **[start-menu.md](../ledger/references/start-menu.md)** and follow its instructions as written.
+
+A `next` that moves into work goes through the handoff: Load **[handing-off.md](../ledger-shared/references/handing-off.md)** with route = `/{skill} {args}`.
 
 ## Working on Items
 
-`w/work` asks which items to work on now. Name what stays waiting on each horizon they come from — "3 items stay waiting in later", "nothing stays waiting in next" — then hand them to discovery as its seeds, `{seeds}` each item as `roadmap:{item}`, comma-joined: Load **[handing-off.md](../ledger-shared/references/handing-off.md)** with route = `/ledger-discovery start none "{seeds}"`.
+`w/work` asks which items to work on now.
+
+Name what stays waiting on each horizon they come from — "3 items stay waiting in later", "nothing stays waiting in next" — then hand them to discovery as its seeds, `{seeds}` each item as `roadmap:{item}`, comma-joined: Load **[handing-off.md](../ledger-shared/references/handing-off.md)** with route = `/ledger-discovery start none "{seeds}"`.
 
 ## Adding an Item
 

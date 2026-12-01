@@ -81,13 +81,19 @@ The person puts something off — "roadmap it", "that's a v2 thing", "not now". 
 
 ## A Shared File
 
-The person shares a file, a path or an image. Load **[importing-shared-files.md](../ledger-shared/references/importing-shared-files.md)** with home = `{home}`, phase = `discovery`, topic = `{home}`, and follow its instructions as written. The log links each path the import lands; in a type call, which keeps none, start this work's payload carries them, in an epic's `shared_files` or a feature's or a bugfix's brief.
+The person shares a file, a path or an image.
+
+Load **[importing-shared-files.md](../ledger-shared/references/importing-shared-files.md)** with home = `{home}`, phase = `discovery`, topic = `{home}`, and follow its instructions as written.
+
+The log links each path the import lands; in a type call, which keeps none, start this work's payload carries them, in an epic's `shared_files` or a feature's or a bugfix's brief.
 
 You give each shared file its mark, as the person says or else by what it is: `reference`, searched when a point needs it and never read whole unless the person asks for it read; or `to read`, read when the talk reaches it. The mark is written beside a line on what the file holds, wherever the file is listed: with its link in the log, in the picture, in an epic's `shared_files` and in a brief. An epic's discovery carries its list of shared files into each session's log as it opens, since a later sitting reads only the latest logs in full.
 
 ## Writing a Brief
 
-A feature or a bugfix is being started, a topic is landing on the map, or an unstarted topic's brief is being rewritten. Load **[writing-a-brief.md](references/writing-a-brief.md)** and follow its instructions as written.
+A feature or a bugfix is being started, a topic is landing on the map, or an unstarted topic's brief is being rewritten.
+
+Load **[writing-a-brief.md](references/writing-a-brief.md)** and follow its instructions as written.
 
 ## Moving Levels
 
@@ -127,12 +133,18 @@ Into an epic only a waiting roadmap idea comes, as a new topic taking it in, add
 
 ### Approving the Map
 
-The person calls for the map, or the session ends on it (Ending the Session). Load **[approving-the-map.md](references/approving-the-map.md)** and follow its instructions as written.
+The person calls for the map, or the session ends on it (Ending the Session).
+
+Load **[approving-the-map.md](references/approving-the-map.md)** and follow its instructions as written.
 
 ### Changing the Map
 
-The person asks for a change to the map or to see it, or the entry has a roadmap idea to take in. A change you would make yourself never goes straight onto the map. A new topic or a new order goes into approve the map's payload (Approving the Map). A change to a topic already on the map, which the payload cannot make — a merge, which removes one and rewrites the one kept, or a split, the new topic and the narrowing of the old made together — is put to the person and made at their word. Load **[changing-the-map.md](references/changing-the-map.md)** and follow its instructions as written.
+The person asks for a change to the map or to see it, or the entry has a roadmap idea to take in. A change you would make yourself never goes straight onto the map. A new topic or a new order goes into approve the map's payload (Approving the Map). A change to a topic already on the map, which the payload cannot make — a merge, which removes one and rewrites the one kept, or a split, the new topic and the narrowing of the old made together — is put to the person and made at their word.
+
+Load **[changing-the-map.md](references/changing-the-map.md)** and follow its instructions as written.
 
 ### A Message to a Topic
 
-Something found bears on a topic that has started, or a decided topic is to be reopened. Load **[a-message-to-a-topic.md](references/a-message-to-a-topic.md)** and follow its instructions as written.
+Something found bears on a topic that has started, or a decided topic is to be reopened.
+
+Load **[a-message-to-a-topic.md](references/a-message-to-a-topic.md)** and follow its instructions as written.
