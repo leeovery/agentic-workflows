@@ -121,21 +121,9 @@ node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-ca
 
 → Return to caller.
 
-#### If `handed` is `named`
+#### If `handed` is `named`, or `handed` is `all` and `always` is `false`
 
-They handed you this one point by name without hearing your answer, so it lands as yours, handed over, whatever its kind, weighing nothing in what the engine learns of them:
-
-```bash
-node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care --handed --named
-```
-
-`result` is `landed`.
-
-→ Return to caller.
-
-#### If `handed` is `all` and `always` is `false`
-
-They handed it to you with the rest, without hearing it, so it lands as yours, handed over, weighing nothing in what the engine learns of them:
+They handed it to you without hearing your answer, this one point by name whatever its kind, or with the rest, so it lands as yours, handed over, weighing nothing in what the engine learns of them:
 
 ```bash
 node .claude/skills/ledger-engine/scripts/engine.cjs raise answer {id} --dont-care --handed
@@ -153,7 +141,7 @@ The raise is drawn: emit its sections per their markers. The turn ends on it.
 
 #### Otherwise
 
-Put it to the person in the talk, in your own words, from what the answer carries; one call at a time, never a list and never a screen. Where the answer reads `redrawn` true, it was put to them already: remind them of it in a line, never put it whole again.
+Put it to the person in the talk, in your own words, from what the answer carries; one call at a time, never a list. Where the answer reads `redrawn` true, it was put to them already: remind them of it in a line, never put it whole again.
 
 - **The situation first:** the `question` as the product's user would meet it.
 - **The ways:** its `ways` in the order given, each with what the person would notice.

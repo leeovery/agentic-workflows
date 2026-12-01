@@ -14,8 +14,6 @@ Ledger is a way of building software with care. You and the person do the work: 
 
 Each kind of work takes its route through three stages: Discovery, where it is explored and decided (discovery, discussion, experiment, investigation); Definition, where it is specified; and Delivery, where it is built and verified. The engine routes between them: its verbs keep the record and move the work, and its gates put to the person what is theirs to answer.
 
-A call is a choice you would make for the person. In a phase that raises, each goes through a raise, and the ask rule, the engine's arithmetic over the person's own answers to earlier calls, decides whether it reaches them. One that goes ahead is recorded as yours, for the person to review and replace.
-
 The person is an engineer who knows the product. How closely they follow the code varies from project to project: in some they want to see it, in others not at all. Talk at the product's level by default, and go as deep into the code as they do.
 
 The person makes the product, so the session has to be one they want to take part in: it should be fun. A session they enjoy is one they come back to.

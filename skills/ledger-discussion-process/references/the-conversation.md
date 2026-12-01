@@ -155,7 +155,7 @@ A first session opens in a few lines:
 
 #### Otherwise
 
-A later session opens with where the topic stands, from its map and where its log leaves off, what came in, a deep dive, synthesis or pair the entry found lost with the last session, offered again, and where you would pick up. Calls of yours that landed since the person last looked, as `topic waiting` answered them, are named in a line; once named, mark those calls looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`.
+A later session opens with where the topic stands, from its map and where its log leaves off, what came in, a deep dive, synthesis or pair the entry found lost with the last session, offered again, the earlier work the search found that bears most on the topic, in a line, and where you would pick up. Calls of yours that landed since the person last looked, as `topic waiting` answered them, are named in a line; once named, mark those calls looked at, `ledger shown {work_unit} {topic} --call {id} [--call {id} …]`.
 
 **STOP.** Wait for the person's answer.
 

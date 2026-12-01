@@ -823,7 +823,7 @@ function logged(sim, wu, topic, line) {
 /**
  * A decision something changed under, as what waits names it: its id, and
  * each entry it is held against with that entry's replacements, latest last.
- * @typedef {{id: string, changed: {held_against: string, replacements: {id: string}[]}[]}} Affected
+ * @typedef {{id: string, changed: {held_against: string, replacements: {id: string, of: string, unit: string, topic: string|null}[]}[]}} Affected
  */
 
 /**
@@ -834,17 +834,47 @@ function logged(sim, wu, topic, line) {
  */
 const waitingOn = (sim, wu, topic) => JSON.parse(sim.read(['topic', 'waiting', wu, topic]));
 
+/** The set a perspective's id names, null for an agent of another kind. @param {string} id */
+const pairOf = (id) => /^perspective-(\d+)-/.exec(id)?.[1] ?? null;
+
+/**
+ * The agents the DATA names lost closed as entering.md C closes them, each
+ * not yet closed: a review or a closing reader quietly; a perspective half
+ * with the other half of its pair, a report it landed unread, the pair
+ * offered again; a deep dive or a synthesis offered again. Answers the
+ * agents closed, each once, and what the opening offers again, each as its
+ * agents.
+ * @param {Sim} sim @param {string} wu @param {string} topic @param {string[]} lost @param {string[]} landed the reports' paths
+ */
+function lostClosed(sim, wu, topic, lost, landed) {
+  const named = [...lost, ...landed.map((file) => path.basename(file, '.md'))];
+  /** @type {string[]} */
+  const closed = [];
+  /** @type {string[][]} */
+  const offered = [];
+  for (const agent of lost) {
+    if (closed.includes(agent)) continue;
+    const pair = pairOf(agent);
+    const closing = pair === null ? [agent] : [agent, ...named.filter((id) => id !== agent && pairOf(id) === pair)];
+    for (const id of closing) sim.run(['agent', 'incorporate', wu, 'discussion', topic, id]);
+    closed.push(...closing);
+    if (!/^(review|closing-pass)-/.test(agent)) offered.push(closing);
+  }
+  return { closed, offered };
+}
+
 /**
  * A topic's discussion entered as entering.md enters it: the entry (A); what
  * the opening needs read (B) — the product record by the call the DATA
  * names, what came in since in one read, and, where the DATA names reports
  * agents left since (`landed`), the agents scanned so the opening's break
- * can take them in — and each agent the DATA names lost closed (C); then
- * what is open put on the map in one call (D), `open` the questions — the
- * brief's, discovery's soft decisions, each waiting message's — as `ledger
- * ask`'s JSON array, or what answers them from what waits. Answers the
- * entry's answer, its sections as `data`, what waits, the reports landed,
- * the agents closed, and the questions' short ids, in the order given.
+ * can take them in — and the agents the DATA names lost closed (C,
+ * `lostClosed`); then what is open put on the map in one call (D), `open`
+ * the questions — the brief's, discovery's soft decisions, each waiting
+ * message's — as `ledger ask`'s JSON array, or what answers them from what
+ * waits. Answers the entry's answer, its sections as `data`, what waits,
+ * the reports landed, the agents named lost, those closed and what the
+ * opening offers again, and the questions' short ids, in the order given.
  * @param {Sim} sim @param {string} wu @param {string} topic
  * @param {object[]|((waiting: ReturnType<typeof waitingOn>) => object[])} [open]
  */
@@ -855,10 +885,10 @@ function topicEntered(sim, wu, topic, open = []) {
   sim.read(dataCall(product));
   const waiting = waitingOn(sim, wu, topic);
   if (landed.length > 0) sim.run(['agent', 'scan', wu, 'discussion', topic]);
-  for (const agent of lost) sim.run(['agent', 'incorporate', wu, 'discussion', topic, agent]);
+  const { closed, offered } = lostClosed(sim, wu, topic, lost, landed);
   const questions = typeof open === 'function' ? open(waiting) : open;
   const ids = questions.length === 0 ? [] : sim.run(['ledger', 'ask', discussionAt(wu, topic)], null, JSON.stringify(questions)).ids;
-  return { entered, data, waiting, landed, lost, ids };
+  return { entered, data, waiting, landed, lost, closed, offered, ids };
 }
 
 /**
@@ -1110,14 +1140,13 @@ function postponedInTalk(sim, wu, topic, postponed, { horizon, named = false }) 
  * How a point the person left to Claude lands once raised
  * (raising-a-call.md C), `handed` how they left it: heard first, or handed
  * with the rest and redrawn, not always theirs, as their "don't care"; named
- * by them, handed over whatever its kind; handed with the rest, unseen and
- * not always theirs, handed over. Null where it is put to them.
+ * by them, whatever its kind, or handed with the rest, not always theirs,
+ * handed over unseen. Null where it is put to them.
  * @param {{redrawn?: boolean, always: boolean}} raised @param {'no'|'all'|'named'|'asked'} handed @returns {string[]|null}
  */
 function handedOver({ redrawn = false, always }, handed) {
   if (handed === 'asked' || (handed === 'all' && redrawn && !always)) return ['--dont-care'];
-  if (handed === 'named') return ['--dont-care', '--handed', '--named'];
-  if (handed === 'all' && !always) return ['--dont-care', '--handed'];
+  if (handed === 'named' || (handed === 'all' && !always)) return ['--dont-care', '--handed'];
   return null;
 }
 
@@ -1200,11 +1229,25 @@ async function settledEach(sim, wu, topic, { handed, calls = {}, turnsFrom, land
  */
 
 /**
+ * The reason a decision's replacement gives for the replacement `after` of
+ * what it rested on (affected-decisions.md C): a new fact for a finding,
+ * another topic's decision for a decision on another topic, and a changed
+ * mind for a decision on its own topic or a question reworded.
+ * @param {{of: string, unit: string, topic: string|null}} after @param {string} wu @param {string} topic
+ */
+function affectedReason({ of, unit, topic: at }, wu, topic) {
+  if (of === 'finding') return 'new-fact';
+  if (of === 'decision' && (unit !== wu || at !== topic)) return 'other-topic';
+  return 'changed-mind';
+}
+
+/**
  * The decisions something changed under settled as affected-decisions.md
  * settles them (A–D), in the order what waits named them in `affected`,
  * each its way in `ways` by its id, `settle` `one` at a break, the first to
  * reach the person ending it, or `all` where they are the session. A raise
- * cites the replacement of what the decision rested on, another topic's.
+ * cites the replacement of what the decision rested on, for the reason its
+ * kind and topic give (`affectedReason`).
  * Answers `result` — `open` where the person turned from what was put to
  * them, else `taken` — and the raise of each replacement, by decision.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {Affected[]} affected
@@ -1217,14 +1260,14 @@ async function affectedSettled(sim, wu, topic, affected, settle, ways) {
   const raised = {};
   for (const { id, changed } of affected) {
     const way = ways[id];
-    const after = /** @type {{id: string}} */ (changed.flatMap(({ replacements }) => replacements).at(-1)).id;
+    const after = /** @type {Affected['changed'][number]['replacements'][number]} */ (changed.flatMap(({ replacements }) => replacements).at(-1));
     if (way === 'turns') return { result: 'open', raised };
     if (way === 'holds' || way === 'stands') {
-      sim.run(['ledger', 'hold', at, '--entry', id, '--after', after], null, JSON.stringify(way === 'holds' ? CLAUDES : PERSONS));
+      sim.run(['ledger', 'hold', at, '--entry', id, '--after', after.id], null, JSON.stringify(way === 'holds' ? CLAUDES : PERSONS));
       if (settle === 'one' && way === 'stands') return { result: 'taken', raised };
       continue;
     }
-    const res = await raisedInTalk(sim, at, ['--replaces', id, '--reason', 'other-topic', '--cause', after], way.call, { handed: way.handed ?? 'no', answer: way.answer });
+    const res = await raisedInTalk(sim, at, ['--replaces', id, '--reason', affectedReason(after, wu, topic), '--cause', after.id], way.call, { handed: way.handed ?? 'no', answer: way.answer });
     raised[id] = res;
     if (res.landed === null && res.answered === null) return { result: 'open', raised };
     if (settle === 'one' && (way.handed === 'named' || res.landed === null)) return { result: 'taken', raised };
@@ -1350,11 +1393,13 @@ function ownReads(sim, wu, topic, reads) {
 
 /**
  * How the closing pass goes: `another`, the person's answer where another
- * pass is offered; `reads`, what Claude's own reads put right; `lost` and
- * `ended`, the readers of this close gone with their conversation before it
- * and ending with no report in it; `reading`, the talk while the first
- * reader reads, and `endsReading`, that reader ending with no report.
- * @typedef {{another?: 'take'|'decline', reads?: () => void, lost?: number, ended?: number, reading?: () => void, endsReading?: boolean}} PassOpts
+ * pass is offered; `reads`, what Claude's own reads put right; `back`, the
+ * talk a point they noted is taken back to and settled in (closing.md J);
+ * `lost` and `ended`, the readers of this close gone with their
+ * conversation before it and ending with no report in it; `reading`, the
+ * talk while the first reader reads, and `endsReading`, that reader ending
+ * with no report.
+ * @typedef {{another?: 'take'|'decline', reads?: () => void, back?: () => void, lost?: number, ended?: number, reading?: () => void, endsReading?: boolean}} PassOpts
  */
 
 /**
@@ -1362,19 +1407,28 @@ function ownReads(sim, wu, topic, reads) {
  * begun; the log brought up to date; the first reader sent where no closing
  * pass has reported on the topic (`firstReader`), the close coming round
  * once more after it — a later close sends none yet (C); Claude's own
- * reads (H); then the pass marked (K), but where it was skipped at this
- * close. Refused there because the topic opened a question or replaced an
+ * reads (H); where a point they noted needs talking through (J), the talk
+ * settling it (`back`), what waits read at the break that offers the close
+ * again, and the close round once more, the reads run again; then the pass
+ * marked (K), but where it was skipped at this close. Refused there because the topic opened a question or replaced an
  * answer since the latest pass was dispatched, another is offered (L):
  * taken, the reader sent again, its report taken in, the close round once
  * more and the reads run again, then marked; declined, marked with the
  * decline.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {PassOpts} [opts]
  */
-function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, lost = 0, ended = 0, reading, endsReading } = {}) {
+function closingPass(sim, wu, topic, { another = 'take', reads = () => {}, back, lost = 0, ended = 0, reading, endsReading } = {}) {
   const scan = closeBegun(sim, wu, topic);
   logged(sim, wu, topic, 'The topic comes to its close.');
   const skipped = !scan.incorporated.some((/** @type {{kind: string, reported: boolean}} */ { kind, reported }) => kind === 'closing-pass' && reported) && firstReader(sim, wu, topic, { lost, ended, reading, endsReading });
   ownReads(sim, wu, topic, reads);
+  if (back !== undefined) {
+    back();
+    askedToClose(sim, wu, topic);
+    closeBegun(sim, wu, topic);
+    logged(sim, wu, topic, 'The close comes round again.');
+    ownReads(sim, wu, topic, () => {});
+  }
   if (skipped) return;
   const mark = ['checklist', 'done', 'decided', wu, topic, 'closing-pass'];
   if (sim.attempt(mark, MOVED_SINCE_THE_PASS).done !== undefined) return;

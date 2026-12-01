@@ -311,7 +311,7 @@
 //   affected; and where the decision is affected by the replacement the keep
 //   names as its cause, keeping it confirms it still holds against it
 //   (ledger-affected.cjs).
-// - `--dont-care [--handed [--named]]`, nothing on stdin: the person's "don't care"
+// - `--dont-care [--handed]`, nothing on stdin: the person's "don't care"
 //   settles this question alone (16.5.4), Claude's lean landing at the id the draw minted
 //   as the builder's (9.2.14) — Claude's line, given `dont-care`, holding the
 //   lean row's answer, the other rows' as what it rules out and Claude's why,
@@ -329,8 +329,8 @@
 //   now run a multiple of three in a row, blind or not (person.cjs), the
 //   response cues Claude to propose dropping the entry (16.5.6).
 // - `--handed`: the person handed the call over to Claude without seeing
-//   Claude's answer — the rest of the topic, or, with `--named`, this one
-//   point they named — so Claude's lean lands as its call, given
+//   Claude's answer — the rest of the topic, or this one point they named —
+//   so Claude's lean lands as its call, given
 //   `your-call`, and its raise event, marked `handed`, carries no weight, as
 //   a blind one's does: Claude's answer was never shown them
 //   (trust-evidence.cjs).
@@ -564,7 +564,6 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
  * than the line it lands, that entry (`kept`).
  * @typedef {Landing & {answer: string|null, logged: Logged|null, yours: Yours, names?: string}} Answering
  */
-/** How the person handed a call over: not at all, with the rest of the topic, or by naming this one point. @typedef {'none'|'rest'|'named'} Handover */
 
 const SEAL_VERSION = 1;
 const SAID = 'raise';
@@ -588,8 +587,7 @@ const FACT = '--fact';
 const FACT_USAGE = `${verbUsage('decide', SAID, NO_TASK)} ${FACT}   (the fact's question as JSON on stdin)`;
 const SHOW_USAGE = 'raise show <id> [--technical]';
 const HANDED = '--handed';
-const NAMED = '--named';
-const ANSWER_USAGE = `raise answer <id> (--pick <n> | --own | --dont-care [${HANDED} [${NAMED}]] | --didnt-follow)   (a pick's or own words' answer as JSON on stdin)`;
+const ANSWER_USAGE = `raise answer <id> (--pick <n> | --own | --dont-care [${HANDED}] | --didnt-follow)   (a pick's or own words' answer as JSON on stdin)`;
 const DRAW_USAGE = 'raise draw <work-unit> <question>   (by its number, Q{n}, or its park\'s id)';
 const RAISE_USAGE = [QUESTION_USAGE, REPLACE_USAGE, FACT_USAGE, SHOW_USAGE, ANSWER_USAGE, DRAW_USAGE, questions.ASIDE_USAGE, questions.WAITING_USAGE].join('\n');
 // The sub-verbs, each a word where a draw names a place, `<unit>.<phase>`.
@@ -1844,36 +1842,33 @@ function showRaise(args) {
 
 /**
  * `raise answer`'s argv read: the raise's id or a prefix of it, how the
- * person answered, the row a pick names, and how a "don't care" was handed
- * over unseen.
+ * person answered, the row a pick names, and whether a "don't care" was
+ * handed over unseen.
  * @param {string[]} args
- * @returns {{prefix: string, form: 'pick'|'own'|'dont-care'|'didnt-follow', key: string|null, handed: Handover}}
+ * @returns {{prefix: string, form: 'pick'|'own'|'dont-care'|'didnt-follow', key: string|null, handed: boolean}}
  */
 function answerArgs(args) {
   const [prefix, flag, ...rest] = args;
   if (prefix !== undefined && prefix !== '' && !prefix.startsWith('--')) {
-    if (flag === '--pick' && rest.length === 1 && rest[0] !== '' && !rest[0].startsWith('--')) return { prefix, form: 'pick', key: rest[0], handed: 'none' };
-    if (flag === '--own' && rest.length === 0) return { prefix, form: 'own', key: null, handed: 'none' };
+    if (flag === '--pick' && rest.length === 1 && rest[0] !== '' && !rest[0].startsWith('--')) return { prefix, form: 'pick', key: rest[0], handed: false };
+    if (flag === '--own' && rest.length === 0) return { prefix, form: 'own', key: null, handed: false };
     if (flag === '--dont-care') {
       const handed = handoverOf(rest);
       if (handed !== null) return { prefix, form: 'dont-care', key: null, handed };
     }
-    if (flag === '--didnt-follow' && rest.length === 0) return { prefix, form: 'didnt-follow', key: null, handed: 'none' };
+    if (flag === '--didnt-follow' && rest.length === 0) return { prefix, form: 'didnt-follow', key: null, handed: false };
   }
   throw new Error(`Usage: engine ${ANSWER_USAGE}`);
 }
 
 /**
- * How a "don't care" was handed over, by the flags after it: none, `--handed`
- * alone, the rest of the topic, or `--handed --named`, the one point named;
- * null for any other flags.
- * @param {string[]} flags @returns {Handover|null}
+ * Whether a "don't care" was handed over unseen, by the flags after it:
+ * none, or `--handed` alone; null for any other flags.
+ * @param {string[]} flags @returns {boolean|null}
  */
 function handoverOf(flags) {
-  if (flags.length === 0) return 'none';
-  if (flags[0] !== HANDED) return null;
-  if (flags.length === 1) return 'rest';
-  return flags.length === 2 && flags[1] === NAMED ? 'named' : null;
+  if (flags.length === 0) return false;
+  return flags.length === 1 && flags[0] === HANDED ? true : null;
 }
 
 /**
@@ -2136,19 +2131,19 @@ function answeredWith(seal, given) {
  * care", and `handed` where they handed it over — but on a blind question
  * drawn on Claude's call gone ahead, `asked-blind`, the call kept as it
  * stands, as a keep keeps it. A fact refuses it.
- * @param {Seal} seal @param {Handover} handed
+ * @param {Seal} seal @param {boolean} handed
  * @returns {Answering}
  */
 function leftToTheBuilder(seal, handed) {
   if (seal.fact) throw new Error(`${ANSWER_SAID}: a fact is the person's to give — "don't care" leaves the call to me, and a fact's answer is never mine to land, my lean or none`);
   const { call, replaces } = seal;
   /** @type {Logged} */
-  const logged = { answer: call.lean, via: 'typed', with_text: false, reading: null, dont_care: true, handed: handed !== 'none' };
+  const logged = { answer: call.lean, via: 'typed', with_text: false, reading: null, dont_care: true, handed };
   const yours = { text: leanRow(call, replaces).text, own: false };
   if (replaces?.reason === ASKED_BLIND) return kept(seal, replaces, keptMove(ASKED_BLIND), LEFT_TO_THE_BUILDER, logged, yours);
   if (call.lean === KEEP) return kept(seal, /** @type {Replacing} */ (replaces), 'none', LEFT_TO_THE_BUILDER, logged, yours);
   const { lands, linked, content, checkRead } = landsAs(seal, AT_THE_ANSWER, null);
-  return { lands, linked, checkRead, content: { ...claudesAnswer(call, content), given: handed === 'none' ? 'dont-care' : 'your-call' }, answer: call.lean, logged, yours };
+  return { lands, linked, checkRead, content: { ...claudesAnswer(call, content), given: handed ? 'your-call' : 'dont-care' }, answer: call.lean, logged, yours };
 }
 
 /**
@@ -2365,7 +2360,7 @@ function didntFollow(cwd, session, seal) {
  * handed it over; an answer to a fact; their own words — on a replacement,
  * read as the row keeping the decision, a keep of it; on a replacement, a
  * pick of that row, a keep; else their pick of a row.
- * @param {string} cwd @param {string} session @param {Seal} seal @param {'pick'|'own'|'dont-care'} form @param {string|null} key @param {() => string} stdin @param {Handover} handed
+ * @param {string} cwd @param {string} session @param {Seal} seal @param {'pick'|'own'|'dont-care'} form @param {string|null} key @param {() => string} stdin @param {boolean} handed
  * @returns {Answering}
  */
 function answering(cwd, session, seal, form, key, stdin, handed) {
@@ -2457,12 +2452,11 @@ function revealGiven(cwd, seal, revealed) {
 }
 
 /**
- * `raise answer <id> (--pick <n> | --own | --dont-care [--handed
- * [--named]] | --didnt-follow)`: the person's answer to a raise this
- * conversation drew — a row, by its number or its own key (`keyPicked`),
- * the keep row on a replacement among them, their own words, their "don't
- * care", handed over with the rest, by name or not, or that they didn't
- * follow — and what a blind
+ * `raise answer <id> (--pick <n> | --own | --dont-care [--handed] |
+ * --didnt-follow)`: the person's answer to a raise this conversation drew
+ * — a row, by its number or its own key (`keyPicked`), the keep row on a
+ * replacement among them, their own words, their "don't care", handed over
+ * unseen or not, or that they didn't follow — and what a blind
  * raise's answer reveals
  * (`revealGiven`). A "don't care" reads the care entries before anything
  * lands, so care entries that do not read refuse it with nothing

@@ -18,8 +18,11 @@
 // the close; asked to close, what waits read first; the person speaking
 // while the closing reader reads, its report bringing the close round at
 // once, and the close going round once more before its own reads.
-// A later session: an agent lost with the last one closed, the calls since
-// named, an experiment's report taken in and another's abandonment between
+// A decision resting on another of the topic's, replaced for a changed
+// mind once that one is. A perspective pair the last session lost a half
+// of, or both: the entry closes both halves once each, and the pair is
+// offered again once. A later session: an agent lost with the last one
+// closed, the calls since named, an experiment's report taken in and another's abandonment between
 // the sessions said once, at the opening, and the decisions something
 // changed under settled at the breaks, one reaching the person a break, the
 // person's left to Claude by name. The handover, each point raised and
@@ -31,8 +34,9 @@
 // running and one whose result is in: the result read before anything is
 // raised, the running one left to its experiment, which holds the close
 // until it reports and a break takes it in. The close sent back and come
-// round again: another closing pass declined, then taken; the close
-// refused for a question open and for a message waiting. A closing reader
+// round again: a question the reads put on the map talked through first,
+// another closing pass declined, then taken; the close refused for a
+// message waiting. A closing reader
 // lost with the conversation that sent it, sent once more and ending with
 // nothing, the pass skipped. A close asked in the same message as an
 // answer, what waits read first and taken in before it; then a reader
@@ -288,6 +292,61 @@ describe('pipeline simulation: a topic\'s discussion', () => {
     }
     theyDecide([size, 'Half the screen.']);
     decideTopic(sim, WU, TOPIC);
+  });
+
+  it('a decision resting on another of the topic\'s, which the talk replaces: the next break reads it as one something changed under, and Claude\'s, which must change, is raised as its replacement for a changed mind, naming the replacement its cause', async (t) => {
+    undrawn(t);
+    const FOCUS = 'Does a new note take focus?';
+    const { ids: [opens, focus] } = topicEntered(sim, WU, TOPIC, [{ ...PERSONS, text: 'Where does a new note open?' }, { ...CLAUDES, text: FOCUS }]);
+    const under = ledger('decide', ['--answers', opens], { ...PERSONS, text: 'Under the cursor.', why: 'A note follows the person.' }).id;
+    const { landed: takes } = await raisedInTalk(sim, AT, ['--answers', focus, '--relies-on', under], { ...leaningCall('It takes focus.', 'It leaves focus.'), question: FOCUS }, { handed: 'asked' });
+
+    // The person changes where a note opens; the next break reads Claude's
+    // call on focus as resting on what changed, and it must change too.
+    const main = ledger('replace', ['--replaces', under, '--reason', 'changed-mind'], { ...PERSONS, given: 'own', text: 'On the main screen.', why: 'One screen is enough.', drops: ['Under the cursor.'] }).id;
+    const { affected } = atABreak();
+    assert.deepStrictEqual(affected.map(({ id }) => id), [takes], 'the break reads the decision resting on the one replaced');
+    const { raised } = await affectedSettled(sim, WU, TOPIC, affected, 'one', { [/** @type {string} */ (takes)]: { call: { ...leaningCall('It leaves focus.', 'It follows the pointer.'), question: FOCUS } } });
+    const replaced = fs.readFileSync(path.join(sim.dir, '.ledger/.ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+      .find((event) => event.event === 'replaced' && event.replaces.startsWith(/** @type {string} */ (takes)));
+    assert.ok(raised[/** @type {string} */ (takes)] !== undefined && replaced !== undefined, 'Claude\'s call is replaced');
+    assert.deepStrictEqual([replaced.reason, replaced.cause.startsWith(main)], ['changed-mind', true], 'for a changed mind, its cause the replacement on the topic');
+    assert.deepStrictEqual(atABreak().affected, [], 'nothing is left resting on what changed');
+  });
+
+  /**
+   * A perspective pair on a question of the topic sent by a conversation
+   * since gone, `landing` the halves whose report landed before it went.
+   * @param {number[]} landing
+   */
+  const pairLeft = (landing) => {
+    const { ids: [syncs] } = topicEntered(sim, WU, TOPIC, [{ ...PERSONS, text: 'Does a note sync across devices?' }]);
+    const gone = sim.session('gone', GONE);
+    const pair = gone.run(['agent', 'dispatch', WU, 'discussion', TOPIC, '--kind', 'perspective', '--label', 'user-centric', '--label', 'capability-first']);
+    for (const { id } of pair.agents) gone.run(['brief', 'perspective', WU, TOPIC, '--question', syncs, '--agent', id]);
+    for (const n of landing) sim.write(pair.agents[n].file, '# The case\n');
+    return pair.agents.map(({ id }) => id);
+  };
+
+  /** Whether a half of a pair still waits for a synthesis once the talk pauses. */
+  const halfWaits = () => sim.run(['agent', 'scan', WU, 'discussion', TOPIC]).pending.some((/** @type {{kind: string}} */ { kind }) => kind === 'perspective');
+
+  it('a perspective pair the last session sent, one half landed and the other lost with it: the entry closes both, each once, and the opening offers the pair again, once; no half is left for a synthesis to offer it a second time', () => {
+    const [landed, lost] = pairLeft([0]);
+    const entry = topicEntered(sim, WU, TOPIC);
+    assert.deepStrictEqual(entry.lost, [lost], 'the entry names the half lost with the conversation that sent it');
+    assert.deepStrictEqual(entry.closed, [lost, landed], 'each half closed once, the landed report unread');
+    assert.deepStrictEqual(entry.offered, [[lost, landed]], 'the pair offered again, once');
+    assert.strictEqual(halfWaits(), false, 'no half waits for a synthesis');
+  });
+
+  it('a perspective pair the last session sent, both halves lost with it: the first closes the pair, the second, closed already, is passed by, and the opening offers the pair again, once', () => {
+    const pair = pairLeft([]);
+    const entry = topicEntered(sim, WU, TOPIC);
+    assert.deepStrictEqual([...entry.lost].sort(), [...pair].sort(), 'the entry names both halves lost');
+    assert.deepStrictEqual(entry.closed, entry.lost, 'each half closed once, the second passed by');
+    assert.deepStrictEqual(entry.offered, [entry.lost], 'the pair offered again, once');
+    assert.strictEqual(halfWaits(), false, 'no half waits for a synthesis');
   });
 
   it('the handover: "decide the rest" raises each open point — one put to the person before lands as their "don\'t care"; one that need not reach them lands as Claude\'s, handed over and weighing nothing; a point from before, danger and a kind under their care entry always reach them, the settling stopping where they turn from one and carrying on, handed as it was, once they answer it; a question an experiment still measures is left to it; what landed named, and the experiment, holding the close, abandoned on their word', async (t) => {
