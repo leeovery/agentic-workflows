@@ -223,7 +223,7 @@ describe('pipeline simulation: a topic\'s discussion', () => {
     // sessions; its opening names the calls landed since.
     const { lost, waiting: { experiments: [report, dropped], calls } } = topicEntered(sim, WU, TOPIC);
     assert.deepStrictEqual(lost, [dive.id], 'the entry closes the dive lost with the session that sent it');
-    assert.deepStrictEqual(dropped, { id: sizing.id, status: 'abandoned', report: null }, 'what came in names size, abandoned between the sessions');
+    assert.deepStrictEqual(dropped, { id: sizing.id, title: 'Size', status: 'abandoned', report: null }, 'what came in names size, abandoned between the sessions');
     assert.deepStrictEqual(callsShown(sim, WU, TOPIC, calls), [holds, changes], 'the opening names Claude\'s calls landed since the person last looked');
 
     // A break takes in placement's report, and the talk settles its question

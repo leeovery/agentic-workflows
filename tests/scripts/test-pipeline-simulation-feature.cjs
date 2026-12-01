@@ -164,7 +164,7 @@ describe('pipeline simulation: feature', () => {
 
     const { entered: again, data: resumed } = topicEntered(sim, wu, wu);
     assert.deepStrictEqual([again.started, again.committed], [false, undefined], 'a later entry resumes, starting nothing');
-    assert.deepStrictEqual(keys(resumed), ['discovery log', 'product', 'record', 'map', 'affected', 'catch up', 'log', 'log header'], 'a new conversation catches up on the one before and owes its own header');
+    assert.deepStrictEqual(keys(resumed), ['discovery log', 'product', 'record', 'map', 'catch up', 'log', 'log header'], 'a new conversation catches up on the one before and owes its own header');
     assert.match(carryOn(sim).text, /has not written to the log yet/);
   });
 

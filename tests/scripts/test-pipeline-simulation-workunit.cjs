@@ -26,7 +26,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const { stateGit, sectionOf, completeUnit, startItem, git, githubOffline } = require('./engine-harness.cjs');
-const { Sim, topicEntered, sessionLog, continueUnit, discussed, askedOn, epicRow, startMenu, answerGate } = require('./pipeline-world.cjs');
+const { Sim, topicEntered, sessionLog, continueUnit, discussed, askedOn, epicRow, startMenu, answerGate, aBreak, resultTakenIn } = require('./pipeline-world.cjs');
 
 const { SHOWN } = require(path.join(__dirname, '../../skills/ledger-engine/scripts/domain/gate.cjs'));
 
@@ -285,7 +285,7 @@ describe('pipeline simulation: workunit', () => {
     assert.deepStrictEqual([rows.get(owner).stands, rows.get(rollback).stands, rows.get(rollback).moved_to], ['answered', 'later', 'roadmap:rollback'],
       'the move the feature made holds at the epic topic');
     const epicAt = `${epic}.discussion.${feat}`;
-    sim.refuses(['ledger', 'decide', epicAt, '--answers', cost], /is measured by experiment E1, still running/, null,
+    sim.refuses(['ledger', 'decide', epicAt, '--answers', cost], /is measured by the Cutover Cost experiment, still running/, null,
       JSON.stringify({ ...made, text: 'A day.', why: 'A guess.' }));
 
     // A feature made again under the absorbed one's name holds none of it,
@@ -297,12 +297,16 @@ describe('pipeline simulation: workunit', () => {
     assert.deepStrictEqual(shown(), absorbedReads);
 
     // The release edge survives the move: walking E1 to its verdict at the
-    // epic address releases the wait, and the epic topic answers the
-    // question it measured.
+    // epic address releases the wait, and the epic topic takes its result in,
+    // a measured finding citing its report, then answers the question it
+    // measured on it.
     for (const step of ['advance', 'approve', 'advance']) sim.run(['experiment', step, epic, feat, 'E1']);
+    sim.write(`.ledger/${epic}/topics/${feat}/experiments/E1-cutover-cost/report.md`, '# Report — E1\n\n## Results\n\nA cutover costs a week.\n');
     const settled = sim.run(['experiment', 'conclude', epic, feat, 'E1', '--verdict', 'cutover costs a week — staged rollout adopted']);
     assert.deepStrictEqual(settled.released_waits, [{ phase: 'discussion', released: ['E1'], remaining: [] }]);
-    const costed = sim.run(['ledger', 'decide', epicAt, '--answers', cost], null, JSON.stringify({ ...made, text: 'A week, staged.', why: 'E1 measured it.' })).id;
+    const { experiments: [{ report }] } = aBreak(sim, epic, feat);
+    const measured = resultTakenIn(sim, epic, feat, /** @type {string} */ (report));
+    const costed = sim.run(['ledger', 'decide', epicAt, '--answers', cost, '--relies-on', measured], null, JSON.stringify({ ...made, text: 'A week, staged.', why: 'E1 measured it.' })).id;
     assert.deepStrictEqual(read(['record', epic, feat]).decisions.map((/** @type {{id: string}} */ d) => d.id), [owned, costed]);
   });
 
