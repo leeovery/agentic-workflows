@@ -790,7 +790,7 @@ const gatesAnswered = (sim) => trustLines(sim).map((line) => JSON.parse(line)).f
 // raised in the talk (raising-a-call.md), the decisions something changed
 // under (affected-decisions.md), an experiment handed to the laboratory and
 // its result taken in (experiments.md), what is left settled point by point
-// (filling-gaps.md), points put off for later and the topic postponed
+// (settling-the-rest.md), points put off for later and the topic postponed
 // (backlogging.md, postponing-the-topic.md), and the close (closing.md).
 // ---------------------------------------------------------------------------
 
@@ -838,7 +838,7 @@ const waitingOn = (sim, wu, topic) => JSON.parse(sim.read(['topic', 'waiting', w
 const pairOf = (id) => /^perspective-(\d+)-/.exec(id)?.[1] ?? null;
 
 /**
- * The agents the DATA names lost closed as entering.md C closes them, each
+ * The agents the DATA names lost closed as what-was-lost.md closes them, each
  * not yet closed: a review or a closing reader quietly; a perspective half
  * with the other half of its pair, a report it landed unread, the pair
  * offered again; a deep dive or a synthesis offered again. Answers the
@@ -907,7 +907,8 @@ async function earlierWork(sim, terms, { deep = false } = {}) {
  * Claude's calls landed since the person last looked, named — at a later
  * session's opening or a break, as what waits names them; a settling's end;
  * a stays-decided session's end; or "what have you decided without me?" —
- * then marked looked at (the-conversation.md C, D, H, J; filling-gaps.md).
+ * then marked looked at (the-conversation.md C, D, J; toward-closing.md;
+ * settling-the-rest.md).
  * Answers their ids.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {{id: string}[]} calls
  */
@@ -947,7 +948,9 @@ const reportOnDisk = ({ file }) => fs.existsSync(file) && fs.statSync(file).size
 
 /**
  * A background agent's notification taken in the loop (the-conversation.md
- * D) or while the close waits on its reader (closing.md F): where it left no
+ * D; perspectives.md, One Half Back; back-from-the-close.md, The Closing
+ * Reader's Notification) or while the close waits on its reader (closing.md
+ * F): where it left no
  * report, its row closed there and then, so nothing waits on it. Answers
  * whether it left one.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {{id: string, file: string}} agent
@@ -960,7 +963,7 @@ function notified(sim, wu, topic, agent) {
 
 /**
  * One half of a perspective pair back, its notification taken in the loop
- * (the-conversation.md D): closed where it left no report, then the pair
+ * (perspectives.md, One Half Back): closed where it left no report, then the pair
  * scanned; with the other half still out, one line is said; with both in,
  * the synthesis goes out at once (perspectives.md, When the Pair Has
  * Reported), or, a half having ended with nothing, the other is closed and
@@ -1183,7 +1186,7 @@ async function raisedInTalk(sim, place, flags, call, { handed = 'no', answer } =
 }
 
 /**
- * What is left settled point by point (filling-gaps.md, Settling Each
+ * What is left settled point by point (settling-the-rest.md, Settling Each
  * Point), `handed` `all` where the person handed it to Claude, `no` on their
  * yes to the offer: each result an experiment reported on an open question,
  * not yet taken in, read first (experiments.md, When It Reports); then each
@@ -1346,7 +1349,8 @@ function readerRead(sim, wu, topic, reading) {
  * its notification closing its row there and then, nothing to read; the
  * close then counts it ended (C), the log brought up to date. Where
  * `reading` is given, the person spoke while it read: its notification
- * comes in the talk (the-conversation.md D), which, nothing open and no
+ * comes in the talk (back-from-the-close.md, The Closing Reader's
+ * Notification), which, nothing open and no
  * call waiting on them, brings the close round at once.
  * @param {Sim} sim @param {string} wu @param {string} topic @param {() => void} [reading]
  */
@@ -1452,11 +1456,11 @@ function payloadWritten(sim, wu, topic, payload) {
   return file;
 }
 
-/** The decided screen asking a verdict of a call the person changed (closing.md P). */
+/** The decided screen asking a verdict of a call the person changed (the-decided-screen.md B). */
 const ASKS_A_VERDICT = /^=== MENU: verdict\b/m;
 
 /**
- * The close's screen (closing.md O, P): a feature's topic staged into its
+ * The close's screen (closing.md O; the-decided-screen.md): a feature's topic staged into its
  * spec with no gate; an epic's topic's decided screen drawn, each verdict it
  * asks of a call the person changed given, the screen drawn alone after
  * each, then the person's yes run. Answers what the yes, or the stage,
