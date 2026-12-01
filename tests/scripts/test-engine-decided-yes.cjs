@@ -48,17 +48,6 @@ const { entries, full } = ledgerHelpers(dir);
 const committedPaths = () => stateGit(dir(), ['show', '--name-only', '--format=', 'HEAD']).trim().split('\n');
 
 describe('the decided gate\'s yes (8.S25, 8.S28, 9.7.3)', () => {
-  it('stands on a close made with the record kept, whatever the state comes to after it: the topic\'s log linking a spike no entry links draws the screen and takes the yes all the same', () => {
-    close();
-    writeState(dir(), layout.spike(UNIT, '003-frames', 'board.md'), '# Frames\n');
-    writeState(dir(), layout.doc(UNIT, 'discussion', 'note-window'), '# Note window\n\nSee [the board](../../spikes/003-frames/board.md).\n');
-    assert.strictEqual(ok(dir(), ['checklist', 'show', 'decided', UNIT, 'note-window'], { env: SESSION }).items.find((/** @type {{key: string}} */ item) => item.key === 'record-kept').state, 'open', 'the record is no longer kept as the close found it');
-
-    assert.match(sectionOf(staged(NO_PAYLOAD), 'MENU: decided'), /^Your yes marks Note Window decided/m);
-    run(answer('decided', 'y'));
-    assert.strictEqual(readManifest(dir(), UNIT).phases.discussion.items['note-window'].status, 'completed');
-  });
-
   it('stages the lines and the candidates in the cache, nothing on the ledger or the map, then lands each line as the person\'s product-wide decision, the candidates not struck on the map, the topic decided, and the epic\'s menu next', () => {
     close();
     const taken = candidate('removing-fumi', 'Nothing decides what removing Fumi takes back.');

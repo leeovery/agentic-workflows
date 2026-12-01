@@ -173,19 +173,12 @@ function answerSince(shower, place, root, warnings) {
 
 /**
  * The calls `named` names, by full id, each prefix resolved as a link is;
- * null where none are named. Refuses a prefix naming no entry, or several.
+ * null where none are named.
  * @param {Shower} shower @param {string[]|null} named
  * @returns {Set<string>|null}
  */
 function namedCalls({ folded }, named) {
-  if (named === null) return null;
-  return new Set(named.map((prefix) => {
-    try {
-      return resolveId(prefix, folded.facts.keys());
-    } catch (err) {
-      throw new Error(`ledger shown --call: ${messageOf(err)}`);
-    }
-  }));
+  return named === null ? null : new Set(named.map((prefix) => resolveId(prefix, folded.facts.keys())));
 }
 
 /**

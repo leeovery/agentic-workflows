@@ -257,7 +257,6 @@ describe('the migration\'s commit (21.9.2, 21.9.5)', () => {
     assert.deepStrictEqual(committed, { ok: true, committed: stateGit(dir, ['rev-parse', '--short', STATE_BRANCH]).trim(), code_committed: git(dir, ['rev-parse', '--short', 'HEAD']).trim() });
     assert.strictEqual(stateCommits().length, 1);
     assert.strictEqual(stateCommits()[0].split(' ').length, 1, 'the state branch\'s first commit has no parent');
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%(trailers:key=Ledger-Door,valueonly)', STATE_BRANCH]).trim(), 'engine', 'the first commit carries the door\'s trailer');
     assert.deepStrictEqual(stateGit(dir, ['ls-tree', '-r', '--name-only', STATE_BRANCH]).trim().split('\n'), FIRST_COMMIT);
     assert.deepStrictEqual(codeCommit(dir), { parent: code, changes: ['A\t.gitignore', `D\t${OLD_STORE}`, `D\t.workflows/${UNIT}/manifest.json`].sort() });
     assert.deepStrictEqual([onDisk('.workflows'), onDisk(OLD_STORE), onDisk(OLD_LOCAL), onDisk(path.dirname(OLD_STORE)), fs.existsSync(statePath(dir, JOURNALS))], [false, false, false, false, false]);

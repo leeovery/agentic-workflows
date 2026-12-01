@@ -228,10 +228,9 @@ describe('several questions asked at once', () => {
     assert.deepStrictEqual(Object.keys(ask('One alone?')), ['ok', 'id', 'committed']);
   });
 
-  it('refuses, writing nothing, an empty array and an array any of whose points one alone would refuse — another verb\'s array among them, read as one object', () => {
+  it('refuses, writing nothing, an array any of whose points one alone would refuse — another verb\'s array among them, read as one object', () => {
     ask();
 
-    refused('ask', NOTE, [], [], /^ledger ask: the points come on stdin as a JSON array, one point at least$/);
     refused('ask', NOTE, [], [{ ...MADE, text: 'Fine?' }, { ...MADE }], /^ledger ask: the content needs text$/);
     refused('ask', NOTE, [], [{ ...MADE, text: 'Fine?' }, 'Bare words?'], /^ledger ask: the entry's content comes on stdin as a JSON object, not "Bare words\?"$/);
     refused('find', NOTE, [], [{ ...MADE, text: 'A fact.', how: 'by hand', known: 'read' }], /^ledger find: the entry's content comes on stdin as a JSON object, not \[/);
@@ -263,12 +262,11 @@ describe('several decisions at once', () => {
     assert.deepStrictEqual(Object.keys(decide(ask('One alone?').id)), ['ok', 'id', 'committed']);
   });
 
-  it('refuses, writing nothing, an empty array, a flag beside an array, a decision that is no object or carries no answers — each naming the fields that carry a decision\'s links — and an array any of whose decisions one alone would refuse', () => {
+  it('refuses, writing nothing, a flag beside an array, a decision that is no object or carries no answers — each naming the fields that carry a decision\'s links — and an array any of whose decisions one alone would refuse', () => {
     const question = ask().id;
     const one = { ...MADE, answers: question, text: 'Floating.', why: 'Furniture.' };
     const carries = 'each carries its own links as its fields \\(answers, and relies_on and task where it has them\\)';
 
-    refused('decide', NOTE, [], [], /^ledger decide: the decisions come on stdin as a JSON array, one decision at least$/);
     refused('decide', NOTE, ['--answers', question], [one], new RegExp(`^ledger decide: with several decisions on stdin, ${carries}, and the command names the place alone — Usage: engine ledger decide `));
     refused('decide', NOTE, [], [one, 'Bare words.'], new RegExp(`^ledger decide: decision 2 is no JSON object — each decision on stdin is one, and ${carries}$`));
     refused('decide', NOTE, [], [one, { ...MADE, text: 'Unlinked.', why: 'None.' }], new RegExp(`^ledger decide: decision 2 carries no answers — ${carries}$`));

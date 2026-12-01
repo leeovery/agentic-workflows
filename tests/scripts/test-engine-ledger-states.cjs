@@ -7,8 +7,7 @@
 // `stated` line each, appended and committed together; the map reading the
 // latest live line stating a question on the topic it stands on since it
 // last came onto it, pending where none does, decided once a decision
-// answers it; at a discussion topic alone; and every refusal writing and
-// committing nothing.
+// answers it; and every refusal writing and committing nothing.
 //
 // Layer: verb. World: the ledger suites' unit, three questions asked on its
 // note window, built once and copied (ledger-world.cjs, `askedWorld`).
@@ -110,7 +109,7 @@ describe('ledger state (9.5.6)', () => {
     assert.strictEqual(states()[asked.home], 'exploring');
   });
 
-  it('refuses, writing nothing: no pair, a pair of another shape, a state no line states, a place that is no discussion topic, no session, a question named twice, an entry that is no question, and a question standing on another topic', () => {
+  it('refuses, writing nothing: no pair, a pair of another shape, a state no line states, no session, an entry that is no question, and a question standing on another topic', () => {
     const finding = write('find', NOTE, [], { ...MADE, text: 'Notes float.', how: 'seen in a spike', known: 'spike' }).id;
     const elsewhere = write('ask', SPACE, [], { ...MADE, text: 'Does a space remember its notes?' }).id;
 
@@ -118,11 +117,7 @@ describe('ledger state (9.5.6)', () => {
     assert.match(refused([NOTE, asked.frame]), new RegExp(`^ledger state: "${asked.frame}" is no <id>=<state> pair`));
     assert.match(refused([NOTE, `${asked.frame}=decided`]), new RegExp(`^ledger state: ${asked.frame}'s state is exploring or converging, not "decided"`));
     assert.match(refused([NOTE, `${asked.frame}=pending`]), /not "pending" — a question is pending until it is taken up/);
-    for (const place of [`${UNIT}.discussion`, `${UNIT}.specification`]) {
-      assert.strictEqual(refused([place, `${asked.frame}=exploring`]), 'ledger state: a question\'s state is on a discussion topic\'s map — name the topic: fumi.discussion.<topic>', place);
-    }
     assert.match(refused([NOTE, `${asked.frame}=exploring`], {}), /^ledger state: no session to tag the lines with/);
-    assert.match(refused([NOTE, `${asked.frame}=exploring`, `${asked.frame}=converging`]), new RegExp(`^ledger state: ${asked.frame} is named twice`));
     assert.match(refused([NOTE, `${finding}=exploring`]), new RegExp(`^ledger state: ${finding}=exploring names ${finding}, a finding — it must name a question$`));
     assert.match(refused([NOTE, `${elsewhere}=exploring`]), new RegExp(`^ledger state: ${elsewhere}=exploring names ${elsewhere}, a question .* — before the spec a topic writes on its own entries alone`));
   });

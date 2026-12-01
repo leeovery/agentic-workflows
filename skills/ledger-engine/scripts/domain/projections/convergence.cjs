@@ -18,8 +18,7 @@
 // reveal saying why; and each open question by its short id, with what
 // the rule forecasts for it and its kind, the experiment it waits on, or
 // the one whose result is in. Where Claude would settle none,
-// `nothing_to_settle: true` with the counts and the forecast; where nothing
-// is open, `nothing_open: true`.
+// `nothing_to_settle: true` with the counts and the forecast.
 // ---------------------------------------------------------------------------
 
 const { dataSection } = require('./surfaces.cjs');
@@ -175,7 +174,4 @@ function nothingToSettleTalk(forecast, warnings) {
   ]);
 }
 
-/** In the offer's place, where nothing is open on the topic. */
-const NOTHING_OPEN_TALK = dataSection(['nothing_open: true']);
-
-module.exports = { offerTalk, nothingToSettleTalk, NOTHING_OPEN_TALK };
+module.exports = { offerTalk, nothingToSettleTalk };

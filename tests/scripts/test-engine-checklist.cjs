@@ -199,8 +199,8 @@ describe('the points of a unit\'s work, each its exact list (6.4.6–6.4.10, 6.S
         'conflicts-read claude open: the read for conflicting answers run within the topic',
         'findings-rerun claude open: each measured finding the topic\'s decisions rest on re-run',
         'mailbox-empty engine done: the topic\'s mailbox empty: every message taken in and answered',
-        'record-kept engine done: the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry',
-        'compliance claude open: what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written or committed by hand where a door does it',
+        'record-kept engine done: the record kept as the doors keep it: every file the topic\'s log links linked from an entry',
+        'compliance claude open: what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door does it',
         'product-lines-shown claude open: the product-record lines and any candidates written for the screen that shows the close',
       ],
       ready: [
@@ -249,8 +249,8 @@ describe('the points of a unit\'s work, each its exact list (6.4.6–6.4.10, 6.S
         { key: 'conflicts-read', text: 'the read for conflicting answers run within the topic', by: 'claude', state: 'open' },
         { key: 'findings-rerun', text: 'each measured finding the topic\'s decisions rest on re-run', by: 'claude', state: 'open' },
         { key: 'mailbox-empty', text: 'the topic\'s mailbox empty: every message taken in and answered', by: 'engine', state: 'done' },
-        { key: 'record-kept', text: 'the record kept as the doors keep it: no file outside the layout, nothing of the topic\'s left uncommitted, every file its log links linked from an entry', by: 'engine', state: 'done' },
-        { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written or committed by hand where a door does it', by: 'claude', state: 'open' },
+        { key: 'record-kept', text: 'the record kept as the doors keep it: every file the topic\'s log links linked from an entry', by: 'engine', state: 'done' },
+        { key: 'compliance', text: 'what the engine cannot see kept as the doors keep it: every call of the topic\'s raised, nothing written by hand where a door does it', by: 'claude', state: 'open' },
         { key: 'product-lines-shown', text: 'the product-record lines and any candidates written for the screen that shows the close', by: 'claude', state: 'open' },
       ],
       skips: [],
@@ -502,11 +502,11 @@ describe('the engine\'s own items, worked out at each call (6.4.3)', () => {
 describe('the close, refused while any item is open (6.4.4, 6.S26)', () => {
   eachOn(marked);
 
-  it('refuses decided\'s close while mail waits, naming it — a message written by hand, uncommitted, holding the record kept too — and closes once the mailbox is empty', () => {
+  it('refuses decided\'s close while mail waits, naming it, and closes once the mailbox is empty', () => {
     checklist(['done', 'decided', UNIT, 'cards', 'findings-rerun']);
     writeState(dir, mailFor('cards'), '# A message\n');
 
-    assert.strictEqual(refused(['close', 'decided', UNIT, 'cards']), 'checklist close: decided.cards has items open: mailbox-empty, record-kept');
+    assert.strictEqual(refused(['close', 'decided', UNIT, 'cards']), 'checklist close: decided.cards has items open: mailbox-empty');
     fs.rmSync(statePath(dir, mailFor('cards')));
     assert.strictEqual(checklist(['close', 'decided', UNIT, 'cards']).checklist, 'decided.cards');
   });

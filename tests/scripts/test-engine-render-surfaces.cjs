@@ -415,14 +415,12 @@ describe('experiment spawn gate — the conversation\'s pause for its laboratory
     assert.doesNotMatch(out.slice(out.indexOf('=== MENU')), /\bE1\b/);
   });
 
-  it('refuses a missing id, an unawaited id, an awaited one the series holds no record of, and a non-spawn address', () => {
-    holderWith('discussion', ['E1', 'E2']);
+  it('refuses a missing id, an unawaited id, and a non-spawn address', () => {
+    holderWith('discussion', ['E1']);
     assert.throws(() => renderSurface(dir, 'experiment-spawn-gate', { dotpath: 'lab.discussion.timing' }),
       /--id is required/);
     assert.throws(() => renderSurface(dir, 'experiment-spawn-gate', { dotpath: 'lab.discussion.timing', id: 'E9' }),
       /discussion "timing" holds no evidence wait on E9 — the gate follows the recorded spawn/);
-    assert.throws(() => renderSurface(dir, 'experiment-spawn-gate', { dotpath: 'lab.discussion.timing', id: 'E2' }),
-      /^Error: render experiment-spawn-gate: "timing"'s series holds no record of E2 — the gate follows the recorded spawn \(experiment create\)$/);
     assert.throws(() => renderSurface(dir, 'experiment-spawn-gate', { dotpath: 'lab.experiment.timing', id: 'E1' }),
       /address must be <work_unit>\.<discussion>\.<topic>/);
   });

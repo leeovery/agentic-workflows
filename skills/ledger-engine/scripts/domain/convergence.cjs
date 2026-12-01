@@ -26,8 +26,7 @@
 //   talk — DATA alone, for Claude to put in its own words, nothing drawn —
 //   the topic named by its key or the title a rename gave it, under
 //   discussion in a unit in progress, in the conversation Claude Code
-//   handed a session id; refused, writing nothing, with no session id, any
-//   flag, or no offer due. Where nothing is open its DATA says so. The
+//   handed a session id; refused, writing nothing, with no session id. The
 //   conversation keeps the offer said (`convergence-said.json` in its
 //   folder), the unit, the topic and when, for the person's answer to be
 //   recorded against. Its forecast is the ask rule's (ask-rule.cjs) on
@@ -63,7 +62,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { isObject, writeJsonAtomic } = require('../kernel/manifest-io.cjs');
+const { writeJsonAtomic } = require('../kernel/manifest-io.cjs');
 const { handedSession } = require('../kernel/process.cjs');
 const { stateRoot, statePath } = require('../kernel/state-root.cjs');
 const { messageOf } = require('../kernel/call.cjs');
@@ -71,7 +70,7 @@ const { idFrom, shortIds } = require('./ledger-ids.cjs');
 const { ID_FACTS, readFolded, mapOf } = require('./ledger-fold.cjs');
 const { liveness, manifestOf } = require('./ledger-units.cjs');
 const { holdingIn, takenInBy } = require('./experiment-question.cjs');
-const { itemOf, topicKey, topicTitle } = require('./derivations.cjs');
+const { itemOf, topicKey } = require('./derivations.cjs');
 const { unitInProgress } = require('./topic-standing.cjs');
 const { projectName } = require('./state-checks.cjs');
 const { readProjectEvents, record, projectId, modelOf } = require('./trust-log.cjs');
@@ -82,7 +81,7 @@ const { careEntries } = require('./person.cjs');
 const { labelsAtOnce, questionText, kindOf } = require('./labeller.cjs');
 const { rule } = require('./ask-rule.cjs');
 const { conversationDir } = require('./conversation.cjs');
-const { offerTalk, nothingToSettleTalk, NOTHING_OPEN_TALK } = require('./projections/convergence.cjs');
+const { offerTalk, nothingToSettleTalk } = require('./projections/convergence.cjs');
 
 /** @typedef {import('./event-fields.cjs').Kind} Kind */
 /** @typedef {import('./ledger-fold.cjs').IdFacts} IdFacts */
@@ -198,22 +197,15 @@ function topicStanding(cwd, unit, topic, warnings) {
 }
 
 /**
- * Whether the offer is due as the topic stands: its run come to the offer,
- * something open to settle, and no settling the person's yes started still
- * going on.
- * @param {Standing} standing
- */
-const dueIn = ({ run, open, settling }) => run >= CONVERGENCE_RUN && open.length > 0 && !settling;
-
-/**
- * The agreements in a row in the topic where the offer is due on it, else
- * null (the header's).
+ * The agreements in a row in the topic where the offer is due on it — its
+ * run come to the offer, something open to settle, and no settling the
+ * person's yes started still going on — else null (the header's).
  * @param {string} cwd @param {string} unit @param {string} topic
  * @returns {number|null}
  */
 function offerDue(cwd, unit, topic) {
-  const standing = topicStanding(cwd, unit, topic, []);
-  return dueIn(standing) ? standing.run : null;
+  const { run, open, settling } = topicStanding(cwd, unit, topic, []);
+  return run >= CONVERGENCE_RUN && open.length > 0 && !settling ? run : null;
 }
 
 /**
@@ -279,23 +271,16 @@ function sessionOf(said) {
 
 /**
  * `render convergence <wu>.<topic>` (the header's).
- * @param {string} cwd @param {string|undefined} dotpath @param {Record<string, string|undefined>} flags
+ * @param {string} cwd @param {string|undefined} dotpath
  * @returns {string}
  */
-function convergenceSurface(cwd, dotpath, flags) {
+function convergenceSurface(cwd, dotpath) {
   const said = 'render convergence';
-  const given = Object.keys(flags);
-  if (given.length > 0) throw new Error(`${said} takes the topic alone, no --${given[0]} — Usage: engine render convergence <work-unit>.<topic>`);
   const session = sessionOf(said);
   const { unit, topic, manifest } = topicOf(cwd, dotpath, said);
-  const title = topicTitle(manifest, topic);
   /** @type {string[]} */
   const warnings = [];
   const standing = topicStanding(cwd, unit, topic, warnings);
-  if (standing.open.length === 0) return NOTHING_OPEN_TALK;
-  if (!dueIn(standing)) {
-    throw new Error(`${said}: no offer is due on ${title} at ${standing.run} agreement${standing.run === 1 ? '' : 's'} in a row — the offer is said when the person's answer carries it`);
-  }
   const forecast = forecastOf(cwd, unit, topic, standing.open);
   if (!forecast.some(({ goes }) => goes === 'mine')) {
     restartRun(cwd, unit, topic, new Date().toISOString());
@@ -311,23 +296,14 @@ function convergenceSurface(cwd, dotpath, flags) {
 /**
  * The offer on `unit`'s `topic` the conversation `session` said in the
  * talk: when. Refuses, in the words of `said`, where it said none on that
- * topic, or keeps it in a shape this engine does not read.
+ * topic.
  * @param {string} said @param {string} session @param {string} unit @param {string} topic
  * @returns {string}
  */
 function saidOffer(said, session, unit, topic) {
   const file = saidFile(session);
-  if (!fs.existsSync(file)) throw new Error(`${said}: this conversation said no offer to settle the rest of ${topic} in the talk — render convergence ${unit}.${topic} says it, and nothing is written`);
-  let kept;
-  try {
-    kept = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch (err) {
-    throw new Error(`${said}: the offer this conversation said does not read (${file}): ${messageOf(err)} — say it again, render convergence ${unit}.${topic}, and nothing is written`);
-  }
-  if (!isObject(kept) || typeof kept.unit !== 'string' || typeof kept.topic !== 'string' || typeof kept.at !== 'string' || Number.isNaN(Date.parse(kept.at))) {
-    throw new Error(`${said}: the offer this conversation said is kept in no shape this engine reads (${file}) — say it again, render convergence ${unit}.${topic}, and nothing is written`);
-  }
-  if (kept.unit !== unit || kept.topic !== topic) {
+  const kept = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+  if (kept?.unit !== unit || kept?.topic !== topic) {
     throw new Error(`${said}: this conversation said no offer to settle the rest of ${topic} in the talk — render convergence ${unit}.${topic} says it, and nothing is written`);
   }
   return kept.at;

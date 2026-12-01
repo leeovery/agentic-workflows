@@ -406,22 +406,6 @@ function validateExperimentField(fieldSegments, value) {
   }
 }
 
-/**
- * An abandoned record holds when it was abandoned, as the experiment verbs
- * write it: a write that leaves the record `segments` address abandoned
- * with no `abandoned_at` stamps it now, and a delete of it is refused.
- * @param {any} manifest @param {string[]} segments
- */
-function keepAbandonedAt(manifest, segments) {
-  if (segments.length !== 7 || segments[0] !== 'phases' || segments[1] !== 'experiment' || segments[2] !== 'items' || segments[4] !== 'experiments') return;
-  const record = getByPath(manifest, segments.slice(0, 6));
-  if (!record || typeof record !== 'object' || record.status !== 'abandoned' || typeof record.abandoned_at === 'string') return;
-  if (segments[6] === 'abandoned_at') {
-    fail(`experiment ${segments[5]} in "${segments[3]}"'s series is abandoned, and an abandoned record holds when it was — its abandoned_at stays`);
-  }
-  record.abandoned_at = new Date().toISOString();
-}
-
 /** @param {*} value */
 function validateAwaitingExperiments(value) {
   if (!Array.isArray(value) || value.some((id) => typeof id !== 'string' || !EXPERIMENT_ID_PATTERN.test(id) || !isParentExperimentId(id))) {
@@ -927,10 +911,7 @@ function cmdSet(cwd, args) {
       assertExperimentTargets(manifest, write.segments, write.value);
       assertNotHeld(manifest, write.segments, workUnit);
     }
-    for (const write of planned) {
-      setByPath(manifest, write.segments, write.value);
-      keepAbandonedAt(manifest, write.segments);
-    }
+    for (const write of planned) setByPath(manifest, write.segments, write.value);
     save();
   });
 
@@ -1099,7 +1080,6 @@ function cmdDelete(cwd, args) {
     if (!deleteByPath(manifest, segments)) {
       fail(`Path "${segments.join('.')}" not found in "${workUnit}"`);
     }
-    keepAbandonedAt(manifest, segments);
     save();
   });
 
@@ -1190,14 +1170,9 @@ function cmdApply(cwd, args) {
     }
     for (const op of planned) {
       if (op.kind === 'set') {
-        for (const write of /** @type {{segments: string[], value: unknown}[]} */ (op.writes)) {
-          setByPath(manifest, write.segments, write.value);
-          keepAbandonedAt(manifest, write.segments);
-        }
+        for (const write of /** @type {{segments: string[], value: unknown}[]} */ (op.writes)) setByPath(manifest, write.segments, write.value);
       } else if (!deleteByPath(manifest, /** @type {string[]} */ (op.segments))) {
         fail(`apply: delete "${op.path}" ${op.field} — path not found in "${workUnit}" — nothing was applied`);
-      } else {
-        keepAbandonedAt(manifest, /** @type {string[]} */ (op.segments));
       }
     }
     save();

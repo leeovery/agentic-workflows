@@ -333,15 +333,7 @@
 //   point they named — so Claude's lean lands as its call, given
 //   `your-call`, and its raise event, marked `handed`, carries no weight, as
 //   a blind one's does: Claude's answer was never shown them
-//   (trust-evidence.cjs). Handed over with the rest, it is refused, nothing
-//   written, on a call the ask rule always puts to the person (`always`),
-//   read as it stands — whether its question is a point from before or a
-//   soft decision from the ledger, the experiment holding it, and the care
-//   entries now: such a call is
-//   theirs to see, whatever they handed over with the rest. Named, the
-//   person handed that one point over themselves, so it lands whatever
-//   always puts it to them. What the ledger's read said on the way comes
-//   back as warnings.
+//   (trust-evidence.cjs).
 // - The person's own words on Claude's call are read before anything lands
 //   (answer-reader.cjs): the separate call reads their text against
 //   Claude's rows for the one it picks, so the entry and the event agree on
@@ -523,8 +515,8 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
 /** Claude sent to find the answer out, nothing drawn. @typedef {{decision: 'check', reason: string, always: false, warnings: string[]}} Checking */
 /**
  * A raise that asks: asked, or asked blind, why, and whether the ask rule
- * always puts it to the person — so no answer the person handed over with
- * the rest of the topic, without seeing it, lands it (`--handed`).
+ * always puts it to the person, whatever they handed over with the rest of
+ * the topic.
  * @typedef {{decision: 'ask'|'blind', reason: string, always: boolean}} Asked
  */
 /**
@@ -533,7 +525,7 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
  * null, the park's short id, its commit, and the line Claude says — or found
  * parked already; and, where Claude's call went ahead while its blind
  * question waits (16.17.6), the call landed.
- * @typedef {Asked & {parked: string, task: string|null, id: string, committed: string|null, line: string, landed?: Landed, already?: true, note?: string, warnings?: string[]}} Parked
+ * @typedef {{decision: 'ask'|'blind', reason: string, parked: string, task: string|null, id: string, committed: string|null, line: string, landed?: Landed, already?: true, note?: string, warnings?: string[]}} Parked
  */
 /**
  * The person's answer as its entry and its event hold it: the entry's
@@ -569,9 +561,8 @@ const { assertRootCauseAt } = require('./investigation-log.cjs');
  * row's key it answers with — null for the person's own words — what its
  * raise event holds of it, null for a fact's, which logs none, and the
  * answer as they gave it; where its raise event names an entry other
- * than the line it lands, that entry (`kept`); and what a read on the way
- * said, its warnings.
- * @typedef {Landing & {answer: string|null, logged: Logged|null, yours: Yours, names?: string, warnings?: string[]}} Answering
+ * than the line it lands, that entry (`kept`).
+ * @typedef {Landing & {answer: string|null, logged: Logged|null, yours: Yours, names?: string}} Answering
  */
 /** How the person handed a call over: not at all, with the rest of the topic, or by naming this one point. @typedef {'none'|'rest'|'named'} Handover */
 
@@ -1630,17 +1621,17 @@ function parkedFact({ question, rows, lean, why, mechanism, product_wide: produc
  * A task parked: the park landed, and what it answers — asked, or asked
  * blind, the question's number, the task, the park's id and commit, and
  * the line Claude says, the question as it is worded now.
- * @param {string} cwd @param {import('./ledger-write.cjs').Raised} park @param {Asked} asked @param {string[]} warnings
+ * @param {string} cwd @param {import('./ledger-write.cjs').Raised} park @param {{decision: 'ask'|'blind', reason: string}} asked @param {string[]} warnings
  * @returns {Parked}
  */
-function parkLanded(cwd, park, { decision, reason, always }, warnings) {
+function parkLanded(cwd, park, { decision, reason }, warnings) {
   const task = /** @type {string|null} */ (park.linked.task);
   const aside = task === null ? [] : setAsideFor(cwd, park.place.unit, task);
   const { landed, line } = landRaised(cwd, park, warnings);
   if (task !== null) clearStop(sessionOf(SAID), park.place.unit, task);
   const { name, asks, tasks } = questions.parkedQuestion(cwd, park.place.unit, /** @type {string} */ (/** @type {Record<string, unknown>} */ (line).id), warnings);
   const { id, committed, ...rest } = landed;
-  return { decision, reason, always, parked: name, task, id, committed, line: parkedLine(task, name, asks, tasks, park.place.phase, aside), ...rest, ...(aside.length === 0 ? {} : { set_aside: aside }) };
+  return { decision, reason, parked: name, task, id, committed, line: parkedLine(task, name, asks, tasks, park.place.phase, aside), ...rest, ...(aside.length === 0 ? {} : { set_aside: aside }) };
 }
 
 /**
@@ -1679,11 +1670,11 @@ async function parkedRaise(cwd, raising, given, warnings) {
   if (waiting !== null) {
     const { name, id, tasks, asks } = waiting;
     const sealed = questions.sealedOf(waiting.line);
-    const asked = askedAs({ blind: sealed.blind, reason: sealed.why_asking }, alwaysAsked(cwd, place.unit, sealed, sealed.call.sort === null, raising.marks, raising.measured));
+    const asked = { decision: /** @type {'ask'|'blind'} */ (sealed.blind ? 'blind' : 'ask'), reason: sealed.why_asking };
     if (task === null || tasks.includes(task)) return { ...asked, parked: name, task, id, committed: null, line: parkedLine(task, name, asks, tasks, place.phase, []), already: true, ...(warnings.length > 0 ? { warnings } : {}) };
     return parkLanded(cwd, parking(place, target, sealed, { task }), asked, warnings);
   }
-  if (given.fact) return parkLanded(cwd, parking(place, target, { call: parkedFact(given.call), rows_judged: [], why_asking: ONLY_YOU_KNOW, asked_by: 'rule', label: null, model: null, blind: false, ...decidedFrom(raising) }, { task }), { decision: 'ask', reason: ONLY_YOU_KNOW, always: true }, warnings);
+  if (given.fact) return parkLanded(cwd, parking(place, target, { call: parkedFact(given.call), rows_judged: [], why_asking: ONLY_YOU_KNOW, asked_by: 'rule', label: null, model: null, blind: false, ...decidedFrom(raising) }, { task }), { decision: 'ask', reason: ONLY_YOU_KNOW }, warnings);
   const { call } = given;
   const { judged, label } = await judgedAndLabelled(call, { cwd, unit: place.unit, verb: 'raise', warnings });
   const { decision, reason, by } = decided(cwd, raising, call, label);
@@ -1695,7 +1686,7 @@ async function parkedRaise(cwd, raising, given, warnings) {
   if (blind && goesAhead(task, label)) return wentAhead(cwd, raising, sealed, warnings);
   /** @type {import('./ledger-write.cjs').Logs|null} */
   const logs = blind ? ({ id }) => drawEvent(/** @type {string} */ (id), label, raising.model) : null;
-  return parkLanded(cwd, parking(place, target, sealed, { task, logs }), { decision, reason, always: alwaysAsked(cwd, place.unit, sealed, false, raising.marks, raising.measured) }, warnings);
+  return parkLanded(cwd, parking(place, target, sealed, { task, logs }), { decision, reason }, warnings);
 }
 
 /**
@@ -1728,7 +1719,7 @@ function wentAhead(cwd, raising, sealed, warnings) {
   /** @type {Target} */
   const asked = { answers: null, relies_on: target.relies_on, replaces: { entry, reason: ASKED_BLIND, cause: null, keep: keepRow(leanRow(sealed.call).text, false) } };
   const logs = () => drawEvent(entry, sealed.label, sealed.model);
-  const parked = parkLanded(cwd, parking(place, asked, sealed, { task: null, wentAhead: task, logs }), askedAs({ blind: true, reason: sealed.why_asking }, false), warnings);
+  const parked = parkLanded(cwd, parking(place, asked, sealed, { task: null, wentAhead: task, logs }), { decision: 'blind', reason: sealed.why_asking }, warnings);
   return { ...parked, landed };
 }
 
@@ -2144,41 +2135,20 @@ function answeredWith(seal, given) {
  * `your-call` — and its raise event naming the lean, typed, marked a "don't
  * care", and `handed` where they handed it over — but on a blind question
  * drawn on Claude's call gone ahead, `asked-blind`, the call kept as it
- * stands, as a keep keeps it. A fact refuses it; handed over with the rest,
- * so does a call that always reaches the person (`checkHanded`).
- * @param {string} cwd @param {Seal} seal @param {Handover} handed
+ * stands, as a keep keeps it. A fact refuses it.
+ * @param {Seal} seal @param {Handover} handed
  * @returns {Answering}
  */
-function leftToTheBuilder(cwd, seal, handed) {
+function leftToTheBuilder(seal, handed) {
   if (seal.fact) throw new Error(`${ANSWER_SAID}: a fact is the person's to give — "don't care" leaves the call to me, and a fact's answer is never mine to land, my lean or none`);
-  const warnings = handed === 'rest' ? checkHanded(cwd, seal) : [];
   const { call, replaces } = seal;
   /** @type {Logged} */
   const logged = { answer: call.lean, via: 'typed', with_text: false, reading: null, dont_care: true, handed: handed !== 'none' };
   const yours = { text: leanRow(call, replaces).text, own: false };
-  const said = warnings.length > 0 ? { warnings } : {};
-  if (replaces?.reason === ASKED_BLIND) return { ...kept(seal, replaces, keptMove(ASKED_BLIND), LEFT_TO_THE_BUILDER, logged, yours), ...said };
-  if (call.lean === KEEP) return { ...kept(seal, /** @type {Replacing} */ (replaces), 'none', LEFT_TO_THE_BUILDER, logged, yours), ...said };
+  if (replaces?.reason === ASKED_BLIND) return kept(seal, replaces, keptMove(ASKED_BLIND), LEFT_TO_THE_BUILDER, logged, yours);
+  if (call.lean === KEEP) return kept(seal, /** @type {Replacing} */ (replaces), 'none', LEFT_TO_THE_BUILDER, logged, yours);
   const { lands, linked, content, checkRead } = landsAs(seal, AT_THE_ANSWER, null);
-  return { lands, linked, checkRead, content: { ...claudesAnswer(call, content), given: handed === 'none' ? 'dont-care' : 'your-call' }, answer: call.lean, logged, yours, ...said };
-}
-
-/**
- * Refuses a "don't care" handed over with the rest of the topic on a call
- * the ask rule always puts to the person (`alwaysWhy`), what its question
- * is marked in the ledger and the experiment holding it read as they stand:
- * such a call is theirs to see, whatever they handed Claude. Answers what
- * the ledger's reads said.
- * @param {string} cwd @param {CallSeal} seal
- * @returns {string[]}
- */
-function checkHanded(cwd, seal) {
-  /** @type {string[]} */
-  const warnings = [];
-  const marks = marksIn({ facts: foldLedger(stateRoot(cwd), ID_FACTS, warnings) }, subjectOf(seal));
-  const why = alwaysWhy(cwd, seal.place.unit, seal, marks, measuredOn(cwd, seal.place, subjectOf(seal), warnings));
-  if (why !== null) throw carrying(new Error(`${ANSWER_SAID}: ${HANDED} lands my answer on a call the person never saw, and this one always comes to them — ${why} Put it to them, or, where they named this point and handed it over, ${HANDED} ${NAMED}.`), warnings);
-  return warnings;
+  return { lands, linked, checkRead, content: { ...claudesAnswer(call, content), given: handed === 'none' ? 'dont-care' : 'your-call' }, answer: call.lean, logged, yours };
 }
 
 /**
@@ -2274,8 +2244,9 @@ function turnNow(cwd, unit) {
  * @param {string} cwd @param {string} session @param {Seal} seal @param {Answering} answering
  * @returns {Landed & {raise: string, already?: true, answer?: string|null, receipt?: string}}
  */
-function recordAnswer(cwd, session, seal, { lands, linked, content, checkRead, answer, logged, names, warnings: said = [] }) {
-  const warnings = [...said];
+function recordAnswer(cwd, session, seal, { lands, linked, content, checkRead, answer, logged, names }) {
+  /** @type {string[]} */
+  const warnings = [];
   const { parks } = seal;
   const wentAhead = parks?.went_ahead ?? null;
   /** @type {string[]} */
@@ -2398,7 +2369,7 @@ function didntFollow(cwd, session, seal) {
  * @returns {Answering}
  */
 function answering(cwd, session, seal, form, key, stdin, handed) {
-  if (form === 'dont-care') return leftToTheBuilder(cwd, seal, handed);
+  if (form === 'dont-care') return leftToTheBuilder(seal, handed);
   if (seal.fact) return factAnswered(seal, form, key, stdin());
   const keeps = keepingRow(seal);
   if (form === 'own') {

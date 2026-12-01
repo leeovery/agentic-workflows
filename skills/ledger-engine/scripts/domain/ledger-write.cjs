@@ -1689,7 +1689,6 @@ function keepAhead(cwd, { logs, label, at }, fields, id) {
  * @returns {{ids: string[]} & Omit<Landed, 'id'>}
  */
 function askedMany(cwd, args, points, warnings) {
-  if (points.length === 0) throw new Error('ledger ask: the points come on stdin as a JSON array, one point at least');
   const requests = points.map((point) => requestOf(cwd, 'ask', args, () => JSON.stringify(point), warnings));
   const { ids, outcome } = withStateLock(requests[0].at.root, () => landAll(cwd, requests, warnings));
   refreshLedgerCopies(cwd, warnings);
@@ -1709,7 +1708,6 @@ function askedMany(cwd, args, points, warnings) {
 function decidedMany(cwd, args, decisions, warnings) {
   const said = 'ledger decide';
   const carries = `each carries its own links as its fields (${linkFields(WRITES.decide)})`;
-  if (decisions.length === 0) throw new Error(`${said}: the decisions come on stdin as a JSON array, one decision at least`);
   if (args.length !== 1 || args[0].startsWith('--')) throw new Error(`${said}: with several decisions on stdin, ${carries}, and the command names the place alone — Usage: engine ${verbUsage('decide')}   ${contentUsage('decide')}`);
   const requests = decisions.map((decision, i) => {
     if (!isObject(decision)) throw new Error(`${said}: decision ${i + 1} is no JSON object — each decision on stdin is one, and ${carries}`);

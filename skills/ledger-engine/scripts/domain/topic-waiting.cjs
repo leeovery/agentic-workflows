@@ -24,7 +24,7 @@
 const { stateRoot, statePath } = require('../kernel/state-root.cjs');
 const { carrying } = require('./ledger.cjs');
 const { mailboxOf } = require('./mail.cjs');
-const { manifestOf, hasTopic } = require('./ledger-units.cjs');
+const { manifestOf } = require('./ledger-units.cjs');
 const { readShown } = require('./ledger-read.cjs');
 const { answerAffected } = require('./ledger-affected.cjs');
 const { answerSince } = require('./ledger-since.cjs');
@@ -33,8 +33,7 @@ const { reportsToTakeIn } = require('./experiment-question.cjs');
 const WAITING_USAGE = 'topic waiting <work-unit> <topic>';
 
 /**
- * `topic waiting`: what waits on `topic` of `unit` (the header's), refused
- * where the unit holds no such topic.
+ * `topic waiting`: what waits on `topic` of `unit` (the header's).
  * @param {string} cwd @param {string} unit @param {string} topic
  * @returns {Record<string, unknown>}
  */
@@ -45,7 +44,6 @@ function topicWaiting(cwd, unit, topic) {
     const { files } = mailboxOf(cwd, unit, topic);
     const root = stateRoot(cwd);
     const manifest = /** @type {Record<string, any>} */ (manifestOf(root, unit));
-    if (!hasTopic(manifest, topic)) throw new Error(`topic waiting: ${unit} has no topic "${topic}"`);
     const experiments = reportsToTakeIn(cwd, unit, topic, manifest, warnings)
       .map(({ id, title, status, report }) => ({ id, title, status, report: report === null ? null : statePath(cwd, report) }));
     const place = { unit, topic };
