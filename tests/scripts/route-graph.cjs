@@ -8,18 +8,21 @@
 // its edges: `→ Proceed to`, `→ On return, proceed to` and `→ Return to`
 // within a file, the route to a step of the skill, a load into a file or into
 // one of its sections, and `→ Return to caller for **X**` into every file
-// that loads this one. A stop, a handoff's fence and an invoke end a path.
+// that loads this one. A stop, a handoff's fence, an invoke and the line
+// handing the work to an engine call's `next` (``Its `next` takes the work
+// on.``) end a path.
 //
 // From the one parse come two lint checks, each a pure function
 // `(files) => violations[]` the conventions lint registers:
 // - `checkEndings` (lint check 20): every branch, in any file; every step
 //   but the last, which is terminal; and every section of a reference that
 //   must end — a lettered one, a named one a route or a load enters alone,
-//   and the file's last — ends on a route, a stop, a handoff or an invoke. A
-//   load never ends one: the reference returns to the line after it, and
-//   silence there reads as the end of the step, the next heading as what
-//   comes next. A request under `## At Any Point` is held to none: once it
-//   is taken, the work carries on where it was.
+//   and the file's last — ends on a route, a stop, a handoff, an invoke or
+//   its `next` taking the work on. A load never ends one: the reference
+//   returns to the line after it, and silence there reads as the end of the
+//   step, the next heading as what comes next. A request under `## At Any
+//   Point` is held to none: once it is taken, the work carries on where it
+//   was.
 // - `checkRouteGraph` (lint check 46): every section is reached, by a route,
 //   a load, or as a place the work starts (a skill's first step, its frame
 //   and requests, a section of a skill with no steps, a reference the engine
@@ -90,10 +93,13 @@ const H4_BRANCH = /^If\s+\S|^Otherwise$/;
 // `**If {condition}** ({gloss}):`, which check 43 refuses.
 const BOLD_BRANCH = /^\*\*(If\s.+|Otherwise)(?::\*\*|\*\*:|\*\* \([^)]*\):)$/;
 const GLOSSED_BRANCH = /^\*\*(?:If\s.+|Otherwise)\*\* \([^)]*\):$/;
-const ROUTE_LINE = /^(?:[-*]\s+|\d+\.\s+)?→ (?:Proceed to|On return, proceed to|Return to)\b/;
+const ROUTE_LINE = /^(?:[-*]\s+|\d+\.\s+)?→ (?:Proceed to|On return, proceed to|Return to|On return, return to)\b/;
 const TERMINAL_STOP = /\*\*STOP\.\*\* Do not proceed — terminal condition\.$/;
 const WAIT_STOP = /\*\*STOP\.\*\* Wait for the person's answer\.$/;
 const INVOKE = /\bInvoke `\/[^`]+`/;
+// Where an engine call's `next` carries the work on — a handoff, an invoke
+// or the conversation going on — the path ends handing it over, in one form.
+const NEXT_ENDING = /^Its `next` takes the work on\.$/;
 const LOAD_LINE = /\b[Ll]oad \*\*\[/;
 const LOAD = /\b[Ll]oad \*\*\[[^\]]+\]\(([^)]+)\)\*\*(?:\s+from\s+\*\*([^*]+)\*\*)?/g;
 const LETTERED = /^[A-Z]\.\s/;
@@ -132,7 +138,8 @@ function lastContentLine(lines, from, to) {
 
 /**
  * How line i ends what holds it: on a route, a stop of either form, a
- * handoff's fence closing there, an invoke, a load, or none of them.
+ * handoff's fence closing there, an invoke, an engine call's `next` taking
+ * the work on, a load, or none of them.
  * @param {string[]} lines @param {ReturnType<typeof parseFences>['blocks']} blocks @param {number} i
  * @returns {Ending}
  */
@@ -144,6 +151,7 @@ function endingAt(lines, blocks, i) {
   if (TERMINAL_STOP.test(t)) return 'terminal';
   if (WAIT_STOP.test(t)) return 'wait';
   if (INVOKE.test(t)) return 'invoke';
+  if (NEXT_ENDING.test(t)) return 'next';
   if (LOAD_LINE.test(t)) return 'load';
   return 'none';
 }
@@ -175,7 +183,7 @@ function holdsAnEnd(lines, inFence, blocks, from, to) {
 
 /**
  * @typedef {{title: string, i: number, from: number, end: number, kind: 'prelude'|'step'|'request'|'frame'|'field'|'lettered'|'named'}} Section
- * @typedef {'route'|'terminal'|'wait'|'handoff'|'invoke'|'load'|'none'} Ending
+ * @typedef {'route'|'terminal'|'wait'|'handoff'|'invoke'|'next'|'load'|'none'} Ending
  * @typedef {{i: number, from: number, end: number, level: number, boldFollows: boolean}} Branch
  * @typedef {{file: string, lines: string[], inFence: boolean[], blocks: ReturnType<typeof parseFences>['blocks'], skill: boolean, ordered: boolean, sections: Section[], branches: Branch[], engineNamed: boolean}} Doc
  */
@@ -269,9 +277,9 @@ function sectionNamed(doc, target) {
 const node = (doc, section) => ({ doc, section });
 const keyOf = (/** @type {Node} */ n) => `${n.doc.file}#${n.section.i}`;
 
-const ROUTE = /→ (?:Proceed to|On return, proceed to|Return to) \*\*([^*]+)\*\*(?: for \*\*([^*]+)\*\*)?/;
-const CALLER_FOR = /→ Return to caller for \*\*([^*]+)\*\*/;
-const ENDS = new Set(['route', 'terminal', 'wait', 'handoff', 'invoke']);
+const ROUTE = /→ (?:Proceed to|On return, proceed to|Return to|On return, return to) \*\*([^*]+)\*\*(?: for \*\*([^*]+)\*\*)?/;
+const CALLER_FOR = /→ (?:Return to|On return, return to) caller for \*\*([^*]+)\*\*/;
+const ENDS = new Set(['route', 'terminal', 'wait', 'handoff', 'invoke', 'next']);
 
 /** Where the work starts in a doc: a skill's first step, its requests and frame, every section of a skill with no steps, a reference the engine names. @param {Doc} doc @returns {Node[]} */
 function startsIn(doc) {
@@ -391,8 +399,8 @@ function reached(graph) {
 /** @param {string} what @param {'load'|'none'|string} kind */
 function endingFault(what, kind) {
   return kind === 'load'
-    ? `a ${what} that ends on a load — follow the load with its route, \`→ On return, proceed to …\`, a stop, a handoff or an invoke: the reference returns to the line after its load`
-    : `a ${what} that ends on no route — end it on \`→ Proceed to\` or \`→ Return to\`, a stop, a handoff or an invoke`;
+    ? `a ${what} that ends on a load — follow the load with its route, \`→ On return, proceed to …\`, a stop, a handoff, an invoke or its \`next\` taking the work on: the reference returns to the line after its load`
+    : `a ${what} that ends on no route — end it on \`→ Proceed to\` or \`→ Return to\`, a stop, a handoff, an invoke or its \`next\` taking the work on`;
 }
 
 /**

@@ -16,4 +16,4 @@ Load **[importing-shared-files.md](../../ledger-shared/references/importing-shar
 
 Link each path it landed from the entry it informs: load **[spikes-and-assets.md](spikes-and-assets.md)** from **Linking**, and follow its instructions as written.
 
-→ Return to caller.
+→ On return, return to caller.

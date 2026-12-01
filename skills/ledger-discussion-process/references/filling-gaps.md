@@ -32,7 +32,7 @@ Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** w
 
 What checking showed is recorded as a finding, and the question closes by it: merged into the decision that states it, or decided as yours relying on the finding. To record them: load **[recording.md](recording.md)** and follow its instructions as written.
 
-→ Return to caller.
+→ On return, return to caller.
 
 #### If `result` is `landed`
 

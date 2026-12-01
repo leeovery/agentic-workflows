@@ -22,7 +22,7 @@ It is your call: raise the replacement with what the code does, `{task}` the one
 
 Load **[raising-a-call.md](raising-a-call.md)** with place = `{place}`, flags = `--replaces {decision} --reason new-fact --cause {finding} [--parks {task}]`, put = `{put}`, and follow its instructions as written.
 
-→ Return to caller.
+→ On return, return to caller.
 
 #### Otherwise
 

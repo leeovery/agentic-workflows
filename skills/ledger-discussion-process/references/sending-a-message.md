@@ -32,7 +32,7 @@ Say so, and offer to add it to the epic's map as a topic of its own, with its br
 
 Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
 
-→ Return to caller.
+→ On return, return to caller.
 
 **Otherwise:**
 
@@ -56,7 +56,7 @@ Load **[pivot-to-epic.md](../../ledger-shared/references/pivot-to-epic.md)** wit
 
 Load **[backlogging.md](backlogging.md)** and follow its instructions as written.
 
-→ Return to caller.
+→ On return, return to caller.
 
 **Otherwise:**
 

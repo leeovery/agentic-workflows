@@ -21,7 +21,8 @@ shipped silently non-compliant work.
 
 **Rule by rule, never from memory.** Run the conventions lint first
 (`node --test tests/scripts/test-conventions-lint.cjs
-tests/scripts/test-route-graph.cjs`) and take its failures as found. Then
+tests/scripts/test-route-graph.cjs tests/scripts/test-load-checks.cjs
+tests/scripts/test-raise-checks.cjs`) and take its failures as found. Then
 walk CONVENTIONS.md section by section, and hold every file in scope to
 each rule in turn, quoting the rule beside the breach. The lint decides the
 mechanical half of a rule; the read is for the half it cannot decide —
@@ -31,9 +32,11 @@ right kind, whether a load is at its moment.
 The rules the read checks, each against its section of CONVENTIONS.md:
 
 - **The backbone** — SKILL.md opens on its purpose: what the phase is for
-  and where it sits. Then its steps, each the load of its reference and
-  its route, separated by `---`, numbered from 1, each completing before
-  the next begins; and the requests at any point. What stays inline and
+  and where it sits; then its lane, `**Stay in your lane.**`, what the
+  phase settles and what it leaves to the phases after it. Then its steps,
+  each the load of its reference and its route, separated by `---`,
+  numbered from 1, each completing before the next begins; and the
+  requests at any point. What stays inline and
   what is extracted follows the two lists under The Skeleton: a user
   interaction sequence, a tool's use or routing with significant
   conditional content left in SKILL.md is a finding.
@@ -41,14 +44,18 @@ The rules the read checks, each against its section of CONVENTIONS.md:
   content); `→` before a load inside a reference (there it routes); a load
   at a moment opens on the moment and a colon; one load names one file;
   the link bold and resolving.
-- **"On return" beneath a load.** A step's load is followed by
-  `→ On return, proceed to **Step N**.`, never a bare `→ Proceed to`,
-  which reads as the next action and lets Claude move on before the
-  reference has run. A route below a stop or a bold conditional is keyed
-  to the answer or the branch, and stays bare.
-- **A load never ends a branch, a step or a section.** What follows a load
-  is its route, a stop, a handoff or an invoke. A branch whose last line is
-  a load falls through into the next heading when the reference returns.
+- **"On return" beneath a load.** A route directly beneath a load opens on
+  `On return,` — `→ On return, proceed to **…**.`, to any heading of the
+  file, forward or back, or `→ On return, return to caller.` — never a
+  bare route, which reads as the next action and lets Claude move on
+  before the reference has run. A route below a stop or a bold
+  conditional is keyed to the answer or the branch, and stays bare.
+- **A load is never the last line of a branch, a step or a section.** More
+  work may follow it, as a caller's branches follow a function's load to
+  act on what it left; the last line is a route, a stop, a handoff, an
+  invoke or ``Its `next` takes the work on.``. A branch whose last line
+  is a load falls through into the next heading when the reference
+  returns.
 - **Parameters.** A reference that takes values names them below its
   purpose line (`It takes, from its caller's load:`), and what it leaves
   (`After return, the caller reads:`), each with what it holds. Every load
@@ -68,8 +75,10 @@ The rules the read checks, each against its section of CONVENTIONS.md:
 - **Stops.** `**STOP.** Wait for the person's answer.` only where a
   skill's own step ends the turn on a question that is not a gate;
   `**STOP.** Do not proceed — terminal condition.` only where the work ends
-  with no handoff. A stop invented where the work should carry on, or a
-  gate's stop written in prose, is a finding. **A stop's answers sit
+  with no handoff; where an engine call's `next` takes the work on, the
+  path ends on ``Its `next` takes the work on.``, never a stop or a route.
+  A stop invented where the work should carry on, or a gate's stop written
+  in prose, is a finding. **A stop's answers sit
   beneath it**: where the reply decides the way on, the branch for each
   answer is directly below the stop, in the same file, each on its route.
 - **Routes.** Two verbs, `→ Proceed to` and `→ Return to`, no others and
@@ -134,10 +143,10 @@ The rules the read checks, each against its section of CONVENTIONS.md:
 - **The framework load** — `## Instructions` holds the framework's load
   and nothing else, only in a skill a conversation opens on;
   `raising-a-call.md` loaded as a function at each point a call comes
-  up, with that point's place, flags and `put`, its caller branching on
-  the `result` it leaves where it acts on it; no raw `raise` beside it,
-  and no load of it in a skill that never raises; no framework rule
-  restated in a skill.
+  up, with its parameters at that point, its caller branching on what it
+  leaves where it acts on it; no raw `raise` beside it or anywhere in a
+  skill's prose but the build's queue verbs, and no load of it in a skill
+  that never raises; no framework rule restated in a skill.
 - **Presentation register** — the line between what Claude says to the
   person and what it writes into the record: the conversation in Claude's
   own words, a record's content in the shape its place keeps.

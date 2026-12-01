@@ -121,4 +121,4 @@ The person says a question was of another kind, or a verdict they gave was wrong
 
 At a question about how Ledger works — the system, the words it uses, what a screen is saying: load **[answering-how-it-works.md](answering-how-it-works.md)** and follow its instructions as written.
 
-→ Return to caller.
+→ On return, return to caller.

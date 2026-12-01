@@ -48,7 +48,7 @@ test('check 7b (load lines) — catches a load carried mid-sentence, in either c
   });
 });
 
-test('check 11 (the route beneath a load) — catches a bare proceed directly beneath a load, a load at its moment and a list of loads among them; permits the On return form, a route below a stop, a bold conditional or further work, and fenced content', () => {
+test('check 11 (the route beneath a load) — catches a bare proceed or return directly beneath a load, to the caller, a section or the skill, a load at its moment and a list of loads among them; permits each On return form, a route below a stop, a bold conditional or further work, and fenced content', () => {
   withTemp((dir) => {
     const load = 'Load **[a.md](references/a.md)** and follow its instructions as written.';
     const file = write(dir, 'skills/ledger-x/SKILL.md', [
@@ -59,11 +59,14 @@ test('check 11 (the route beneath a load) — catches a bare proceed directly be
       '## Step 5: E', '', load, '', '**If ready:**', '', '→ Proceed to **Step 6**.', '',
       '## Step 6: F', '', load, '', 'Then say what landed.', '', '→ Proceed to **Step 7**.', '',
       '```markdown', load, '', '→ Proceed to **Step 2**.', '```', '',
-      '## Step 7: G', '',
+      '## Step 7: G', '', load, '', '→ Return to caller.', '',
+      '## Step 8: H', '', load, '', '→ Return to **Step 7**.', '',
+      '## Step 9: I', '', load, '', '→ Return to **[the skill](../SKILL.md)** for **Step 2**.', '',
+      '## Step 10: J', '', load, '', '→ On return, return to caller.', '',
     ].join('\n'));
     const v = checkLoadFooters([file]);
-    assert.deepStrictEqual(v.map((x) => x.line), [5, 17], `each bare route beneath a load is caught at its line, got ${report(v)}`);
-    assert.match(v[0].message, /^a bare `→ Proceed to` beneath a load/);
+    assert.deepStrictEqual(v.map((x) => x.line), [5, 17, 53, 59, 65], `each bare route beneath a load is caught at its line, got ${report(v)}`);
+    assert.match(v[0].message, /^a bare route beneath a load — it opens on `On return,`/);
   });
 });
 

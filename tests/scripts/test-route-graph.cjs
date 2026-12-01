@@ -42,28 +42,32 @@ test('fence parsing — a numbered list item may open a fence, and a longer fenc
   assert.deepStrictEqual(parseFences(['````markdown', '```', '````', 'after']).inFence, [false, true, false, false]);
 });
 
-test('check 20 (branches) — catches an H4 or bold branch ending on no route, on a load, or with content after its route; permits each route form, either stop, a handoff, an invoke, an H4 whose last bold branch routes, the glossed bold form, an H4 ending in its last bold branch reported at that branch alone, and leaves a nested bold branch to check 44', () => {
+test('check 20 (branches) — catches an H4 or bold branch ending on no route, on a load, or with content after its route, a `next` line worded otherwise among them; permits each route form, either stop, a handoff, an invoke, its `next` taking the work on, an H4 whose last bold branch routes, the glossed bold form, an H4 ending in its last bold branch reported at that branch alone, and leaves a nested bold branch to check 44', () => {
   withTemp((dir) => {
     const file = write(dir, 'agents/work.md', [
       '# Work', '', '## A. First', '',
       '#### If it proceeds', '', '→ Proceed to **B. Second**.', '',
       '#### If it returns on its load', '', 'Load **[other.md](other.md)** and follow its instructions as written.', '', '→ On return, proceed to **B. Second**.', '',
+      '#### If it returns to the caller on its load', '', 'Load **[other.md](other.md)** and follow its instructions as written.', '', '→ On return, return to caller.', '',
       '#### If it ends', '', '**STOP.** Do not proceed — terminal condition.', '',
       '#### If it waits', '', "**STOP.** Wait for the person's answer.", '',
       '#### If it hands off', '', '```bash', 'node .claude/skills/ledger-engine/scripts/engine.cjs handoff /ledger-continue-epic {work_unit}', '```', '',
       '#### If it invokes', '', 'Invoke `/ledger-x {work_unit}`.', '',
+      '#### If its next carries it on', '', 'Its `next` takes the work on.', '',
       '#### If it branches in bold', '', '**If `roadmap`:**', '', '→ Proceed to **B. Second**.', '', '**If work_type is set** (feature or epic):', '', '→ Proceed to **B. Second**.', '', '---', '',
       '## B. Second', '',
       '#### If it trails off', '', 'Says what to do.', '',
       '#### If more follows its route', '', '→ Return to caller.', '', 'Then more.', '',
       '#### If its bold branch trails off', '', '**If `inbox`:**', '', 'Says what to do.', '',
       '#### If it ends on a load', '', '→ Load **[other.md](other.md)** with names = `{name}`.', '',
+      '#### If its next is worded otherwise', '', 'The gate\'s `next` carries the work on.', '',
       '#### Otherwise', '', '**If the outer holds:**', '', 'Shared.', '', '**If the inner holds:**', '', '→ Return to caller.', '',
     ]);
     const v = checkEndings([file]);
-    assert.deepStrictEqual(at(v), ['work.md:47', 'work.md:51', 'work.md:59', 'work.md:63'], `each branch ending on no route is caught at its conditional, an H4 ending in its bold branch at the bold branch alone, got ${at(v).join(', ')}`);
-    assert.match(said(v, 'work.md:47'), /^a branch that ends on no route/);
-    assert.match(said(v, 'work.md:63'), /^a branch that ends on a load/);
+    assert.deepStrictEqual(at(v), ['work.md:57', 'work.md:61', 'work.md:69', 'work.md:73', 'work.md:77'], `each branch ending on no route is caught at its conditional, an H4 ending in its bold branch at the bold branch alone, got ${at(v).join(', ')}`);
+    assert.match(said(v, 'work.md:57'), /^a branch that ends on no route/);
+    assert.match(said(v, 'work.md:73'), /^a branch that ends on a load/);
+    assert.match(said(v, 'work.md:77'), /^a branch that ends on no route .* or its `next` taking the work on$/);
   });
 });
 

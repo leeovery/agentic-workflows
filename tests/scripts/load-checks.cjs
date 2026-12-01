@@ -9,9 +9,9 @@
 //   return;
 // - `checkInertLoadChrome` (lint check 12): a marker is earned, never on a
 //   step that only loads a reference showing the person nothing.
-// It also holds the two patterns the lint's other checks share with them: a
-// load's target (`LOAD_TARGET`) and a skill's step heading (`STEP_HEADING`).
-// Its suite is test-load-checks.cjs.
+// It also holds what the lint's other checks share with them: a load's
+// target (`LOAD_TARGET`), each load a file makes (`loadsOf`) and a skill's
+// step heading (`STEP_HEADING`). Its suite is test-load-checks.cjs.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,6 +19,13 @@ const { readLines, parseFences, lastContentLine } = require('./route-graph.cjs')
 
 const LOAD_TARGET = /[Ll]oad \*\*\[[^\]]+\]\(([^)]+)\)\*\*/g;
 const STEP_HEADING = /^##\s+Step\s+(\S+?):?\s/;
+
+/** Each file a load outside a fence names, resolved, with its line, one-based. @param {string} file */
+function loadsOf(file) {
+  const lines = readLines(file);
+  const { inFence } = parseFences(lines);
+  return lines.flatMap((line, i) => (inFence[i] ? [] : [...line.matchAll(LOAD_TARGET)].map(([, target]) => ({ target: path.resolve(path.dirname(file), target), line: i + 1 }))));
+}
 
 // ---------------------------------------------------------------------------
 // Check 7b — a load is its own line (CONVENTIONS: References, loaded by one
@@ -48,16 +55,16 @@ function checkLoadLines(files) {
 
 // ---------------------------------------------------------------------------
 // Check 11 — the route beneath a load states its return (CONVENTIONS' The
-// Skeleton and Routes). A bare `→ Proceed to **…**` directly beneath a load
-// — nothing but blank lines between them — takes the form `→ On return,
-// proceed to **…**`: the bare form reads as the next action, and Claude moves
-// on before the reference has run. A route below a stop or a bold
-// conditional is keyed to the person's answer or its branch, and stands
-// bare. Fenced content is out of scope.
+// Skeleton and Routes). Any route directly beneath a load — nothing but blank
+// lines between them — opens on `On return,`: `→ On return, proceed to
+// **…**` or `→ On return, return to caller.`. A bare route reads as the next
+// action, and Claude moves on before the reference has run. A route below a
+// stop or a bold conditional is keyed to the person's answer or its branch,
+// and stands bare. Fenced content is out of scope.
 // ---------------------------------------------------------------------------
 
 const LOAD_DIRECTIVE = /\b[Ll]oad \*\*\[/;
-const BARE_PROCEED = /^(?:[-*]\s+|\d+\.\s+)?→ Proceed to \*\*/;
+const BARE_ROUTE = /^(?:[-*]\s+|\d+\.\s+)?→ (?:Proceed|Return) to\b/;
 
 function checkLoadFooters(files) {
   const out = [];
@@ -65,10 +72,10 @@ function checkLoadFooters(files) {
     const lines = readLines(file);
     const { inFence } = parseFences(lines);
     lines.forEach((line, i) => {
-      if (inFence[i] || !BARE_PROCEED.test(line.trim())) return;
+      if (inFence[i] || !BARE_ROUTE.test(line.trim())) return;
       const above = lastContentLine(lines, 0, i);
       if (above !== -1 && !inFence[above] && LOAD_DIRECTIVE.test(lines[above])) {
-        out.push({ file, line: i + 1, message: 'a bare `→ Proceed to` beneath a load — it is `→ On return, proceed to`, so the reference runs before the route is taken' });
+        out.push({ file, line: i + 1, message: 'a bare route beneath a load — it opens on `On return,` (`→ On return, proceed to …`, `→ On return, return to caller.`), so the reference runs before the route is taken' });
       }
     });
   }
@@ -124,6 +131,7 @@ function checkInertLoadChrome(files) {
 module.exports = {
   LOAD_TARGET,
   STEP_HEADING,
+  loadsOf,
   checkLoadLines,
   checkLoadFooters,
   checkInertLoadChrome,

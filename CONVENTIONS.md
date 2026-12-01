@@ -48,7 +48,7 @@ A phase skill says how its session goes first: what the phase is for, how Claude
 - **Its done-condition** — what is true when the phase can be left, stated as what the engine holds.
 - **What it leaves in the record** — the content it writes, in the places the layout keeps for it.
 - **Its tools** — what it holds for Claude to reach for, such as research or a background agent, each given with the moment that calls for it, in the step where that moment comes, and a line saying what it is for.
-- **The verbs it names** — one line for each door that keeps the record or moves state, at the point it is used, saying what it is for. A door line is complete: the call's form, its stdin payload, its quoting, and any field of its answer the skill must use or say. The rest of each verb's contract is in `docs/engine/commands.md`, which no skill loads. A refusal is the framework's to take; a door line adds to it only where the way on is not the one the refusal names. A raise has no door line: it is `raising-a-call.md` loaded at the point of raising, with that point's place, flags and how the call is put, and the caller branches on the `result` it leaves where it acts on it (The Framework Load). The call's payload, how it is put to the person, what the raise answers and how the person's answer is recorded are that file's alone.
+- **The verbs it names** — one line for each door that keeps the record or moves state, at the point it is used, saying what it is for. A door line is complete: the call's form, its stdin payload, its quoting, and any field of its answer the skill must use or say. The rest of each verb's contract is in `docs/engine/commands.md`, which no skill loads. A refusal is the framework's to take; a door line adds to it only where the way on is not the one the refusal names. A raise has no door line: it is `raising-a-call.md` loaded at the point of raising, with its parameters at that point, and the caller branches on what it leaves where it acts on it (The Framework Load). The call's payload, how it is put to the person, what the raise answers and how the person's answer is recorded are that file's alone.
 - **Its checklists** — each closing point it works towards, by name, where it has any: discussion's decided, at a topic's close; specification's ready to build; the build's phase start and phase close, for each phase of its cut; and the review phase's finish. Discovery, experiment and investigation have none. A feature's discussion closes into its spec with no gate, and specification works decided and ready to build together, on one screen; a quick-fix's finish runs at the close of its own session, and it reaches the review phase only when the person asks.
 - **Its hard edges** — what the engine can't enforce, a line each, where it has any.
 
@@ -240,6 +240,8 @@ Nothing hands off inside a build, a quick-fix or a topic. An experiment's spawn 
 
 **The stop markers.** Where a skill's own step ends the turn on a question that is not a gate, the step ends on one line, `**STOP.** Wait for the person's answer.` It is rare, and the only stop on a question a skill writes: a gate's stop is the engine's. A handoff or an invoke ends the work here by itself and takes no marker. Where a path meets a terminal condition with no handoff, the skill's work ending there, it ends on `**STOP.** Do not proceed — terminal condition.` `**STOP.**` (bold, period) is the only pattern for these boundaries: never `Stop here.`, `Command ends.` or any other variation (lint check 41).
 
+**The engine's `next`.** Where an engine call's `next` takes the work on — a gate's yes, a cancel or a postpone handing back to a menu, an entry that asked the person first — where the work goes is the engine's, and the path ends on one line, ``Its `next` takes the work on.``, with no route and no stop (lint check 20).
+
 ### Engine Sections
 
 An engine call that renders answers in sections, each opened by a marker, `=== NAME (instruction) ===`, whose instruction says how its section is emitted. The marker line is never emitted.
@@ -281,7 +283,7 @@ A bold label takes one of three shapes: a bold sentence ending on its period, op
 ### Routes
 
 Skill files form a call stack. SKILL.md loads references, and a reference may load others. Two verbs control all movement through this stack:
-- `→ Proceed to` — forward movement: the next step, the next section.
+- `→ Proceed to` — movement on: the next step, the next section; beneath a load, as `→ On return, proceed to`, any heading of the file, forward or back.
 - `→ Return to` — backward or upward movement: back to the caller, back to an earlier section, up to SKILL.md.
 
 No other verbs — never `→ Go to`, `→ Jump to`, `→ Skip to`, `→ Continue to`, `→ Enter` — and no adverbs: `→ Proceed to`, never `→ Proceed directly to` (lint check 5).
@@ -291,6 +293,7 @@ Each step, and each section of a reference, ends on its route:
 - `→ On return, proceed to **{target}**.` — directly beneath a load: the reference runs first, and the route is taken once it returns (lint check 11). Its target is any heading of the file, forward or back, the section the load sits in among them.
 - `→ Return to **{A. Name}**.` — back to an earlier section of the same reference.
 - `→ Return to caller.` — back to where the work was when the reference was loaded, the caller's next line taking over.
+- `→ On return, return to caller.` — directly beneath a load: the reference runs first, then the work goes back to the caller (lint check 11).
 - `→ Return to caller for **{B. Name}**.` — back to a specific section of the caller.
 - `→ Return to **[the skill](../SKILL.md)**.` — past the caller, up to SKILL.md, where the work was when it loaded the first reference.
 - `→ Return to **[the skill](../SKILL.md)** for **Step N**.` — to a step of SKILL.md, whichever file loaded the reference, where a path lands somewhere other than where the work was.
@@ -308,11 +311,11 @@ How a reference exits:
 | Single exit | `→ Return to caller.` |
 | Several exits, all resuming at the caller | Each path ends with `→ Return to caller.` |
 | Several exits needing different steps of SKILL.md | Each path ends with `→ Return to **[the skill](../SKILL.md)** for **Step N**.` |
-| Terminal: hands off, invokes a skill, or meets a terminal condition | No route |
+| Terminal: hands off, invokes a skill, its `next` takes the work on, or meets a terminal condition | No route |
 
 What every section of a reference needs may follow its purpose line: in a reference whose sections run in order it ends on `→ Proceed to **A. {Name}**.`; in a set of cases it ends on no route. A section with more than one way out ends each on its own route. A loop's section ends on its exits, inside the loop, where each is taken. A reference that is a set of cases read whole ends once, after its last; one whose cases are each entered alone ends each on its route. A route's target is a heading of its file, or, for the route to the skill, of SKILL.md (lint check 6). A target is bold; only the route to the skill is a link: internal routing, forward and backward, and `→ Return to caller.` carry none.
 
-**A load is never the last line.** A step but the last, which is terminal, a section of a reference and a branch never end on a load: the reference returns to the line after its load, and where nothing follows, the silence reads as the end of the step and the next heading as what comes next. More work may follow a load, as a caller's branches follow a function's load to act on what it left; the last line of the step, section or branch is its route, a stop, a handoff or an invoke (lint check 20). A route directly beneath a load states its return, `→ On return, proceed to …`; one below a stop or a bold conditional is keyed to the person's answer or to its branch, and stays bare.
+**A load is never the last line.** A step but the last, which is terminal, a section of a reference and a branch never end on a load: the reference returns to the line after its load, and where nothing follows, the silence reads as the end of the step and the next heading as what comes next. More work may follow a load, as a caller's branches follow a function's load to act on what it left; the last line of the step, section or branch is its route, a stop, a handoff, an invoke or its `next` taking the work on (lint check 20). A route directly beneath a load states its return, `→ On return, proceed to …` or `→ On return, return to caller.`; one below a stop or a bold conditional is keyed to the person's answer or to its branch, and stays bare.
 
 **No dead ends.** A skill's routes, loads and returns form a graph in which every section is reached — by a route, a load, a return to the caller for it, or as one of a set of cases read whole — and every section a load enters, or a return to the caller names, is a heading where it lands, in every file that loads the reference (lint check 46).
 
@@ -379,7 +382,7 @@ Rules:
 - Drop implied conditions: where a section is reached only when the entry's DATA names a report, its branches never repeat it.
 - H4 for top-level conditionals in a step or a section, bold text for nested ones or for the prelude and post-STOP positions — never H5 or H6 for conditional nesting (lint checks 43, 44).
 - If double-nesting would occur, flatten by combining the parent and child conditions into a single bold conditional.
-- Every conditional branch must include its own routing instruction (`→ Proceed to` or `→ Return to`). Never place routing outside a conditional expecting it to apply to all branches — each branch is self-contained. Even if multiple branches route to the same destination, each states it explicitly. A branch that hands off, invokes a skill or meets a terminal condition ends there, with no route. A load never ends a branch (lint check 20).
+- Every conditional branch must include its own routing instruction (`→ Proceed to` or `→ Return to`). Never place routing outside a conditional expecting it to apply to all branches — each branch is self-contained. Even if multiple branches route to the same destination, each states it explicitly. A branch that hands off, invokes a skill, ends on its `next` taking the work on or meets a terminal condition ends there, with no route. A load never ends a branch (lint check 20).
 
 ### The Framework Load
 
@@ -391,7 +394,7 @@ Load **[framework.md](../ledger-shared/references/framework.md)** and follow its
 
 The section holds nothing else.
 
-A raise is a function call. The phases that raise a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — load `raising-a-call.md` at each point a call comes up, used as a function (References): its parameters are the raise's place, its flags at that point, and how a call that reaches the person is put, `talk` or `screen`; it leaves `result` for its caller, which branches on it where it acts on it. Each file that raises loads it itself, or is loaded only from files that have it loaded, ahead of their load of the file; a shared reference that raises loads it itself; and no skill but those phases, and no shared reference that does not raise itself, loads it (lint check 40):
+A raise is a function call. The phases that raise a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — load `raising-a-call.md` at each point a call comes up, used as a function (References): it takes its parameters from the load, as the file names them, and leaves `result` for its caller, which branches on it where it acts on it. The load is the raise. It carries its parameters every time, and no skill's prose names a raw `raise` beside it or anywhere else, but the build's queue verbs (`raise waiting`, `raise draw`, `raise aside`). No skill but those phases, and no shared reference but one that raises a call itself, loads it (lint check 40):
 
 ```markdown
 Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--answers {id}`, put = `talk`, and follow its instructions as written.
@@ -404,10 +407,10 @@ The person is talking it through: the conversation takes their answer when it co
 
 #### Otherwise
 
-→ Proceed to **B. The Next Gap**.
+→ Return to **J. The Gaps on the Map**.
 ```
 
-`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the call's payload field by field, what the raise answers, how a call that reaches the person is put to them — drawn on a screen, or said in the talk — and how their answer is recorded. A phase skill keeps the load at each point it raises, with that point's flags, and restates nothing `raising-a-call.md` says. Below its purpose line, the file's next line says that where the conversation has read it already, with no compaction since, Claude follows it from that reading. Discovery raises nothing, and never loads it.
+`raising-a-call.md` holds, once, what every raise needs and Claude cannot know untold: what a call is and why it goes through a raise, that facts are checked, the kinds that always reach the person, the call's payload field by field, what the raise answers, how a call that reaches the person is put to them — drawn on a screen, or said in the talk — and how their answer is recorded. A phase skill keeps the load at each point it raises, with its parameters at that point, and restates nothing `raising-a-call.md` says. Below its purpose line, the file's next line says that where the conversation has read it already, with no compaction since, Claude follows it from that reading. Discovery raises nothing, and never loads it.
 
 An opening skill met later in a conversation — without the mod, a handoff invokes the next skill in the same one — carries on from the load already made. A skill only ever opened in place carries neither the section nor the load (lint check 27).
 
@@ -435,7 +438,7 @@ A reference is:
 
   The title matches the step concept, not the filename. A shared reference, under `skills/ledger-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for.
 - **Loaded** by one line, never mid-sentence, the link bold and resolving (lint checks 7, 7b), in one of three forms. A load that needs no moment named stands alone: `Load **[name.md](references/name.md)** and follow its instructions as written.` A load at a moment opens on the moment and a colon: `{moment}: load **[name.md](references/name.md)** and follow its instructions as written.` A load that enters a file part-way names its section: `… load **[name.md](references/name.md)** from **{section}**, and follow its instructions as written.` Within a reference, a load that routes to another reference takes `→` before it: in that context it is a routing instruction. What it needs from the caller is named in the load line, `with` followed by named assignments — ``… with topic = `{topic}`, kind = `idea`, and follow its instructions as written.`` — and is already in context. String literals and variable values are both backtick-wrapped; variables use curly-brace placeholders. One load names one file: where cases call for different files, each case is a load line of its own, such as a list item each, never one load naming several files or a list of bare links.
-- **Used like a function** where it takes values or gives them back. Below its purpose line it names what its callers pass, which arrives as the load's `with` assignments, and what it leaves for them to act on, each value with what it holds:
+- **Used like a function** where it takes values or gives them back. Below its purpose line it names what its callers pass, which arrives as the load's `with` assignments, and what it leaves for them to act on, each value with what it holds; in a set of cases each entered alone, a case that takes or leaves values names them beneath its own heading:
 
   ```markdown
   It takes, from its caller's load:
