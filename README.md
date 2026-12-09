@@ -1,5 +1,5 @@
 > [!NOTE]
-> **Ledger has been put out to pasture. 🐴**
+> **Agentic Workflows / Ledger has been put out to pasture. 🐴**
 >
 > It served its time as a hero. When Claude needed rails, Ledger gave it phases, gates and a record of every decision, and kept the work honest through compactions and new sessions. Claude has since grown up. It's now good enough that the rails get in its way more often than they help, so this old workhorse has earned a quiet field and a long rest.
 >
