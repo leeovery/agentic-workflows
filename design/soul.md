@@ -121,7 +121,17 @@ Rulings: in discussion a raise is put in the talk in Claude's words, never on a 
 
 ### Discovery
 
-Next, the same way. The product's conversation and an epic's map of topics: just talk, with the tools to record. Held already:
+The second skill rebuilt, the same way as discussion.
+
+**Its two sources, combined.** What discovery is comes from Ledger's design: the product's conversation, one per project and never finished, running for weeks or months with everything recorded before any piece of work exists (each sitting's log, the product's picture, views of the product, directions not taken, spikes); the type call for small work; start this work and its gate; an epic's discovery and its map. How it is written comes from July: the conduct, the form, the conditionals and routing, the instructions said clearly. July's function, a short shaping pass that settled the type and routed on, is not the design. Lee: "We want back the soul from July. We want the formatting, the conditionals, the routing where necessary… But we also need to design this with the new design. The design for what Discovery is, those two things need to be combined in a way that works."
+
+**Both levels, rebuilt whole, as if areas never comes.** The epic's discovery gets its conduct back complete, with features, epics and topics as they stand. Lee: "If we're going to put this back, we put it back complete… We have to do it as if the area work won't happen. Otherwise, we won't be doing that work from a good place."
+
+**A bare Start opens on one question:** what is on the person's mind, with nothing read before it. The table is open: they may bring a conversation had elsewhere, a transcript, notes from another session, or a run of thoughts. Lee: "It's completely open table. We're here to talk. What are we talking about?"
+
+**The product row stays beside Start.** Start asks what is on the person's mind; the product row picks the product's conversation up where it left off.
+
+Held already:
 - **Product discovery and epic discovery are kept clearly apart,** in one skill: one talks about the product, where anything goes; the other about an epic, with a smaller scope.
 - **The roadmap stays coarse.** No roadmap offers mid-session; settled things gather in the product's picture, and the round at the session's end proposes coarse items.
 - **An idea or a bug is a conversation first,** then "work on it now, or log it for later?". Nothing goes to the inbox by default. Lee: "I want a brief conversation and then a decision: do we work on it now or do we log it for later?"
@@ -164,3 +174,4 @@ A skill is instructions with no compiler; it is checked before the person reads 
 - Whether a phase opens with a title line in the conversation, so the person knows where they are.
 - Whether the board shows a question's map state.
 - Whether the prose-test walker comes back before the live run.
+- How discovery's soft decisions are kept so they are dependably retrievable and seed the later conversation, without the work being done twice or the whole product planned in discovery. Lee, 2 Dec: "as long as it's recorded in a way that is dependably retrievable, then I'm fine."

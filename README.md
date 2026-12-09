@@ -1,3 +1,10 @@
+> [!NOTE]
+> **Agentic Workflows / Ledger has been put out to pasture. 🐴**
+>
+> It served its time as a hero. When Claude needed rails, Ledger gave it phases, gates and a record of every decision, and kept the work honest through compactions and new sessions. Claude has since grown up. It's now good enough that the rails get in its way more often than they help, so this old workhorse has earned a quiet field and a long rest.
+>
+> Thanks for the miles. The code stays here for anyone curious, but it's no longer maintained.
+
 <div align="center">
 
 <img src="art/logo.webp" alt="Ledger's logo: a four-by-four grid of squares, those on and below the diagonal filled, the rest open, in white on black" width="128">
