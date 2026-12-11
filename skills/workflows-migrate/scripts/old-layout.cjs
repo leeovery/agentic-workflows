@@ -57,9 +57,9 @@
 // install line its stop names (`LEDGER_VERSION`, `LEDGER_STATE`,
 // `LEDGER_BRANCH`, `LEDGER_COMMAND`, `LEDGER_INSTALL`). Once moved, the
 // state's branch shares its history with `ledger-state`, which a remote
-// keeps until every clone has moved, so boot's check that the state's
+// keeps until every clone has moved, so the engine's check that a state
 // branch holds no code reads that branch as the state's own line
-// (`isLedgerStateRef`).
+// (`isLedgerStateRef`), this clone's or a remote's by that exact name.
 //
 // Every git call runs with hooks off and the caller's repository
 // environment cleared, so it names its repository by its folder alone.
@@ -174,9 +174,9 @@ function owesRename(projectDir) {
   return onLedgerBranch(path.join(main, LEDGER_STATE));
 }
 
-/** Whether `ref` is the state's branch under Ledger's name: this clone's, or a remote's as last fetched. @param {string} ref */
+/** Whether `ref` is the state's branch under Ledger's name, by that exact name: this clone's, or a remote's as last fetched. @param {string} ref */
 function isLedgerStateRef(ref) {
-  return ref === `refs/heads/${LEDGER_BRANCH}` || (ref.startsWith('refs/remotes/') && ref.endsWith(`/${LEDGER_BRANCH}`));
+  return ref === `refs/heads/${LEDGER_BRANCH}` || new RegExp(`^refs/remotes/[^/]+/${LEDGER_BRANCH}$`).test(ref);
 }
 
 /** Whether the folder at `root` holds a worktree with `ledger-state` checked out. @param {string} root */

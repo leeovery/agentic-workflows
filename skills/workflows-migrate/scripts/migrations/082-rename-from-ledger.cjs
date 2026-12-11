@@ -18,7 +18,10 @@
 // Where nothing of Ledger's is there to move (rename/state.cjs), the run
 // changes nothing — but where the move was made and is not yet reviewed, a
 // run cut short past the branch's rename, it reports an update, so the
-// review it is owed comes (rename/code-files.cjs).
+// review it is owed comes: the code side's journal below still there, which
+// only the review's commit takes away, or the branch checked out naming the
+// old state or engine where the files on disk do not
+// (rename/code-files.cjs).
 //
 // What stands in the way of the move stops it with a plain error, before
 // anything is written: a folder at `.agentic-workflows/` that is not
@@ -40,8 +43,9 @@
 //   - The project manifest and the project's own files, for the migration's
 //     commit to take, never staged, `.claude/settings.local.json` aside,
 //     which is the person's own (rename/code-files.cjs).
-//   - The work in flight, carried by renaming: refs, layouts, a held merge,
-//     and the git directories' leftovers (rename/carried.cjs).
+//   - The work in flight, carried by renaming: refs, layouts, what a remedy
+//     keeps in the git directory, and the git directories' leftovers
+//     (rename/carried.cjs).
 //   - This Mac's config, copied, the old folder kept (rename/config.cjs).
 //   - The code side's place, journaled for the engine's commit door:
 //     `.agentic-workflows/.cache/migrate/code-in-main.json`, so the review's
@@ -67,14 +71,17 @@ const { writeWhole } = require('./rename/io.cjs');
 const { OLD_DIR, NEW_DIR, ledgerState, obstacle, remoteTip, standing, withOldLock, placeState, oldBranchNotice, renameBranch } = require('./rename/state.cjs');
 const { unitsOf, unitsWithTaskCommits, inFlight, refusal, cancelledNotice } = require('./rename/in-flight.cjs');
 const { manifestAt, renameInManifest, scriptsReadingOld, scriptsCheck, renameIgnoreLine, renameSettings, moveUnreviewed } = require('./rename/code-files.cjs');
-const { repositoriesOf, gitDirsOf, renameRefs, carryLayouts, carryRemedy, renameExcludeLines, clearGitDir } = require('./rename/carried.cjs');
+const { repositoriesOf, gitDirsOf, renameRefs, carryLayouts, carryRemedies, renameExcludeLines, clearGitDir } = require('./rename/carried.cjs');
 const { copyConfig } = require('./rename/config.cjs');
 
 const CODE_IN_MAIN = ['.cache', 'migrate', 'code-in-main.json'];
 
 /** The journal saying the code side's commit lands in the main checkout's project folder (the header's). @param {string} main */
+const codeInMain = (main) => path.join(main, NEW_DIR, ...CODE_IN_MAIN);
+
+/** That journal written. @param {string} main */
 function journalCodeInMain(main) {
-  const file = path.join(main, NEW_DIR, ...CODE_IN_MAIN);
+  const file = codeInMain(main);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   writeWhole(file, '{"by": "082"}\n');
 }
@@ -92,7 +99,7 @@ function move(projectDir, reportUpdate, reportSkip) {
   const main = mainCheckout(here);
   const ledger = main === null ? null : ledgerState(main);
   if (main === null || ledger === null) {
-    if (main !== null && moveUnreviewed(projectInMain(here, main))) {
+    if (main !== null && (fs.existsSync(codeInMain(main)) || moveUnreviewed(projectInMain(here, main)))) {
       journalCodeInMain(main);
       reportUpdate();
     } else {
@@ -121,8 +128,8 @@ function move(projectDir, reportUpdate, reportSkip) {
       renameIgnoreLine(project),
       ...settings.map((changed) => changed === true),
       ...repos.map(renameRefs),
-      ...carryLayouts(main, repos, new Set(units.map(({ name }) => name))),
-      ...repos.map(carryRemedy),
+      carryLayouts(main, repos, new Set(units.map(({ name }) => name))),
+      carryRemedies(repos),
       ...repos.map(({ common }) => renameExcludeLines(common)),
       ...repos.flatMap(gitDirsOf).map(clearGitDir),
       ...config.changed,

@@ -8,24 +8,33 @@
 //   new made before the old goes, so a run cut short between finishes it.
 // - Layouts, in `.claude/worktrees/` of the main checkout: a unit's —
 //   `ledger-{unit}`, or a one-line task's `ledger-{unit}-{phase}.{n}`, the
-//   unit one the state holds — moved to `workflows-…`, each nested
-//   repository's worktree in it relinked; a kind's — `ledger-scratch.*`,
-//   `ledger-unfixed.*`, `ledger-mutants.*` — taken apart, deepest first; any
-//   other worktree there, the person's own, left as it is.
-// - A merge into a unit's own branch held for its conflicts: its
-//   worktrees, under `ledger/` in the git directory, moved to `workflows/`.
+//   unit one the state holds — named `workflows-…`; a kind's —
+//   `ledger-scratch.*`, `ledger-unfixed.*`, `ledger-mutants.*` — taken
+//   apart; any other worktree there, the person's own, left as it is.
+// - What a remedy keeps under `ledger/` in a repository's git directory —
+//   a merge into a unit's own branch held for its conflicts, the worktrees
+//   it rebases in — named `workflows/`, each entry whole.
 // - The git directories, the repository's and each worktree's: each exclude
 //   file's lines keeping the state and the layouts out named today's; the
-//   setup markers, a stopped merge of the state's files and a held merge's
-//   record named `workflows-…`; the transient files gone — the private
-//   indexes, the trace read, a lock's breaking guard and staged claim — and
-//   the boot and commit locks where the process they name is gone.
+//   setup markers, a held merge's record and a stopped merge of the state's
+//   files named `workflows-…` (a merge of the state stopped against the
+//   remote's in practice refuses first, the branches diverged); the
+//   transient files gone — the private indexes, the trace read, a lock's
+//   breaking guard and staged claim — and the boot and commit locks whose
+//   holder is gone.
+//
+// A folder carried is renamed or removed on disk, never through `git
+// worktree move` or `remove`, which refuse a tree holding a nested
+// repository's checkout: each worktree registered in a folder renamed is
+// relinked where it went, from inside it, and each registered in a folder
+// removed is unregistered. Each is found where a run cut short left it: a
+// registration whose folder went is relinked or unregistered at the next.
 //
 
 const fs = require('fs');
 const path = require('path');
 const { git } = require('../reshape/shared.cjs');
-const { textOf, writeWhole, namesIn, mustGit, realOf, lockHolder, runs } = require('./io.cjs');
+const { textOf, writeWhole, namesIn, mustGit, realOf, lockStands } = require('./io.cjs');
 
 const OLD_REFS = 'refs/ledger/';
 const NEW_REFS = 'refs/workflows/';
@@ -43,6 +52,10 @@ const TRANSIENT = /^ledger-(?:commit\.index|trace-read|(?:aside|diff)-.+\.index|
 const LOCKS = ['ledger-boot.lock', 'ledger-commit.lock'];
 
 /** A repository of the project: its folder from the project's, `''` for its own, its top, and its git directory. @typedef {{dir: string, top: string, common: string}} Repo */
+
+/** A worktree one of the project's repositories registers: the repository, and the folder git has it at. @typedef {{repo: Repo, at: string}} Registered */
+
+/** A folder carried: renamed to its second, or taken apart where that is null. @typedef {[string, string|null]} Move */
 
 /** The repository's git directory, absolute, symbolic links resolved. @param {string} top */
 function commonDir(top) {
@@ -95,57 +108,77 @@ function renameRefs({ top }) {
   return refs.length > 0;
 }
 
-/**
- * The layout at `from` moved to `to`, each nested repository's worktree in
- * it relinked to where it went.
- * @param {string} main @param {Repo[]} repos @param {string} from @param {string} to
- */
-function moveLayout(main, repos, from, to) {
-  const nested = repos.slice(1).flatMap(worktreesOf).filter((at) => within(at, from)).map((at) => path.join(to, path.relative(from, at)));
-  mustGit(main, ['worktree', 'move', from, to]);
-  for (const at of nested) mustGit(at, ['worktree', 'repair']);
+/** Every worktree the project's repositories register. @param {Repo[]} repos @returns {Registered[]} */
+function registered(repos) {
+  return repos.flatMap((repo) => worktreesOf(repo).map((at) => ({ repo, at })));
 }
 
-/** The layout at `folder` taken apart, each repository's worktree in it removed, deepest first. @param {Repo[]} repos @param {string} folder */
-function takeApart(repos, folder) {
-  const trees = repos.flatMap((repo) => worktreesOf(repo).filter((at) => within(at, folder)).map((at) => ({ repo, at })));
-  for (const { repo, at } of trees.sort((a, b) => b.at.length - a.at.length)) mustGit(repo.top, ['worktree', 'remove', '--force', '--force', at]);
-  fs.rmSync(folder, { recursive: true, force: true });
+/** The names of the folders in `dir`, and of those a worktree of `trees` is registered in there, gone or not. @param {string} dir @param {Registered[]} trees */
+function namesBelow(dir, trees) {
+  const below = trees.map(({ at }) => path.relative(dir, at)).filter((rel) => rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel));
+  return [...new Set([...namesIn(dir), ...below.map((rel) => rel.split(path.sep)[0])])].sort();
+}
+
+/**
+ * Each folder of `moves` carried (the header's): renamed or removed on
+ * disk, then each worktree of `trees` registered in it relinked where it
+ * went, or unregistered where it went nowhere; whether anything changed.
+ * @param {Registered[]} trees @param {Move[]} moves
+ */
+function carry(trees, moves) {
+  let changed = false;
+  for (const [from, to] of moves) {
+    if (!fs.existsSync(from) || (to !== null && fs.existsSync(to))) continue;
+    if (to === null) {
+      fs.rmSync(from, { recursive: true, force: true });
+    } else {
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.renameSync(from, to);
+    }
+    changed = true;
+  }
+  for (const { repo, at } of trees) {
+    const move = moves.find(([from]) => within(at, from));
+    if (move === undefined || fs.existsSync(at)) continue;
+    const [from, to] = move;
+    const went = to === null ? null : path.join(to, path.relative(from, at));
+    if (went !== null && fs.existsSync(went)) mustGit(went, ['worktree', 'repair']);
+    else mustGit(repo.top, ['worktree', 'remove', '--force', '--force', at]);
+    changed = true;
+  }
+  return changed;
 }
 
 /**
  * The layouts of the old names in the main checkout carried (the header's):
- * whether each changed.
+ * whether any changed.
  * @param {string} main @param {Repo[]} repos @param {Set<string>} units the units the state holds
- * @returns {boolean[]}
  */
 function carryLayouts(main, repos, units) {
-  const layouts = path.join(main, LAYOUTS);
-  return namesIn(layouts).filter((name) => name.startsWith(OLD_PREFIX)).map((name) => {
+  const layouts = realOf(path.join(main, LAYOUTS));
+  const trees = registered(repos);
+  /** @type {Move[]} */
+  const moves = namesBelow(layouts, trees).filter((name) => name.startsWith(OLD_PREFIX)).flatMap((name) => {
     const rest = name.slice(OLD_PREFIX.length);
-    const from = realOf(path.join(layouts, name));
+    const from = path.join(layouts, name);
     const dot = rest.indexOf('.');
-    if (dot > 0 && LAYOUT_KINDS.includes(rest.slice(0, dot))) {
-      takeApart(repos, from);
-      return true;
-    }
-    if (!units.has(ONE_LINE.exec(rest)?.[1] ?? rest)) return false;
-    moveLayout(main, repos, from, path.join(path.dirname(from), `${NEW_PREFIX}${rest}`));
-    return true;
+    if (dot > 0 && LAYOUT_KINDS.includes(rest.slice(0, dot))) return [/** @type {Move} */ ([from, null])];
+    return units.has(ONE_LINE.exec(rest)?.[1] ?? rest) ? [/** @type {Move} */ ([from, path.join(layouts, `${NEW_PREFIX}${rest}`)])] : [];
   });
+  return carry(trees, moves);
 }
 
-/** A held merge's worktrees moved from the old names' folder in the git directory to today's, the folder gone once empty; whether any moved. @param {Repo} repo */
-function carryRemedy(repo) {
-  const from = path.join(repo.common, OLD_REMEDY);
-  if (!fs.existsSync(from)) return false;
-  for (const at of worktreesOf(repo).filter((tree) => within(tree, from))) {
-    const to = path.join(repo.common, NEW_REMEDY, path.relative(from, at));
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    mustGit(repo.top, ['worktree', 'move', at, to]);
-  }
-  if (namesIn(from).length === 0) fs.rmdirSync(from);
-  return true;
+/** What a remedy keeps under the old names' folder in each repository's git directory carried to today's (the header's), the folder gone once empty; whether anything changed. @param {Repo[]} repos */
+function carryRemedies(repos) {
+  const trees = registered(repos);
+  return repos.map(({ common }) => {
+    const from = path.join(common, OLD_REMEDY);
+    const moves = namesBelow(from, trees).map((name) => /** @type {Move} */ ([path.join(from, name), path.join(common, NEW_REMEDY, name)]));
+    const changed = carry(trees, moves);
+    if (!fs.existsSync(from) || namesIn(from).length > 0) return changed;
+    fs.rmdirSync(from);
+    return true;
+  }).some(Boolean);
 }
 
 /**
@@ -180,7 +213,7 @@ function clearGitDir(dir) {
       const to = path.join(dir, `${NEW_PREFIX}${renamed[1]}`);
       if (fs.existsSync(to)) fs.rmSync(at, { recursive: true, force: true });
       else fs.renameSync(at, to);
-    } else if (TRANSIENT.test(name) || (LOCKS.includes(name) && !holderRuns(at))) {
+    } else if (TRANSIENT.test(name) || (LOCKS.includes(name) && !lockStands(at))) {
       fs.rmSync(at, { recursive: true, force: true });
     } else {
       continue;
@@ -190,10 +223,4 @@ function clearGitDir(dir) {
   return changed;
 }
 
-/** Whether the process a lock names still runs. @param {string} file */
-function holderRuns(file) {
-  const holder = lockHolder(file);
-  return holder !== null && runs(holder);
-}
-
-module.exports = { repositoriesOf, gitDirsOf, renameRefs, carryLayouts, carryRemedy, renameExcludeLines, clearGitDir };
+module.exports = { repositoriesOf, gitDirsOf, renameRefs, carryLayouts, carryRemedies, renameExcludeLines, clearGitDir };

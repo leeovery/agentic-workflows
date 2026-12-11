@@ -27,6 +27,7 @@ require('./hermetic-env.cjs');
 
 const fs = require('fs');
 const path = require('path');
+const { spawnSync } = require('child_process');
 const { git, initRepo, bareRepo, createFile, commitCode, folderFrom } = require('./engine-harness.cjs');
 
 const MIGRATIONS = path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations');
@@ -140,8 +141,19 @@ function commitLedgerTask(dir, id, additions) {
 /** The commit lock's record as 0.9.8 wrote it: the holder's pid alone. @param {number} pid */
 const commitLockOf = (pid) => String(pid);
 
-/** The writer lock's and the boot lock's record as 0.9.8 claimed them. @param {number} pid */
-const claimOf = (pid) => JSON.stringify({ pid, pid_start: 'Thu Dec 10 09:00:00 2026' });
+/**
+ * The writer lock's and the boot lock's record as 0.9.8 claimed them: the
+ * holder's pid, and when it started, as `ps` prints it in UTC and the C
+ * locale.
+ * @param {number} pid @param {string} [pidStart]
+ */
+const claimOf = (pid, pidStart = 'Thu Dec 10 09:00:00 2026') => JSON.stringify({ pid, pid_start: pidStart });
+
+/** When the process `pid` started, as a claim records it. @param {number} pid */
+const startOf = (pid) => spawnSync('ps', ['-p', String(pid), '-o', 'lstart='], { encoding: 'utf8', env: { ...process.env, TZ: 'UTC', LC_ALL: 'C' } }).stdout.trim();
+
+/** A process of its own, running for `seconds`, whose end no test process waits on: its pid. @param {number} seconds */
+const sleeper = (seconds) => Number(spawnSync('sh', ['-c', `sleep ${seconds} >/dev/null 2>&1 & echo $!`], { encoding: 'utf8' }).stdout.trim());
 
 /**
  * The files a merge of the state stopped for a pick keeps in the state
@@ -199,5 +211,5 @@ function ledgerProject(folder) {
 
 module.exports = {
   RAN_UNDER_LEDGER, LEDGER_SETTINGS, LEDGER_MANIFEST, PAYMENTS, IGNORED, LEDGER_STATE_MERGE,
-  ledgerProject, commitLedgerTask, commitLockOf, claimOf, holdLedgerMerge, ledgerLayout,
+  ledgerProject, commitLedgerTask, commitLockOf, claimOf, startOf, sleeper, holdLedgerMerge, ledgerLayout,
 };

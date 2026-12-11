@@ -21,13 +21,15 @@
 // and as last fetched where it cannot be reached: this clone's is ahead or
 // the same, behind, its worktree moved on to the remote's tip, or each has
 // moved on, its own commits or its worktree's changes not yet committed,
-// which the move refuses.
+// which the move refuses. A remote that names a tip it then cannot send
+// stops the move before anything is written: as last fetched, the branch
+// could read as behind or the same where it has diverged.
 //
 
 const fs = require('fs');
 const path = require('path');
 const { git, networkGit } = require('../reshape/shared.cjs');
-const { isObject, textOf, writeWhole, namesIn, mustGit, lockHolder, runs, pause } = require('./io.cjs');
+const { isObject, textOf, writeWhole, namesIn, mustGit, claim, release } = require('./io.cjs');
 
 const OLD_DIR = '.ledger';
 const NEW_DIR = '.agentic-workflows';
@@ -38,14 +40,9 @@ const NEW_REF = `refs/heads/${NEW_BRANCH}`;
 const LOCK_REASON = 'Agentic Workflows state, do not remove';
 const PREFERRED_REMOTE = 'origin';
 
-// The writer lock's file in the state's folder, `{pid}` its record as 0.9.8
-// claimed it, held while the move runs and waited on as long as that
-// version's engine waits: a holder that is gone is taken over at once, and
-// one whose record does not read stands until it is stale.
+// The writer lock's file in the state's folder, held while the move runs,
+// as 0.9.8's engine held it across its writes.
 const WRITER_LOCK = '.lock';
-const LOCK_TIMEOUT_MS = 60000;
-const LOCK_STALE_MS = 30000;
-const LOCK_RETRY_MS = 50;
 
 /**
  * Where Ledger's state stands: the folder holding its worktree, with its
@@ -144,8 +141,9 @@ function commitOf(main, ref) {
 
 /**
  * The state remote's `ledger-state` brought into its remote-tracking
- * branch (the header's): its tip, or null where the remote holds none, or
- * none is chosen.
+ * branch (the header's): its tip, as last fetched where the remote cannot
+ * be reached, or null where it holds none, or none is chosen. Refuses where
+ * the remote names a tip it cannot send.
  * @param {string} main @returns {string|null}
  */
 function remoteTip(main) {
@@ -157,9 +155,12 @@ function remoteTip(main) {
   const tip = listed.stdout.split('\n').map((line) => line.split('\t')).find(([, ref]) => ref === OLD_REF)?.[0];
   if (tip === undefined) return null;
   const held = () => git(main, ['cat-file', '-e', `${tip}^{commit}`]).ok;
-  if (!held()) networkGit(main, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', remote, `+${OLD_REF}:${tracking}`]);
-  if (held() && commitOf(main, tracking) !== tip) mustGit(main, ['update-ref', tracking, tip]);
-  return commitOf(main, tracking);
+  const fetched = held() ? null : networkGit(main, ['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', remote, `+${OLD_REF}:${tracking}`]);
+  if (!held()) {
+    throw new Error(`${OLD_BRANCH} could not be fetched from ${remote}, which holds commits this clone lacks, so the state was not moved — start again once it can be fetched: ${fetched?.stderr.trim() ?? ''}`);
+  }
+  if (commitOf(main, tracking) !== tip) mustGit(main, ['update-ref', tracking, tip]);
+  return tip;
 }
 
 /** Whether the worktree on `ledger-state` holds a change not yet committed, read without writing its index. @param {string} main @param {{folder: string, admin: string}} held */
@@ -193,42 +194,11 @@ function withOldLock(main, { held }, fn) {
   const root = path.join(main, NEW_DIR);
   if (held === null || held.folder === root) return fn();
   const lock = path.join(held.folder, WRITER_LOCK);
-  claim(lock);
+  claim(lock, "the state's lock");
   try {
     return fn();
   } finally {
-    for (const file of [lock, path.join(root, WRITER_LOCK)]) if (lockHolder(file) === process.pid) fs.rmSync(file, { force: true });
-  }
-}
-
-/** The lock at `file` claimed for this process, waiting on a holder that runs. @param {string} file */
-function claim(file) {
-  const deadline = Date.now() + LOCK_TIMEOUT_MS;
-  while (!created(file)) {
-    const holder = lockHolder(file);
-    const age = fs.existsSync(file) ? Date.now() - fs.statSync(file).mtimeMs : 0;
-    const stands = holder === null ? age <= LOCK_STALE_MS : runs(holder);
-    if (!stands) {
-      fs.rmSync(file, { force: true });
-      continue;
-    }
-    if (Date.now() >= deadline) throw new Error(`timed out waiting for the state's lock at ${file}, which process ${holder ?? 'unknown'} holds — the state was not moved`);
-    pause(LOCK_RETRY_MS);
-  }
-}
-
-/** Whether `file` was made, holding this process's record, where nothing held its name. @param {string} file */
-function created(file) {
-  const staged = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(staged, JSON.stringify({ pid: process.pid }));
-  try {
-    fs.linkSync(staged, file);
-    return true;
-  } catch (err) {
-    if (!(isObject(err) && err.code === 'EEXIST')) throw err;
-    return false;
-  } finally {
-    fs.rmSync(staged, { force: true });
+    for (const file of [lock, path.join(root, WRITER_LOCK)]) release(file);
   }
 }
 

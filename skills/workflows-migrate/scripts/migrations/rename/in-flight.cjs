@@ -6,10 +6,11 @@
 // the build and the landing read from git's history, and no move rewrites
 // history: a unit in progress with such a commit cannot carry on under
 // today's names. Every other piece of a unit's work is carried, its refs,
-// its layouts and its merges renamed. Nor can the move carry the reshape
-// part-way under those names, its `ledger-state` with no commit, or a
-// branch that has moved on here and on the remote both, which the old
-// version brings together. A cancelled unit with such a commit is carried,
+// its layouts and a merge into its branch held for its conflicts renamed.
+// Nor can the move carry the reshape part-way under those names, its
+// `ledger-state` with no commit, or a branch that has moved on here and on
+// the remote both — as it has where a merge of the state is stopped for a
+// pick — which the old version brings together. A cancelled unit with such a commit is carried,
 // and a notice names it: reactivated, it would not find those tasks.
 //
 

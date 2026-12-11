@@ -3,10 +3,13 @@
 //
 // The move off Ledger's names (082): the file, git and lock helpers its
 // parts share. Every git call runs as the reshape's do, with hooks off and
-// the caller's repository environment cleared (reshape/shared.cjs).
+// the caller's repository environment cleared (reshape/shared.cjs). A lock
+// reads as the engine wrote it, and is claimed as the engine claims one, so
+// a process of either version waits on the other.
 //
 
 const fs = require('fs');
+const { spawnSync } = require('child_process');
 const { git } = require('../reshape/shared.cjs');
 
 /** @param {unknown} v @returns {v is Record<string, any>} */
@@ -61,26 +64,42 @@ function realOf(at) {
   }
 }
 
+// A lock as the engine keeps one: claimed exclusively, its record written
+// beside it and linked into place; waited on while its holder runs, up to
+// as long as the engine waits on its state's lock; taken over at once from
+// a holder that is gone, and from one whose record does not read once it
+// is stale.
+const LOCK_TIMEOUT_MS = 60000;
+const LOCK_STALE_MS = 30000;
+const LOCK_RETRY_MS = 50;
+const PS_TIMEOUT_MS = 5000;
+
 /**
- * The process a lock file names as its holder: a bare pid, as the commit
- * lock records it, or `{pid}`, as the state's locks do; null where it names
- * none.
- * @param {string} file @returns {number|null}
+ * The process a lock file names as its holder, with its start where the
+ * record keeps it: a bare pid, as the commit lock records it, or `{pid,
+ * pid_start}`, as a claim is made; null where it names none.
+ * @param {string} file @returns {{pid: number, start: string|null}|null}
  */
-function lockHolder(file) {
-  const text = (textOf(file) ?? '').trim();
-  let pid;
+function lockRecord(file) {
+  let record;
   try {
-    const record = JSON.parse(text);
-    pid = isObject(record) ? record.pid : record;
+    record = JSON.parse((textOf(file) ?? '').trim());
   } catch {
     return null;
   }
-  return Number.isInteger(pid) && pid > 0 ? pid : null;
+  const pid = isObject(record) ? record.pid : record;
+  if (!Number.isInteger(pid) || pid <= 0) return null;
+  return { pid, start: isObject(record) && typeof record.pid_start === 'string' ? record.pid_start : null };
+}
+
+/** When the process `pid` started, as the engine records it — `ps`'s `lstart`, in UTC and the C locale — or null where it cannot be read. @param {number} pid */
+function startOf(pid) {
+  const res = spawnSync('ps', ['-p', String(pid), '-o', 'lstart='], { encoding: 'utf8', env: { ...process.env, TZ: 'UTC', LC_ALL: 'C' }, timeout: PS_TIMEOUT_MS });
+  return res.status === 0 ? res.stdout.trim() || null : null;
 }
 
 /** Whether the process `pid` runs. @param {number} pid */
-function runs(pid) {
+function alive(pid) {
   try {
     process.kill(pid, 0);
     return true;
@@ -89,9 +108,77 @@ function runs(pid) {
   }
 }
 
+/**
+ * Whether the lock at `file` stands: its holder runs — started when the
+ * record says, where it says, so a pid reused since is not taken for it —
+ * or its record does not read and it is not yet stale.
+ * @param {string} file
+ */
+function lockStands(file) {
+  const record = lockRecord(file);
+  if (record === null) {
+    const age = fs.existsSync(file) ? Date.now() - fs.statSync(file).mtimeMs : 0;
+    return age <= LOCK_STALE_MS;
+  }
+  if (!alive(record.pid)) return false;
+  const start = record.start === null ? null : startOf(record.pid);
+  return start === null || start === record.start;
+}
+
+/** This process's own record, as a claim holds it. @type {string|null} */
+let ownRecord = null;
+
+/** Whether `file` was made, holding this process's record, where nothing held its name. @param {string} file */
+function created(file) {
+  ownRecord ??= JSON.stringify({ pid: process.pid, pid_start: startOf(process.pid) });
+  const staged = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(staged, ownRecord);
+  try {
+    fs.linkSync(staged, file);
+    return true;
+  } catch (err) {
+    if (!(isObject(err) && err.code === 'EEXIST')) throw err;
+    return false;
+  } finally {
+    fs.rmSync(staged, { force: true });
+  }
+}
+
+/** The lock at `file` claimed for this process, waiting on a holder that stands; `name` names it where the wait runs out. @param {string} file @param {string} name */
+function claim(file, name) {
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  while (!created(file)) {
+    if (!lockStands(file)) {
+      fs.rmSync(file, { force: true });
+      continue;
+    }
+    if (Date.now() >= deadline) throw new Error(`timed out waiting for ${name} at ${file}, which process ${lockRecord(file)?.pid ?? 'unknown'} holds, so the move stopped — start again once it lets go`);
+    pause(LOCK_RETRY_MS);
+  }
+}
+
+/** The lock at `file` let go, where it is still this process's. @param {string} file */
+function release(file) {
+  if (lockRecord(file)?.pid === process.pid) fs.rmSync(file, { force: true });
+}
+
+/**
+ * Run `fn` holding the lock at `file` (`claim`).
+ * @template T
+ * @param {string} file @param {string} name @param {() => T} fn @returns {T}
+ */
+function withLock(file, name, fn) {
+  claim(file, name);
+  try {
+    return fn();
+  } finally {
+    release(file);
+  }
+}
+
 /** This process paused for `ms`. @param {number} ms */
 function pause(ms) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
-module.exports = { isObject, textOf, writeWhole, namesIn, jsonText, mustGit, realOf, lockHolder, runs, pause };
+module.exports = { isObject, textOf, writeWhole, namesIn, jsonText, mustGit, realOf, lockStands, claim, release, withLock };

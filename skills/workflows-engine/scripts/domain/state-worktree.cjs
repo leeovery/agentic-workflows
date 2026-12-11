@@ -25,7 +25,11 @@
 //   git's own log setting is overridden for the state's calls.
 // - The remote: asked where its `agentic-workflows-state` stands, its tip brought into
 //   the remote-tracking branch, and whether a branch by that name holds code
-//   history — a state branch is an orphan line of its own.
+//   history — a state branch is an orphan line of its own. The branch a
+//   project moved off Ledger's names shares its history with the old
+//   `ledger-state`, which a remote keeps until every clone has moved: that
+//   branch is read as the state's own line, never as code (the migrate
+//   skill's old-layout.cjs, `isLedgerStateRef`).
 // - Writing it: a verb holds the writer lock (`.agentic-workflows/.lock`, the kernel's)
 //   across its writes and its commit, so concurrent verbs take turns and the branch
 //   stays one line; the lock follows its holder's process, never its age,
@@ -94,6 +98,7 @@ const { withPrivateIndex } = require('./state-merge-paths.cjs');
 const { alignIndex } = require('./state-merge-worktree.cjs');
 const { landingRecorded, finishLanding } = require('./state-merge-landing.cjs');
 const { checkLedgerCommit, spendPass, dropStop } = require('./ledger-check.cjs');
+const { isLedgerStateRef } = require('../../../workflows-migrate/scripts/old-layout.cjs');
 const { LEDGER } = require('./ledger-events.cjs');
 const { newId } = require('./ledger-ids.cjs');
 
@@ -677,9 +682,13 @@ function fetchRemoteBranches(root, remote, { timeoutMs = FETCH_TIMEOUT_MS } = {}
   }
 }
 
-/** Whether a ref is a state branch: this clone's, or a remote's as last fetched. @param {string} ref */
+/**
+ * Whether a ref is a state branch: this clone's, or a remote's as last
+ * fetched — or the state's branch under Ledger's name (the header's).
+ * @param {string} ref
+ */
 function isStateRef(ref) {
-  return ref === BRANCH_REF || (ref.startsWith('refs/remotes/') && ref.endsWith(`/${STATE_BRANCH}`));
+  return ref === BRANCH_REF || (ref.startsWith('refs/remotes/') && ref.endsWith(`/${STATE_BRANCH}`)) || isLedgerStateRef(ref);
 }
 
 /**
@@ -687,16 +696,15 @@ function isStateRef(ref) {
  * shares a commit with, or null where it shares none — a state branch is an
  * orphan line of its own, so a shared commit is code history. Two histories
  * share a commit exactly where one holds a root of the other's, so only the
- * roots of `ref` are looked for. `alsoState` names any other branch the
- * caller knows to be the state's own line.
- * @param {string} root @param {string} ref @param {(ref: string) => boolean} [alsoState]
+ * roots of `ref` are looked for.
+ * @param {string} root @param {string} ref
  * @returns {string|null}
  */
-function codeBranchSharing(root, ref, alsoState = () => false) {
+function codeBranchSharing(root, ref) {
   const git = isolatedGit(mainOf(root));
   for (const first of git.run(['rev-list', '--max-parents=0', ref]).split('\n').filter(Boolean)) {
     const holders = git.run(['for-each-ref', '--format=%(refname)', '--contains', first, 'refs/heads', 'refs/remotes']).split('\n');
-    const code = holders.find((holder) => holder !== '' && !isStateRef(holder) && !alsoState(holder));
+    const code = holders.find((holder) => holder !== '' && !isStateRef(holder));
     if (code !== undefined) return code.replace(/^refs\/(heads|remotes)\//, '');
   }
   return null;
@@ -707,10 +715,9 @@ function codeBranchSharing(root, ref, alsoState = () => false) {
  * refusal names it as `named`, then says what was left undone and the way
  * on (`after`).
  * @param {string} root @param {string} ref @param {string} named @param {string} after
- * @param {(ref: string) => boolean} [alsoState] any other branch the caller knows to be the state's own line
  */
-function refuseCodeHistory(root, ref, named, after, alsoState) {
-  const code = codeBranchSharing(root, ref, alsoState);
+function refuseCodeHistory(root, ref, named, after) {
+  const code = codeBranchSharing(root, ref);
   if (code !== null) {
     throw new Error(`${named} holds code history — it shares commits with ${code}, where the state branch is a line of its own — ${after}`);
   }

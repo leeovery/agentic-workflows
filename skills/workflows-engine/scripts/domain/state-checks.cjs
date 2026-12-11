@@ -20,9 +20,7 @@
 //   never to a state set up afresh. A clone whose remote-tracking branches
 //   were last fetched before the old state's branch was pushed is seen to
 //   owe it once boot fetches the remote's branches, before the trace is
-//   read. Once moved, the state's branch shares its history with the old
-//   one a remote keeps, which boot's check that the state holds no code
-//   reads as the state's own line (old-layout.cjs, `isLedgerStateRef`).
+//   read.
 // - The branch: one this clone lacks is made from the remote's — a fresh
 //   clone, or a local branch lost — and one the remote lacks is pushed back
 //   to it (4.4.4, 4.4.12, 4.5.1). A local branch lost under a folder still
@@ -74,7 +72,7 @@ const {
   createStateBranchAt, folderCommit, standsAtCodeCommit, lockStateWorktree, askStateRemote, fetchStateTip, fetchRemoteBranches, refuseCodeHistory, pushState, withBootLock,
 } = require('./state-worktree.cjs');
 const { holdsTrace, keepStateExcluded } = require('./code-trace.cjs');
-const { owed, owesRename, isLedgerStateRef } = require('../../../workflows-migrate/scripts/old-layout.cjs');
+const { owed, owesRename } = require('../../../workflows-migrate/scripts/old-layout.cjs');
 
 /** @typedef {import('./state-worktree.cjs').RemoteAnswer} RemoteAnswer */
 /** @typedef {import('./state-worktree.cjs').StateInspection} StateInspection */
@@ -123,7 +121,7 @@ function restoreUnderFolder(root, remote) {
     );
   }
   refuseCodeHistory(root, at, `the commit the state folder ${root} stands at`,
-    `so boot makes no ${STATE_BRANCH} there, and wrote nothing. To carry on, ${moveAside}`, isLedgerStateRef);
+    `so boot makes no ${STATE_BRANCH} there, and wrote nothing. To carry on, ${moveAside}`);
   createStateBranchAt(root, at);
 }
 
@@ -150,7 +148,7 @@ function restoreBranch(root, seen, answer) {
       throw new Error(`${STATE_BRANCH} could not be fetched from ${answer.remote}, and this clone holds none of its own, so boot wrote nothing: ${failed}`);
     }
   }
-  refuseCodeHistory(root, trackingRef(answer.remote), `${answer.remote}'s ${STATE_BRANCH}`, BOOT_REFUSES, isLedgerStateRef);
+  refuseCodeHistory(root, trackingRef(answer.remote), `${answer.remote}'s ${STATE_BRANCH}`, BOOT_REFUSES);
   if (seen.folder === 'absent') createStateBranchFromRemote(root);
   else restoreUnderFolder(root, answer.remote);
   return true;
@@ -247,7 +245,7 @@ function inspectRelinked(root, warnings) {
  */
 function placeWorktree(root, seen) {
   if (seen.folder === 'absent') {
-    refuseCodeHistory(root, STATE_BRANCH, STATE_BRANCH, BOOT_REFUSES, isLedgerStateRef);
+    refuseCodeHistory(root, STATE_BRANCH, STATE_BRANCH, BOOT_REFUSES);
     addStateWorktree(root);
     return [];
   }
@@ -277,7 +275,7 @@ function placeWorktree(root, seen) {
  */
 function pushBack(root, answer, warnings) {
   if (answer.remote === null || 'unreachable' in answer || answer.tip !== null) return answer;
-  refuseCodeHistory(root, STATE_BRANCH, STATE_BRANCH, BOOT_REFUSES, isLedgerStateRef);
+  refuseCodeHistory(root, STATE_BRANCH, STATE_BRANCH, BOOT_REFUSES);
   const pushed = pushState(root);
   warnings.push(...pushed.warnings);
   return pushed.pushed ? undefined : answer;
