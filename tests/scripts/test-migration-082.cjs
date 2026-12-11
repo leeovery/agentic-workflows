@@ -603,6 +603,17 @@ describe('migration 082 — the lock, claimed as the engine claims one', () => {
   const peer = () => claimOf(process.ppid, startOf(process.ppid));
   /** The port, loaded in a contender. */
   const IO = `const io = require(${JSON.stringify(IO_PATH)});`;
+  /** The port loaded afresh in this process, its own start time not yet read. @returns {typeof io} */
+  function freshIo() {
+    const id = require.resolve(IO_PATH);
+    const loaded = require.cache[id];
+    delete require.cache[id];
+    try {
+      return require(id);
+    } finally {
+      require.cache[id] = loaded;
+    }
+  }
   /** @type {string} */
   let claim;
   beforeEach(() => { claim = path.join(world, '.fill'); });
@@ -678,6 +689,28 @@ describe('migration 082 — the lock, claimed as the engine claims one', () => {
     assert.strictEqual(fs.readFileSync(claim, 'utf8'), live());
     release();
     assert.deepStrictEqual(ps.runs(), []);
+  });
+
+  it('lets go of a claim made while `ps` failed once `ps` answers again, where it still is and where it was moved, never another\'s: the release compares the claim it made, never a start time read since', () => {
+    const real = spawnSync('sh', ['-c', 'command -v ps'], { encoding: 'utf8' }).stdout.trim();
+    const bin = fs.mkdtempSync(path.join(world, 'ps-'));
+    const failed = path.join(bin, 'failed');
+    fs.writeFileSync(path.join(bin, 'ps'), `#!/bin/sh\nif [ ! -e "${failed}" ]; then : > "${failed}"; exit 1; fi\nexec "${real}" "$@"\n`, { mode: 0o755 });
+    const fresh = freshIo();
+    const moved = path.join(world, 'moved.fill');
+    const theirs = peer();
+
+    withEnv({ PATH: `${bin}:${process.env.PATH}` }, () => {
+      const release = fresh.claimStateLock(claim, 'the lock');
+      assert.strictEqual(JSON.parse(fs.readFileSync(claim, 'utf8')).pid_start, null, 'the claim made while `ps` failed');
+      fs.renameSync(claim, moved);
+      fs.writeFileSync(claim, theirs);
+      release(claim);
+      release(moved);
+    });
+
+    assert.ok(fs.existsSync(failed), '`ps` failed once');
+    assert.deepStrictEqual([fs.existsSync(moved), fs.readFileSync(claim, 'utf8')], [false, theirs], 'the moved claim let go, and another\'s where it was kept');
   });
 
   it('a claim found gone is made again, never broken: a claim another makes meanwhile is never removed', (t) => {
@@ -855,8 +888,28 @@ describe('migration 082 — the lock, claimed as the engine claims one', () => {
 });
 
 describe('migration 082 — this Mac\'s config', () => {
-  /** A waiting trust event in a conversation's folder, on the ledger at `root`. @param {string} folder @param {string} id @param {string} root */
-  const waiting = (folder, id, root) => createFile(folder, `conversations/${id}/trust-pending.jsonl`, `${JSON.stringify({ v: 1, awaits: { ledger: root, entry: `e-${id}` }, event: { kind: 'call' } })}\n`);
+  /**
+   * A line kept ahead of the entry `id` in the ledger at `root`, as 0.9.8
+   * keeps one, its event of the project `project`.
+   * @param {string} id @param {string} root @param {string} [project]
+   */
+  const keptLine = (id, root, project = LEDGER_MANIFEST.project_id) => `${JSON.stringify({ v: 1, awaits: { ledger: root, entry: id }, event: { id, type: 'call', project } })}\n`;
+  /** An event of the project `project` whose append failed, as 0.9.8 keeps one. @param {string} id @param {string|null} [project] */
+  const failedLine = (id, project = LEDGER_MANIFEST.project_id) => `${JSON.stringify({ id, type: 'call', project, project_name: 'project' })}\n`;
+  /** A waiting trust event in a conversation's folder, on the ledger at `root`. @param {string} folder @param {string} id @param {string} root @param {string} [project] */
+  const waiting = (folder, id, root, project) => createFile(folder, `conversations/${id}/trust-pending.jsonl`, keptLine(`e-${id}`, root, project));
+  /**
+   * The engine landing each event waiting in the new folder `to` at
+   * `pending` that it can: a failed one as it is, and one kept ahead of an
+   * entry in a ledger `landing` names, as its event; the rest left waiting.
+   * @param {string} to @param {string} pending @param {string[]} landing
+   */
+  const land = (to, pending, landing) => {
+    const lines = read(to, pending).split('\n').slice(0, -1).map((line) => [line, JSON.parse(line)]);
+    const lands = (/** @type {any} */ value) => !value.awaits || landing.includes(value.awaits.ledger);
+    fs.appendFileSync(path.join(to, 'trust.jsonl'), lines.filter(([, value]) => lands(value)).map(([, value]) => `${JSON.stringify(value.event ?? value)}\n`).join(''));
+    fs.writeFileSync(path.join(to, pending), lines.filter(([, value]) => !lands(value)).map(([line]) => `${line}\n`).join(''));
+  };
   const awaited = (/** @type {string} */ folder, /** @type {string} */ id) => JSON.parse(read(folder, `conversations/${id}/trust-pending.jsonl`)).awaits.ledger;
   /** The notice of the old folder kept. @param {string} from @param {string} to */
   const kept = (from, to) => `This Mac's config was copied from ${from} into ${to}, and ${from} is kept for projects still on version 0.9.x: delete it once none is.`;
@@ -872,7 +925,7 @@ describe('migration 082 — this Mac\'s config', () => {
     createFile(from, 'conversations/shared/booted.json', '{"old":true}\n');
     createFile(from, 'conversations/shared/briefs/b1.md', 'brief\n');
     waiting(from, 'copied', old);
-    waiting(from, 'theirs', path.join(world, 'elsewhere/.ledger'));
+    waiting(from, 'theirs', path.join(world, 'elsewhere/.ledger'), 'Elsewhere');
     createFile(to, 'trust.jsonl', '{"n":1}\n{"mine":1}\n');
     createFile(to, 'decision-checks.jsonl', '{"d":1}\n');
     createFile(to, 'conversations/shared/booted.json', '{"new":true}\n');
@@ -897,7 +950,7 @@ describe('migration 082 — this Mac\'s config', () => {
     const from = config.LEDGER_CONFIG_DIR;
     const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
     const [old, now] = [path.join(main, '.ledger'), path.join(main, STATE)];
-    const event = (/** @type {string} */ id, /** @type {string} */ root) => JSON.stringify({ v: 1, awaits: { ledger: root, entry: id }, event: { kind: 'call' } });
+    const event = (/** @type {string} */ id, /** @type {string} */ root) => keptLine(id, root).trimEnd();
     createFile(from, 'trust.jsonl', '{"n":1}\n{"n":2}\n{"n":3');
     createFile(to, 'trust.jsonl', '{"n":1}\n{"mi');
     createFile(from, 'conversations/c1/trust-pending.jsonl', `${event('e1', old)}\n${event('e2', old)}\n`);
@@ -927,34 +980,68 @@ describe('migration 082 — this Mac\'s config', () => {
     });
     const old = (/** @type {string} */ dir) => path.join(dir, '.ledger');
     const now = (/** @type {string} */ dir) => path.join(dir, STATE);
-    /** A line kept ahead of the entry `id` in the ledger at `root`, as 0.9.8 keeps one. @param {string} id @param {string} root */
-    const kept = (id, root) => `${JSON.stringify({ v: 1, awaits: { ledger: root, entry: id }, event: { id, type: 'call' } })}\n`;
-    /** An event of the project `project` whose append failed, as 0.9.8 keeps one. @param {string} id @param {string|null} project */
-    const failed = (id, project) => `${JSON.stringify({ id, type: 'call', project, project_name: 'project' })}\n`;
-    /** The engine landing each event waiting in the new folder: gone from the conversation's file into the trust log. */
-    const land = () => {
-      fs.appendFileSync(path.join(to, 'trust.jsonl'), read(to, pending));
-      fs.writeFileSync(path.join(to, pending), '');
-    };
+    const idOf = (/** @type {string} */ dir) => `Project${path.basename(path.dirname(dir))}`;
+    const kept = (/** @type {string} */ id, /** @type {string} */ dir) => keptLine(id, old(dir), idOf(dir));
+    const repointed = (/** @type {string} */ id, /** @type {string} */ dir) => keptLine(id, now(dir), idOf(dir));
     const waiting = [
-      kept('ka', old(a)), failed('fa', 'Projecta'), kept('kb', old(b)), failed('fb', 'Projectb'),
-      kept('kc', old(c)), failed('fc', 'Projectc'), failed('fz', 'Projectz'), failed('fn', null),
+      kept('ka', a), failedLine('fa', 'Projecta'), kept('kb', b), failedLine('fb', 'Projectb'), kept('kc', c), failedLine('fc', 'Projectc'),
+      keptLine('kz', path.join(world, 'z/.ledger'), 'Projectz'), failedLine('fz', 'Projectz'), failedLine('fn', null),
     ].join('');
     createFile(from, pending, waiting);
 
     move(a);
-    assert.strictEqual(read(to, pending), kept('ka', now(a)) + failed('fa', 'Projecta'));
-    land();
+    assert.strictEqual(read(to, pending), repointed('ka', a) + failedLine('fa', 'Projecta'));
+    land(to, pending, [now(a)]);
 
     move(b);
-    assert.strictEqual(read(to, pending), kept('kb', now(b)) + failed('fb', 'Projectb'), 'a\'s events, landed, never brought back');
-    land();
+    assert.strictEqual(read(to, pending), repointed('kb', b) + failedLine('fb', 'Projectb'), 'a\'s events, landed, never brought back');
+    land(to, pending, [now(b)]);
 
-    fs.appendFileSync(path.join(from, pending), kept('kc2', old(c)) + failed('fc2', 'Projectc'));
+    fs.appendFileSync(path.join(from, pending), kept('kc2', c) + failedLine('fc2', 'Projectc'));
     move(c);
     withEnv(config, () => copyConfig({ oldRoot: old(c), root: now(c), project: 'Projectc' }));
-    assert.strictEqual(read(to, pending), kept('kc', now(c)) + failed('fc', 'Projectc') + kept('kc2', now(c)) + failed('fc2', 'Projectc'), 'c\'s events alone, each once');
-    assert.strictEqual(read(from, pending), waiting + kept('kc2', old(c)) + failed('fc2', 'Projectc'), 'the old folder as it was, a project not moved and none\'s left to the old engine');
+    assert.strictEqual(read(to, pending), repointed('kc', c) + failedLine('fc', 'Projectc') + repointed('kc2', c) + failedLine('fc2', 'Projectc'), 'c\'s events alone, each once');
+    assert.strictEqual(read(from, pending), waiting + kept('kc2', c) + failedLine('fc2', 'Projectc'), 'the old folder as it was, a project not moved and none\'s left to the old engine');
+  });
+
+  it('takes this project\'s waiting trust events however its clones on this Mac move: one kept ahead of an entry in another clone\'s ledger, or in this one\'s before its folder moved, as it is; and never an event the new trust log holds, landed there since another clone\'s move took it', () => {
+    const from = config.LEDGER_CONFIG_DIR;
+    const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
+    const pending = 'conversations/c1/trust-pending.jsonl';
+    const second = ledgerProject(path.join(world, 'second')).main;
+    const [old, now] = [(/** @type {string} */ dir) => path.join(dir, '.ledger'), (/** @type {string} */ dir) => path.join(dir, STATE)];
+    const before = path.join(world, 'before-it-moved/.ledger');
+    const waiting = [
+      failedLine('f1'), keptLine('k1', old(main)), keptLine('k2', old(second)), keptLine('k3', before), keptLine('kx', old(second), 'Another'),
+    ].join('');
+    createFile(from, pending, waiting);
+
+    move(main);
+    assert.strictEqual(read(to, pending), failedLine('f1') + keptLine('k1', now(main)) + keptLine('k2', old(second)) + keptLine('k3', before));
+    land(to, pending, [now(main)]);
+    assert.strictEqual(read(to, pending), keptLine('k2', old(second)) + keptLine('k3', before), 'the first clone\'s landed, the rest waiting');
+
+    move(second);
+    assert.strictEqual(read(to, pending), keptLine('k2', old(second)) + keptLine('k3', before) + keptLine('k2', now(second)), 'nothing landed taken again, the second clone\'s own waiting on its new root');
+    assert.strictEqual(read(from, pending), waiting, 'the old folder as it was');
+  });
+
+  it('takes nothing into a conversation\'s folder tidied away before its waiting events\' lock is claimed, going on with the rest', (t) => {
+    const from = config.LEDGER_CONFIG_DIR;
+    const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
+    createFile(from, 'conversations/c1/trust-pending.jsonl', failedLine('f1'));
+    createFile(from, 'trust.jsonl', '{"n":1}\n');
+    const folder = path.join(to, 'conversations/c1');
+    const write = /** @type {(...args: any[]) => void} */ (fs.writeFileSync);
+    t.mock.method(fs, 'writeFileSync', (/** @type {any[]} */ ...args) => {
+      if (String(args[0]).startsWith(path.join(folder, 'trust-pending.jsonl.lock.'))) fs.rmSync(folder, { recursive: true });
+      return write(...args);
+    });
+
+    withEnv(config, () => copyConfig({ oldRoot: path.join(main, '.ledger'), root: path.join(main, STATE), project: LEDGER_MANIFEST.project_id }));
+
+    assert.deepStrictEqual(fs.readdirSync(to, { recursive: true }).sort(), ['conversations', 'trust.jsonl']);
+    assert.strictEqual(read(to, 'trust.jsonl'), '{"n":1}\n');
   });
 
   it('appends the one-decision check\'s log as the engine does, a whole line at a time, with no lock waited on and nothing cut; and merges a log linked from elsewhere through its link, on either side', () => {

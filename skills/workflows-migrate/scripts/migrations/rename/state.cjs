@@ -29,7 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 const { git, networkGit } = require('../reshape/shared.cjs');
-const { isObject, textOf, writeWhole, namesIn, mustGit, claimStateLock, releaseOwn } = require('./io.cjs');
+const { isObject, textOf, writeWhole, namesIn, mustGit, claimStateLock } = require('./io.cjs');
 
 const OLD_DIR = '.ledger';
 const NEW_DIR = '.agentic-workflows';
@@ -189,7 +189,8 @@ function standing(main, { held }, tip) {
 /**
  * Run `fn` holding the writer lock of the state's folder `.ledger/` (the
  * header's), where Ledger's worktree is still there; its file, moved with
- * the worktree, let go from wherever it is.
+ * the worktree, let go from wherever it is, where it is still the claim
+ * this run made.
  * @template T
  * @param {string} main @param {LedgerState} ledger @param {() => T} fn @returns {T}
  */
@@ -197,11 +198,11 @@ function withOldLock(main, { held }, fn) {
   const root = path.join(main, NEW_DIR);
   if (held === null || held.folder === root) return fn();
   const lock = path.join(held.folder, WRITER_LOCK);
-  claimStateLock(lock, "the state's lock");
+  const release = claimStateLock(lock, "the state's lock");
   try {
     return fn();
   } finally {
-    for (const file of [lock, path.join(root, WRITER_LOCK)]) releaseOwn(file);
+    for (const file of [lock, path.join(root, WRITER_LOCK)]) release(file);
   }
 }
 

@@ -256,24 +256,24 @@ function releaseLockFile(lockFile) {
   try { fs.unlinkSync(lockFile); } catch { /* already gone */ }
 }
 
-/** The claim at `claimFile` let go, where it is this process's own. @param {string} claimFile */
-function releaseOwn(claimFile) {
-  const owner = claimOwner(claimFile);
-  if (owner && owner.pid === process.pid && owner.pid_start === ownStartTime()) releaseLockFile(claimFile);
-}
-
 /**
  * Claim `claimFile` for this process without waiting: created exclusively
  * with this process's identity, or taken over, guarded, from an owner
- * abandoned; a claim found gone is created again, never broken.
+ * abandoned; a claim found gone is created again, never broken. Its
+ * release lets go of the claim where it still records what was written
+ * — at `claimFile`, or where it was moved since.
  * @param {string} claimFile @param {number} [staleMs]
- * @returns {(() => void)|null} the release, or null while another holds it
+ * @returns {((at?: string) => void)|null} the release, or null while another holds it
  */
 function tryClaimFile(claimFile, staleMs = LOCK_STALE_MS) {
   const own = { pid: process.pid, pid_start: ownStartTime() };
+  const release = (at = claimFile) => {
+    const owner = claimOwner(at);
+    if (owner && owner.pid === own.pid && owner.pid_start === own.pid_start) releaseLockFile(at);
+  };
   const abandoned = () => claimState(claimFile, staleMs) === 'abandoned';
   for (let attempt = 0; attempt < 2; attempt++) {
-    if (createClaim(claimFile, JSON.stringify(own))) return () => releaseOwn(claimFile);
+    if (createClaim(claimFile, JSON.stringify(own))) return release;
     const state = claimState(claimFile, staleMs);
     if (state === 'held') return null;
     if (state === 'abandoned') breakGuarded(claimFile, abandoned, staleMs);
@@ -285,7 +285,7 @@ function tryClaimFile(claimFile, staleMs = LOCK_STALE_MS) {
  * Claim the lock at `lockFile`, waiting up to `timeoutMs` for a live
  * holder; `name` names it where the wait runs out.
  * @param {string} lockFile @param {string} name @param {number} [timeoutMs]
- * @returns {() => void} the release
+ * @returns {(at?: string) => void} the release (`tryClaimFile`)
  */
 function claimStateLock(lockFile, name, timeoutMs = LOCK_TIMEOUT_MS) {
   const deadline = Date.now() + timeoutMs;
@@ -316,5 +316,5 @@ function withLock(file, name, fn) {
 
 module.exports = {
   LOCK_STALE_MS, LOCK_RETRY_MS, PS_TIMEOUT_MS, isObject, textOf, writeWhole, namesIn, jsonText, mustGit, realOf,
-  claimState, breakGuarded, breakStaleLockFile, olderThan, breakAbandoned, tryClaimFile, claimStateLock, releaseOwn, withLock,
+  claimState, breakGuarded, breakStaleLockFile, olderThan, breakAbandoned, tryClaimFile, claimStateLock, withLock,
 };
