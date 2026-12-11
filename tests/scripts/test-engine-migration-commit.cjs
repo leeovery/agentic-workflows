@@ -222,7 +222,7 @@ describe('the review\'s summary while the reshape finishes', () => {
       '=== DISPLAY: migrations applied (emit verbatim as markdown (not a code block) — do not stop; continue as the skill instructs) ===',
       '**Migrations Applied**',
       '',
-      '**Moved into Agentic Workflows:** Fumi moved into `.agentic-workflows/`.',
+      '**Moved to the new layout:** Fumi moved into `.agentic-workflows/`.',
       '',
       '**Records:** 3 records carried.',
       '',
@@ -236,14 +236,14 @@ describe('the review\'s summary while the reshape finishes', () => {
   });
 
   it('refuses a summary of one paragraph, no part at all, a part that is none of the summary\'s, a part with no words, and the run\'s counts beneath the parts', () => {
-    const PARTS = 'render migrations-applied: the summary of the migration into Agentic Workflows is "parts", each of moved, records, corrections, checks, legacy, code a non-empty string, a part with nothing in it left out';
+    const PARTS = 'render migrations-applied: the summary of the reshape is "parts", each of moved, records, corrections, checks, legacy, code a non-empty string, a part with nothing in it left out';
 
     assert.deepStrictEqual([refused({ summary: 'Moved the project.' }), refused({ parts: {} }), refused({ parts: { skipped: 'Nothing was split.' } }), refused({ parts: { moved: ' ' } }), refused({ parts: { moved: 'Fumi moved.' }, migrations: 6, files: 10 })], [
-      'render migrations-applied: the summary of the migration into Agentic Workflows is "parts", never "summary"',
+      'render migrations-applied: the summary of the reshape is "parts", never "summary"',
       PARTS,
       PARTS,
       PARTS,
-      'render migrations-applied: the summary of the migration into Agentic Workflows carries no counts — its parts say what was done',
+      'render migrations-applied: the summary of the reshape carries no counts — its parts say what was done',
     ]);
   });
 });
@@ -386,7 +386,7 @@ describe('the person\'s own git between the finish stop and the yes', () => {
   });
 
   it('a commit of the person\'s own taking .workflows/ off the code branch by hand leaves the migration under way: every boot answers finish with the handbacks journaled, and the yes makes both commits', () => {
-    const notice = { id: '078', description: 'move the project', notice: 'The task driver folder skills/workflows-engine/scripts/drivers/task/board holds no pre-ledger-store.json that reads, so the store this project\'s plans kept for its tracker stays where it is, outside the state.' };
+    const notice = { id: '078', description: 'move the project', notice: 'The task driver folder skills/workflows-engine/scripts/drivers/task/board holds no pre-reshape-store.json that reads, so the store this project\'s plans kept for its tracker stays where it is, outside the state.' };
     writeState(dir, `${JOURNALS}/pending-notices.json`, `${JSON.stringify([notice])}\n`);
     git(dir, ['rm', '-r', '-q', '--cached', '--', '.workflows']);
     git(dir, ['commit', '-q', '-m', 'the old state off the branch']);

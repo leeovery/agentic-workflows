@@ -896,7 +896,7 @@ describe('the points to raise (21.6.10, 21.S25)', () => {
       if (place === built.place) ok(dir, ['raise', 'answer', res.raise, '--own'], { env: SESSION, stdin: JSON.stringify({ text: 'By price.', why: 'The person said so.' }) });
     }
 
-    assert.deepStrictEqual(asking, Array(2).fill('Only you can decide this: nothing from before Agentic Workflows settles it.'), 'a decision only the person can make, never a fact');
+    assert.deepStrictEqual(asking, Array(2).fill('Only you can decide this: nothing from before the reshape settles it.'), 'a decision only the person can make, never a fact');
     assert.deepStrictEqual(titled, ['Fumi · Licensing', 'Shop · Weights'], 'a point raised at a unit\'s specification titled with its topic');
     assert.deepStrictEqual(leaning, ['I lean: The trial takes no card', '**`2`**           → The trial takes no card (recommended)', '', ''], 'a point with rows drawn with Claude\'s lean, one with none drawn with none');
 

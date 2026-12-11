@@ -1,25 +1,25 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The line on decisions from before Agentic Workflows (workflows-engine/scripts/domain/
+// The line on decisions from before the reshape (workflows-engine/scripts/domain/
 // decisions-from-before.cjs, `fromBeforeLines`): at an entry into a phase
 // whose work reads the code against the record's decisions — discussion,
 // investigation, specification, the build, a quick-fix's arm among it, and
 // review — the DATA names the shared reference on them, with what it covers
 // and when to load it, where the work holds a current decision from before
-// Agentic Workflows, its line the migration's whoever made it: the unit's own, or one
+// the reshape, its line the migration's whoever made it: the unit's own, or one
 // product-wide in any live unit. None at discovery or the laboratory, and
-// none where the work holds no such decision: its decisions made in Agentic Workflows,
+// none where the work holds no such decision: its decisions made since the reshape,
 // the one from before replaced since, or only a question and a finding the
 // migration carried. The phase's note after a compaction carries the same
 // line where the entry would (position.cjs). The entry's other reads are
 // test-engine-enter.cjs's; the note's, test-engine-position.cjs's.
 //
 // Layer: verb. World, built once and copied: a feature, `memo`, holding a
-// decision from before Agentic Workflows, the person's by its line; a bugfix, `crash`,
+// decision from before the reshape, the person's by its line; a bugfix, `crash`,
 // and a quick-fix, `tweak`, each holding one too; a feature, `fresh`, whose
-// one decision was made in Agentic Workflows; a feature, `moved-on`, whose decision
-// from before was replaced in Agentic Workflows since; and a feature, `asked`, holding
+// one decision was made since the reshape; a feature, `moved-on`, whose decision
+// from before was replaced since; and a feature, `asked`, holding
 // a question and a finding the migration carried, and no decision; with the
 // skills the notes name installed. Each test's conversation has its own
 // system config. The phases past discussion and investigation are entered
@@ -46,7 +46,7 @@ const { CARRIED_SESSION } = require('../../skills/workflows-engine/scripts/domai
 const SESSION = Object.freeze({ CLAUDE_CODE_SESSION_ID: 'sess-1' });
 const MADE = Object.freeze({ by: 'claude', who_moved_whom: 'none' });
 const REFERENCE = path.resolve(__dirname, '../../skills/workflows-shared/references/decisions-from-before.md');
-const NAMED = `decisions from before: ${REFERENCE} — how to settle code built otherwise than a decision from before Agentic Workflows, which the migration never checked against the code; load it when the work meets code one of the record's decisions from before bears on`;
+const NAMED = `decisions from before: ${REFERENCE} — how to settle code built otherwise than a decision from before the reshape, which the migration never checked against the code; load it when the work meets code one of the record's decisions from before bears on`;
 
 /** A line the migration carried at `address`, its own `content` over its tags. @param {string} dir @param {string} address @param {Record<string, unknown>} content */
 function carriedLine(dir, address, content) {
@@ -120,8 +120,8 @@ afterEach(() => {
   fs.rmSync(config, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
-describe('the line on decisions from before Agentic Workflows', () => {
-  it('names the shared reference, which is there, with what it covers and when to load it, at an entry into a unit holding a decision from before Agentic Workflows — the person\'s by its line among them', () => {
+describe('the line on decisions from before the reshape', () => {
+  it('names the shared reference, which is there, with what it covers and when to load it, at an entry into a unit holding a decision from before the reshape — the person\'s by its line among them', () => {
     assert.deepStrictEqual([entered(['discussion', 'memo']), entered(['investigation', 'crash'])], [[NAMED], [NAMED]]);
     assert.ok(fs.existsSync(REFERENCE), `${REFERENCE} is not there`);
   });
@@ -133,11 +133,11 @@ describe('the line on decisions from before Agentic Workflows', () => {
     assert.deepStrictEqual([enteredAt('investigation', 'crash'), enteredAt('implementation', 'tweak'), enteredAt('review', 'tweak')], [[NAMED], [NAMED, 'arm: quick-fix'], [NAMED]]);
   });
 
-  it('names none where the work holds no current decision from before Agentic Workflows: its decisions made in Agentic Workflows, the one from before replaced since, or only a question and a finding the migration carried', () => {
+  it('names none where the work holds no current decision from before the reshape: its decisions made since the reshape, the one from before replaced since, or only a question and a finding the migration carried', () => {
     assert.deepStrictEqual([entered(['discussion', 'fresh']), entered(['discussion', 'moved-on']), entered(['discussion', 'asked'])], [[], [], []]);
   });
 
-  it('names it at a unit holding none of its own where another live unit holds a product-wide decision from before Agentic Workflows', () => {
+  it('names it at a unit holding none of its own where another live unit holds a product-wide decision from before the reshape', () => {
     const { write, carriedOver } = ledgerHelpers(() => dir);
     carriedOver('crash.investigation.crash', write('ask', 'crash.investigation.crash', [], { ...MADE, text: 'Is every draft kept a week?' }).id, 'Every draft is kept a week.', 'claude', true);
     commitAll(dir, 'a product-wide decision from before');

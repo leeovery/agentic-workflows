@@ -27,7 +27,7 @@ describe('the Claude Code floor', () => {
     assert.strictEqual(oldest.slice(1).join('.'), floor);
   });
 
-  it("is the version ledger's stop names to an older Claude Code", () => {
+  it("is the version the start skill's stop names to an older Claude Code", () => {
     const setup = fs.readFileSync(path.join(ROOT, 'skills/workflows/references/claude-code-setup.md'), 'utf8');
     const branch = setup.split('#### If gate is `claude-code-floor`')[1]?.split('\n####')[0];
     assert.ok(branch, 'the Claude Code setup has its floor branch');

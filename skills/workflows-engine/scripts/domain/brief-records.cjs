@@ -13,7 +13,7 @@
 //                  from the unit's spec (spec-sections.cjs); for a
 //                  quick-fix's task, which has no spec, the line saying its
 //                  acceptance in its own words stands for them (19.5.24);
-//                  for a task the plan from before Agentic Workflows wrote, holding
+//                  for a task the plan from before the reshape wrote, holding
 //                  no spec reference, each area joined from an old spec
 //                  its text cites by its path (21.8.5) — or, citing none
 //                  of them, its phase's sections and scenarios, as the cut
@@ -742,7 +742,7 @@ function drawTask(filling) {
 
 /**
  * Each section the task's spec reference cites; for a task of the plan from
- * before Agentic Workflows, the areas the migration's cut found it citing (21.8.8,
+ * before the reshape, the areas the migration's cut found it citing (21.8.8,
  * `citedAreas`), with its phase's scenarios; or, citing none, its phase's
  * sections and scenarios. For a quick-fix's task, the line saying its
  * acceptance, in its own words, stands for them (19.5.24).
@@ -2762,8 +2762,8 @@ function drawAreaSections(filling, warnings) {
 
 /** What the area's reader is told of work of it built before the migration cut the unit, whole or in part (`areaBuilt`). */
 const BUILT_BEFORE = Object.freeze({
-  built: (/** @type {string} */ area) => `§${area} was built before the migration cut the unit: its work landed before Agentic Workflows, so no commit of the change carries it. Hold the product at the change's tips against the area — the work landed before stands there, the area's as much as the change's.`,
-  partly: (/** @type {string} */ area) => `Some of §${area} was built before the migration cut the unit: that work landed before Agentic Workflows, so no commit of the change carries it, and the rest is the change's. Hold the product at the change's tips against the area — the work landed before stands there beside the change's.`,
+  built: (/** @type {string} */ area) => `§${area} was built before the migration cut the unit: its work landed before the reshape, so no commit of the change carries it. Hold the product at the change's tips against the area — the work landed before stands there, the area's as much as the change's.`,
+  partly: (/** @type {string} */ area) => `Some of §${area} was built before the migration cut the unit: that work landed before the reshape, so no commit of the change carries it, and the rest is the change's. Hold the product at the change's tips against the area — the work landed before stands there beside the change's.`,
 });
 
 /**

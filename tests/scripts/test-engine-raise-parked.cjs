@@ -357,7 +357,7 @@ describe('a question parked in the build (12.13.2–12.13.4, 12.13.9, 12.S28, 12
       line: 'Task 2.3 parks on Q1, waiting for you: When you make a new note, where should its window open? The other tasks carry on.',
     }, '']);
     assert.deepStrictEqual(line, { ...parkedLine({ relies_on: [made.frameless] }), id: full(res.id) });
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `workflows(fumi): parked ${full(res.id)}`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): parked ${full(res.id)}`);
     const after = treeSnapshot(dir);
     const changed = Object.keys(after).filter((file) => !file.startsWith('.knowledge/') && after[file] !== before[file]);
     assert.deepStrictEqual(changed, [layout.ledger], 'a park changed more than the ledger');

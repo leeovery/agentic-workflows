@@ -10,7 +10,7 @@
 // delete the store's file,
 // take away its folder's write, write a line into it that is not JSON or
 // link a task after one it does not hold; a plan written into
-// Tick before Agentic Workflows, a task of it started, done or cancelled there, as
+// Tick before the reshape, a task of it started, done or cancelled there, as
 // the old plan's process left it, or given as many refs as Tick keeps on
 // one, and the store's records as they stand
 // apart from the engine's names for a unit; what Tick itself answers as a
@@ -169,7 +169,7 @@ function linkAfterGone(root, title) {
 }
 
 /**
- * A plan as it was written into Tick before Agentic Workflows: its root, each
+ * A plan as it was written into Tick before the reshape: its root, each
  * phase a child of it titled with its number, each task a child of its
  * phase, every one carrying the old plan's id in its refs — `{topic}`,
  * `{topic}-{N}`, `{topic}-{N}-{n}` — and each task the old type and its

@@ -20,7 +20,7 @@
 // text, how the project's environment is set up on a new machine. Its
 // words, but for the old template's own leading `# Environment Setup`
 // heading, are one step of the environment's `prepare`, a note no command
-// does, `From before Agentic Workflows`, before the build's first task (`setupNote`):
+// does, `From before the reshape`, before the build's first task (`setupNote`):
 // never run, and the setup never confirmed, so the first ready to build
 // draws it on the setup's screen, where Claude reshapes it with what the
 // repository shows and the person says yes (22.5.3). The words are carried
@@ -44,7 +44,7 @@ const OLD_PLAN_PHASES = Object.freeze(Object.keys(WRITTEN));
 const UNMOVED_TASK = /^-[0-9]+-[0-9]+[a-z]*\.md$/;
 
 const ENVIRONMENT_SETUP = '.state/environment-setup.md';
-const STEP_NAME = 'From before Agentic Workflows';
+const STEP_NAME = 'From before the reshape';
 const TEMPLATE_HEADING = /^#[ \t]+Environment Setup[ \t]*(?:\r?\n|$)/;
 // The old skill's own words for a project needing no setup.
 const NO_SETUP = 'No special setup required.';

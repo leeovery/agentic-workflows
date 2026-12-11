@@ -8,7 +8,7 @@
 // would sweep in. The runner runs it ahead of every other migration while
 // the project owes the reshape, the chain that brings an older project up
 // to today's shape included, so the changes it reads are only the
-// person's. Where the reshape is not owed — a project set up on Agentic Workflows, or
+// person's. Where the reshape is not owed — a project set up on the new layout, or
 // one whose state is born — it has nothing to guard. It reads that for
 // itself: the main checkout's HEAD holds the project's `.workflows/`, and
 // `agentic-workflows-state` has no commit.

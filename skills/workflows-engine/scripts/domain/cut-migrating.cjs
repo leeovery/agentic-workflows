@@ -69,7 +69,7 @@
 // cut, the build begun in step, `build: {position: 'step'}`, which the
 // person switches with `workunit position` (P3), naming the tasks of the
 // phases not built that the tracker holds done, `done_before`, each built
-// and landed before Agentic Workflows (derivations.cjs, `landedBefore`), and the areas
+// and landed before the reshape (derivations.cjs, `landedBefore`), and the areas
 // each task of them neither done nor closed cites, `cites: {"N.n": ["<area>",
 // …]}`, a task citing none left out (`citedAreas`), and every item past the
 // topics', the old plan's and its review's, dropped (P12, old-layout.cjs's
@@ -80,7 +80,7 @@
 // (directives.cjs, `migrate review`).
 //
 // A task of the old plan cites an old spec by its path in the layout before
-// Agentic Workflows, in any of its forms: `docs/workflow/specification/{topic}.md`,
+// the reshape, in any of its forms: `docs/workflow/specification/{topic}.md`,
 // before 15 February 2026; `{root}/specification/{topic}/specification.md`
 // from then, its root `docs/workflow` or the old state (old-layout.cjs's
 // `OLD_STATE`); and `{old state}/{unit}/specification/{topic}/specification.md`

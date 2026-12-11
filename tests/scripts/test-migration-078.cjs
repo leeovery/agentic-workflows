@@ -75,7 +75,7 @@
 // settings that do not parse, and user-level folders that are links
 // elsewhere. The
 // tracker's store is where its driver's declaration says a project
-// from before Agentic Workflows keeps it, read as the move reads it. The mail holds
+// from before the reshape keeps it, read as the move reads it. The mail holds
 // messages as today's sessions wrote them, the sender's line under the title
 // and under a blank line after it. The linters' carry (reshape/linters.cjs)
 // is driven alone over a state of its own, with the linters' entries of a
@@ -126,14 +126,14 @@ const json = (/** @type {unknown} */ value) => JSON.stringify(value, null, 2) + 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
 const STATE_GITIGNORE = '/.knowledge/\n/.cache/\n/.lock\n/.lock.*\n.manifest.json.*.tmp\n/.ledger.jsonl.*.tmp\n';
 
-// Where a project from before Agentic Workflows keeps the tracker's store, as the task
+// Where a project from before the reshape keeps the tracker's store, as the task
 // driver's folder declares it, read from its declaration as the move reads
 // it; and one file its tool keeps local, named from the first pattern.
 const TASK_DRIVERS = path.join(__dirname, '../../skills/workflows-engine/scripts/drivers/task');
-const [PRE_LEDGER] = fs.readdirSync(TASK_DRIVERS).map((name) => path.join(TASK_DRIVERS, name, 'pre-ledger-store.json')).filter((file) => fs.existsSync(file))
+const [PRE_RESHAPE] = fs.readdirSync(TASK_DRIVERS).map((name) => path.join(TASK_DRIVERS, name, 'pre-reshape-store.json')).filter((file) => fs.existsSync(file))
   .map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
-const [STORE] = PRE_LEDGER.files;
-const LOCAL = PRE_LEDGER.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
+const [STORE] = PRE_RESHAPE.files;
+const LOCAL = PRE_RESHAPE.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
 const STORE_LINES = '{"id":"a1","title":"Ranking"}\n{"id":"a2","title":"Ranking, phase 2"}\n';
 
 const OLD_ENGINE = 'node "$CLAUDE_PROJECT_DIR/.claude/skills/workflow-engine/scripts/engine.cjs"';
@@ -257,7 +257,7 @@ const EDGES = [
 // The old environment setup file as its template laid it out, mint's, and
 // the note its words make on the environment.
 const ENVIRONMENT_SETUP = '# Environment Setup\n\nGo must be available on the system (`go` toolchain in PATH).\nNo other special setup required.\n';
-const SETUP_NOTE = { name: 'From before Agentic Workflows', when: 'first', note: 'Go must be available on the system (`go` toolchain in PATH).\nNo other special setup required.' };
+const SETUP_NOTE = { name: 'From before the reshape', when: 'first', note: 'Go must be available on the system (`go` toolchain in PATH).\nNo other special setup required.' };
 // A review never marked incorporated whose report, of two headings, the
 // discussion holds already, word for word.
 const FOLDED_REPORT = '### F1: Two saves\n\nOne wins.\n\n### F2: No lock\n\nNothing orders them.\n';
@@ -808,7 +808,7 @@ describe('migration 078: the move into the layout in .agentic-workflows/', () =>
         '.archived/bugs/2026-01-02--old-crash.md', 'ideas/2026-02-01--dark-mode.md',
       ]);
       assert.strictEqual(read('.inbox/ideas/2026-02-01--dark-mode.md'), '# Dark mode\n');
-      assert.strictEqual(read('.gitignore'), `${STATE_GITIGNORE}${PRE_LEDGER.localFiles.join('\n')}\n`);
+      assert.strictEqual(read('.gitignore'), `${STATE_GITIGNORE}${PRE_RESHAPE.localFiles.join('\n')}\n`);
     });
 
     it('22.5.11: carries the environment setup file\'s words, its template\'s heading aside, as a note among the steps that prepare the environment, unconfirmed, which the setup\'s screen at the first ready to build draws line by line under its row; the file kept nowhere — neither legacy nor in the cache', () => {
@@ -816,7 +816,7 @@ describe('migration 078: the move into the layout in .agentic-workflows/', () =>
       assert.deepStrictEqual([setup.prepare, setup.confirmed], [[SETUP_NOTE], null]);
       assert.ok(environmentSetupScreen({ project: 'Shop', setup, manage: false }).includes([
         'TO PREPARE THE ENVIRONMENT, AS FOUND',
-        '  · From before Agentic Workflows — a note, never run',
+        '  · From before the reshape — a note, never run',
         '    Go must be available on the system (`go` toolchain in PATH).',
         '    No other special setup required.',
         '',
@@ -1753,8 +1753,8 @@ describe('migration 078: a small project', () => {
       const drivers = path.join(skills, 'workflows-engine/scripts/drivers/task');
       fs.cpSync(path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations'), migrations, { recursive: true });
       fs.cpSync(TASK_DRIVERS, drivers, { recursive: true });
-      write(drivers, 'broken/pre-ledger-store.json', '{"files": ".broken/store", "localFiles": []}\n');
-      write(drivers, 'unused/pre-ledger-store.json', '{"files": ".unused/store", "localFiles": []}\n');
+      write(drivers, 'broken/pre-reshape-store.json', '{"files": ".broken/store", "localFiles": []}\n');
+      write(drivers, 'unused/pre-reshape-store.json', '{"files": ".unused/store", "localFiles": []}\n');
       feature();
       write(dir, '.workflows/tally/manifest.json', json(unit('tally', 'feature', 'in-progress', {
         discussion: { items: { tally: { status: 'completed' } } }, planning: { items: { tally: { status: 'in-progress', format: 'broken' } } },
@@ -1763,7 +1763,7 @@ describe('migration 078: a small project', () => {
       const copy = require(path.join(migrations, '078-reshape-move.cjs'));
       const returned = copy.run({ projectDir: dir, reportUpdate: () => {}, reportSkip: () => {} });
       assert.deepStrictEqual(returned, {
-        notice: `The task driver folder ${path.join(drivers, 'broken')} holds no pre-ledger-store.json that reads, so the store this project's plans kept for its tracker stays where it is, outside the state.`,
+        notice: `The task driver folder ${path.join(drivers, 'broken')} holds no pre-reshape-store.json that reads, so the store this project's plans kept for its tracker stays where it is, outside the state.`,
       });
     } finally {
       cleanupFixture(dir);

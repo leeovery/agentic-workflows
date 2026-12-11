@@ -59,7 +59,7 @@ describe('pipeline simulation: assets', () => {
     mappedEpic(sim, wu, ['note-window']);
     sim.write(`${legacy}/plan.md`, 'The old plan.\n');
     sim.write(`${productLegacy}/notes.md`, 'Old notes.\n');
-    const named = (/** @type {string} */ folder) => `legacy: ${path.join(sim.dir, folder)} — files from before Agentic Workflows the migration had no other place for; look in it when the work needs them`;
+    const named = (/** @type {string} */ folder) => `legacy: ${path.join(sim.dir, folder)} — files from before the reshape the migration had no other place for; look in it when the work needs them`;
     const legacyLines = (data = sim.sections) => data.split('\n').filter((line) => line.startsWith('legacy: '));
 
     assert.ok(startMenu(sim).every(({ head }) => !/legacy/i.test(head)), 'the start menu offers no row for them');

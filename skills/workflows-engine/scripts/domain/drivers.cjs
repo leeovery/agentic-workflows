@@ -153,7 +153,7 @@ const METHODS = Object.freeze({
  * `createUnit` makes the unit's parent where it is missing, answering
  * whether it did; a phase or a task is made under its parent whether or not
  * every task before it has ended, where it was the tracker that ended the
- * parent. `adopt` gives a plan the tracker held from before Agentic Workflows the
+ * parent. `adopt` gives a plan the tracker held from before the reshape the
  * engine's names for one phase (21.8.8): the parent the migration names, by
  * the tracker's own id, is the phase written, its own tasks the phase's —
  * one holding a task's name of the phase already keeping its number, the
@@ -170,7 +170,7 @@ const METHODS = Object.freeze({
  * each by its parent, as their adoption in that order would leave them —
  * each phase's tasks whole, as `tasks` gives them, a link resolved through
  * the names the adoption gives, the name its old plan carries on its root,
- * its topic's (`--refs` before Agentic Workflows), the root's first ref no name of the
+ * its topic's (`--refs` before the reshape), the root's first ref no name of the
  * engine's, null where it has none, and the phase's title as its parent
  * holds it, read as a phase's title is — writing nothing, and refusing
  * as `adopt` refuses: what the migration's cut checks before its first
@@ -179,7 +179,7 @@ const METHODS = Object.freeze({
  * names, whole, as `tasks` gives it, its links resolved through those
  * names — so a unit cut first, whose tasks were held after this one's
  * before they had names, is seen at this one's cut.
- * `closePlan` closes a plan the tracker held from before Agentic Workflows whose unit
+ * `closePlan` closes a plan the tracker held from before the reshape whose unit
  * built nothing, or was cancelled (21.8.4): under the root the migration
  * names, by the tracker's own id, each task holding no task of its own,
  * neither done nor closed, is closed with the reason given, the parents
@@ -222,7 +222,7 @@ const METHODS = Object.freeze({
  * to make again by phase, and the engine stops on it and keeps this machine's
  * whole copy beside. A copy it cannot read is refused with a MergeError
  * naming the side and the line. Each task driver's folder declares where a
- * project from before Agentic Workflows kept its tracker's store, `pre-ledger-store.json`
+ * project from before the reshape kept its tracker's store, `pre-reshape-store.json`
  * beside its module (`{files, localFiles}`, project-relative, both empty
  * for a tracker that kept none), which the reshape's migrations read with
  * fs alone, outside this loader: released with them, and changed only with

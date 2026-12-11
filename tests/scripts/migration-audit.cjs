@@ -1,8 +1,8 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The migration audit (21.1.1; 2.8.1): whether a project the migration took
-// into Agentic Workflows migrated cleanly, read and never written — it calls one engine
+// The migration audit (21.1.1; 2.8.1): whether a project the reshape took
+// into the new layout migrated cleanly, read and never written — it calls one engine
 // verb, boot, which must find nothing left to do, run in no conversation,
 // so it marks none in the system config, and its separate Claude call
 // pinned to the suite's stub with no login, so the late one-decision check

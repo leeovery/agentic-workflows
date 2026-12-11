@@ -8,7 +8,7 @@
 // `.workflows/` meets the reshape's directives: boot stops at each, bare,
 // until the session records it, and the boot that completes the run hands
 // back everything the migrations before them journaled. A real project on
-// the layout before Agentic Workflows', with no `.agentic-workflows/`, meets the reshape: the
+// the layout before the reshape, with no `.agentic-workflows/`, meets the reshape: the
 // guard refusing over uncommitted changes and over a live session, boot
 // stopping with nothing written (21.S5, 21.S6), and a project at 070 running
 // the guard, then the chain from its old record, then the move, a run killed

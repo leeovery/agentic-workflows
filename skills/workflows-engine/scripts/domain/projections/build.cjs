@@ -79,7 +79,7 @@ const { STATUS_WORDS } = require('../task-verbs.cjs');
 /** The width every display here wraps to. */
 const WIDTH = TREE_WIDTH;
 
-/** What a task from before Agentic Workflows proves, its criteria written in its text rather than counted. */
+/** What a task from before the reshape proves, its criteria written in its text rather than counted. */
 const CRITERIA_IN_TEXT = 'the criteria in its text';
 
 /** A task's glyph by its state. @type {Readonly<Record<string, string>>} */

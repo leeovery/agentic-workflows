@@ -9,9 +9,9 @@
 // name, its tags — the work unit, the topic (none from the spec on, where
 // everything is the unit's), the phase and the session (5.2.3) — and the
 // time the engine wrote it (5.2.4). Every line the migration carried from
-// before Agentic Workflows is tagged with the session `migration`
+// before the reshape is tagged with the session `migration`
 // (`CARRIED_SESSION`), whoever made it: no conversation wrote it, and the
-// tag marks it as from before Agentic Workflows. A finding about the product as a whole,
+// tag marks it as from before the reshape. A finding about the product as a whole,
 // which no unit holds, is tagged with the product's place: the unit
 // `product`, a name no work unit takes, in discovery, on no topic (8.12.9).
 // Every event a session writes but an asset link says who made it and who
@@ -74,7 +74,7 @@
 //   that call where it is Claude's answer, sealed in it, for that question's
 //   reason, `asked-blind`: moving no one, an agreement owed none. So too
 //   a keep where Claude leaned to keep, code built otherwise than a
-//   decision from before Agentic Workflows (21.6.16): the decision is Claude's sealed
+//   decision from before the reshape (21.6.16): the decision is Claude's sealed
 //   answer, and keeping it moves no one. How the keep was given: the
 //   person's own, `own`, which makes the decision theirs, or their "don't
 //   care", `dont-care`, which hands the call over, the builder's (9.2.16) —
@@ -236,7 +236,7 @@ const CALL_FIELDS = Object.freeze({
   product_wide: FLAG,
 });
 
-/** The session of every line the migration carried from before Agentic Workflows, whoever made it. */
+/** The session of every line the migration carried from before the reshape, whoever made it. */
 const CARRIED_SESSION = 'migration';
 
 /** What opens a move's `to` that names an item of the roadmap, not a topic (9.5.4). */

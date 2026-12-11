@@ -29,12 +29,12 @@
 // conversation before this one to catch up on (catch-up.cjs). Between the row's reads
 // and the log, the DATA names the place's legacy folder where it holds
 // files — what the migration kept from
-// before Agentic Workflows with no other place, there to look in — and the record of
+// before the reshape with no other place, there to look in — and the record of
 // the person wherever its file stands (16.18.4, person.cjs) — none while the
 // person has kept nothing — never reading either, so neither refuses an
 // entry. Beside the legacy folder, an entry into a phase whose work reads
 // the code against the record's decisions names the shared reference on
-// decisions from before Agentic Workflows, where the work holds one
+// decisions from before the reshape, where the work holds one
 // (decisions-from-before.cjs): that read is taken with the row's, the
 // ledger checked once for both (ledger.cjs, `withOneCheck`).
 //
@@ -698,7 +698,7 @@ function typeCalled(entry, at, seeds) {
 function legacyLines(cwd, unit) {
   const folder = statePath(cwd, `${unit === PRODUCT ? PRODUCT_DIR : unit}/assets/legacy`);
   if (!fs.existsSync(folder) || fs.readdirSync(folder).length === 0) return [];
-  return [['legacy', `${folder} — files from before Agentic Workflows the migration had no other place for; look in it when the work needs them`]];
+  return [['legacy', `${folder} — files from before the reshape the migration had no other place for; look in it when the work needs them`]];
 }
 
 /**

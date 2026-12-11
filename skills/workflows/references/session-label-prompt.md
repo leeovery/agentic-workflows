@@ -1,6 +1,6 @@
 # Session Label Prompt
 
-*Reference for **[ledger](../SKILL.md)***
+*Reference for **[workflows](../SKILL.md)***
 
 ---
 

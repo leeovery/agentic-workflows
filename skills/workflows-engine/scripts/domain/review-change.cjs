@@ -60,7 +60,7 @@
 //   never overlap;
 // - the work not landed is every task of the unit's phases, cut and fix,
 //   done in the tracker and not landed (task-landed.cjs) — a task that
-//   landed before the migration cut the unit landed before Agentic Workflows
+//   landed before the migration cut the unit landed before the reshape
 //   (`landedBefore`, derivations.cjs); the stack those tasks make there
 //   (phase-stack.cjs), read from where its tip leaves the base, or the
 //   unit's own branch where it has one — a task not done holds nothing

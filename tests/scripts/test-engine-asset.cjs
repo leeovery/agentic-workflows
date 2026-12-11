@@ -324,7 +324,7 @@ describe('a first link (9.10.5–9.10.7, 9.10.22)', () => {
     const { id, at, v } = entries().at(-1);
     assert.strictEqual(rawLines().at(-1), JSON.stringify({ v, id, event: 'asset', unit: UNIT, topic: 'note-window', phase: 'discussion', session: SESSION_ID, at, entry: full(made.frameless), path: MOCK, status: 'canonical', into: null }));
     assert.deepStrictEqual(res, { ok: true, path: MOCK, links: [{ id: shortOf(id), entry: made.frameless }], committed: stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim() });
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--pretty=%s']).trim(), `workflows(${UNIT}): asset ${shortOf(id)} in note-window`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--pretty=%s']).trim(), `ledger(${UNIT}): asset ${shortOf(id)} in note-window`);
     assert.deepStrictEqual(committedFiles(), [layout.ledger, MOCK].sort());
     assert.deepStrictEqual(assetsOf('note-window', made.frameless), [{ path: MOCK, status: 'canonical', into: null }]);
     assert.ok(fs.readFileSync(statePath(dir, NOTE_COPY), 'utf8').includes(`Assets:\n- ${MOCK}, canonical\n`), 'the copy does not show the file');

@@ -12,7 +12,7 @@
 // It decides, in this order:
 // - Always ask, whatever the counts (16.5), where no label is needed to
 //   tell: replacing an entry the person decided, or kept since (16.5.7) —
-//   never one standing from before Agentic Workflows, which the raise gives as
+//   never one standing from before the reshape, which the raise gives as
 //   `carried`, whoever its line says made it (raise.cjs); a
 //   question an experiment still running measures, which only the person
 //   may close meanwhile (9.1.11), or one whose experiment has reported and
@@ -24,7 +24,7 @@
 //   says (`lean`, raise.cjs), the lean the person's to confirm; and a
 //   question Claude marks as a design problem (19.4.22), testing against a
 //   live server (19.4.20), or code built otherwise than a decision from
-//   before Agentic Workflows (21.6.16), a mark that can only make it ask.
+//   before the reshape (21.6.16), a mark that can only make it ask.
 // - Always ask where the label tells: a danger question, read from the
 //   label's ninth answer whatever kind it composes (16.5.1); its kind under a
 //   care entry in this project (16.5.2).
@@ -85,7 +85,7 @@ const { HARD_TO_UNDO, ASK_AGAIN, buildRaised, midBuild } = require('./trust-sett
  * @property {Label|null} label the labeller's, null where it gave none
  * @property {{unit: string, phase: string, topic: string|null}} place where the call is made
  * @property {boolean} blocks_build made in the build for a task, which a question asked parks
- * @property {DecidedBy|null} replaced_by whose the entry the call would replace is — `carried` where it stands from before Agentic Workflows, else who decided it, or as the person's keep of it since was given, theirs or their "don't care" — null where it replaces none
+ * @property {DecidedBy|null} replaced_by whose the entry the call would replace is — `carried` where it stands from before the reshape, else who decided it, or as the person's keep of it since was given, theirs or their "don't care" — null where it replaces none
  * @property {Measured|null} measured the experiment holding the question the call answers, null for none
  * @property {Always|null} always the mark it always asks by, null for none
  * @property {boolean} from_before whether its question is a point of the record the person brought from before
@@ -108,7 +108,7 @@ const { HARD_TO_UNDO, ASK_AGAIN, buildRaised, midBuild } = require('./trust-sett
 const ALWAYS = Object.freeze({
   'design-problem': 'The root cause is a design problem, so it always comes to you.',
   'live-server': 'It means testing against a live server, so it always comes to you.',
-  'built-otherwise': 'The code was built otherwise than a decision from before Agentic Workflows, so it always comes to you.',
+  'built-otherwise': 'The code was built otherwise than a decision from before the reshape, so it always comes to you.',
 });
 
 const FROM_BEFORE = 'It was where you had got to before, so it comes to you once.';

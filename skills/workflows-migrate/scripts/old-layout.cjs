@@ -2,7 +2,7 @@
 
 //
 // old-layout.cjs — what the runtime knows of a project's layout from before
-// Agentic Workflows, which the runner (migrate.cjs) and the engine ask, so no engine
+// the reshape, which the runner (migrate.cjs) and the engine ask, so no engine
 // module names it. It stays free to change: the reshape's released steps
 // keep their own reading of the layout (migrations/reshape/), and neither
 // loads the other.

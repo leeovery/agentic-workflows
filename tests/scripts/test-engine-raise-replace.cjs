@@ -129,7 +129,7 @@ const KEEP_LEAN = Object.freeze({ ...CALL, question: 'Should a new note open whe
 const ONE_ANSWER = Object.freeze({ ...CALL, question: 'Does a new note take focus?' });
 
 /** The decision carried over, answering where a new note opens: its short id. */
-const carried = () => ledgerHelpers(() => dir).carriedOver(NOTE, ledgerHelpers(() => dir).write('ask', NOTE, [], { ...MADE, text: 'Where did a note open before Agentic Workflows?' }).id, CARRIED);
+const carried = () => ledgerHelpers(() => dir).carriedOver(NOTE, ledgerHelpers(() => dir).write('ask', NOTE, [], { ...MADE, text: 'Where did a note open before the reshape?' }).id, CARRIED);
 
 /** The flags raising the replacement of `decision` for the code built otherwise, the finding the cause. @param {string} decision */
 const builtOtherwise = (decision) => ['--replaces', decision, '--reason', 'new-fact', '--cause', made.screens, '--always', 'built-otherwise'];
@@ -234,7 +234,7 @@ describe('the draw (16.5.7, 29.19.2)', () => {
 
     const sealed = /** @type {Record<string, any>} */ (seals())[res.raise];
     assert.deepStrictEqual([res.decision, sealed.reason, sealed.always, sealed.replaces.keep], [
-      'ask', 'The code was built otherwise than a decision from before Agentic Workflows, so it always comes to you.', 'built-otherwise',
+      'ask', 'The code was built otherwise than a decision from before the reshape, so it always comes to you.', 'built-otherwise',
       { key: 'keep', name: 'Keep it as decided', text: CARRIED, notice: 'the build changes the code to match' },
     ]);
     auditGate(sections, 'raise --always built-otherwise');
@@ -304,12 +304,12 @@ describe('the draw\'s refusals, drawing and sealing nothing', () => {
     assert.match(await refusedDraw(replacing()), new RegExp(`^raise --replaces names ${made.opens}, which ${since} replaced — the current one is ${since}$`));
   });
 
-  it('--always built-otherwise anywhere but on the replacement of a decision the migration brought across: on a question\'s answer, and on a decision made in Agentic Workflows', async () => {
+  it('--always built-otherwise anywhere but on the replacement of a decision the migration brought across: on a question\'s answer, and on a decision the migration did not bring across', async () => {
     const answering = await refusedDraw([NOTE, '--answers', made.focus, '--always', 'built-otherwise']);
     const ours = await refusedDraw(replacing('new-fact', ['--cause', made.screens, '--always', 'built-otherwise']));
 
-    assert.match(answering, /^raise: --always built-otherwise marks the replacement of a decision from before Agentic Workflows, and a raise answering a question replaces none — Usage: /);
-    assert.match(ours, /^raise: --always built-otherwise marks code built otherwise than a decision the migration brought across, and \S+ was decided in Agentic Workflows, its session not the migration's$/);
+    assert.match(answering, /^raise: --always built-otherwise marks the replacement of a decision from before the reshape, and a raise answering a question replaces none — Usage: /);
+    assert.match(ours, /^raise: --always built-otherwise marks code built otherwise than a decision the migration brought across, and \S+ was not brought across, its session not the migration's$/);
   });
 
   it('an entry replaced that is no decision: a raise\'s rows answer a decision\'s question', async () => {

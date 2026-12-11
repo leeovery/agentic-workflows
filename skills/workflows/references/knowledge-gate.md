@@ -1,6 +1,6 @@
 # Knowledge Gate
 
-*Reference for **[ledger](../SKILL.md)***
+*Reference for **[workflows](../SKILL.md)***
 
 ---
 

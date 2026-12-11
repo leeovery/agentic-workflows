@@ -133,7 +133,7 @@ const doneBefore = (manifest) => (Array.isArray(manifest.build?.done_before) ? m
  * Whether each of the unit's tasks landed before the migration cut the unit
  * (21.8.8): a task of a phase built before it, or one the tracker held done
  * as the migration adopted its phase (`build.done_before`) — built and
- * landed before Agentic Workflows, so wherever a task's standing is read it is passed
+ * landed before the reshape, so wherever a task's standing is read it is passed
  * and landed, no landing naming it and no stack of the build holding it.
  * @param {Record<string, any>} manifest @returns {(ref: TaskRef) => boolean}
  */

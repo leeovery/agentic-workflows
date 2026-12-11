@@ -48,7 +48,7 @@
 //   drafting label left in them means nothing there, and the carry refuses
 //   it, naming it. Every line it writes is tagged with the session
 //   `migration` (ledger-events.cjs, `CARRIED_SESSION`), whoever made the entry, no
-//   conversation's: the mark of an entry from before Agentic Workflows, which needs no
+//   conversation's: the mark of an entry from before the reshape, which needs no
 //   session handed. Every entry moves no one; a decision lands unchecked
 //   and unlabelled, its kind and hard-to-undo mark null: no call is made
 //   while the migration runs, and the late one-decision check never sends
@@ -650,7 +650,7 @@ function carryRecord(cwd, args) {
       keepCarried(place, record, kept);
       if (lines.length > 0) appendEntries(place.root, lines, warnings);
       return {
-        outcome: lines.length === 0 ? null : commitLedger(cwd, `workflows(${place.unit}): carry ${place.topic === null ? 'its discovery' : place.topic}'s record`, warnings),
+        outcome: lines.length === 0 ? null : commitLedger(cwd, `ledger(${place.unit}): carry ${place.topic === null ? 'its discovery' : place.topic}'s record`, warnings),
         short: shortIds([...beside, ...lines.map(({ id }) => id)]),
       };
     });

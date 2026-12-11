@@ -197,7 +197,7 @@ function areaState({ state, ran, found, since }: AreaLine, kit: Kit): [Part, Par
 }
 
 /** How an area built before the migration cut the unit says so, whole or in part. */
-const BUILT_BEFORE = { built: 'built before Agentic Workflows', partly: 'partly built before Agentic Workflows' } as const
+const BUILT_BEFORE = { built: 'built before the reshape', partly: 'partly built before the reshape' } as const
 
 /** ROUND N: one row per area and one for the reader over the tests, an area built before the migration saying so beneath. */
 function areasOf({ round, areas }: ReviewView, kit: Kit): Line[] {

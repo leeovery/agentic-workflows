@@ -178,8 +178,8 @@ in the same header:
   and the review at the migration's end lists them among what was done.
   The chain's notices never stop it: they wait for that review.
 - No migration loads the engine: each task driver's folder declares where
-  a project from before Agentic Workflows kept its tracker's store as data,
-  `pre-ledger-store.json`, which the reshape's steps read with fs alone,
+  a project from before the reshape kept its tracker's store as data,
+  `pre-reshape-store.json`, which the reshape's steps read with fs alone,
   and a folder whose declaration is missing or does not read is named in
   their notice.
 - The engine's verbs only the migration's directives call — `ledger

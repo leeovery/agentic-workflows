@@ -90,8 +90,8 @@
 //
 // The tracker's store (21.5.18): the move names no tracker, and loads no
 // driver, whose code changes with the engine's. Each task driver's folder
-// declares, once and for good, where a project from before Agentic Workflows keeps its
-// store (reshape/shared.cjs, `preLedgerStores`); each declared store found
+// declares, once and for good, where a project from before the reshape keeps its
+// store (reshape/shared.cjs, `preReshapeStores`); each declared store found
 // in the project folder is carried into the state as it is, the files its
 // tool keeps local ignored in the state's own `.gitignore`, written
 // otherwise as the engine writes it (7.5.4). A task driver's folder whose
@@ -334,7 +334,7 @@ const { carryLinters } = require('./reshape/linters.cjs');
 const { copyUserFiles } = require('./reshape/user-files.cjs');
 const { OLD_PLAN_PHASES, oldSystemFile, ENVIRONMENT_SETUP, withSetupNote } = require('./reshape/old-system.cjs');
 const {
-  OLD_STATE: CODE_TREE_STATE, STATE_DIR, STATE_GITIGNORE, SIDECAR_NAME, git, mainCheckout, projectInMain, stateBorn, placeStateWorktree, writeWhole, preLedgerStores, unreadStores,
+  OLD_STATE: CODE_TREE_STATE, STATE_DIR, STATE_GITIGNORE, SIDECAR_NAME, git, mainCheckout, projectInMain, stateBorn, placeStateWorktree, writeWhole, preReshapeStores, unreadStores,
 } = require('./reshape/shared.cjs');
 
 const CODE_GITIGNORE = '.gitignore';
@@ -1972,7 +1972,7 @@ function move(projectDir, reportUpdate, reportSkip) {
   const projectManifest = fs.existsSync(manifestFile) ? readManifest(manifestFile) : {};
   /** @type {Relocations} */
   const relocations = new Map();
-  const { stores, unread } = preLedgerStores();
+  const { stores, unread } = preReshapeStores();
   const entries = fs.readdirSync(from, { withFileTypes: true })
     .filter((entry) => !SIDECAR_NAME.test(entry.name))
     .map((entry) => entry.name)

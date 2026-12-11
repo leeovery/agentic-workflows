@@ -5,7 +5,7 @@
 // that does nothing
 //
 // Written as a step of its own over `.agentic-workflows/`, which no release before
-// Agentic Workflows wrote and the guard (074), numbered after it but run before it,
+// the reshape wrote and the guard (074), numbered after it but run before it,
 // places empty: run in a project's chain, it finds no state to carry. The
 // carry is the move's (078, through reshape/linters.cjs), over the state it
 // writes. The number

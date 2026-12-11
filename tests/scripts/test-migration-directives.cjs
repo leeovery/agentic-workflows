@@ -473,7 +473,7 @@ describe('the stop\'s screens (21.10.9, 21.10.11)', () => {
       '',
       'Another session is carrying the migration on: its checks before the move.',
       '',
-      "> Earlier migrations of this project left checks their code couldn't make, and some fix files the move carries into Agentic Workflows, so they come first. No session works in this project until the migration is done.",
+      "> Earlier migrations of this project left checks their code couldn't make, and some fix files the move carries into the new layout, so they come first. No session works in this project until the migration is done.",
       '>',
       '> That session was last active 3m ago, so this one stops here.',
       '>',

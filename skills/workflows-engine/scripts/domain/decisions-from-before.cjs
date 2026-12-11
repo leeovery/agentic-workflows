@@ -1,8 +1,8 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Domain ring: decisions from before Agentic Workflows — the decisions the migration
-// brought across from a project's documents from before Agentic Workflows, each line
+// Domain ring: decisions from before the reshape — the decisions the migration
+// brought across from a project's documents from before the reshape, each line
 // the migration's (`CARRIED_SESSION`) whoever those documents say made it,
 // and never checked against the code (21.6.16).
 //
@@ -30,7 +30,7 @@ const REFERENCE = path.resolve(__dirname, '..', '..', '..', 'workflows-shared', 
 const READS_THE_CODE = Object.freeze(['discussion', 'investigation', 'specification', 'implementation', 'review']);
 
 /**
- * Whether the work of `unit` holds a current decision from before Agentic Workflows
+ * Whether the work of `unit` holds a current decision from before the reshape
  * (the header's).
  * @param {string} cwd @param {string} unit @param {string[]} warnings what a landing the read's check finished said, pushed to
  * @returns {boolean}
@@ -51,14 +51,14 @@ function holdsFromBefore(cwd, unit, warnings) {
 
 /**
  * The line naming the reference, `[key, value]`, at a place in `phase` of
- * `unit` where the work holds a decision from before Agentic Workflows; none
+ * `unit` where the work holds a decision from before the reshape; none
  * elsewhere.
  * @param {string} cwd @param {string} phase @param {string} unit @param {string[]} warnings what the ledger's read said, pushed to
  * @returns {[string, string][]}
  */
 function fromBeforeLines(cwd, phase, unit, warnings) {
   if (!READS_THE_CODE.includes(phase) || !holdsFromBefore(cwd, unit, warnings)) return [];
-  return [['decisions from before', `${REFERENCE} — how to settle code built otherwise than a decision from before Agentic Workflows, which the migration never checked against the code; load it when the work meets code one of the record's decisions from before bears on`]];
+  return [['decisions from before', `${REFERENCE} — how to settle code built otherwise than a decision from before the reshape, which the migration never checked against the code; load it when the work meets code one of the record's decisions from before bears on`]];
 }
 
 module.exports = { fromBeforeLines };

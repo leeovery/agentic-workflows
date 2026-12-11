@@ -50,7 +50,7 @@
 //   alone (6.S14).
 //
 // A task that landed before the migration cut the unit (`landedBefore`,
-// derivations.cjs) was built and landed before Agentic Workflows: it counts as passed
+// derivations.cjs) was built and landed before the reshape: it counts as passed
 // and landed, and only the tasks built since make the phase's stack. A
 // phase with nothing built since — each task of it landed before or closed
 // — passes its review with nothing to read (`nothingSince`).

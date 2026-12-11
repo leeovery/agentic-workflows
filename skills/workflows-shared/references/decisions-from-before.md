@@ -4,7 +4,7 @@
 
 ---
 
-A decision whose entry's `session` is `migration` came across from the documents from before Agentic Workflows: it says what they decided, and the migration never read the code for it. The code is the truth of what is built, and it may have moved on since. Code that does not yet do what was decided, in a part the build has not reached, is work still to do. Code that no longer does it, in a part built and changed since, is built otherwise.
+A decision whose entry's `session` is `migration` came across from the documents from before the reshape: it says what they decided, and the migration never read the code for it. The code is the truth of what is built, and it may have moved on since. Code that does not yet do what was decided, in a part the build has not reached, is work still to do. Code that no longer does it, in a part built and changed since, is built otherwise.
 
 Every call is `node .claude/skills/workflows-engine/scripts/engine.cjs {verb} â€¦`, its content one JSON object on stdin through a quoted heredoc (`<<'JSON'`). `{place}` is the address of the work it is loaded in: `{work_unit}.{phase}.{topic}` in a topic's phase, `{work_unit}.{phase}` from the spec on. `--task` and `--parks` are the build's, naming a task. `{put}` is `talk` in a topic's discussion, `screen` everywhere else.
 
@@ -12,7 +12,7 @@ Every call is `node .claude/skills/workflows-engine/scripts/engine.cjs {verb} â€
 
 Where the work finds code built otherwise than such a decision, record a finding on the decision, `ledger find {place} --relies-on {decision} [--task {task}]`, `{"text", "how", "known": "read", "by": "claude", "who_moved_whom": "none"}`, `how` naming the file and what in it shows this. The work carries on past the finding unless it turns on which stands, the decision or the code; a build that would undo what the code does always turns on it.
 
-Then weigh which stands: when the decision was made against when the code last changed; whether the change looks deliberate; how easily the call is undone. Agentic Workflows' state has no history from before the migration, so the files a decision cites there all date from it: the decision's own date is in the old record's dates, or in the code repository's git history of `.workflows/`, where the record lived before Agentic Workflows. The code's date is in the git history of the lines that show it.
+Then weigh which stands: when the decision was made against when the code last changed; whether the change looks deliberate; how easily the call is undone. Agentic Workflows' state has no history from before the migration, so the files a decision cites there all date from it: the decision's own date is in the old record's dates, or in the code repository's git history of `.workflows/`, where the record lived before the reshape. The code's date is in the git history of the lines that show it.
 
 Either way it is a raise of the decision's replacement, citing the finding.
 

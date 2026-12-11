@@ -30,7 +30,7 @@ const WIZARD_COMMAND = `${ENGINE_COMMAND} knowledge setup`;
 
 /** The parts of the reshape's summary, by key, in their order, each with its label. */
 const RESHAPE_PARTS = Object.freeze([
-  ['moved', 'Moved into Agentic Workflows'],
+  ['moved', 'Moved to the new layout'],
   ['records', 'Records'],
   ['corrections', 'Corrections'],
   ['checks', 'Checks and fixes'],
@@ -271,7 +271,7 @@ function leavingQuestion({ unit, covered, leaving }) {
 }
 
 /** Why the checks before the reshape's move come first. */
-const CHECKS_FIRST = "Earlier migrations of this project left checks their code couldn't make, and some fix files the move carries into Agentic Workflows, so they come first.";
+const CHECKS_FIRST = "Earlier migrations of this project left checks their code couldn't make, and some fix files the move carries into the new layout, so they come first.";
 
 /**
  * Boot's stop before the reshape's move (21.10.13), the migration at work:

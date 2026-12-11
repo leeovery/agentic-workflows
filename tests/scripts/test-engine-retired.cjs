@@ -7,7 +7,7 @@
 // made as; the engine's phase tables hold discovery, discussion, experiment
 // and investigation in Discovery, specification in Definition,
 // implementation and review in Delivery; no engine module recognises a
-// shape an earlier version left — names the layout before Agentic Workflows, its
+// shape an earlier version left — names the layout before the reshape, its
 // planning phase, the retired type, the promoted status, the old spec's
 // statuses or a reader retired with them — but the migration's own verbs,
 // each refusing outside the migration; none reaches the old layout's
@@ -132,7 +132,7 @@ describe('2.S10: no runtime code handles the old shape (2.8.3)', () => {
     'domain/cut-migrating.cjs': 'the migration\'s cut, reading the old plan and dropping its items',
   };
 
-  it('no engine module names the layout before Agentic Workflows, its planning phase, the retired type, the promoted status, the old spec\'s statuses or a reader retired with them, but the migration\'s own verbs, each refusing outside the migration', () => {
+  it('no engine module names the layout before the reshape, its planning phase, the retired type, the promoted status, the old spec\'s statuses or a reader retired with them, but the migration\'s own verbs, each refusing outside the migration', () => {
     assert.deepStrictEqual(modules.filter(({ module, text }) => !MIGRATION_VERBS.includes(module) && named(text).length > 0).map(({ module, text }) => `${module}: ${named(text).join(', ')}`), []);
     for (const verb of MIGRATION_VERBS) {
       const { text } = /** @type {{text: string}} */ (modules.find(({ module }) => module === verb));

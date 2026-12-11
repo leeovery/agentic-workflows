@@ -523,7 +523,7 @@ describe('the migration\'s cut of a unit whose building started (21.7.1, 21.8.6�
 
     assert.deepStrictEqual(outside, [
       'cut: a unit is cut by the migration only while it runs — the state branch has its first commit, so the migration is done',
-      'a plan from before Agentic Workflows is taken in only while the migration runs — the state branch has its first commit, so the migration is done',
+      'a plan from before the reshape is taken in only while the migration runs — the state branch has its first commit, so the migration is done',
       'task unlink: a unit is cut by the migration only while it runs — the state branch has its first commit, so the migration is done',
     ]);
     assert.strictEqual(git(statePath(dir), ['rev-parse', 'HEAD']), head);
@@ -657,7 +657,7 @@ describe('the old plan\'s task order, which the migration\'s cut gives adoption 
   });
 });
 
-describe('the plan from before Agentic Workflows of a unit that built nothing, closed through `task close-plan` (21.8.4)', () => {
+describe('the plan from before the reshape of a unit that built nothing, closed through `task close-plan` (21.8.4)', () => {
   beforeEach(() => { dir = world(); });
   afterEach(() => cleanupFixture(path.dirname(dir)));
 
@@ -685,7 +685,7 @@ describe('the plan from before Agentic Workflows of a unit that built nothing, c
   it('refuses, closing nothing, a plan holding a task done — the tracker winning, its unit built some of it, the migration stopping there (21.8.4, 21.8.12)', () => {
     SIDE.taskByHand(statePath(dir), 'done', 'Write a memo');
     assert.strictEqual(trackerUntouched('memo', ['task', 'close-plan', 'memo', '--parent', PLANS.memo.root]),
-      `the plan from before Agentic Workflows under ${PLANS.memo.root} holds "Write a memo" done, so unit memo built some of it — the tracker wins: none of it is closed, and the migration stops there, telling the person so`);
+      `the plan from before the reshape under ${PLANS.memo.root} holds "Write a memo" done, so unit memo built some of it — the tracker wins: none of it is closed, and the migration stops there, telling the person so`);
   });
 
   it('types a bugfix\'s tasks fix, and any other unit\'s feat, a quick-fix never being cut (21.5.21)', () => {

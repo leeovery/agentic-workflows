@@ -6,7 +6,7 @@
 // The reshape's finish (21.9.2, 21.5.18) driven in process against a git
 // project as the move leaves it: `.workflows/` on its code branch, the
 // files it ignores beside them, and the tracker's store where its driver's
-// folder declares a project from before Agentic Workflows keeps it, with the files its
+// folder declares a project from before the reshape keeps it, with the files its
 // tool keeps local and a file of the person's in its folder. Each test reads
 // one rule off what the finish left: the drops journaled in the state's
 // cache, `{drops}`, nothing staged, nothing committed and every file still
@@ -35,15 +35,15 @@ const SKILLS = path.join(__dirname, '../../skills');
 const MIGRATIONS = path.join(SKILLS, 'workflows-migrate/scripts/migrations');
 const TASK_DRIVERS = path.join(SKILLS, 'workflows-engine/scripts/drivers/task');
 const MIGRATION = require(path.join(MIGRATIONS, '081-reshape-finish.cjs'));
-const { preLedgerStores } = require(path.join(MIGRATIONS, 'reshape/shared.cjs'));
+const { preReshapeStores } = require(path.join(MIGRATIONS, 'reshape/shared.cjs'));
 
-// Where a project from before Agentic Workflows keeps the tracker's store, as the task
+// Where a project from before the reshape keeps the tracker's store, as the task
 // driver's folder declares it, read as the finish reads it: its file, two
 // files its tool keeps local, named from the first pattern, and a file of
 // the person's in the store's folder that no pattern names.
-const [PRE_LEDGER] = preLedgerStores().stores;
-const [STORE] = PRE_LEDGER.files;
-const LOCAL = PRE_LEDGER.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
+const [PRE_RESHAPE] = preReshapeStores().stores;
+const [STORE] = PRE_RESHAPE.files;
+const LOCAL = PRE_RESHAPE.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
 const LOCALS = [LOCAL, `${LOCAL}-wal`];
 const PERSONS = path.posix.join(path.posix.dirname(STORE), 'README.md');
 
@@ -206,7 +206,7 @@ describe('migration 081: the code side\'s drops journaled for the migration\'s c
     fs.mkdirSync(path.join(migrations, 'reshape'), { recursive: true });
     for (const rel of ['081-reshape-finish.cjs', 'reshape/shared.cjs']) fs.copyFileSync(path.join(MIGRATIONS, rel), path.join(migrations, rel));
     fs.cpSync(TASK_DRIVERS, drivers, { recursive: true });
-    createFile(drivers, 'broken/pre-ledger-store.json', '{"files": [".broken/store"');
+    createFile(drivers, 'broken/pre-reshape-store.json', '{"files": [".broken/store"');
     createFile(drivers, 'bare/driver.cjs', '\'use strict\';\n');
     const dir = oldProject(path.join(folder(), 'project'));
 

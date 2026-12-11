@@ -67,7 +67,7 @@ describe('ledger state (9.5.6)', () => {
       { event: 'stated', unit: UNIT, topic: 'note-window', phase: 'discussion', session: 'session-1', question: full(asked.snap), state: 'converging' },
     ]);
     assert.strictEqual(stateGit(dir, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim(), layout.ledger);
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `workflows(${UNIT}): stated ${asked.frame}, ${asked.snap} in note-window`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(${UNIT}): stated ${asked.frame}, ${asked.snap} in note-window`);
   });
 
   it('draws each open question where its latest line states it, one no line states pending, and a rewording keeping its question\'s state', () => {

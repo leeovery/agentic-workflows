@@ -12,8 +12,8 @@
 //
 // What goes, in the project's folder in the main checkout, the runner's
 // (the drops): `.workflows/` whole, and each tracker store a task driver's
-// folder declares a project from before Agentic Workflows kept there (reshape/
-// shared.cjs, `preLedgerStores`), which the move carried into the state
+// folder declares a project from before the reshape kept there (reshape/
+// shared.cjs, `preReshapeStores`), which the move carried into the state
 // (21.5.18) — the store's files, and the ones its tool keeps local: each
 // file in the folder a local pattern names that the pattern matches. A task
 // driver's folder whose declaration is missing or does not read declares
@@ -50,7 +50,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { OLD_STATE, STATE_DIR, mainCheckout, projectInMain, stateBorn, writeWhole, preLedgerStores } = require('./reshape/shared.cjs');
+const { OLD_STATE, STATE_DIR, mainCheckout, projectInMain, stateBorn, writeWhole, preReshapeStores } = require('./reshape/shared.cjs');
 
 const CACHE = '.cache';
 const JOURNAL = path.join(CACHE, 'migrate', 'finish.json');
@@ -119,7 +119,7 @@ module.exports = {
       reportSkip();
       return;
     }
-    const { stores } = preLedgerStores();
+    const { stores } = preReshapeStores();
     const state = path.join(main, STATE_DIR);
     dropImports(state);
     writeWhole(path.join(state, CACHE), path.join(state, JOURNAL), `${JSON.stringify({ drops: dropsOf(project, stores) }, null, 2)}\n`);

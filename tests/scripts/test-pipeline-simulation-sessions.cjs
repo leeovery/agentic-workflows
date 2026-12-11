@@ -247,7 +247,7 @@ describe('pipeline simulation: sessions', () => {
     assert.strictEqual(sim.runIn(plain, ['boot']).state, 'repo');
     sim.render(['repo-stop'], { expect: 'content', cwd: plain });
 
-    // A project on the layout before Agentic Workflows', a change in its old state not
+    // A project on the layout before the reshape, a change in its old state not
     // committed: the reshape's guard refuses, and boot stops at its screen.
     const legacy = initRepo(fs.mkdtempSync(path.join(sim.configDir, 'legacy-')));
     createFile(legacy, '.workflows/shop/manifest.json', '{}\n');

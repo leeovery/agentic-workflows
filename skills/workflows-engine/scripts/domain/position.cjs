@@ -745,7 +745,7 @@ function reviewWork(cwd, unit, manifest, inFlight, sessionId) {
 
 /**
  * What the conversation `sessionId`, at `position`, re-reads; in a phase
- * whose entry names the reference on decisions from before Agentic Workflows, that
+ * whose entry names the reference on decisions from before the reshape, that
  * line beside it, where the work holds one (decisions-from-before.cjs).
  * @param {string} cwd @param {Position} position @param {Manifest} manifest @param {string} sessionId
  * @returns {Work}

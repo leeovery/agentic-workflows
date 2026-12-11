@@ -39,7 +39,7 @@
 // quick-fix's task's the net change of its own commits, the other fixes'
 // left out — renames found; the acceptance criteria the task holds
 // (task-file.cjs), none where its text writes its criteria in the form from
-// before Agentic Workflows; how many additions the task holds, whoever made them
+// before the reshape; how many additions the task holds, whoever made them
 // (13.11.3) — one made after the account means the task changed under it,
 // so it stands at its step gate only while the count holds
 // (build-entry.cjs); when it started, its move into progress as the tracker

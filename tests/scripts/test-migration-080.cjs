@@ -242,7 +242,7 @@ describe('the pieces (21.7, 21.8)', () => {
     assert.deepStrictEqual(lacks('memo'), [`its plan memo, in the tracker under ${PLANS.memo.root}, is not closed yet`]);
     assert.strictEqual(run(['task', 'close-plan', 'memo', '--parent', PLANS.memo.root]).closed, 1);
     assert.deepStrictEqual([lacks('memo'), SIDE.planStanding(statePath(dir), 'memo')], [null, {
-      'Write a memo': ['done', null], 'Pin a memo': ['closed', 'closed by the migration — its unit was cancelled before Agentic Workflows, so nothing more of it is built'],
+      'Write a memo': ['done', null], 'Pin a memo': ['closed', 'closed by the migration — its unit was cancelled before the reshape, so nothing more of it is built'],
     }]);
   });
 });

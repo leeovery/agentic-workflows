@@ -48,7 +48,7 @@
 // nothing, and names every parent they must reopen, outermost first, the
 // ones Tick ended above theirs among them.
 //
-// A plan from before Agentic Workflows is adopted phase by phase (21.8.8): the task the
+// A plan from before the reshape is adopted phase by phase (21.8.8): the task the
 // migration names as a phase's parent takes the phase's name, each of its
 // own children the name of the phase's next task — one named so already
 // keeping its number, the rest in the numbers left, in the order the
@@ -75,8 +75,8 @@
 // names for what the store holds. It is loaded only as the store merges:
 // the layout guard loads every task driver on each write into the state.
 //
-// `pre-ledger-store.json` beside the driver is where a project from before
-// Agentic Workflows keeps Tick's store, the project root's `.tick/`: the paths the
+// `pre-reshape-store.json` beside the driver is where a project from before
+// the reshape keeps Tick's store, the project root's `.tick/`: the paths the
 // reshape's migrations were released against, which they read with fs
 // alone to carry the store into the state and drop it from the code branch.
 // Released with them, and changed only with them; the paths are written out
@@ -551,11 +551,11 @@ function adopt(root, unit, phase, parent, order = []) {
 /** @param {string} root @param {string} unit @param {string} parent @param {string} reason @param {boolean} [keepDone] @returns {number} */
 function closePlan(root, unit, parent, reason, keepDone = false) {
   const ids = idsIn(root);
-  if (!ids.held.has(parent)) throw new Error(`the tracker holds no task ${parent} to close as the root of a plan from before Agentic Workflows of ${unitName(unit)}`);
+  if (!ids.held.has(parent)) throw new Error(`the tracker holds no task ${parent} to close as the root of a plan from before the reshape of ${unitName(unit)}`);
   const leaves = descendants(ids, parent).filter(({ id }) => (ids.children.get(id) ?? []).length === 0);
   const done = leaves.filter(({ status }) => status === 'done');
   if (done.length > 0 && !keepDone) {
-    throw new Error(`the plan from before Agentic Workflows under ${parent} holds ${done.map(({ title }) => `"${title}"`).join(', ')} done, so ${unitName(unit)} built some of it — the tracker wins: none of it is closed, and the migration stops there, telling the person so`);
+    throw new Error(`the plan from before the reshape under ${parent} holds ${done.map(({ title }) => `"${title}"`).join(', ')} done, so ${unitName(unit)} built some of it — the tracker wins: none of it is closed, and the migration stops there, telling the person so`);
   }
   const open = leaves.filter(({ status }) => status !== 'cancelled' && status !== 'done');
   for (const { id } of open) {

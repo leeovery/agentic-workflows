@@ -66,4 +66,4 @@ A decision is never edited. A changed mind, a new fact, another topic's decision
 
 ## The legacy files
 
-A project moved across from before Agentic Workflows can hold files the move found no place for: notes left beside the work, references, images, research. They are kept as **legacy files**, in the `assets/legacy/` folder of their piece of work, or of the product. Claude is told the folder is there whenever it works in that piece of work, or in the product's conversation, and looks in it when the work needs what it holds.
+A project moved across from before the reshape can hold files the move found no place for: notes left beside the work, references, images, research. They are kept as **legacy files**, in the `assets/legacy/` folder of their piece of work, or of the product. Claude is told the folder is there whenever it works in that piece of work, or in the product's conversation, and looks in it when the work needs what it holds.

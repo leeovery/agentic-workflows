@@ -1,10 +1,10 @@
 # Migration Review
 
-*Reference for **[ledger](../SKILL.md)** and **[workflows-keep](../../workflows-keep/SKILL.md)***
+*Reference for **[workflows](../SKILL.md)** and **[workflows-keep](../../workflows-keep/SKILL.md)***
 
 ---
 
-Files were updated, a migration handed over checks its code could not perform, a migration handed back a notice for the person, or the migration into Agentic Workflows has finished and waits on its commit. You MUST complete the steps below before proceeding.
+Files were updated, a migration handed over checks its code could not perform, a migration handed back a notice for the person, or the reshape, the migration from the old layout, has finished and waits on its commit. You MUST complete the steps below before proceeding.
 
 1. **If `migrations.verify` is non-empty:** each entry is a migration the run carried out. Its `info` says what the migration does in any project; its `verify` says what to check in this one. Perform each entry's checks with judgment against the actual files — the migration's code is exact-match and may have missed what it could not recognise — and fix what you find. Your fixes are migration changes: they join the summary and the commit below. A file kept as legacy is no finding: it stays where it was kept, and sorting it is ordinary work after the migration. An entry marked `made` was checked when the migration stopped before its move: check nothing again, and list it in the summary among what was done, as its `verify` asks.
 
@@ -16,7 +16,7 @@ Files were updated, a migration handed over checks its code could not perform, a
 
    It answers `state`, the state's folder, and `code`, the folder the code side's commit lands in, both absolute.
 
-   **If it answers `reshape`**, the migration into Agentic Workflows waits on its commit, and its summary is written in parts, from `reshape` and the addenda in `migrations.verify`:
+   **If it answers `reshape`**, the reshape waits on its commit, and its summary is written in parts, from `reshape` and the addenda in `migrations.verify`:
    - `moved` — the `units` moved into `.agentic-workflows/`, each unit renamed and each registry entry dropped;
    - `records` — the `records` carried, by count;
    - `corrections` — each of the `corrections`, by its unit: what disagreed, what was found and what was changed;

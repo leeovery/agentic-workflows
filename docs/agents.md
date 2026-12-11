@@ -46,4 +46,4 @@ In a bugfix, **the root-cause validator** re-traces the cause from the record an
 
 ## Moving a project across
 
-- **The migration's topic agent** carries the judgment work of moving a project from before Agentic Workflows, one topic or one phase of a work unit's plan at a time, and **the migration verifier** checks what it composed against its sources, hunting for detail it dropped. [State and git](state-and-git.md#moving-a-project-across) describes the move.
+- **The migration's topic agent** carries the judgment work of moving a project from before the reshape, one topic or one phase of a work unit's plan at a time, and **the migration verifier** checks what it composed against its sources, hunting for detail it dropped. [State and git](state-and-git.md#moving-a-project-across) describes the move.

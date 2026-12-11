@@ -1,6 +1,6 @@
 # Boot
 
-*Reference for **[ledger](../SKILL.md)** and **[workflows-keep](../../workflows-keep/SKILL.md)***
+*Reference for **[workflows](../SKILL.md)** and **[workflows-keep](../../workflows-keep/SKILL.md)***
 
 ---
 

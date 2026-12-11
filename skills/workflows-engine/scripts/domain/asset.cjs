@@ -68,7 +68,7 @@
 //   moved.
 // - When: the argv, the unit and the paths are refused before the writer
 //   lock; under it the ledger is folded, the entry resolved and checked, the
-//   links appended and the ledger committed (`workflows({unit}): asset {id} …`)
+//   links appended and the ledger committed (`ledger({unit}): asset {id} …`)
 //   — held while the migration runs, the files with the line, as every
 //   state commit is (commit.cjs).
 //   Then, the lock released, the knowledge base's copies, which show each

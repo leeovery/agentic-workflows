@@ -30,7 +30,7 @@
 // the last round reported of its review, which its pair reads again
 // (round-report.cjs); a task not yet ended takes a new type, as the migration
 // gives one (21.5.21). While the migration runs, and only then, the plan
-// the tracker held from before Agentic Workflows of a unit that built nothing, or was
+// the tracker held from before the reshape of a unit that built nothing, or was
 // cancelled, is closed under its root (`task close-plan`, 21.8.4,
 // drivers.cjs), the driver refusing a plan holding a task done: the
 // tracker wins, and the migration stops there (21.8.12) — but a cancelled
@@ -559,25 +559,25 @@ function typeTask(cwd, unit, given, type) {
 }
 
 /**
- * Where `task close-plan` marks a plan from before Agentic Workflows closed, in the
+ * Where `task close-plan` marks a plan from before the reshape closed, in the
  * state's cache, so the cut and the merges' check tells it done (080).
  * @param {string} cwd @param {string} unit @param {string} parent the plan's root, the tracker's own id
  */
 const closedMarkPath = (cwd, unit, parent) => statePath(cwd, '.cache', 'migrate', 'closed', unit, `${parent}.json`);
 
-/** Why a closed plan from before Agentic Workflows was closed, as the tracker keeps it, by whether its unit was cancelled (21.8.4). */
+/** Why a closed plan from before the reshape was closed, as the tracker keeps it, by whether its unit was cancelled (21.8.4). */
 const PLAN_CLOSED = Object.freeze({
   built: 'closed by the migration — nothing of its unit was built, so the unit\'s build is planned afresh from its spec',
-  cancelled: 'closed by the migration — its unit was cancelled before Agentic Workflows, so nothing more of it is built',
+  cancelled: 'closed by the migration — its unit was cancelled before the reshape, so nothing more of it is built',
 });
 
-/** Refuse, outside the migration, a verb on a plan from before Agentic Workflows. @param {string} cwd */
+/** Refuse, outside the migration, a verb on a plan from before the reshape. @param {string} cwd */
 function refuseUnlessMigrating(cwd) {
-  if (!migrationRuns(stateRoot(cwd))) throw new Error('a plan from before Agentic Workflows is taken in only while the migration runs — the state branch has its first commit, so the migration is done');
+  if (!migrationRuns(stateRoot(cwd))) throw new Error('a plan from before the reshape is taken in only while the migration runs — the state branch has its first commit, so the migration is done');
 }
 
 /**
- * `task close-plan`: the plan the tracker held from before Agentic Workflows of a unit
+ * `task close-plan`: the plan the tracker held from before the reshape of a unit
  * that built nothing, or was cancelled, closed under its root (21.8.4),
  * named by the tracker's own id, only while the migration runs (E13) —
  * refused for a unit not cancelled whose spec it joined, its building
@@ -592,7 +592,7 @@ function closePlan(cwd, unit, parent) {
   const cancelled = manifest.status === 'cancelled';
   if (!cancelled && specJoined(manifest)) throw new Error(`${unit}'s building started before the migration — its specs joined — so its plan is not closed — its cut carries it on: cut ${unit} --migrating --file <plan.json>`);
   const reason = cancelled ? PLAN_CLOSED.cancelled : PLAN_CLOSED.built;
-  const closed = withTracker(cwd, unit, 'close the plan from before Agentic Workflows', (driver, root) => ({ parent, closed: driver.closePlan(root, unit, parent, reason, cancelled) }));
+  const closed = withTracker(cwd, unit, 'close the plan from before the reshape', (driver, root) => ({ parent, closed: driver.closePlan(root, unit, parent, reason, cancelled) }));
   const mark = closedMarkPath(cwd, unit, parent);
   fs.mkdirSync(path.dirname(mark), { recursive: true });
   writeJsonAtomic(mark, { at: isoNow(), closed: closed.closed });
@@ -822,7 +822,7 @@ function migratedTracker(cwd, unit, phases, type, topics, corrections = []) {
 }
 
 /**
- * The phases of plans the tracker held from before Agentic Workflows, read as their
+ * The phases of plans the tracker held from before the reshape, read as their
  * adoption would leave them, writing nothing to the tracker — what the
  * migration's per-unit agent's brief draws (brief-records.cjs).
  * @param {string} cwd @param {string} unit @param {{phase: number, parent: string, order: string[]}[]} phases

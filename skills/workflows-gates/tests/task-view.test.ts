@@ -189,7 +189,7 @@ describe('a task\'s page (20.5.4–20.5.7)', () => {
     ])
   })
 
-  test('a task from before Agentic Workflows, its criteria in its text and counted by none, says so rather than a count, in WHAT IT DOES and the account\'s figures', () => {
+  test('a task from before the reshape, its criteria in its text and counted by none, says so rather than a count, in WHAT IT DOES and the account\'s figures', () => {
     const account = { ...(TASK.account as object), figures: { files: 2, added: 9, removed: 1, criteria: null } }
     const rows = onPage(task({ criteria: null, account }))
 

@@ -110,7 +110,7 @@
 //   under the lock.
 // - What is the person's (16.5.7): a decision of theirs, as written or as
 //   their keep of it since gives it, is changed by a raise alone, which
-//   always asks them — but one from before Agentic Workflows, the ask rule deciding
+//   always asks them — but one from before the reshape, the ask rule deciding
 //   its raise as any call's (raise.cjs); Claude's own `ledger replace` of
 //   one is refused, checked with the links, before the call and under the
 //   lock. One they hand Claude is written as Claude's, given as they gave
@@ -1533,7 +1533,7 @@ function checkedAndLabelledAtOnce(cwd, requests, warnings) {
  * @param {string} unit @param {string} event @param {string} id @param {string|null} topic
  */
 function ledgerMessage(unit, event, id, topic) {
-  return `workflows(${unit}): ${event} ${id}${topic === null ? '' : ` in ${topic}`}`;
+  return `ledger(${unit}): ${event} ${id}${topic === null ? '' : ` in ${topic}`}`;
 }
 
 /**

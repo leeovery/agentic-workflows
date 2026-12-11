@@ -104,13 +104,13 @@ const TABS = Object.freeze(['this', 'unit', 'all']);
  * }} BuildView
  */
 
-/** The engine's figures of a task's work, its criteria null where its text writes them in the form from before Agentic Workflows. @typedef {{files: number, added: number, removed: number, criteria: number|null}} Figures */
+/** The engine's figures of a task's work, its criteria null where its text writes them in the form from before the reshape. @typedef {{files: number, added: number, removed: number, criteria: number|null}} Figures */
 /** What running the product proved of one of a task's scenarios (15.2.14). @typedef {{scenario: string, criterion: string, standing: string}} Ran */
 /**
  * A task's page (20.5.4–20.5.6): its line; its phase; when it started, null
  * where it never has, and when it finished, as its account was taken, null
  * where none is; what it does and its count of acceptance criteria, null
- * where its text writes them in the form from before Agentic Workflows; whether it
+ * where its text writes them in the form from before the reshape; whether it
  * landed before the migration cut the unit, so no account was written; its
  * account, null where none is taken; each round's summary; each call it
  * made; what running the product proved of its scenarios, null where it

@@ -16,7 +16,7 @@
 // unit test-pipeline-simulation-build-migrated.cjs's.
 //
 // Layer: simulation. World: this file's own — a project in the layout from
-// before Agentic Workflows, the old plan in the project's tracker, moved by the real
+// before the reshape, the old plan in the project's tracker, moved by the real
 // move (078), cut by `cut --migrating` and the migration's commit made
 // (migrated-world.cjs), the last phase then built and closed through the
 // verbs — built once and copied per scenario, which replays the engine
@@ -45,9 +45,9 @@ const WU = 'quill';
 const UNDONE = '## Findings\n\n- bug: an undo past the first edit loses the note\n  Scenario: two edits undone\n\nVerdict: fail\n';
 
 /** What the area's brief says of the work of it landed before the migration. */
-const PARTLY = 'Some of §1 was built before the migration cut the unit: that work landed before Agentic Workflows, so no commit of the change carries it, and the rest is the change\'s. Hold the product at the change\'s tips against the area';
+const PARTLY = 'Some of §1 was built before the migration cut the unit: that work landed before the reshape, so no commit of the change carries it, and the rest is the change\'s. Hold the product at the change\'s tips against the area';
 
-/** The project from before Agentic Workflows, the feature moved and cut, the migration's commit made: built once. */
+/** The project from before the reshape, the feature moved and cut, the migration's commit made: built once. */
 function buildMigrated(/** @type {string} */ dir) {
   const plans = movedProject(dir, oldFiles([
     { manifest: buildingUnit(WU, 'feature', [WU], 'in-progress'), specs: { [WU]: '# Specification: Quill\n\n## Notes\n\nA note holds its words.\n' } },

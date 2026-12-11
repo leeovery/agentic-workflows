@@ -5,15 +5,15 @@
 // (075–077, through split.cjs beside it), the move (078) and finish (081):
 // the layout's names before and after it, git as they run it, a file
 // written whole, the files the person's tools leave beside theirs, the
-// state worktree put in place, and where a project from before Agentic Workflows kept
+// state worktree put in place, and where a project from before the reshape kept
 // a tracker's store: released with them, and changed only with them. The
-// runtime's own knowledge of the layout before Agentic Workflows is the migrate
+// runtime's own knowledge of the layout before the reshape is the migrate
 // skill's `old-layout.cjs`, and neither loads the other.
 //
-// The tracker's stores (`preLedgerStores`): the steps name no tracker, and
+// The tracker's stores (`preReshapeStores`): the steps name no tracker, and
 // load no driver, whose code changes with the engine's. Each task driver's
-// folder declares, once and for good, where a project from before Agentic Workflows
-// keeps its store, as data — `pre-ledger-store.json`, `{files, localFiles}`,
+// folder declares, once and for good, where a project from before the reshape
+// keeps its store, as data — `pre-reshape-store.json`, `{files, localFiles}`,
 // the store's files and the ones its tool keeps local, project-relative, the
 // latter as ignore patterns, both empty for a tracker that kept none — read
 // here with fs alone. A folder whose declaration is missing or does not read
@@ -42,7 +42,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const TASK_DRIVERS = path.join(__dirname, '../../../../workflows-engine/scripts/drivers/task');
-const STORE_DECLARATION = 'pre-ledger-store.json';
+const STORE_DECLARATION = 'pre-reshape-store.json';
 
 const OLD_STATE = '.workflows';
 const STATE_DIR = '.agentic-workflows';
@@ -203,9 +203,9 @@ function placeStateWorktree(main) {
 /** @param {unknown} value @returns {value is string[]} */
 const isPaths = (value) => Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 
-/** Where a project from before Agentic Workflows kept a tracker's store. @typedef {{files: string[], localFiles: string[]}} PreLedgerStore */
+/** Where a project from before the reshape kept a tracker's store. @typedef {{files: string[], localFiles: string[]}} PreReshapeStore */
 
-/** A task driver folder's declaration, or null where it is missing or does not read as one. @param {string} folder @returns {PreLedgerStore|null} */
+/** A task driver folder's declaration, or null where it is missing or does not read as one. @param {string} folder @returns {PreReshapeStore|null} */
 function declarationIn(folder) {
   let declared;
   try {
@@ -218,13 +218,13 @@ function declarationIn(folder) {
 }
 
 /**
- * Where a project from before Agentic Workflows keeps a tracker's store, as each task
+ * Where a project from before the reshape keeps a tracker's store, as each task
  * driver's folder declares it, and the folders, by name, whose declaration
  * is missing or does not read.
- * @returns {{stores: PreLedgerStore[], unread: string[]}}
+ * @returns {{stores: PreReshapeStore[], unread: string[]}}
  */
-function preLedgerStores() {
-  /** @type {PreLedgerStore[]} */
+function preReshapeStores() {
+  /** @type {PreReshapeStore[]} */
   const stores = [];
   /** @type {string[]} */
   const unread = [];
@@ -251,5 +251,5 @@ function unreadStores(unread, cost) {
 
 module.exports = {
   OLD_STATE, STATE_DIR, STATE_GITIGNORE, SIDECAR_NAME, TASK_DRIVERS,
-  git, mainCheckout, projectInMain, stateBorn, placeStateWorktree, writeWhole, writeNew, preLedgerStores, unreadStores,
+  git, mainCheckout, projectInMain, stateBorn, placeStateWorktree, writeWhole, writeNew, preReshapeStores, unreadStores,
 };

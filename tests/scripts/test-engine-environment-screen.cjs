@@ -113,10 +113,10 @@ describe('the environment setup\'s screen (22.5.7, 22.5.8)', () => {
       '',
       'Then open the workspace.',
     ].join('\n');
-    const { display } = drawn({ prepare: [{ name: 'From before Agentic Workflows', when: 'first', note }] }, true);
+    const { display } = drawn({ prepare: [{ name: 'From before the reshape', when: 'first', note }] }, true);
     const at = display.indexOf('TO PREPARE THE ENVIRONMENT');
     assert.deepStrictEqual(display.slice(at + 1, display.indexOf('WHAT CAN\'T RUN AT ONCE, SO FAR') - 1), [
-      '  · From before Agentic Workflows — a note, never run',
+      '  · From before the reshape — a note, never run',
       '    ## Prerequisites',
       '',
       '    - Xcode 16 or later, its command line tools installed and',

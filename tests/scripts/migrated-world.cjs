@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // What the suites of a unit the migration cut share (21.8.4–21.8.8): a
-// project in the layout from before Agentic Workflows, its old plans in the project's
+// project in the layout from before the reshape, its old plans in the project's
 // tracker and the tasks its old process moved by hand, moved by the real
 // move (078); the migration's cut of a unit through `cut --migrating`; and
 // the migration's commit made on both branches. The cut and the merges'
@@ -33,7 +33,7 @@ const SIDE = require(path.join(__dirname, '../drivers', DRIVER.name, 'task.cjs')
 /** A phase of an old plan: its title, and each task by its title, or with its text and tags. @typedef {{title: string, tasks: (string|{title: string, text?: string, tags?: string[]})[]}} OldPhase */
 
 /**
- * An old task's text, as the plan from before Agentic Workflows wrote it, citing an
+ * An old task's text, as the plan from before the reshape wrote it, citing an
  * old spec by `cites`, its path, where given.
  * @param {string} problem @param {string} [cites]
  */
@@ -42,7 +42,7 @@ const oldTask = (problem, cites) => [
   ...(cites === undefined ? [] : ['', `**Spec Reference**: \`${cites}\``]),
 ].join('\n');
 
-/** An old spec's path as the work-unit layout before Agentic Workflows kept it. @param {string} unit @param {string} topic */
+/** An old spec's path as the work-unit layout before the reshape kept it. @param {string} unit @param {string} topic */
 const oldSpecPath = (unit, topic) => `.workflows/${unit}/specification/${topic}/specification.md`;
 
 /**
@@ -66,7 +66,7 @@ function buildingUnit(name, type, topics, building) {
 }
 
 /**
- * The files of a project in the layout from before Agentic Workflows: its README, its
+ * The files of a project in the layout from before the reshape: its README, its
  * registry, and each unit's own — its manifest, and for each topic a
  * discussion and the spec `specs` gives it.
  * @param {{manifest: Record<string, any>, specs: Record<string, string>}[]} units
@@ -84,7 +84,7 @@ function oldFiles(units) {
 }
 
 /**
- * A project in the layout from before Agentic Workflows at `dir`, holding `files`, each
+ * A project in the layout from before the reshape at `dir`, holding `files`, each
  * old plan of `plans` in its tracker by its topic, each task `byHand` names
  * moved as the old process left it, committed and moved by the real move:
  * answers the tracker's ids of each plan's root and phases, by topic.

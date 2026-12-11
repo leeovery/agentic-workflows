@@ -653,7 +653,7 @@ function horizonBack(cwd, name, from, then) {
 function reshapeParts(parts) {
   const keys = RESHAPE_PARTS.map(([key]) => key);
   if (!isObject(parts) || Object.keys(parts).length === 0 || !Object.entries(parts).every(([key, text]) => keys.includes(key) && isFilled(text))) {
-    throw new Error(`render migrations-applied: the summary of the migration into Agentic Workflows is "parts", each of ${keys.join(', ')} a non-empty string, a part with nothing in it left out`);
+    throw new Error(`render migrations-applied: the summary of the reshape is "parts", each of ${keys.join(', ')} a non-empty string, a part with nothing in it left out`);
   }
   return Object.fromEntries(Object.entries(parts).map(([key, text]) => [key, String(text).trim()]));
 }
@@ -670,15 +670,15 @@ function migrationsAppliedSurface(cwd, { file }) {
   if (!file) throw new Error('render migrations-applied: --file <payload.json> is required');
   const p = readJsonPayload(cwd, file, 'migrations-applied');
   const finish = finishing(cwd);
-  if (finish === null && p.parts !== undefined) throw new Error('render migrations-applied: "parts" is the summary of the migration into Agentic Workflows, which is not finishing — "summary" is the summary');
+  if (finish === null && p.parts !== undefined) throw new Error('render migrations-applied: "parts" is the summary of the reshape, which is not finishing — "summary" is the summary');
   if (finish === null && !isFilled(p.summary)) throw new Error('render migrations-applied: "summary" must be a non-empty string');
-  if (finish !== null && p.summary !== undefined) throw new Error('render migrations-applied: the summary of the migration into Agentic Workflows is "parts", never "summary"');
+  if (finish !== null && p.summary !== undefined) throw new Error('render migrations-applied: the summary of the reshape is "parts", never "summary"');
   const notices = p.notices ?? [];
   if (!Array.isArray(notices) || !notices.every(isFilled)) {
     throw new Error('render migrations-applied: "notices" must be a list of non-empty strings');
   }
   const given = ['migrations', 'files'].filter((key) => p[key] !== undefined);
-  if (finish !== null && given.length > 0) throw new Error('render migrations-applied: the summary of the migration into Agentic Workflows carries no counts — its parts say what was done');
+  if (finish !== null && given.length > 0) throw new Error('render migrations-applied: the summary of the reshape carries no counts — its parts say what was done');
   if (given.length === 1) {
     throw new Error('render migrations-applied: "migrations" and "files" come together — both counts, or neither where the run updated no file');
   }

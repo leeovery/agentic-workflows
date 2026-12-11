@@ -1,6 +1,6 @@
 # Claude Code Setup
 
-*Reference for **[ledger](../SKILL.md)***
+*Reference for **[workflows](../SKILL.md)***
 
 ---
 

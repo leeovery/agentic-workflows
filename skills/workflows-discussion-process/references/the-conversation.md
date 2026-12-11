@@ -159,7 +159,7 @@ Answer "What have you decided without me?" from `ledger since {work_unit} {topic
 
 **Tools in the talk.** Reach for each when the conversation needs it, never on a schedule:
 
-- **Research:** check a claim about the code, a number or the platform before saying it, never guess; record what you learn as a finding at the next pause. Where the code or a run answers a question on the map, it closes as your decision, relying on that finding; a question that still holds a choice is a gap you would fill. Where it meets code built otherwise than a decision from before Agentic Workflows, load the reference on those decisions the entry's DATA names, as its line says.
+- **Research:** check a claim about the code, a number or the platform before saying it, never guess; record what you learn as a finding at the next pause. Where the code or a run answers a question on the map, it closes as your decision, relying on that finding; a question that still holds a choice is a gap you would fill. Where it meets code built otherwise than a decision from before the reshape, load the reference on those decisions the entry's DATA names, as its line says.
 - **Earlier work:** search a new point that may echo earlier work, `knowledge query "{term}"`, and build on a decision that still holds.
 - **A review:** a fresh read of the topic beside the talk, which goes out by itself at pauses once the shape is agreed (**F. The Review**); one the person asks for goes out whatever the count.
 - **A deep dive:** a background agent, for a question neither of you can answer here and the next turn doesn't need. Offer it; one the person asks for needs no offer.

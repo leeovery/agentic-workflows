@@ -33,14 +33,14 @@
 //   screen adds a row of its own, `keep`, keeping the decision as it
 //   stands, its answer as the draw found it, which the seal holds.
 //   `--always built-otherwise` (21.6.16) is a replacement's alone, of a
-//   decision from before Agentic Workflows, its session the migration's: the lean may
+//   decision from before the reshape, its session the migration's: the lean may
 //   be keep, Claude's own read that the decision should stand — so the
 //   person's keep agrees with it, and their pick of a proposal stands over
 //   it. Without the mark, such a decision, no keep of the person's on it
 //   since, is replaced as any call is, whoever its line says made it: the
 //   ask rule decides whether it reaches the person. The keep row says
 //   keeping the decision has the build change the code to match under the
-//   mark, and wherever the decision stands from before Agentic Workflows and the
+//   mark, and wherever the decision stands from before the reshape and the
 //   raise's cause is a finding relying on it — a park's draw reading both
 //   from the ledger as it stands then — else that nothing changes.
 // - It refuses, drawing nothing: no session; no state; a place or a link
@@ -52,7 +52,7 @@
 //   holds its seal; an entry replaced that is no decision, whose answer the
 //   rows give; `--always` given twice, naming no mark, or with `--fact`;
 //   `--always built-otherwise` on a question's answer, or on a replacement of
-//   a decision made in Agentic Workflows; a call of another shape; fewer than two rows —
+//   a decision the migration did not bring across; a call of another shape; fewer than two rows —
 //   on a replacement, no proposal; a key the trust log cannot key, one two
 //   rows share, or one that is the screen's own word in any case (`t`, `e`,
 //   `technical`, `explain`, `comment`, and `keep` on every raise, so a raise
@@ -87,7 +87,7 @@
 //   threshold (16.3.2). It refuses `--replaces`: a fact that changes is the
 //   person's to say, and the decision it changes is replaced as any other.
 //   While the migration runs, its raises at the records directive's end are
-//   drawn so — a point its sources from before Agentic Workflows leave unsettled, a
+//   drawn so — a point its sources from before the reshape leave unsettled, a
 //   decision the person's alone to make — and why it asks says that, never
 //   that it is a fact.
 // - The seal (16.1.2): the call as given, sealed before the person answers, so
@@ -126,7 +126,7 @@
 // - The decision point decides from the call and, beside it (E1): its label;
 //   where it is made, and whether it blocks build work — made in the build
 //   for a task, which a question asked parks; whose the entry a replacement
-//   would replace is — given `carried` where it stands from before Agentic Workflows,
+//   would replace is — given `carried` where it stands from before the reshape,
 //   whoever its line says made it; else who decided it, read from the
 //   entry, or the person where a keep of theirs stands on it since (16.5.7,
 //   `whoseReplaced`); the mark Claude gives
@@ -594,8 +594,8 @@ const RAISE_USAGE = [QUESTION_USAGE, REPLACE_USAGE, FACT_USAGE, SHOW_USAGE, ANSW
 const SUB_VERBS = Object.freeze(['show', 'answer', 'draw', 'aside', 'waiting']);
 const ONLY_YOU_KNOW = 'Only you know this: it\'s a fact I can\'t check.';
 // Why a point the migration raises asks: a decision its sources from before
-// Agentic Workflows left unsettled, the person's alone to make — never a fact.
-const YOURS_TO_DECIDE = 'Only you can decide this: nothing from before Agentic Workflows settles it.';
+// the reshape left unsettled, the person's alone to make — never a fact.
+const YOURS_TO_DECIDE = 'Only you can decide this: nothing from before the reshape settles it.';
 // The key of the row a raise on a replacement draws for keeping the decision.
 const KEEP = 'keep';
 // The screen's own words, which no row's key may be in any case: the
@@ -1351,7 +1351,7 @@ function decided(cwd, raising, call, label) {
  * raise's words: a question it answers still open; a decision it replaces
  * a decision, its answer as it stands kept for the screen's own row, worded
  * for code built otherwise than it (`builtOtherwise`), and whose it is —
- * given `carried` where it stands from before Agentic Workflows, else who decided it,
+ * given `carried` where it stands from before the reshape, else who decided it,
  * or as the person's keep of it since was given, theirs or their "don't
  * care" (`whoseReplaced`). Its usage is a fact's where `fact`.
  * @param {string} cwd @param {string[]} args @param {string[]} warnings @param {boolean} fact @param {Always|null} always
@@ -1359,7 +1359,7 @@ function decided(cwd, raising, call, label) {
  */
 function placedRaise(cwd, args, warnings, fact, always) {
   const verb = args.includes('--replaces') ? 'replace' : 'decide';
-  if (verb === 'decide' && always === BUILT_OTHERWISE) throw new Error(`raise: ${ALWAYS} ${BUILT_OTHERWISE} marks the replacement of a decision from before Agentic Workflows, and a raise answering a question replaces none — Usage: engine ${REPLACE_USAGE}`);
+  if (verb === 'decide' && always === BUILT_OTHERWISE) throw new Error(`raise: ${ALWAYS} ${BUILT_OTHERWISE} marks the replacement of a decision from before the reshape, and a raise answering a question replaces none — Usage: engine ${REPLACE_USAGE}`);
   const usage = `Usage: engine ${fact ? FACT_USAGE : { decide: QUESTION_USAGE, replace: REPLACE_USAGE }[verb]}`;
   const { at, linked, read, replacing } = writePlaced(cwd, verb, args, SAID, usage, warnings, NO_TASK);
   const place = { unit: at.unit, phase: at.phase, topic: at.topic };
@@ -1373,7 +1373,7 @@ function placedRaise(cwd, args, warnings, fact, always) {
   const entry = /** @type {string} */ (linked.replaces);
   const kind = entryKind(replacing);
   if (kind !== 'decision') throw new Error(`raise --replaces names ${short(entry)}, a ${kind} — a raise replaces a decision, the person picking its answer`);
-  if (always === BUILT_OTHERWISE && replacing.session !== CARRIED_SESSION) throw new Error(`raise: ${ALWAYS} ${BUILT_OTHERWISE} marks code built otherwise than a decision the migration brought across, and ${short(entry)} was decided in Agentic Workflows, its session not the migration's`);
+  if (always === BUILT_OTHERWISE && replacing.session !== CARRIED_SESSION) throw new Error(`raise: ${ALWAYS} ${BUILT_OTHERWISE} marks code built otherwise than a decision the migration brought across, and ${short(entry)} was not brought across, its session not the migration's`);
   const cause = /** @type {string|null} */ (linked.cause);
   const keep = keepRow(/** @type {string} */ (replacing.text), builtOtherwise(read, { entry, cause, replacing, always }));
   const replaces = { entry, reason: /** @type {string} */ (linked.reason), cause, keep };
@@ -1382,7 +1382,7 @@ function placedRaise(cwd, args, warnings, fact, always) {
 
 /**
  * Whether the decision `entry`, its line `replacing`, stands from before
- * Agentic Workflows as a raise to replace it reads it (21.6.16): its line the
+ * the reshape as a raise to replace it reads it (21.6.16): its line the
  * migration's, whoever that line says made it, and no keep of the person's
  * on it since.
  * @param {Folded} read @param {string} entry @param {Record<string, unknown>} replacing
@@ -1394,10 +1394,10 @@ function standsFromBefore(read, entry, replacing) {
 /**
  * Whose the decision `entry`, its line `replacing`, is as a raise to replace
  * it reads it (16.5.7, 21.6.16): given `carried` where it stands from before
- * Agentic Workflows (`standsFromBefore`), whoever its line says made it, so the ask
+ * the reshape (`standsFromBefore`), whoever its line says made it, so the ask
  * rule decides its replacement as any call's, and only the built-otherwise
  * mark always asks it; else as it stands decided (`whoseDecision`), the
- * person's own, made or kept in Agentic Workflows, always asking.
+ * person's own, made or kept by them, always asking.
  * @param {Folded} read @param {string} entry @param {Record<string, unknown>} replacing
  * @returns {DecidedBy}
  */
@@ -1409,7 +1409,7 @@ function whoseReplaced(read, entry, replacing) {
  * Whether a raise replacing the decision `entry`, its line `replacing`, is
  * about code built otherwise than it, so keeping it has the build change
  * the code: under the built-otherwise mark; or where the decision stands
- * from before Agentic Workflows (`standsFromBefore`) and the raise's cause is a
+ * from before the reshape (`standsFromBefore`) and the raise's cause is a
  * finding relying on it.
  * @param {Folded} read @param {{entry: string, cause: string|null, replacing: Record<string, unknown>, always: Always|null}} raising
  */

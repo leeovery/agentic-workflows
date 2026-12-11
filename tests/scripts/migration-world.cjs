@@ -22,7 +22,7 @@
 // interview stages. The project waiting on the migration's commit
 // (`finishedMigration`), made once and copied: the project the migration
 // is under way in with every fixture migration recorded, the tracker's
-// store on its code branch where a project from before Agentic Workflows kept it and
+// store on its code branch where a project from before the reshape kept it and
 // a file its tool keeps local beside it, the state's ignore line in its
 // `.gitignore`, unstaged, as the move writes it, a decision held in the
 // ledger, and the reshape's finish (081) run over it — its drops
@@ -50,7 +50,7 @@ const FIXTURES = path.join(__dirname, '../fixtures/directives');
 const RUNNER = path.join(SCRIPTS, '../../workflows-migrate/scripts/migrate.cjs');
 const GUARD = require(path.join(SCRIPTS, '../../workflows-migrate/scripts/migrations/074-reshape-guard.cjs'));
 const FINISH = require(path.join(path.dirname(RUNNER), 'migrations/081-reshape-finish.cjs'));
-const { preLedgerStores } = require(path.join(path.dirname(RUNNER), 'migrations/reshape/shared.cjs'));
+const { preReshapeStores } = require(path.join(path.dirname(RUNNER), 'migrations/reshape/shared.cjs'));
 
 const UNIT = 'fumi';
 const SESSION = Object.freeze({ CLAUDE_CODE_SESSION_ID: 'session-1' });
@@ -491,12 +491,12 @@ function projectTree(dir) {
     .map((rel) => [rel, fs.readFileSync(path.join(dir, rel), 'utf8')]));
 }
 
-// Where a project from before Agentic Workflows kept the tracker's store, as the task
+// Where a project from before the reshape kept the tracker's store, as the task
 // driver that declares it says, read as the finish reads it: its file, and
 // a file its tool keeps local, named from the first pattern.
-const [PRE_LEDGER] = preLedgerStores().stores;
-const [OLD_STORE] = PRE_LEDGER.files;
-const OLD_LOCAL = PRE_LEDGER.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
+const [PRE_RESHAPE] = preReshapeStores().stores;
+const [OLD_STORE] = PRE_RESHAPE.files;
+const OLD_LOCAL = PRE_RESHAPE.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
 
 // Every fixture migration, recorded: the runner has nothing left to run.
 const ALL_RECORDED = ['079', '085', ...RECORDED];

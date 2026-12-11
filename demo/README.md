@@ -46,7 +46,7 @@ holds the marker file a world is built with (`.workflows-demo-world`).
   example screens from (`skills/workflows-engine/content/walkthrough/fixtures/`). `world.sh` runs
   Agentic Workflows' own boot to set up `.agentic-workflows/` (a worktree of the project's `agentic-workflows-state` branch),
   answers every setup question through the engine (the walkthrough skipped, the knowledge base
-  keyword-only, the project native to Agentic Workflows), lays the sample's files into `.agentic-workflows/`, its
+  keyword-only, the brownfield offer answered native), lays the sample's files into `.agentic-workflows/`, its
   project manifest merged into the one boot made, and commits them to the state branch. So
   `/workflows` goes straight to the screen: no setup question, no migration, no walkthrough offer.
 - **Modes:** `start` (the `start-menu` sample: Saved Filters mid-build, Export Timeout in

@@ -11,7 +11,7 @@
 // test-pipeline-simulation-review-migrated-feature.cjs's.
 //
 // Layer: simulation. World: this file's own — a project in the layout from
-// before Agentic Workflows, the old plans in the project's tracker, moved by the real
+// before the reshape, the old plans in the project's tracker, moved by the real
 // move (078), cut by `cut --migrating` and the migration's commit made
 // (migrated-world.cjs) — built once and copied per scenario, which replays
 // the engine calls the review phase's prose makes, in order, the oracle
@@ -36,9 +36,9 @@ const WU = 'atlas';
 const UNPINNED = '## Findings\n\n- bug: a pin dropped is gone on reload\n  Scenario: a pin kept\n\nVerdict: fail\n';
 
 /** What an area's brief says of an area built before the migration. @param {number} area */
-const built = (area) => `§${area} was built before the migration cut the unit: its work landed before Agentic Workflows, so no commit of the change carries it. Hold the product at the change's tips against the area`;
+const built = (area) => `§${area} was built before the migration cut the unit: its work landed before the reshape, so no commit of the change carries it. Hold the product at the change's tips against the area`;
 
-/** The project from before Agentic Workflows, the epic moved and cut, the migration's commit made: built once. */
+/** The project from before the reshape, the epic moved and cut, the migration's commit made: built once. */
 function buildMigrated(/** @type {string} */ dir) {
   const plans = movedProject(dir, oldFiles([
     { manifest: buildingUnit(WU, 'epic', ['maps', 'pins'], 'completed'), specs: { maps: '# Specification: Maps\n\n## Tiles\n\nA map is drawn from tiles.\n', pins: '# Specification: Pins\n\n## Dropping\n\nA pin marks a place.\n' } },

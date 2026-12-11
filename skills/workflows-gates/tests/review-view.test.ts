@@ -331,11 +331,11 @@ describe('the review phase\'s This session (20.10)', () => {
 
     expect(rows.slice(at, at + 6)).toEqual([
       '✓ §1 Purpose and Scope               unchanged, not read again',
-      '  built before Agentic Workflows',
+      '  built before the reshape',
       '✓ §2 The Lean Default AI Command     unchanged, not read again',
       '✓ §3 Quote-Aware ai_command Parsing  unchanged, not read again',
       '✓ §4 The Per-Call Size Cap                       nothing found',
-      '  partly built before Agentic Workflows',
+      '  partly built before the reshape',
     ])
   })
 

@@ -3,7 +3,7 @@
 // The world the boot suites share (test-engine-boot-*.cjs): the project
 // fixture, a git repository with its state worktree and Agentic Workflows' own
 // hooks in its settings, made once per run and copied (`bootProject`,
-// `setupProject`); a real project on the layout before Agentic Workflows', with no
+// `setupProject`); a real project on the layout before the reshape, with no
 // `.agentic-workflows/`, its settings holding the hooks today's product leaves
 // (`legacyProject`), with labels on or off, and the SessionEnd hooks a
 // checkout's settings hold run as Claude Code runs them
@@ -106,7 +106,7 @@ const MIGRATED_TO_070 = [...new Set(fs.readdirSync(path.join(path.dirname(harnes
   .map((name) => name.slice(0, name.indexOf('-'))))].filter((id) => Number(id) <= 70).sort();
 
 /**
- * A real project on the layout before Agentic Workflows', no `.agentic-workflows/` in it: its
+ * A real project on the layout before the reshape, no `.agentic-workflows/` in it: its
  * `.workflows/` committed on `main` as the chain up to 070 left it — its
  * cache ignored there, its old migrations record at 070, labels on, a
  * roadmap item with no kind, and a feature mid-discussion — beside the hooks

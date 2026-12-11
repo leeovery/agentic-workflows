@@ -280,9 +280,9 @@ function workDirective(dir, env, directive) {
 function reviewAndCommit(dir, env) {
   const opts = { env };
   const { state, reshape } = harness.ok(dir, ['migrate', 'review'], opts);
-  assert.ok(reshape, 'the review answers the migration into Agentic Workflows');
+  assert.ok(reshape, 'the review answers the reshape');
   const summary = path.join(state, '.cache', 'migrations-applied.json');
-  fs.writeFileSync(summary, JSON.stringify({ parts: { moved: 'Moved the project into Agentic Workflows.' } }));
+  fs.writeFileSync(summary, JSON.stringify({ parts: { moved: 'Moved the project into the new layout.' } }));
   harness.output(dir, ['render', 'migrations-applied', '--file', summary], opts);
   harness.output(dir, ['render', 'migration-gate'], opts);
   harness.ok(dir, ['commit', '--migrations', '-m', "chore: apply Agentic Workflows' migrations"], opts);

@@ -10,7 +10,7 @@
 
 **Agentic Workflows**:
 The system as a whole: a phased process for each piece of work, a record of every question, finding and decision that outlives the session, and the knowledge base that remembers them. Work begins and resumes at the start menu, or straight from a request in words.
-_Avoid_: Ledger (an old name), the workflows, the pipeline (as a name for the whole), the engine, the skills
+_Avoid_: Ledger (the old name: the ledger is the record), the workflows, the pipeline (as a name for the whole), the engine, the skills
 
 **start menu**:
 Where every piece of work begins and resumes: every piece of work in flight, with where it has got to, the ones waiting on the person first. The `/workflows` command opens it; a change the person asks Claude for mid-conversation is taken into Agentic Workflows the same way, going straight to the work the words name.
@@ -170,7 +170,7 @@ The project's history of every question, finding and decision, by either side: w
 One question, finding or decision on the ledger, holding one thing, shown by a short id. A decision names the question it answers, why, what it rules out and what it relies on; it is replaced by a new entry giving one of four reasons — a new fact, another topic's decision, a changed mind, or it was wrong.
 
 **record**:
-A topic's current decisions, each with its why and what it rules out, the answers it replaced folded beneath it. It is drawn from the ledger, never written by hand, and is what later phases and the knowledge base read first. A record the migration wrote from a project's documents from before Agentic Workflows says what they decided, the person's decisions among them, never what the code does: where the code does something else, the session records a finding on the decision, and settles which stands only when the work in hand turns on it, as a build that would undo what the code does always does: replacing the decision with what the code does as its own call, where the code plainly stands and that is easy to undo; asking the person, before the code changes, wherever either could stand, the decision looks right and the later code wrong, or the call is hard to undo. Code that does not yet do what was decided, in a part the build has not reached, is work still to do; code that no longer does it, in a part built and changed since, is built otherwise.
+A topic's current decisions, each with its why and what it rules out, the answers it replaced folded beneath it. It is drawn from the ledger, never written by hand, and is what later phases and the knowledge base read first. A record the migration wrote from a project's documents from before the reshape says what they decided, the person's decisions among them, never what the code does: where the code does something else, the session records a finding on the decision, and settles which stands only when the work in hand turns on it, as a build that would undo what the code does always does: replacing the decision with what the code does as its own call, where the code plainly stands and that is easy to undo; asking the person, before the code changes, wherever either could stand, the decision looks right and the later code wrong, or the call is hard to undo. Code that does not yet do what was decided, in a part the build has not reached, is work still to do; code that no longer does it, in a part built and changed since, is built otherwise.
 _Avoid_: the discussion document, the record of the person (another thing)
 
 **log**:
@@ -191,7 +191,7 @@ An entry whose answer it relies on has been replaced, but the replacement's own 
 _Avoid_: stale, input moved
 
 **carried over**:
-A decision brought into Agentic Workflows from a project's documents from before it, where they do not show who made it. It is drawn apart from the person's decisions and Claude's calls and counts as neither.
+A decision the reshape carried onto the ledger from a project's documents from before it, where they do not show who made it. It is drawn apart from the person's decisions and Claude's calls and counts as neither.
 
 **record from before**:
 A record the person brings from before — notes, a decision log, a model of the product, research. Its points are **the points from before**: where they had got to, cited by its own ids and files, its own open questions still open. A point of it becomes their view only once they take it up in discovery; otherwise each topic's brief carries the points that bear on it, marked as from before, and its discussion puts each on its map as an open question, the answer from before Claude's lean.
@@ -288,7 +288,7 @@ _Avoid_: import, attachment
 A shared file kept to be searched rather than read: one the person shares for reference, or one Claude judges is, such as a transcript, a raw export or a long chat log. It is read properly whenever the person asks.
 
 **legacy files**:
-The files a piece of work had from before Agentic Workflows that the migration found no place for — old plans, agent reports, research — kept with the work, or with the product, for Claude to look in when the work needs them.
+The files a piece of work had from before the reshape that the migration found no place for — old plans, agent reports, research — kept with the work, or with the product, for Claude to look in when the work needs them.
 
 **mail**:
 The messages waiting for a discussion or investigation: from another topic of the same epic, from a later phase that met a question only that conversation can settle, or from a conversation outside the work that found something bearing on it. Its next session takes each one in, and it cannot close while one waits; the menus show it as *mail waiting*.

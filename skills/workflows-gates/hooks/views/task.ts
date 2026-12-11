@@ -8,7 +8,7 @@
  * done, when it finished and how long it took; EVIDENCE, what running the
  * product proved of each of its scenarios, each opening on `▸ see`, or
  * `▸ read` where it is not proven (D16); WHAT IT DOES, with its count of
- * acceptance criteria — for a task from before Agentic Workflows, that they are in its
+ * acceptance criteria — for a task from before the reshape, that they are in its
  * text — and `▸ read the task`; for a fix task, WHAT IT FIXES
  * (D17); for a parked task, each question it waits on, as the page holds
  * it wherever the session has gone, with its `▸ discuss` while the session
@@ -156,7 +156,7 @@ function evidenceOf({ line, ran }: TaskPage, kit: Kit): Line[] {
   ]
 }
 
-/** WHAT IT DOES: the task's goal, its count of acceptance criteria — none for a task from before Agentic Workflows, its criteria in its text — and the task as written a press away. */
+/** WHAT IT DOES: the task's goal, its count of acceptance criteria — none for a task from before the reshape, its criteria in its text — and the task as written a press away. */
 const doesOf = ({ line, does, criteria }: TaskPage, kit: Kit): Line[] => [
   section('does', 'WHAT IT DOES', COLOUR.sky, kit.width),
   ...prose('does', does),

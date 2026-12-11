@@ -223,7 +223,7 @@ describe('several questions asked at once', () => {
     assert.deepStrictEqual(landed.map((e) => [e.event, e.text, e.part_of]), texts.map((text) => ['asked', text, full(whole)]));
     assert.deepStrictEqual(res.ids, landed.map((e) => shortIds(entries().map(({ id }) => id)).get(e.id)));
     assert.deepStrictEqual([stateGit(dir, ['rev-list', '--count', `${tip}..HEAD`]).trim(), res.committed], ['1', stateGit(dir, ['rev-parse', '--short', 'HEAD']).trim()]);
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `workflows(fumi): asked ${landed.map((e) => e.id).join(', ')} in note-window`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): asked ${landed.map((e) => e.id).join(', ')} in note-window`);
     assert.strictEqual(stateGit(dir, ['show', `HEAD:${layout.ledger}`]), ledgerText());
     assert.deepStrictEqual(Object.keys(ask('One alone?')), ['ok', 'id', 'committed']);
   });
@@ -258,7 +258,7 @@ describe('several decisions at once', () => {
     ]);
     assert.deepStrictEqual(res.ids, landed.map((e) => shortIds(entries().map(({ id }) => id)).get(e.id)));
     assert.strictEqual(stateGit(dir, ['rev-list', '--count', `${tip}..HEAD`]).trim(), '1');
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `workflows(fumi): decided ${landed.map((e) => e.id).join(', ')} in note-window`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): decided ${landed.map((e) => e.id).join(', ')} in note-window`);
     assert.deepStrictEqual(Object.keys(decide(ask('One alone?').id)), ['ok', 'id', 'committed']);
   });
 
@@ -357,7 +357,7 @@ describe('the writer lock and the commit', () => {
     const res = ask();
 
     assertAnswered(res, full(res.id));
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `workflows(fumi): asked ${full(res.id)} in note-window`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): asked ${full(res.id)} in note-window`);
     assert.strictEqual(stateGit(dir, ['status', '--porcelain']), before, 'the commit swept up the state\'s other changes');
   });
 
