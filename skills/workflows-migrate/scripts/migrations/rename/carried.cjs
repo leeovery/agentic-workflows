@@ -19,9 +19,11 @@
 //   setup markers, a held merge's record and a stopped merge of the state's
 //   files named `workflows-…` (a merge of the state stopped against the
 //   remote's in practice refuses first, the branches diverged); the
-//   transient files gone — the private indexes, the trace read, a lock's
-//   breaking guard and staged claim — and the boot and commit locks whose
-//   holder is gone.
+//   transient files gone — the private indexes and the trace read; the
+//   boot and commit locks broken as the engine breaks them (rename/io.cjs),
+//   the boot lock's claim where abandoned and the commit lock once stale;
+//   and a breaker's guard or a claim staged beside either lock gone once
+//   stale, as the engine heals a guard.
 //
 // A folder carried is renamed or removed on disk, never through `git
 // worktree move` or `remove`, which refuse a tree holding a nested
@@ -34,7 +36,7 @@
 const fs = require('fs');
 const path = require('path');
 const { git } = require('../reshape/shared.cjs');
-const { textOf, writeWhole, namesIn, mustGit, realOf, lockStands } = require('./io.cjs');
+const { LOCK_STALE_MS, textOf, writeWhole, namesIn, mustGit, realOf, olderThan, breakAbandoned, breakStaleLockFile } = require('./io.cjs');
 
 const OLD_REFS = 'refs/ledger/';
 const NEW_REFS = 'refs/workflows/';
@@ -48,8 +50,20 @@ const OLD_REMEDY = 'ledger';
 const NEW_REMEDY = 'workflows';
 const EXCLUDE_LINES = [['/.ledger/', '/.agentic-workflows/'], ['/.claude/worktrees/ledger-*/', '/.claude/worktrees/workflows-*/']];
 const RENAMED = /^ledger-(prepared|preparing|merge\.json|merge-notes\.json|merge-landing\.json|merge\.index|merge-files|merge-staged|merging\.json)$/;
-const TRANSIENT = /^ledger-(?:commit\.index|trace-read|(?:aside|diff)-.+\.index|(?:boot|commit)\.lock\.(?:breaking|[0-9]+\.tmp))$/;
-const LOCKS = ['ledger-boot.lock', 'ledger-commit.lock'];
+const TRANSIENT = /^ledger-(?:commit\.index|trace-read|(?:aside|diff)-.+\.index)$/;
+const COMMIT_LOCK_STALE_MS = 300000;
+/**
+ * Each lock of the old names as the engine keeps it: how long it takes to
+ * go stale, and its break — the boot lock's a claim's, the commit lock's
+ * by its age alone.
+ * @type {Record<string, {staleMs: number, broken: (at: string) => boolean}>}
+ */
+const LOCKS = {
+  'ledger-boot.lock': { staleMs: LOCK_STALE_MS, broken: (at) => breakAbandoned(at, LOCK_STALE_MS) },
+  'ledger-commit.lock': { staleMs: COMMIT_LOCK_STALE_MS, broken: (at) => olderThan(at, COMMIT_LOCK_STALE_MS) && breakStaleLockFile(at, COMMIT_LOCK_STALE_MS) },
+};
+/** A guard or a claim staged beside a lock of the old names, by its lock. */
+const BESIDE_LOCK = /^(ledger-(?:boot|commit)\.lock)\.(?:breaking|[0-9]+\.tmp)$/;
 
 /** A repository of the project: its folder from the project's, `''` for its own, its top, and its git directory. @typedef {{dir: string, top: string, common: string}} Repo */
 
@@ -203,24 +217,26 @@ function renameExcludeLines(common) {
   return true;
 }
 
+/** The leftover of the old names `name` in the git directory `dir` cleared (the header's): whether it was. @param {string} dir @param {string} name */
+function cleared(dir, name) {
+  const at = path.join(dir, name);
+  const renamed = RENAMED.exec(name);
+  if (renamed !== null) {
+    const to = path.join(dir, `${NEW_PREFIX}${renamed[1]}`);
+    if (fs.existsSync(to)) fs.rmSync(at, { recursive: true, force: true });
+    else fs.renameSync(at, to);
+    return true;
+  }
+  if (Object.hasOwn(LOCKS, name)) return LOCKS[name].broken(at);
+  const beside = BESIDE_LOCK.exec(name)?.[1];
+  const gone = TRANSIENT.test(name) || (beside !== undefined && olderThan(at, LOCKS[beside].staleMs));
+  if (gone) fs.rmSync(at, { recursive: true, force: true });
+  return gone;
+}
+
 /** The leftovers of the old names in one git directory (the header's); whether any was there. @param {string} dir */
 function clearGitDir(dir) {
-  let changed = false;
-  for (const name of namesIn(dir)) {
-    const at = path.join(dir, name);
-    const renamed = RENAMED.exec(name);
-    if (renamed !== null) {
-      const to = path.join(dir, `${NEW_PREFIX}${renamed[1]}`);
-      if (fs.existsSync(to)) fs.rmSync(at, { recursive: true, force: true });
-      else fs.renameSync(at, to);
-    } else if (TRANSIENT.test(name) || (LOCKS.includes(name) && !lockStands(at))) {
-      fs.rmSync(at, { recursive: true, force: true });
-    } else {
-      continue;
-    }
-    changed = true;
-  }
-  return changed;
+  return namesIn(dir).map((name) => cleared(dir, name)).some(Boolean);
 }
 
 module.exports = { repositoriesOf, gitDirsOf, renameRefs, carryLayouts, carryRemedies, renameExcludeLines, clearGitDir };

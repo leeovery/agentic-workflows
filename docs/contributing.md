@@ -99,7 +99,9 @@ verification addendum and notice.
   copies each file of `~/.config/ledger/` that `~/.config/agentic-workflows/`
   lacks into it, at any depth, and appends to each log the finished lines
   it lacks, as the engine writes that log — the trust log under its lock,
-  and of a conversation's waiting trust events only this project's. It
+  and of a conversation's waiting trust events only this project's: each
+  kept ahead of its entry in the project's ledger, waiting on its new
+  root, and each whose append failed, stamped with the project's id. It
   never changes the old folder, which a project still on 0.9.x reads; its
   notice says the old folder is kept, and names `LEDGER_CONFIG_DIR` where
   that variable named it.

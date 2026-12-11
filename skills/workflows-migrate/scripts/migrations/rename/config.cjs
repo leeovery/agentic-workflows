@@ -12,8 +12,10 @@
 //   too is merged, each file the new one lacks copied in, and each it has
 //   left as it is. A lock, a lock's breaking guard and a file staged to be
 //   renamed into place are never copied: each is a moment of a process's,
-//   never the config. An entry gone before the walk reaches it — a
-//   conversation's folder the old engine tidied away meanwhile — is passed.
+//   never the config. An entry gone before the walk reaches it, or before
+//   it is copied — a conversation's folder the old engine tidied away
+//   meanwhile — is passed, and a folder is made only for what is copied
+//   into it.
 // - The logs kept a line at a time each take the finished lines the new
 //   folder's copy lacks — a last line its writer has not finished is never
 //   taken — appended in their order, as the engine writes each: the trust
@@ -22,13 +24,18 @@
 //   log, `decision-checks.jsonl`, which the engine appends a whole line at
 //   a time with no lock, with neither. A log linked from elsewhere is read
 //   and written through its link.
-// - A conversation's waiting trust events, `trust-pending.jsonl`: only
-//   those waiting on this project's ledger are taken, each waiting on its
-//   new root, appended under the copy's lock where the copy lacks them.
-//   Another project's stay with the old engine, which lands them in the
-//   trust log while that project is on 0.9.x, and that project's own move
-//   takes those still waiting — so no move brings back an event another
-//   has taken and the engine has since landed, nor takes one twice.
+// - A conversation's waiting trust events, `trust-pending.jsonl`, hold two
+//   kinds of line: an event kept ahead of its entry in a project's ledger,
+//   `{v, awaits, event}`, its ledger named by its state's root; and an event
+//   whose append to the trust log failed, as it is, its project named by
+//   the project manifest's `project_id`, which the move keeps. Only this
+//   project's are taken — a kept one waiting on its ledger at the new
+//   root, a failed one as it is — appended under the copy's lock where the
+//   copy lacks them. Another project's stay with the old engine, which
+//   lands them in the trust log while that project is on 0.9.x, and that
+//   project's own move takes those still waiting — so no move brings back
+//   an event another has taken and the engine has since landed, nor takes
+//   one twice.
 // - The record of the person copied in carries today's version line.
 // - `~/.config/workflows/`, which a project from before the reshape reads,
 //   is never touched.
@@ -116,18 +123,21 @@ function appendMissing(from, to, { taken, locked }) {
 }
 
 /**
- * The trust events of `lines` waiting on the ledger at `old`, each waiting
- * on the one at `now`.
- * @param {string} old @param {string} now @returns {Taken}
+ * This project's waiting trust events of `lines` (the header's): each kept
+ * ahead of its entry in the ledger at `old`, waiting on the one at `now`;
+ * and each whose append failed, of the project `project`, as it is.
+ * @param {string} old @param {string} now @param {string|null} project @returns {Taken}
  */
-const waitingHere = (old, now) => (lines) => lines.flatMap((line) => {
-  let kept;
+const waitingHere = (old, now, project) => (lines) => lines.flatMap((line) => {
+  let waiting;
   try {
-    kept = JSON.parse(line);
+    waiting = JSON.parse(line);
   } catch {
     return [];
   }
-  return isObject(kept) && isObject(kept.awaits) && kept.awaits.ledger === old ? [JSON.stringify({ ...kept, awaits: { ...kept.awaits, ledger: now } })] : [];
+  if (!isObject(waiting)) return [];
+  if (!Object.hasOwn(waiting, 'event')) return project !== null && waiting.project === project ? [line] : [];
+  return isObject(waiting.awaits) && waiting.awaits.ledger === old ? [JSON.stringify({ ...waiting, awaits: { ...waiting.awaits, ledger: now } })] : [];
 });
 
 /**
@@ -160,11 +170,40 @@ function copyMissing(from, to, waiting, rel = '') {
     const way = fileLike(entry, at) ? logWay(inside, waiting) : null;
     if (way !== null) return appendMissing(at, dest, way) ? [inside] : [];
     if (entryAt(dest) !== null) return [];
-    fs.mkdirSync(to, { recursive: true });
-    if (entry.isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(at), dest);
-    else fs.copyFileSync(at, dest);
-    return [inside];
+    return copied(at, dest, entry) ? [inside] : [];
   });
+}
+
+/**
+ * The file or link at `at`, its `entry`, read: what writes it, never over
+ * anything there.
+ * @param {string} at @param {fs.Stats} entry @returns {(dest: string) => void}
+ */
+function readOut(at, entry) {
+  if (entry.isSymbolicLink()) {
+    const link = fs.readlinkSync(at);
+    return (dest) => fs.symlinkSync(link, dest);
+  }
+  const bytes = fs.readFileSync(at);
+  return (dest) => fs.writeFileSync(dest, bytes, { mode: entry.mode & 0o777, flag: 'wx' });
+}
+
+/**
+ * The file or link at `at` copied to `dest`, its folder made once it has
+ * been read: whether it was — not where it went before it was read, or
+ * `dest` was made meanwhile.
+ * @param {string} at @param {string} dest @param {fs.Stats} entry
+ */
+function copied(at, dest, entry) {
+  try {
+    const write = readOut(at, entry);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    write(dest);
+    return true;
+  } catch (err) {
+    if (isObject(err) && (err.code === 'ENOENT' || err.code === 'EEXIST')) return false;
+    throw err;
+  }
 }
 
 /** The record of the person at `file` with today's version line where it carries Ledger's; whether it did. @param {string} file */
@@ -187,16 +226,16 @@ function keptNotice(from, to) {
  * This Mac's config copied to today's folder (the header's): what changed —
  * anything copied, and the person's record's version line — and the
  * notice, where the old folder is there.
- * @param {string} oldRoot the project's state as its ledger was named under the old names @param {string} root as it is named now
+ * @param {{oldRoot: string, root: string, project: string|null}} at the project's state as its ledger was named under the old names, as it is named now, and the project's id
  * @returns {{changed: boolean[], notice: string|null}}
  */
-function copyConfig(oldRoot, root) {
+function copyConfig({ oldRoot, root, project }) {
   const from = configFolder(OLD_CONFIG);
   const to = configFolder(NEW_CONFIG);
   if (from === to || !fs.existsSync(from)) return { changed: [], notice: null };
-  const copied = copyMissing(from, to, waitingHere(oldRoot, root));
-  const person = copied.includes(PERSON) && renameVersionLine(path.join(to, PERSON));
-  return { changed: [copied.length > 0, person], notice: keptNotice(from, to) };
+  const took = copyMissing(from, to, waitingHere(oldRoot, root, project));
+  const person = took.includes(PERSON) && renameVersionLine(path.join(to, PERSON));
+  return { changed: [took.length > 0, person], notice: keptNotice(from, to) };
 }
 
 module.exports = { copyConfig };

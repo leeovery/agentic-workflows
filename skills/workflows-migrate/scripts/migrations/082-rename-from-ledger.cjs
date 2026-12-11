@@ -121,7 +121,8 @@ function move(projectDir, reportUpdate, reportSkip) {
   return withOldLock(main, ledger, () => {
     const root = placeState(main, ledger, branch === 'behind' ? tip : null);
     const settings = renameSettings(project);
-    const config = copyConfig(path.join(main, OLD_DIR), root);
+    const projectId = manifestAt(root)?.project_id;
+    const config = copyConfig({ oldRoot: path.join(main, OLD_DIR), root, project: typeof projectId === 'string' ? projectId : null });
     const updated = [
       true,
       renameInManifest(root),

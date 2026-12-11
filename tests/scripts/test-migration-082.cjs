@@ -84,7 +84,9 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const { git, initRepo, createFile, commitCode, cloneOf, withEnv, codeProject, ok, output, refuses, cleanupFixture } = require('./engine-harness.cjs');
+const {
+  git, initRepo, createFile, commitCode, cloneOf, withEnv, codeProject, ok, output, refuses, cleanupFixture, lockAttempts, contend, failingPs, childLimits,
+} = require('./engine-harness.cjs');
 const {
   RAN_UNDER_LEDGER, LEDGER_SETTINGS, LEDGER_MANIFEST, PAYMENTS, IGNORED, LEDGER_STATE_MERGE,
   ledgerProject, commitLedgerTask, commitLockOf, claimOf, startOf, sleeper, holdLedgerMerge, ledgerLayout,
@@ -93,8 +95,10 @@ const MIGRATION = require('../../skills/workflows-migrate/scripts/migrations/082
 const { renameIgnoreLine } = require('../../skills/workflows-migrate/scripts/migrations/rename/code-files.cjs');
 const { copyConfig } = require('../../skills/workflows-migrate/scripts/migrations/rename/config.cjs');
 const { repositoriesOf, carryRemedies } = require('../../skills/workflows-migrate/scripts/migrations/rename/carried.cjs');
-const { lockStands } = require('../../skills/workflows-migrate/scripts/migrations/rename/io.cjs');
+const IO_PATH = path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations/rename/io.cjs');
+const io = require(IO_PATH);
 const { isLedgerStateRef } = require('../../skills/workflows-migrate/scripts/old-layout.cjs');
+const { codeBranchSharing } = require('../../skills/workflows-engine/scripts/domain/state-worktree.cjs');
 
 const STATE = '.agentic-workflows';
 const RECORD = `${STATE}/.state/migrations`;
@@ -184,6 +188,11 @@ const readJson = (dir, rel) => JSON.parse(read(dir, rel));
 const put = (rel, content) => createFile(main, rel, typeof content === 'string' ? content : `${JSON.stringify(content, null, 2)}\n`);
 /** A process that has ended. */
 const gonePid = () => /** @type {number} */ (spawnSync('true').pid);
+/** The file at `file` aged `ms` and a minute more. @param {string} file @param {number} ms */
+function agedPast(file, ms) {
+  const past = new Date(Date.now() - ms - 60000);
+  fs.utimesSync(file, past, past);
+}
 
 /** A repository nested in the project at `rel`, with a commit. @param {string} rel */
 function nested(rel) {
@@ -319,7 +328,7 @@ describe('migration 082 — the move', () => {
     assert.strictEqual(res.handed.verify, `${path.join(main, '.claude/settings.json')} does not parse, so it was left naming the engine at .claude/skills/ledger-engine/ and the state at .ledger/: once it parses, name .claude/skills/workflows-engine/ in each hook, and .agentic-workflows/ and workflows-engine in each permission rule.`);
   });
 
-  it('takes the git directories to today\'s names, the repository\'s and a nested one\'s, each worktree\'s among them: exclude lines named today\'s in place, setup markers renamed, transient files gone, and a lock whose holder is gone — a bare pid or a claim — gone, one whose holder runs kept', () => {
+  it('takes the git directories to today\'s names, the repository\'s and a nested one\'s, each worktree\'s among them: exclude lines named today\'s in place, setup markers renamed, transient files gone, and each lock broken as the engine breaks it — a boot lock\'s claim whose holder is gone, a commit lock once five minutes old whatever its pid, a guard or a staged claim beside one once stale — what still stands kept', () => {
     const api = nested('api');
     fs.appendFileSync(path.join(api, '.git/info/exclude'), '/.claude/worktrees/ledger-*/\n');
     const gone = gonePid();
@@ -333,16 +342,19 @@ describe('migration 082 — the move', () => {
       '.git/ledger-boot.lock.123.tmp': claimOf(123),
       '.git/ledger-boot.lock': claimOf(gone),
       '.git/ledger-commit.lock': commitLockOf(process.pid),
+      '.git/worktrees/-ledger/ledger-commit.lock': commitLockOf(gone),
       'api/.git/ledger-preparing': 'part\n',
-      'api/.git/ledger-commit.lock': commitLockOf(gone),
+      'api/.git/ledger-commit.lock': commitLockOf(process.pid),
     };
     for (const [rel, content] of Object.entries(files)) put(rel, content);
+    agedPast(path.join(main, '.git/ledger-boot.lock.123.tmp'), io.LOCK_STALE_MS);
+    agedPast(path.join(api, '.git/ledger-commit.lock'), 300000);
 
     move(main);
 
     const left = (/** @type {string} */ dir) => fs.readdirSync(dir).filter((name) => /^(?:ledger|workflows)-/.test(name)).sort();
-    assert.deepStrictEqual(left(path.join(main, '.git')), ['ledger-commit.lock', 'workflows-prepared']);
-    assert.deepStrictEqual(left(path.join(main, '.git/worktrees/-ledger')), []);
+    assert.deepStrictEqual(left(path.join(main, '.git')), ['ledger-commit.lock', 'ledger-commit.lock.breaking', 'workflows-prepared']);
+    assert.deepStrictEqual(left(path.join(main, '.git/worktrees/-ledger')), ['ledger-commit.lock']);
     assert.deepStrictEqual(left(path.join(api, '.git')), ['workflows-preparing']);
     assert.strictEqual(read(main, '.git/ledger-commit.lock'), files['.git/ledger-commit.lock']);
     assert.match(read(main, '.git/info/exclude'), /^# git ls-files[^]*\n\/\.agentic-workflows\/\n\/\.claude\/worktrees\/workflows-\*\/\n$/);
@@ -548,19 +560,24 @@ describe('migration 082 — the old state\'s lock', () => {
     assert.deepStrictEqual(fs.readdirSync(path.join(main, STATE)).filter((name) => name.startsWith('.lock')), []);
   });
 
-  it('reads a lock as the engine does: a bare pid or a claim, a claim\'s empty start read as none, and a lock gone as not standing', () => {
+  it('reads where a claim stands as the engine does: held while its owner runs — a start recorded matching, or none, an empty one read as none — abandoned once its owner is gone or its pid reused; one whose owner cannot be read, a bare pid among them, held until stale; and gone', () => {
     const lock = path.join(world, 'x.lock');
-    const stands = (/** @type {string} */ record) => {
+    const state = (/** @type {string} */ record, stale = false) => {
       fs.writeFileSync(lock, record);
-      return lockStands(lock);
+      if (stale) agedPast(lock, io.LOCK_STALE_MS);
+      return io.claimState(lock, io.LOCK_STALE_MS);
     };
 
     assert.deepStrictEqual(
-      [commitLockOf(process.pid), commitLockOf(gonePid()), claimOf(process.pid, ''), claimOf(process.pid, startOf(process.pid)), claimOf(process.pid, 'Thu Jan  1 00:00:00 2026')].map(stands),
-      [true, false, true, true, false],
+      [
+        state(claimOf(process.pid, startOf(process.pid))), state(claimOf(process.pid, '')), state(JSON.stringify({ pid: process.pid })),
+        state(claimOf(gonePid())), state(claimOf(process.pid, 'Thu Jan  1 00:00:00 2026')),
+        state(commitLockOf(gonePid())), state(commitLockOf(gonePid()), true), state(''), state('', true),
+      ],
+      ['held', 'held', 'held', 'abandoned', 'abandoned', 'held', 'abandoned', 'held', 'abandoned'],
     );
     fs.rmSync(lock);
-    assert.strictEqual(lockStands(lock), false);
+    assert.strictEqual(io.claimState(lock, io.LOCK_STALE_MS), 'gone');
   });
 
   it('takes over at once a lock whose pid runs but started after the lock was claimed — a pid reused since', () => {
@@ -574,6 +591,266 @@ describe('migration 082 — the old state\'s lock', () => {
     } finally {
       process.kill(other);
     }
+  });
+});
+
+describe('migration 082 — the lock, claimed as the engine claims one', () => {
+  /** A claim whose holder no longer runs. */
+  const DEAD = JSON.stringify({ pid: 2147483646, pid_start: null });
+  /** A claim this test's own process holds. */
+  const live = () => claimOf(process.pid, startOf(process.pid));
+  /** A claim another live process holds: the one running this suite. */
+  const peer = () => claimOf(process.ppid, startOf(process.ppid));
+  /** The port, loaded in a contender. */
+  const IO = `const io = require(${JSON.stringify(IO_PATH)});`;
+  /** @type {string} */
+  let claim;
+  beforeEach(() => { claim = path.join(world, '.fill'); });
+
+  it('claims for this process, refuses a second while it holds, and its release frees it', () => {
+    const release = io.tryClaimFile(claim);
+    assert.ok(release);
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), live());
+    assert.strictEqual(io.tryClaimFile(claim), null, 'a live owner holds it');
+    release();
+    assert.ok(!fs.existsSync(claim));
+    assert.deepStrictEqual(fs.readdirSync(world).filter((name) => name.startsWith('.fill')), [], 'no temporary file left beside it');
+  });
+
+  it('takes over the claim of an owner that no longer runs', () => {
+    fs.writeFileSync(claim, DEAD);
+    const release = io.tryClaimFile(claim);
+    assert.ok(release);
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), live());
+    release();
+  });
+
+  it('a claim whose owner cannot be read stands until it is stale', () => {
+    fs.writeFileSync(claim, '');
+    assert.strictEqual(io.tryClaimFile(claim), null, 'an owner mid-write may be alive');
+    agedPast(claim, io.LOCK_STALE_MS);
+    const release = io.tryClaimFile(claim);
+    assert.ok(release, 'a stale unreadable claim is broken');
+    release();
+  });
+
+  it('never takes over while another breaker holds the guard', () => {
+    fs.writeFileSync(claim, DEAD);
+    fs.writeFileSync(`${claim}.breaking`, '1');
+    assert.strictEqual(io.tryClaimFile(claim), null);
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), DEAD, 'the dead owner\'s claim is left to the breaker');
+  });
+
+  it('a release removes only this process\'s own claim', () => {
+    const release = /** @type {() => void} */ (io.tryClaimFile(claim));
+    fs.writeFileSync(claim, JSON.stringify({ pid: 1, pid_start: 'another' }));
+    release();
+    assert.ok(fs.existsSync(claim), 'a claim another took is theirs to release');
+  });
+
+  it('gives `ps` PS_TIMEOUT_MS to answer an owner\'s start time, never longer', (t) => {
+    const limits = childLimits(t, IO_PATH, (/** @type {typeof io} */ fresh) => {
+      fs.writeFileSync(claim, claimOf(process.pid, 'a process before this one'));
+      fresh.claimState(claim, fresh.LOCK_STALE_MS);
+    });
+
+    assert.deepStrictEqual(limits, [io.PS_TIMEOUT_MS]);
+  });
+
+  it('while `ps` fails, a live owner\'s claim stands and a gone owner\'s is still taken over', () => {
+    const ps = failingPs(world);
+    const theirs = peer();
+    fs.writeFileSync(claim, theirs);
+    assert.strictEqual(withEnv({ PATH: ps.path }, () => io.tryClaimFile(claim)), null, 'a start time that cannot be read proves nothing');
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), theirs);
+
+    fs.writeFileSync(claim, JSON.stringify({ pid: 2147483646, pid_start: 'gone' }));
+    const release = withEnv({ PATH: ps.path }, () => io.tryClaimFile(claim));
+    assert.ok(release, 'a pid that is gone needs no start time');
+    assert.strictEqual(JSON.parse(fs.readFileSync(claim, 'utf8')).pid, process.pid);
+    release();
+  });
+
+  it('reads its own start time once: a later claim asks `ps` nothing, and still names it', () => {
+    /** @type {() => void} */ (io.tryClaimFile(claim))();
+    const ps = failingPs(world);
+    const release = /** @type {() => void} */ (withEnv({ PATH: ps.path }, () => io.tryClaimFile(claim)));
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), live());
+    release();
+    assert.deepStrictEqual(ps.runs(), []);
+  });
+
+  it('a claim found gone is made again, never broken: a claim another makes meanwhile is never removed', (t) => {
+    const theirs = peer();
+    fs.writeFileSync(claim, theirs);
+    const unlink = fs.unlinkSync;
+    // The owner lets go just as this contender finds the claim taken…
+    lockAttempts(t, claim, () => unlink(claim));
+    // …and a peer claims in the instant before this contender removes one.
+    /** @type {string[]} */
+    const removed = [];
+    t.mock.method(fs, 'unlinkSync', (/** @type {string} */ file) => {
+      if (file === claim) {
+        fs.writeFileSync(claim, theirs);
+        removed.push(theirs);
+      }
+      return unlink(file);
+    });
+
+    const release = io.tryClaimFile(claim);
+
+    assert.ok(release, 'the claim made again');
+    assert.deepStrictEqual(removed, [], 'a claim removed after it was found gone');
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), live());
+  });
+
+  it('a claim this contender could not make, though none is there, is made again at once, never broken: a claim another makes in the instant before a removal is kept', (t) => {
+    const theirs = peer();
+    const link = /** @type {(...args: any[]) => void} */ (fs.linkSync);
+    let forced = false;
+    t.mock.method(fs, 'linkSync', (/** @type {any[]} */ ...args) => {
+      if (args[1] !== claim || forced) return link(...args);
+      forced = true;
+      throw Object.assign(new Error(`EEXIST: file already exists, link '${args[0]}' -> '${claim}'`), { code: 'EEXIST' });
+    });
+    /** @type {string[]} */
+    const removed = [];
+    const unlink = fs.unlinkSync;
+    t.mock.method(fs, 'unlinkSync', (/** @type {string} */ file) => {
+      if (file === claim) {
+        fs.writeFileSync(claim, theirs);
+        removed.push(theirs);
+      }
+      return unlink(file);
+    });
+
+    const release = io.tryClaimFile(claim);
+
+    assert.ok(forced && release, 'the claim made again');
+    assert.deepStrictEqual(removed, [], 'a claim removed after it was found gone');
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), live());
+  });
+
+  it('a claim made by another the moment after this contender found none keeps its claim: never removed, and waited on', (t) => {
+    const theirs = peer();
+    const link = /** @type {(...args: any[]) => void} */ (fs.linkSync);
+    let forced = false;
+    // A claim this contender could not make, though none is there…
+    t.mock.method(fs, 'linkSync', (/** @type {any[]} */ ...args) => {
+      if (args[1] !== claim || forced) return link(...args);
+      forced = true;
+      throw Object.assign(new Error(`EEXIST: file already exists, link '${args[0]}' -> '${claim}'`), { code: 'EEXIST' });
+    });
+    // …and another's made just after this contender looked and found it gone.
+    const open = /** @type {(...args: any[]) => number} */ (fs.openSync);
+    t.mock.method(fs, 'openSync', (/** @type {any[]} */ ...args) => {
+      if (args[0] !== claim || args[1] !== 'r' || fs.existsSync(claim)) return open(...args);
+      try {
+        return open(...args);
+      } finally {
+        fs.writeFileSync(claim, theirs);
+      }
+    });
+    /** @type {string[]} */
+    const removed = [];
+    const unlink = fs.unlinkSync;
+    t.mock.method(fs, 'unlinkSync', (/** @type {string} */ file) => {
+      if (file === claim) removed.push(file);
+      return unlink(file);
+    });
+
+    assert.strictEqual(io.tryClaimFile(claim), null, 'the other\'s claim waited on');
+    assert.ok(forced);
+    assert.deepStrictEqual(removed, [], 'a claim removed that was found gone');
+    assert.strictEqual(fs.readFileSync(claim, 'utf8'), theirs);
+  });
+
+  it('a claim or a lock broken and taken again after a contender judged it abandoned is never broken by that contender: inside the guard it asks again', (t) => {
+    const commitLock = path.join(world, 'commit.lock');
+    fs.writeFileSync(claim, DEAD);
+    fs.writeFileSync(commitLock, String(gonePid()));
+    agedPast(commitLock, 300000);
+    const theirs = { [claim]: peer(), [commitLock]: String(process.ppid) };
+    const open = /** @type {(...args: any[]) => number} */ (fs.openSync);
+    /** @type {string[]} */
+    const guarded = [];
+    // Between the contender's judgment and its guard, a peer breaks the lock and takes it, fresh.
+    t.mock.method(fs, 'openSync', (/** @type {any[]} */ ...args) => {
+      const lock = String(args[0]).replace(/\.breaking$/, '');
+      if (args[0] === `${lock}.breaking` && Object.hasOwn(theirs, lock) && !guarded.includes(lock)) {
+        guarded.push(lock);
+        fs.unlinkSync(lock);
+        fs.writeFileSync(lock, theirs[lock]);
+      }
+      return open(...args);
+    });
+
+    assert.strictEqual(io.tryClaimFile(claim), null);
+    assert.strictEqual(io.breakStaleLockFile(commitLock, 300000), false);
+    assert.deepStrictEqual(guarded, [claim, commitLock], 'the contender went on to break each lock it judged abandoned, once');
+    assert.deepStrictEqual([claim, commitLock].map((lock) => fs.readFileSync(lock, 'utf8')), [theirs[claim], theirs[commitLock]], 'the peer\'s fresh lock broken');
+    assert.deepStrictEqual(fs.readdirSync(world).filter((name) => name.endsWith('.breaking')), [], 'a breaker\'s guard left beside the lock');
+  });
+
+  it('an abandoned claim another breaker is breaking is waited on as a live one is: a try a retry interval, given up at the deadline', (t) => {
+    fs.writeFileSync(claim, DEAD);
+    fs.writeFileSync(`${claim}.breaking`, '1');
+    const timeoutMs = 4 * io.LOCK_RETRY_MS;
+    const most = 2 * (timeoutMs / io.LOCK_RETRY_MS + 1);
+    const attempts = lockAttempts(t, claim, (taken) => {
+      if (taken > most) throw new Error(`${taken} attempts in ${timeoutMs}ms — a busy wait`);
+    });
+
+    assert.throws(() => io.claimStateLock(claim, 'the state\'s lock', timeoutMs), /^Error: timed out waiting for the state's lock at /);
+    assert.deepStrictEqual([...new Set(attempts)], ['taken'], 'every attempt found the claim taken');
+    assert.deepStrictEqual([fs.readFileSync(claim, 'utf8'), fs.existsSync(`${claim}.breaking`)], [DEAD, true], 'the claim and the breaker\'s guard left as they were');
+  });
+
+  it('contenders that each found a dead owner\'s claim race to take it over: exactly one does', async () => {
+    fs.writeFileSync(claim, DEAD);
+    const reports = await contend(6, [
+      IO,
+      'const [claim, dead] = process.argv.slice(1);',
+      "const sawDead = fs.readFileSync(claim, 'utf8') === dead;",
+      'atBarrier();',
+      'report({ sawDead, won: io.tryClaimFile(claim) !== null });',
+      'untilAllReported();',
+    ].join('\n'), [claim, DEAD]);
+
+    assert.deepStrictEqual(reports.map((report) => report.sawDead), reports.map(() => true), 'every contender found the dead owner\'s claim before any took it over');
+    assert.strictEqual(reports.filter((report) => report.won).length, 1, `exactly one holder:\n${JSON.stringify(reports)}`);
+  });
+
+  it('contenders × holds: never two holders at once, and no holder\'s claim removed from under it', async () => {
+    // The race made dense, as the engine's own suite makes it: `ps` off the
+    // contenders' PATH, and each removal of the claim slowed.
+    const reports = await contend(8, [
+      IO,
+      'const [claim, holds] = process.argv.slice(1);',
+      "const inside = claim + '.inside';",
+      'const unlink = fs.unlinkSync;',
+      'fs.unlinkSync = (file) => { if (file === claim) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2); return unlink(file); };',
+      'let twice = 0; let lost = 0; let taken = 0;',
+      'atBarrier();',
+      'for (let i = 0; i < Number(holds); i++) {',
+      '  let release;',
+      '  for (let tries = 1; (release = io.tryClaimFile(claim)) === null; tries++) {',
+      '    taken += 1;',
+      "    if (tries === 10000) throw new Error('the claim never came free in 10000 tries');",
+      '  }',
+      "  let alone = true; try { fs.closeSync(fs.openSync(inside, 'wx')); } catch { alone = false; twice += 1; }",
+      "  let owner = null; try { owner = JSON.parse(fs.readFileSync(claim, 'utf8')).pid; } catch { /* removed */ }",
+      '  if (owner !== process.pid) lost += 1;',
+      '  if (alone) unlink(inside);',
+      '  release();',
+      '}',
+      'report({ twice, lost, taken });',
+    ].join('\n'), [claim, '40'], { ...process.env, PATH: world });
+
+    const total = (/** @type {string} */ key) => reports.reduce((sum, report) => sum + report[key], 0);
+    assert.ok(total('taken') > 0, 'no contender ever found the claim held');
+    assert.deepStrictEqual({ twice: total('twice'), lost: total('lost') }, { twice: 0, lost: 0 },
+      'holds that found another inside, and holds whose claim was gone or another\'s by their end');
   });
 });
 
@@ -639,34 +916,45 @@ describe('migration 082 — this Mac\'s config', () => {
     assert.deepStrictEqual(fs.readdirSync(to, { recursive: true }).sort(), ['conversations', 'conversations/c1', 'conversations/c1/trust-pending.jsonl', 'credentials.json', 'trust.jsonl']);
   });
 
-  it('takes from a conversation\'s waiting trust events only those waiting on this project\'s ledger, each once, however many projects move in turn — never bringing back one another project\'s move took and the engine has since landed', () => {
+  it('takes from a conversation\'s waiting trust events only this project\'s, each once, however many projects move in turn — one kept ahead of its entry in the project\'s ledger, waiting on its new root, and one whose append failed, stamped with the project\'s id, as it is — never bringing back one another project\'s move took and the engine has since landed', () => {
     const from = config.LEDGER_CONFIG_DIR;
     const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
     const pending = 'conversations/c1/trust-pending.jsonl';
-    const [a, b, c] = ['a', 'b', 'c'].map((name) => ledgerProject(path.join(world, name)).main);
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => {
+      const dir = ledgerProject(path.join(world, name)).main;
+      fs.writeFileSync(path.join(dir, '.ledger/manifest.json'), `${JSON.stringify({ ...LEDGER_MANIFEST, project_id: `Project${name}` }, null, 2)}\n`);
+      return dir;
+    });
     const old = (/** @type {string} */ dir) => path.join(dir, '.ledger');
     const now = (/** @type {string} */ dir) => path.join(dir, STATE);
-    const lines = (/** @type {[string, string][]} */ ...events) => events.map(([id, root]) => `${JSON.stringify({ v: 1, awaits: { ledger: root, entry: id }, event: { kind: 'call' } })}\n`).join('');
+    /** A line kept ahead of the entry `id` in the ledger at `root`, as 0.9.8 keeps one. @param {string} id @param {string} root */
+    const kept = (id, root) => `${JSON.stringify({ v: 1, awaits: { ledger: root, entry: id }, event: { id, type: 'call' } })}\n`;
+    /** An event of the project `project` whose append failed, as 0.9.8 keeps one. @param {string} id @param {string|null} project */
+    const failed = (id, project) => `${JSON.stringify({ id, type: 'call', project, project_name: 'project' })}\n`;
     /** The engine landing each event waiting in the new folder: gone from the conversation's file into the trust log. */
     const land = () => {
       fs.appendFileSync(path.join(to, 'trust.jsonl'), read(to, pending));
       fs.writeFileSync(path.join(to, pending), '');
     };
-    createFile(from, pending, lines(['ea', old(a)], ['eb', old(b)], ['ec', old(c)]));
+    const waiting = [
+      kept('ka', old(a)), failed('fa', 'Projecta'), kept('kb', old(b)), failed('fb', 'Projectb'),
+      kept('kc', old(c)), failed('fc', 'Projectc'), failed('fz', 'Projectz'), failed('fn', null),
+    ].join('');
+    createFile(from, pending, waiting);
 
     move(a);
-    assert.strictEqual(read(to, pending), lines(['ea', now(a)]));
+    assert.strictEqual(read(to, pending), kept('ka', now(a)) + failed('fa', 'Projecta'));
     land();
 
     move(b);
-    assert.strictEqual(read(to, pending), lines(['eb', now(b)]), 'a\'s event, landed, never brought back');
+    assert.strictEqual(read(to, pending), kept('kb', now(b)) + failed('fb', 'Projectb'), 'a\'s events, landed, never brought back');
     land();
 
-    fs.appendFileSync(path.join(from, pending), lines(['ec2', old(c)]));
+    fs.appendFileSync(path.join(from, pending), kept('kc2', old(c)) + failed('fc2', 'Projectc'));
     move(c);
-    withEnv(config, () => copyConfig(old(c), now(c)));
-    assert.strictEqual(read(to, pending), lines(['ec', now(c)], ['ec2', now(c)]), 'c\'s events alone, each once');
-    assert.strictEqual(read(from, pending), lines(['ea', old(a)], ['eb', old(b)], ['ec', old(c)], ['ec2', old(c)]), 'the old folder as it was');
+    withEnv(config, () => copyConfig({ oldRoot: old(c), root: now(c), project: 'Projectc' }));
+    assert.strictEqual(read(to, pending), kept('kc', now(c)) + failed('fc', 'Projectc') + kept('kc2', now(c)) + failed('fc2', 'Projectc'), 'c\'s events alone, each once');
+    assert.strictEqual(read(from, pending), waiting + kept('kc2', old(c)) + failed('fc2', 'Projectc'), 'the old folder as it was, a project not moved and none\'s left to the old engine');
   });
 
   it('appends the one-decision check\'s log as the engine does, a whole line at a time, with no lock waited on and nothing cut; and merges a log linked from elsewhere through its link, on either side', () => {
@@ -696,6 +984,27 @@ describe('migration 082 — this Mac\'s config', () => {
     assert.ok(fs.lstatSync(path.join(to, 'trust.jsonl')).isSymbolicLink(), 'the link kept');
   });
 
+  it('passes a file or a link gone from the old folder after the walk reached it, before it was read, making no folder for it', (t) => {
+    const from = config.LEDGER_CONFIG_DIR;
+    const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
+    createFile(from, 'conversations/c9/booted.json', '{}\n');
+    fs.mkdirSync(path.join(from, 'conversations/c8'), { recursive: true });
+    fs.symlinkSync('/nowhere/at/all', path.join(from, 'conversations/c8/credentials.json'));
+    createFile(from, 'state/x.json', '{}\n');
+    const vanishing = [path.join(from, 'conversations/c9/booted.json'), path.join(from, 'conversations/c8/credentials.json')];
+    for (const name of /** @type {const} */ (['readFileSync', 'readlinkSync'])) {
+      const real = /** @type {(...args: any[]) => any} */ (fs[name]);
+      t.mock.method(fs, name, (/** @type {any[]} */ ...args) => {
+        if (vanishing.includes(args[0])) fs.rmSync(args[0]);
+        return real(...args);
+      });
+    }
+
+    withEnv(config, () => copyConfig({ oldRoot: path.join(main, '.ledger'), root: path.join(main, STATE), project: null }));
+
+    assert.deepStrictEqual(fs.readdirSync(to, { recursive: true }).sort(), ['state', 'state/x.json']);
+  });
+
   it('with no variable naming either folder, copies ~/.config/ledger/ into ~/.config/agentic-workflows/ in the home folder, the old folder kept and the record of the person there already kept as it is; a second copy adds nothing', () => {
     const home = path.join(world, 'home');
     const from = path.join(home, '.config/ledger');
@@ -707,7 +1016,7 @@ describe('migration 082 — this Mac\'s config', () => {
     const env = { HOME: home, LEDGER_CONFIG_DIR: undefined, AGENTIC_WORKFLOWS_CONFIG_DIR: undefined };
 
     const res = ran(move(main, env));
-    withEnv(env, () => copyConfig(path.join(main, '.ledger'), path.join(main, STATE)));
+    withEnv(env, () => copyConfig({ oldRoot: path.join(main, '.ledger'), root: path.join(main, STATE), project: LEDGER_MANIFEST.project_id }));
 
     assert.deepStrictEqual(Object.keys(filesOf(from)), ['person.md', 'trust.jsonl']);
     assert.deepStrictEqual([read(to, 'person.md'), read(to, 'trust.jsonl')], [own, '{"n":1}\n']);
@@ -988,13 +1297,29 @@ describe('migration 082 — boot (real scripts)', () => {
     assert.doesNotThrow(() => git(main, ['merge-base', '--is-ancestor', theirs, 'agentic-workflows-state']), 'the remote\'s line taken in');
   });
 
-  it('reads only the state\'s branch by Ledger\'s exact name as the state\'s own line, a remote\'s by the remote\'s own name, never a code branch whose name ends in it', () => {
-    const refs = [
-      'refs/heads/ledger-state', 'refs/remotes/origin/ledger-state', 'refs/remotes/up/stream/ledger-state',
-      'refs/heads/fix/ledger-state', 'refs/remotes/origin/fix/ledger-state', 'refs/remotes/origin/my-ledger-state', 'refs/remotes/gone/ledger-state',
+  it('reads only a state\'s branch by its exact name, today\'s or Ledger\'s, as the state\'s own line, a remote\'s by the remote\'s own name, never a code branch whose name ends in it', () => {
+    const refsOf = (/** @type {string} */ branch) => [
+      `refs/heads/${branch}`, `refs/remotes/origin/${branch}`, `refs/remotes/up/stream/${branch}`,
+      `refs/heads/fix/${branch}`, `refs/remotes/origin/feat/${branch}`, `refs/remotes/origin/my-${branch}`, `refs/remotes/gone/${branch}`,
     ];
+    const repo = initRepo(path.join(world, 'refs'));
+    createFile(repo, 'README.md', '# refs\n');
+    commitCode(repo, 'code');
+    for (const remote of ['origin', 'up/stream']) git(repo, ['remote', 'add', remote, bare]);
+    const orphan = git(repo, ['commit-tree', '4b825dc642cb6eb9a060e54bf8d69288fbee4904', '-m', 'state']).trim();
+    /** The code branch a line held only at `ref` shares a commit with, as the engine reads it. @param {string} ref */
+    const sharing = (ref) => {
+      git(repo, ['update-ref', ref, orphan]);
+      try {
+        return codeBranchSharing(path.join(repo, STATE), orphan);
+      } finally {
+        git(repo, ['update-ref', '-d', ref]);
+      }
+    };
+    const asCode = (/** @type {string} */ branch) => [null, null, null, `fix/${branch}`, `origin/feat/${branch}`, `origin/my-${branch}`, `gone/${branch}`];
 
-    assert.deepStrictEqual(refs.map((ref) => isLedgerStateRef(ref, ['origin', 'up/stream'])), [true, true, true, false, false, false, false]);
+    assert.deepStrictEqual(refsOf('ledger-state').map((ref) => isLedgerStateRef(ref, ['origin', 'up/stream'])), [true, true, true, false, false, false, false]);
+    for (const branch of ['agentic-workflows-state', 'ledger-state']) assert.deepStrictEqual(refsOf(branch).map(sharing), asCode(branch), branch);
   });
 
   it('brings a move cut short past the branch\'s rename, the record without it, to its review at the next boot', () => {

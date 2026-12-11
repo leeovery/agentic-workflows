@@ -683,13 +683,13 @@ function fetchRemoteBranches(root, remote, { timeoutMs = FETCH_TIMEOUT_MS } = {}
 }
 
 /**
- * Whether a ref is a state branch: this clone's, or a remote's as last
- * fetched — or the state's branch under Ledger's name (the header's), a
- * remote's by its name among `remotes`, the repository's.
+ * Whether a ref is a state branch, by its exact name: this clone's, or, as
+ * last fetched, that of one of `remotes`, the repository's by name — or
+ * the state's branch under Ledger's name (the header's).
  * @param {string} ref @param {string[]} remotes
  */
 function isStateRef(ref, remotes) {
-  return ref === BRANCH_REF || (ref.startsWith('refs/remotes/') && ref.endsWith(`/${STATE_BRANCH}`)) || isLedgerStateRef(ref, remotes);
+  return ref === BRANCH_REF || remotes.some((remote) => ref === `refs/remotes/${remote}/${STATE_BRANCH}`) || isLedgerStateRef(ref, remotes);
 }
 
 /**

@@ -29,7 +29,7 @@
 const fs = require('fs');
 const path = require('path');
 const { git, networkGit } = require('../reshape/shared.cjs');
-const { isObject, textOf, writeWhole, namesIn, mustGit, claim, release } = require('./io.cjs');
+const { isObject, textOf, writeWhole, namesIn, mustGit, claimStateLock, releaseOwn } = require('./io.cjs');
 
 const OLD_DIR = '.ledger';
 const NEW_DIR = '.agentic-workflows';
@@ -197,11 +197,11 @@ function withOldLock(main, { held }, fn) {
   const root = path.join(main, NEW_DIR);
   if (held === null || held.folder === root) return fn();
   const lock = path.join(held.folder, WRITER_LOCK);
-  claim(lock, "the state's lock");
+  claimStateLock(lock, "the state's lock");
   try {
     return fn();
   } finally {
-    for (const file of [lock, path.join(root, WRITER_LOCK)]) release(file);
+    for (const file of [lock, path.join(root, WRITER_LOCK)]) releaseOwn(file);
   }
 }
 
