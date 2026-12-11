@@ -9,7 +9,7 @@
 
 <img src="art/logo.webp" alt="Ledger's logo: a four-by-four grid of squares, those on and below the diagonal filled, the rest open, in white on black" width="128">
 
-# Ledger
+# Agentic Workflows
 
 **A complete engineering process for Claude Code, from first idea to reviewed code.**
 
@@ -17,7 +17,7 @@ Ledger lets Claude decide, the way you would. It learns your taste from your own
 
 Start with `/ledger`, or ask Claude in your own words, and the work takes the shape it needs, from a one-line fix to an epic of many topics. You approve one spec, and the build runs on its own, each task proven by running the product, with every decision carried into the work that follows, through compactions and new sessions.
 
-[![Release](https://img.shields.io/github/v/release/leeovery/ledger?label=release)](https://github.com/leeovery/ledger/releases)
+[![Release](https://img.shields.io/github/v/release/leeovery/agentic-workflows?label=release)](https://github.com/leeovery/agentic-workflows/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-2.1.287+-black.svg)](docs/configuration.md)
 
@@ -83,10 +83,10 @@ Work comes in four shapes, each with a pipeline sized to it. An epic has many to
 Needs Node 18+, git 2.40.0+, a git repository and Claude Code 2.1.287+. Ledger is built for Claude Code's terminal app and the Desktop app's Code tab. On the web or in the VS Code extension, its menus print as text and support is soft. Run your session at medium effort or above.
 
 ```bash
-npx agntc add leeovery/ledger
+npx agntc add leeovery/agentic-workflows
 ```
 
-Commit the installed files to share Ledger with your team. `npx agntc update` pulls the latest, and `npx agntc remove leeovery/ledger` uninstalls it.
+Commit the installed files to share Ledger with your team. `npx agntc update` pulls the latest, and `npx agntc remove leeovery/agentic-workflows` uninstalls it.
 
 The build's tracker needs [Tick](https://github.com/leeovery/tick) 0.3.0+, a task tool built for coding agents. Landing on GitHub needs GitHub's CLI 2.30.0+ with its stack extension. Search by meaning is optional: it needs an OpenAI key, which you enter in your terminal, never the chat. [Configuration](docs/configuration.md)
 
