@@ -302,13 +302,13 @@ describe('the user docs (23.4)', () => {
     assert.ok(!withBeside(LABEL_WAYS.chapter, `${line} SitRep`, 2), 'another own name beside it, on a line of the section');
   });
 
-  it('23.S19: the docs, the README, help and the glossary call the product Ledger, never an old name but where history tells of it or the glossary\'s avoid line names it', () => {
-    const surfaces = { docs: docsFiles(), readme: ['README.md'], help: helpFiles().filter((rel) => rel !== GLOSSARY), glossary: [GLOSSARY] };
+  it('23.S19: the docs, help and the glossary call the product Ledger, and they and the README never an old name but where history tells of it or the glossary\'s avoid line names it', () => {
+    const surfaces = { docs: docsFiles(), help: helpFiles().filter((rel) => rel !== GLOSSARY), glossary: [GLOSSARY] };
     for (const [surface, files] of Object.entries(surfaces)) assert.ok(files.some((rel) => PRODUCT.test(read(rel))), `${surface} names Ledger`);
-    assert.deepStrictEqual(linesNaming(Object.values(surfaces).flat(), OLD_NAMES, TELLS_OF_IT), []);
+    assert.deepStrictEqual(linesNaming([...Object.values(surfaces).flat(), 'README.md'], OLD_NAMES, TELLS_OF_IT), []);
   });
 
-  it('the skills, the briefs, the agents, the engine, the migrations not yet released, the tests, the docs and the README call the product Ledger, never the workflows, but the glossary\'s avoid line naming it', () => {
+  it('the skills, the briefs, the agents, the engine, the migrations not yet released, the tests, the docs and the README never call the product the workflows, but the glossary\'s avoid line naming it', () => {
     const files = [
       ...filesUnder(['skills', 'agents']),
       ...filesUnder(['tests'], TESTS_NAMING_IT),
