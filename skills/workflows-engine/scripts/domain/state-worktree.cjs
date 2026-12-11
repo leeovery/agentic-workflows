@@ -687,15 +687,16 @@ function isStateRef(ref) {
  * shares a commit with, or null where it shares none — a state branch is an
  * orphan line of its own, so a shared commit is code history. Two histories
  * share a commit exactly where one holds a root of the other's, so only the
- * roots of `ref` are looked for.
- * @param {string} root @param {string} ref
+ * roots of `ref` are looked for. `alsoState` names any other branch the
+ * caller knows to be the state's own line.
+ * @param {string} root @param {string} ref @param {(ref: string) => boolean} [alsoState]
  * @returns {string|null}
  */
-function codeBranchSharing(root, ref) {
+function codeBranchSharing(root, ref, alsoState = () => false) {
   const git = isolatedGit(mainOf(root));
   for (const first of git.run(['rev-list', '--max-parents=0', ref]).split('\n').filter(Boolean)) {
     const holders = git.run(['for-each-ref', '--format=%(refname)', '--contains', first, 'refs/heads', 'refs/remotes']).split('\n');
-    const code = holders.find((holder) => holder !== '' && !isStateRef(holder));
+    const code = holders.find((holder) => holder !== '' && !isStateRef(holder) && !alsoState(holder));
     if (code !== undefined) return code.replace(/^refs\/(heads|remotes)\//, '');
   }
   return null;
@@ -706,9 +707,10 @@ function codeBranchSharing(root, ref) {
  * refusal names it as `named`, then says what was left undone and the way
  * on (`after`).
  * @param {string} root @param {string} ref @param {string} named @param {string} after
+ * @param {(ref: string) => boolean} [alsoState] any other branch the caller knows to be the state's own line
  */
-function refuseCodeHistory(root, ref, named, after) {
-  const code = codeBranchSharing(root, ref);
+function refuseCodeHistory(root, ref, named, after, alsoState) {
+  const code = codeBranchSharing(root, ref, alsoState);
   if (code !== null) {
     throw new Error(`${named} holds code history — it shares commits with ${code}, where the state branch is a line of its own — ${after}`);
   }

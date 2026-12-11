@@ -94,7 +94,7 @@ const { projectName } = require('./state-checks.cjs');
 const { unraised } = require('./raise.cjs');
 const { listWorkUnitManifests } = require('../kernel/manifest.cjs');
 const { CARRIED } = require('../../../workflows-migrate/scripts/record-files.cjs');
-const { MIGRATIONS_RECORD, MIGRATION_JOURNALS, finishing, codeFiles } = require('./migration-commit.cjs');
+const { MIGRATIONS_RECORD, MIGRATION_JOURNALS, finishing, codeSide, codeFiles } = require('./migration-commit.cjs');
 const { refreshMigrationQuietly } = require('./presence.cjs');
 const { CHECKS_DONE } = require('../../../workflows-migrate/scripts/old-layout.cjs');
 const { markPath } = require('./cut-migrating.cjs');
@@ -452,7 +452,7 @@ const migrationCorrections = (cwd) => [...moveCorrections(cwd), ...cutCorrection
 function reviewMigration(cwd) {
   const finish = finishing(cwd);
   const state = stateRoot(cwd);
-  if (finish === null) return { state, code: codeRoot(cwd) };
+  if (finish === null) return { state, code: codeSide(cwd) };
   const units = listWorkUnitManifests(cwd);
   return {
     state,

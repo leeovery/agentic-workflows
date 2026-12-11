@@ -52,7 +52,14 @@
 // the reshape part-way under those names, which 082 refuses. The runner
 // runs 082 ahead of every other migration while it is owed, and boot's
 // state checks send the project to the migrations before anything reads
-// the state's root.
+// the state's root. What 082 refuses over is finished on the last version
+// under those names, whose version, state folder, branch, command and
+// install line its stop names (`LEDGER_VERSION`, `LEDGER_STATE`,
+// `LEDGER_BRANCH`, `LEDGER_COMMAND`, `LEDGER_INSTALL`). Once moved, the
+// state's branch shares its history with `ledger-state`, which a remote
+// keeps until every clone has moved, so boot's check that the state's
+// branch holds no code reads that branch as the state's own line
+// (`isLedgerStateRef`).
 //
 // Every git call runs with hooks off and the caller's repository
 // environment cleared, so it names its repository by its folder alone.
@@ -71,6 +78,9 @@ const OLD_PLAN_FILE = 'planning.md';
 const STATE_BRANCH = 'agentic-workflows-state';
 const LEDGER_STATE = '.ledger';
 const LEDGER_BRANCH = 'ledger-state';
+const LEDGER_VERSION = '0.9.8';
+const LEDGER_COMMAND = '/ledger';
+const LEDGER_INSTALL = `npx agntc add leeovery/agentic-workflows@v${LEDGER_VERSION}`;
 
 const REPOSITORY_ENV = [
   'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_CONFIG', 'GIT_CONFIG_COUNT', 'GIT_CONFIG_PARAMETERS', 'GIT_DIR',
@@ -164,6 +174,11 @@ function owesRename(projectDir) {
   return onLedgerBranch(path.join(main, LEDGER_STATE));
 }
 
+/** Whether `ref` is the state's branch under Ledger's name: this clone's, or a remote's as last fetched. @param {string} ref */
+function isLedgerStateRef(ref) {
+  return ref === `refs/heads/${LEDGER_BRANCH}` || (ref.startsWith('refs/remotes/') && ref.endsWith(`/${LEDGER_BRANCH}`));
+}
+
 /** Whether the folder at `root` holds a worktree with `ledger-state` checked out. @param {string} root */
 function onLedgerBranch(root) {
   if (!fs.existsSync(path.join(root, '.git'))) return false;
@@ -218,4 +233,7 @@ function unmoved(here) {
   return [...new Set([...ours.keys(), ...theirs.keys()])].sort().filter((rel) => ours.get(rel) !== theirs.get(rel));
 }
 
-module.exports = { OLD_STATE, CHECKS_DONE, OLD_PLANNING, PAST_THE_TOPICS, OLD_PLAN_FILE, owed, reshaping, unmoved, owesRename };
+module.exports = {
+  OLD_STATE, CHECKS_DONE, OLD_PLANNING, PAST_THE_TOPICS, OLD_PLAN_FILE, LEDGER_VERSION, LEDGER_STATE, LEDGER_BRANCH, LEDGER_COMMAND, LEDGER_INSTALL,
+  owed, reshaping, unmoved, owesRename, isLedgerStateRef,
+};

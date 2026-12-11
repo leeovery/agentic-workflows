@@ -146,10 +146,10 @@
 //     record, its seed or the journals: the state moves, record and all, to
 //     the folder the record the caller names is in. The runner then records
 //     it there, and carries on as any run does.
-//   - It may refuse, as the reshape's guard may, while work under those
-//     names is still in flight: the runner prints `---REFUSED: 082---` and
-//     the refusal's facts on one JSON line, and ends, nothing recorded and
-//     nothing else run.
+//   - It may refuse, as the reshape's guard may, where it cannot carry what
+//     is in flight under those names: the runner prints `---REFUSED: 082---`
+//     and the refusal's facts on one JSON line, and ends, nothing recorded
+//     and nothing else run.
 //
 // The bash binary used for `*.sh` migrations is `bash` on PATH, overridable via
 // AGENTIC_WORKFLOWS_MIGRATE_BASH (a test seam for pinning stock /bin/bash 3.2).

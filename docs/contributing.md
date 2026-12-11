@@ -96,9 +96,11 @@ verification addendum and notice.
   copies the user-level settings and credentials, `config.json` and
   `credentials.json`, into `~/.config/agentic-workflows/` where it lacks them, never
   overwriting what is there, and leaves the old folder as it was. 082
-  moves each entry of `~/.config/ledger/` that `~/.config/agentic-workflows/`
-  lacks into it, removing the old folder once nothing is left in it, and
-  its notice says so where `LEDGER_CONFIG_DIR` named another folder.
+  copies each file of `~/.config/ledger/` that `~/.config/agentic-workflows/`
+  lacks into it, at any depth, and appends the lines its two logs lack,
+  never changing the old folder, which a project still on 0.9.x reads; its
+  notice says the old folder is kept, and names `LEDGER_CONFIG_DIR` where
+  that variable named it.
 - Two migrations run ahead of every other while they are owed, and may
   refuse, writing nothing: the reshape's guard (074) and the move off the
   0.9.x names (082), which runs before the record is read, since the

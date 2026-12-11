@@ -14,6 +14,14 @@
 // and `ledger-engine`; and the repository's exclude file keeping `.ledger/`
 // and the layouts at `.claude/worktrees/ledger-*` out. Made once per run
 // and copied.
+//
+// Beside it, the formats 0.9.8 wrote as it wrote them, for a test to lay
+// down what that version left in flight: a task's commit and its trailers;
+// the commit lock's record, a bare pid, and the other locks', `{pid,
+// pid_start}`; a stopped merge of the state's files, kept in the state
+// worktree's own git directory; a merge into a unit's own branch held in a
+// worktree under `ledger/` in the git directory; and the layouts in
+// `.claude/worktrees/`.
 
 require('./hermetic-env.cjs');
 
@@ -118,6 +126,67 @@ function buildLedgerProject(folder) {
 const ledgerWorld = folderFrom('ledger-names-', buildLedgerProject);
 
 /**
+ * A task's commit as 0.9.8 made it, in the repository at `dir`: its
+ * trailer naming the task, `{unit}-{phase}-{n}`, and a one-line task's
+ * additions beside it.
+ * @param {string} dir @param {string} id @param {number} [additions]
+ */
+function commitLedgerTask(dir, id, additions) {
+  createFile(dir, `${id}.txt`, `${id}\n`);
+  git(dir, ['add', '-A']);
+  git(dir, ['commit', '-q', '-m', `feat: build ${id}\n\nLedger-Task: ${id}${additions === undefined ? '' : `\nLedger-Additions: ${additions}`}`]);
+}
+
+/** The commit lock's record as 0.9.8 wrote it: the holder's pid alone. @param {number} pid */
+const commitLockOf = (pid) => String(pid);
+
+/** The writer lock's and the boot lock's record as 0.9.8 claimed them. @param {number} pid */
+const claimOf = (pid) => JSON.stringify({ pid, pid_start: 'Thu Dec 10 09:00:00 2026' });
+
+/**
+ * The files a merge of the state stopped for a pick keeps in the state
+ * worktree's own git directory, by name, as 0.9.8 named them.
+ */
+const LEDGER_STATE_MERGE = Object.freeze({
+  'ledger-merge.json': '{"ours":"a","theirs":"b","files":[]}\n',
+  'ledger-merge-notes.json': '{"notes":[]}\n',
+  'ledger-merge-landing.json': '{"files":["manifest.json"]}\n',
+  'ledger-merge.index': 'DIRC',
+  'ledger-merge-staged': 'manifest.json\n',
+  'ledger-merge-files/manifest.json': '{}\n',
+});
+
+/**
+ * A merge of the default branch into `branch` held for its conflicts as
+ * 0.9.8 held one: a worktree at `ledger/{branch}.merging` in the git
+ * directory of the repository at `dir`, detached at the branch, its record
+ * in the worktree's own git directory.
+ * @param {string} dir @param {string} branch
+ * @returns {string} the worktree's folder
+ */
+function holdLedgerMerge(dir, branch) {
+  const common = path.resolve(dir, git(dir, ['rev-parse', '--git-common-dir']).trim());
+  const tree = path.join(common, 'ledger', `${branch.replace(/\//g, '-')}.merging`);
+  git(dir, ['worktree', 'add', '-q', '--detach', tree, branch]);
+  const own = path.resolve(tree, git(tree, ['rev-parse', '--git-dir']).trim());
+  fs.writeFileSync(path.join(own, 'ledger-merging.json'), JSON.stringify({ branch, then: 'land' }));
+  return tree;
+}
+
+/**
+ * A layout as 0.9.8 laid one out in the main checkout `main`,
+ * `.claude/worktrees/ledger-{name}`: the repository's worktree on `branch`,
+ * made from HEAD, or detached where none is named.
+ * @param {string} main @param {string} name @param {string} [branch]
+ * @returns {string} the layout's folder
+ */
+function ledgerLayout(main, name, branch) {
+  const at = path.join(main, '.claude/worktrees', `ledger-${name}`);
+  git(main, ['worktree', 'add', '-q', ...(branch === undefined ? ['--detach', at] : ['-b', branch, at])]);
+  return at;
+}
+
+/**
  * A copy of the project on Ledger's names in `folder`: its main checkout,
  * and its remote.
  * @param {string} folder
@@ -128,4 +197,7 @@ function ledgerProject(folder) {
   return { main: path.join(at, 'project'), bare: path.join(at, 'project.git') };
 }
 
-module.exports = { RAN_UNDER_LEDGER, LEDGER_SETTINGS, LEDGER_MANIFEST, PAYMENTS, IGNORED, ledgerProject };
+module.exports = {
+  RAN_UNDER_LEDGER, LEDGER_SETTINGS, LEDGER_MANIFEST, PAYMENTS, IGNORED, LEDGER_STATE_MERGE,
+  ledgerProject, commitLedgerTask, commitLockOf, claimOf, holdLedgerMerge, ledgerLayout,
+};

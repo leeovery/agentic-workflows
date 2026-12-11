@@ -7,7 +7,11 @@
 // - After the migrations changed files: one commit on each side that
 //   changed, under the one message — the whole state, and the files
 //   Agentic Workflows owns in the code tree (`OWNED_PATHS`) as the index records
-//   them (commit.cjs).
+//   them (commit.cjs). Where a migration journaled that it wrote them in the
+//   project's folder in the main checkout — the move off Ledger's names,
+//   `code-in-main.json` in the runner's journals folder — they are committed
+//   there, wherever the commit is called from, and the journal goes once
+//   they are.
 // - While the reshape finishes: its finish step journals what goes from
 //   the code side, `finish.json` in the runner's journals folder — `drops`,
 //   each named from the project's folder — so the engine names none (E9).
@@ -56,6 +60,10 @@ const MIGRATION_JOURNALS = '.cache/migrate';
 
 // The reshape's finish journal, in the journals folder.
 const FINISH_JOURNAL = 'finish.json';
+
+// The journal of a migration that wrote the code side's files in the
+// project's folder in the main checkout, in the journals folder.
+const CODE_IN_MAIN = 'code-in-main.json';
 
 /** What goes from the code side once the reshape's commit lands, each named from the project's folder. @typedef {{drops: string[]}} FinishJournal */
 
@@ -129,6 +137,17 @@ function reviewWaits(cwd) {
  */
 function projectInMain(cwd) {
   return folderUnder(placeOf(codeRoot(cwd)), path.dirname(stateRoot(cwd)));
+}
+
+/**
+ * Where the code side of the migration's commit is made: the project's
+ * folder in the main checkout where a migration journaled it wrote there,
+ * else the code root `cwd` is in.
+ * @param {string} cwd
+ * @returns {string}
+ */
+function codeSide(cwd) {
+  return fs.existsSync(statePath(cwd, MIGRATION_JOURNALS, CODE_IN_MAIN)) ? projectInMain(cwd) : codeRoot(cwd);
 }
 
 /** The drops the code branch holds, in the project's folder. @param {string} project @param {string[]} drops @returns {string[]} */
@@ -228,7 +247,10 @@ function commitMigrations(cwd, message) {
     if (migrationRuns(stateRoot(cwd))) {
       throw new Error('the migration is not finished, so nothing is committed before its commit — boot carries it on, and its commit is made at its end');
     }
-    return { state: commitStateScoped(cwd, '.', message), code: commitStagedScoped(cwd, OWNED_PATHS, message) };
+    const state = commitStateScoped(cwd, '.', message);
+    const code = commitStagedScoped(codeSide(cwd), OWNED_PATHS, message);
+    fs.rmSync(statePath(cwd, MIGRATION_JOURNALS, CODE_IN_MAIN), { force: true });
+    return { state, code };
   }
   const state = finish.commits.includes('state') ? firstCommit(cwd, message) : { committed: null, warnings: [] };
   const code = finish.commits.includes('code') ? commitStagedScoped(finish.project, OWNED_PATHS, message, finish.journal.drops) : null;
@@ -236,4 +258,4 @@ function commitMigrations(cwd, message) {
   return { state, code };
 }
 
-module.exports = { MIGRATIONS_RECORD, MIGRATION_JOURNALS, finishWaits, reviewWaits, finishing, finishOwed, projectInMain, codeFiles, commitMigrations };
+module.exports = { MIGRATIONS_RECORD, MIGRATION_JOURNALS, finishWaits, reviewWaits, finishing, finishOwed, projectInMain, codeSide, codeFiles, commitMigrations };

@@ -69,9 +69,9 @@
 // Where the project still owes the move off Ledger's names (the migrate
 // skill's old-layout.cjs, `owesRename`), boot runs the migrations before
 // anything reads the state's root, and the move (082) runs first of them:
-// where work under those names is in flight, it refuses and boot stops
-// there — the `rename` stop, what is in flight the screen's facts — with
-// nothing written but the exclude line boot keeps. The run holds the boot
+// where it cannot carry what is in flight, it refuses and boot stops there —
+// the `rename` stop, what is in flight the screen's facts — with nothing
+// written but the exclude line boot keeps. The run holds the boot
 // lock, and the writer lock with it where the state worktree is there
 // already, a move cut short; it runs in the project's folder in the main
 // checkout. Once the move is made, the run ends as any run of the
@@ -346,13 +346,12 @@ function stopAt(state, { args, given } = {}) {
  */
 
 /**
- * What is in flight under Ledger's names, which the move off them refuses
- * over: each unit whose build, review or fixes are under way; what is
- * stopped part-way — `reshape`, the reshape under those names; `merge`, a
- * merge of the state; `remedy`, a merge into a unit's own branch held for
- * its conflicts; each ref under `refs/ledger/`, a nested repository's after
- * its folder; and each layout at `.claude/worktrees/ledger-*`.
- * @typedef {{units: string[], stopped: string[], refs: string[], layouts: string[]}} InFlight
+ * What is in flight under Ledger's names that the move off them cannot
+ * carry: each unit in progress with a task committed under those names;
+ * and what is stopped part-way — `reshape`, the reshape under those names,
+ * or `diverged`, the state's branch moved on in this clone and on the
+ * remote both.
+ * @typedef {{units: string[], stopped: string[]}} InFlight
  */
 
 /**
@@ -362,7 +361,7 @@ function stopAt(state, { args, given } = {}) {
  */
 
 /** The flag each fact of what is in flight takes on the rename stop's screen. */
-const IN_FLIGHT_FLAGS = Object.freeze({ units: 'unit', stopped: 'stopped', refs: 'ref', layouts: 'layout' });
+const IN_FLIGHT_FLAGS = Object.freeze({ units: 'unit', stopped: 'stopped' });
 
 /**
  * Boot stopped at a directive of the migration the record does not hold
@@ -601,8 +600,8 @@ function guardStop(refused, warnings) {
  * drawn from what is in flight, each fact a flag of its own.
  * @param {InFlight} inFlight @param {string[]} warnings @returns {RenameStop}
  */
-function renameStop({ units, stopped, refs, layouts }, warnings) {
-  const facts = { units, stopped, refs, layouts };
+function renameStop({ units, stopped }, warnings) {
+  const facts = { units, stopped };
   const args = Object.entries(IN_FLIGHT_FLAGS).flatMap(([fact, flag]) => facts[/** @type {keyof InFlight} */ (fact)].flatMap((value) => [`--${flag}`, value]));
   return { state: 'rename', ...facts, stop: stopAt('rename', { args }), warnings };
 }

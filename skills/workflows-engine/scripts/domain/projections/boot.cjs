@@ -345,37 +345,39 @@ function migrationGuardStop(refused) {
   ].join('\n');
 }
 
-/** What a rename stop names stopped part-way, by its fact, in the screen's words. */
+/**
+ * The last version under the old names: its number, its state folder and
+ * branch, its command, and the line that installs it.
+ * @typedef {{version: string, state: string, branch: string, command: string, install: string}} OldNames
+ */
+
+/** What a rename stop names stopped part-way, by its fact, in the screen's words: what it is, and what puts it right on the old version. */
 const STOPPED_PART_WAY = Object.freeze({
-  reshape: 'the move onto the state branch, stopped part-way',
-  merge: 'a merge of the state with the remote\'s, stopped for a pick',
-  remedy: 'a merge into a unit\'s own branch, held for its conflicts',
+  reshape: (/** @type {OldNames} */ old) => `The move onto \`${old.branch}\` stopped part-way: run \`${old.command}\` there to finish it.`,
+  diverged: (/** @type {OldNames} */ old) => `\`${old.branch}\` has moved on here and on the remote both: run \`${old.command}\` there to bring them together.`,
 });
 
 /**
- * Boot's stop where the move off the old names refused: what is in flight
- * under them — each unit part-way through its build or review, what is
- * stopped part-way, each ref and each layout of theirs — nothing changed,
- * and the way on, that work finished on version 0.9.8, which still has
- * those names, before the update.
- * @param {{units: string[], stopped: (keyof typeof STOPPED_PART_WAY)[], refs: string[], layouts: string[]}} inFlight
+ * Boot's stop where the move off the old names refused: what it cannot
+ * carry — each unit in progress with tasks committed under them, and what
+ * is stopped part-way — each with what puts it right on the last version
+ * under those names, nothing changed, and the way back to that version.
+ * @param {{units: string[], stopped: (keyof typeof STOPPED_PART_WAY)[]}} inFlight @param {OldNames} old
  * @returns {string}
  */
-function migrationRenameStop({ units, stopped, refs, layouts }) {
+function migrationRenameStop({ units, stopped }, old) {
   const found = [
-    ...units.map((unit) => escapeMarkdown(`${titlecase(unit)}, part-way through its build or review`)),
-    ...stopped.map((what) => escapeMarkdown(STOPPED_PART_WAY[what])),
-    ...refs.map((ref) => `the ref \`${ref}\``),
-    ...layouts.map((at) => `the worktree \`${at}\``),
+    ...units.map((unit) => `${escapeMarkdown(titlecase(unit))} has tasks committed under the old names and isn't finished: finish it, or cancel it, there.`),
+    ...stopped.map((what) => STOPPED_PART_WAY[what](old)),
   ];
   return [
-    section('DISPLAY: migration rename stop', emitAs('properties'), "⚑ The migration can't run while work under the old names is in flight"),
+    section('DISPLAY: migration rename stop', emitAs('properties'), "⚑ The migration can't move this project onto the new names yet"),
     section('DISPLAY: migration rename account', emitAs('markdown'), [
-      '> This version keeps the state in `.agentic-workflows/` on `agentic-workflows-state`, and the migration moves it there from `.ledger/` on `ledger-state`. Work part-way through can\'t be moved, so nothing has been changed. In flight:',
+      `> This version keeps the state in \`.agentic-workflows/\` on \`agentic-workflows-state\`, and the migration moves it there from \`${old.state}/\` on \`${old.branch}\`. It can't carry what's below, so nothing has been changed. Each is put right on version ${old.version}, the last under the old names:`,
       '>',
       ...found.map((line) => `> - ${line}`),
       '>',
-      '> Finish that work on version 0.9.8, which still has the old names, then update and run `/workflows` here again.',
+      `> To go back to version ${old.version}, run \`${old.install}\`; its command is \`${old.command}\`. Once that's done, update and run \`/workflows\` here again.`,
     ].join('\n')),
   ].join('\n');
 }

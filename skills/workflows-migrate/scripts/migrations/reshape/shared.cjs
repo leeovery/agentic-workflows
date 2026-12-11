@@ -57,6 +57,7 @@ const REPOSITORY_ENV = [
   'GIT_PREFIX', 'GIT_QUARANTINE_PATH', 'GIT_REPLACE_REF_BASE', 'GIT_SHALLOW_FILE', 'GIT_WORK_TREE',
 ];
 const HOOKS_OFF = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor='];
+const NETWORK_TIMEOUT_MS = 15000;
 // The files the person's tools leave beside theirs, by base name, `*` any
 // run of characters, as the engine lists them (TOOL_SIDECARS): the move
 // never carries one, so the guard counts no change to one.
@@ -121,6 +122,16 @@ function withoutRepository() {
 /** A git call with hooks off. @param {string} cwd @param {string[]} args @returns {{ok: boolean, stdout: string, stderr: string}} */
 function git(cwd, args) {
   const res = spawnSync('git', [...HOOKS_OFF, ...args], { cwd, encoding: 'utf8', env: withoutRepository() });
+  return { ok: !res.error && res.status === 0, stdout: res.stdout || '', stderr: res.stderr || '' };
+}
+
+/**
+ * A git call that reaches a remote, with hooks off, never prompting, and
+ * given up on past `NETWORK_TIMEOUT_MS`.
+ * @param {string} cwd @param {string[]} args @returns {{ok: boolean, stdout: string, stderr: string}}
+ */
+function networkGit(cwd, args) {
+  const res = spawnSync('git', [...HOOKS_OFF, ...args], { cwd, encoding: 'utf8', env: { ...withoutRepository(), GIT_TERMINAL_PROMPT: '0' }, timeout: NETWORK_TIMEOUT_MS });
   return { ok: !res.error && res.status === 0, stdout: res.stdout || '', stderr: res.stderr || '' };
 }
 
@@ -251,5 +262,5 @@ function unreadStores(unread, cost) {
 
 module.exports = {
   OLD_STATE, STATE_DIR, STATE_GITIGNORE, SIDECAR_NAME, TASK_DRIVERS,
-  git, mainCheckout, projectInMain, stateBorn, placeStateWorktree, writeWhole, writeNew, preReshapeStores, unreadStores,
+  git, networkGit, mainCheckout, projectInMain, stateBorn, placeStateWorktree, writeWhole, writeNew, preReshapeStores, unreadStores,
 };

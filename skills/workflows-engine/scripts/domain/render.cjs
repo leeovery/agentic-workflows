@@ -75,7 +75,7 @@ const { stateMergeGateSurface } = require('./state-merge.cjs');
 const { ledgerStopSurface } = require('./ledger.cjs');
 const { directiveArrivalSurface, directiveCarryOnSurface, takenStopSurface, leavingSurface } = require('./directives.cjs');
 const { finishing } = require('./migration-commit.cjs');
-const { OLD_STATE } = require('../../../workflows-migrate/scripts/old-layout.cjs');
+const { OLD_STATE, LEDGER_VERSION, LEDGER_STATE, LEDGER_BRANCH, LEDGER_COMMAND, LEDGER_INSTALL } = require('../../../workflows-migrate/scripts/old-layout.cjs');
 const { gitFloorStopSurface } = require('./git-floor.cjs');
 const { projectName } = require('./state-checks.cjs');
 const { helpSurface } = require('./projections/help.cjs');
@@ -742,22 +742,25 @@ function migrationGuardStopSurface(_cwd, args, lists) {
 }
 
 /** The flags boot's `rename` stop names what is in flight by, each taken once for each. */
-const IN_FLIGHT_FLAGS = Object.freeze(['unit', 'stopped', 'ref', 'layout']);
+const IN_FLIGHT_FLAGS = Object.freeze(['unit', 'stopped']);
+
+/** The last version under the old names, as the migrate skill reads them, for the rename stop's way back. */
+const OLD_NAMES = Object.freeze({ version: LEDGER_VERSION, state: LEDGER_STATE, branch: LEDGER_BRANCH, command: LEDGER_COMMAND, install: LEDGER_INSTALL });
 
 /**
- * Boot's `rename` stop, from the facts its response carries: a `--unit`,
- * `--stopped`, `--ref` or `--layout` for each thing in flight, one at least,
- * each `--stopped` naming what its screen words.
+ * Boot's `rename` stop, from the facts its response carries: a `--unit` or
+ * `--stopped` for each thing in flight, one at least, each `--stopped`
+ * naming what its screen words.
  * @param {string} _cwd @param {Record<string, string|undefined>} _args @param {Record<string, string[]>} lists
  * @returns {string}
  */
 function migrationRenameStopSurface(_cwd, _args, lists) {
-  const [units, stopped, refs, layouts] = IN_FLIGHT_FLAGS.map((flag) => lists[flag] ?? []);
-  if (units.length + stopped.length + refs.length + layouts.length === 0) throw new Error('render migration-rename-stop: names what is in flight, each by a --unit, --stopped, --ref or --layout of its own');
+  const [units, stopped] = IN_FLIGHT_FLAGS.map((flag) => lists[flag] ?? []);
+  if (units.length + stopped.length === 0) throw new Error('render migration-rename-stop: names what the move cannot carry, each by a --unit or --stopped of its own');
   const unread = stopped.find((what) => !Object.hasOwn(STOPPED_PART_WAY, what));
   if (unread !== undefined) throw new Error(`render migration-rename-stop: --stopped is ${Object.keys(STOPPED_PART_WAY).join(', ')}, as boot's rename stop answers it, got "${unread}"`);
-  if (![...units, ...refs, ...layouts].every(isFilled)) throw new Error('render migration-rename-stop: each --unit, --ref and --layout names what is in flight');
-  return migrationRenameStop({ units, stopped: /** @type {(keyof typeof STOPPED_PART_WAY)[]} */ (stopped), refs, layouts });
+  if (!units.every(isFilled)) throw new Error('render migration-rename-stop: each --unit names a unit in progress');
+  return migrationRenameStop({ units, stopped: /** @type {(keyof typeof STOPPED_PART_WAY)[]} */ (stopped) }, OLD_NAMES);
 }
 
 // ---------------------------------------------------------------------------
