@@ -29,15 +29,19 @@
 // clone's is behind, refused where each has moved on, stopped before any
 // write where the remote names a tip it cannot send. What stands in the
 // way stops it with a plain error before anything is written. The old
-// state's lock is waited on while its holder runs, and taken over from one
-// gone or a pid reused since.
+// state's lock is waited on while its holder runs, and broken under the
+// engine's guard where its holder is gone or its pid reused since; a lock
+// reads as the engine reads it.
 //
 // This Mac's config copied, never moved: what the new folder lacks copied
 // file by file, a link as a link, never a lock or a staged file; a
 // conversation's folder merged; each log given the finished lines it lacks
-// under its lock, a waiting trust event's line repointed as it is taken;
-// waiting trust events repointed; the person's record's version line
-// rewritten where it was copied; the old folder kept and named.
+// as the engine writes it — the trust log under its lock, the one-decision
+// check's log with none and nothing cut — a log linked from elsewhere
+// through its link; of a conversation's waiting trust events only this
+// project's taken, waiting on its new root, each once however many
+// projects move in turn; the person's record's version line rewritten
+// where it was copied; the old folder kept and named.
 //
 // Work in flight: refused, writing nothing, only where the move cannot
 // carry it — a unit in progress with a task committed under the old
@@ -67,7 +71,7 @@
 //
 // Layer: migration. World: a project on Ledger's names beside its bare
 // remote, made once per run and copied for each test.
-// Budget: 16 s — boot is driven end to end through the real runner, a
+// Budget: 20 s — boot is driven end to end through the real runner, a
 // child process per boot, and the old state's lock is waited on.
 //
 
@@ -89,6 +93,7 @@ const MIGRATION = require('../../skills/workflows-migrate/scripts/migrations/082
 const { renameIgnoreLine } = require('../../skills/workflows-migrate/scripts/migrations/rename/code-files.cjs');
 const { copyConfig } = require('../../skills/workflows-migrate/scripts/migrations/rename/config.cjs');
 const { repositoriesOf, carryRemedies } = require('../../skills/workflows-migrate/scripts/migrations/rename/carried.cjs');
+const { lockStands } = require('../../skills/workflows-migrate/scripts/migrations/rename/io.cjs');
 const { isLedgerStateRef } = require('../../skills/workflows-migrate/scripts/old-layout.cjs');
 
 const STATE = '.agentic-workflows';
@@ -532,6 +537,32 @@ describe('migration 082 — the old state\'s lock', () => {
     assert.ok(!fs.existsSync(path.join(main, STATE, '.lock')));
   });
 
+  it('breaks a gone holder\'s lock under the engine\'s guard, healing a guard its breaker left stale', () => {
+    put('.ledger/.lock', claimOf(gonePid()));
+    put('.ledger/.lock.breaking', '123');
+    const stale = new Date(Date.now() - 60000);
+    fs.utimesSync(path.join(main, '.ledger/.lock.breaking'), stale, stale);
+
+    ran(move(main));
+
+    assert.deepStrictEqual(fs.readdirSync(path.join(main, STATE)).filter((name) => name.startsWith('.lock')), []);
+  });
+
+  it('reads a lock as the engine does: a bare pid or a claim, a claim\'s empty start read as none, and a lock gone as not standing', () => {
+    const lock = path.join(world, 'x.lock');
+    const stands = (/** @type {string} */ record) => {
+      fs.writeFileSync(lock, record);
+      return lockStands(lock);
+    };
+
+    assert.deepStrictEqual(
+      [commitLockOf(process.pid), commitLockOf(gonePid()), claimOf(process.pid, ''), claimOf(process.pid, startOf(process.pid)), claimOf(process.pid, 'Thu Jan  1 00:00:00 2026')].map(stands),
+      [true, false, true, true, false],
+    );
+    fs.rmSync(lock);
+    assert.strictEqual(lockStands(lock), false);
+  });
+
   it('takes over at once a lock whose pid runs but started after the lock was claimed — a pid reused since', () => {
     const other = sleeper(5);
     put('.ledger/.lock', claimOf(other, 'Thu Jan  1 00:00:00 2026'));
@@ -553,7 +584,7 @@ describe('migration 082 — this Mac\'s config', () => {
   /** The notice of the old folder kept. @param {string} from @param {string} to */
   const kept = (from, to) => `This Mac's config was copied from ${from} into ${to}, and ${from} is kept for projects still on version 0.9.x: delete it once none is.`;
 
-  it('copies what the new folder lacks, file by file — a conversation\'s folder merged, each log given the lines it lacks — never changing the old folder; repoints each waiting trust event to the new root; gives the record of the person copied today\'s version line; and never touches the released migrations\' folder', () => {
+  it('copies what the new folder lacks, file by file — a conversation\'s folder merged, each log given the lines it lacks — never changing the old folder; takes each trust event waiting on this project\'s ledger, waiting on its new root, and none of another\'s; gives the record of the person copied today\'s version line; and never touches the released migrations\' folder', () => {
     const from = config.LEDGER_CONFIG_DIR;
     const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
     const old = path.join(main, '.ledger');
@@ -564,11 +595,11 @@ describe('migration 082 — this Mac\'s config', () => {
     createFile(from, 'conversations/shared/booted.json', '{"old":true}\n');
     createFile(from, 'conversations/shared/briefs/b1.md', 'brief\n');
     waiting(from, 'copied', old);
+    waiting(from, 'theirs', path.join(world, 'elsewhere/.ledger'));
     createFile(to, 'trust.jsonl', '{"n":1}\n{"mine":1}\n');
     createFile(to, 'decision-checks.jsonl', '{"d":1}\n');
     createFile(to, 'conversations/shared/booted.json', '{"new":true}\n');
-    waiting(to, 'own', old);
-    waiting(to, 'elsewhere', path.join(world, 'elsewhere/.ledger'));
+    waiting(to, 'elsewhere', path.join(world, 'elsewhere/.agentic-workflows'));
     const source = filesOf(from);
 
     const res = ran(move(main));
@@ -579,12 +610,13 @@ describe('migration 082 — this Mac\'s config', () => {
     assert.strictEqual(read(to, 'person.md'), '<!-- Agentic Workflows: the record of you, version 4 -->\n# Lee\n');
     assert.strictEqual(read(to, 'state/x.json'), '{}\n');
     assert.deepStrictEqual([read(to, 'conversations/shared/booted.json'), read(to, 'conversations/shared/briefs/b1.md')], ['{"new":true}\n', 'brief\n']);
-    assert.deepStrictEqual(['copied', 'own', 'elsewhere'].map((id) => awaited(to, id)), [path.join(main, STATE), path.join(main, STATE), path.join(world, 'elsewhere/.ledger')]);
+    assert.deepStrictEqual(['copied', 'elsewhere'].map((id) => awaited(to, id)), [path.join(main, STATE), path.join(world, 'elsewhere/.agentic-workflows')]);
+    assert.ok(!fs.existsSync(path.join(to, 'conversations/theirs')), 'another project\'s waiting events left to the old engine');
     assert.strictEqual(res.handed.notice, `${REMOTE_NOTICE} ${kept(from, to)} This version reads AGENTIC_WORKFLOWS_CONFIG_DIR, never LEDGER_CONFIG_DIR: set it to keep this version's config somewhere else.`);
     assert.deepStrictEqual(fs.readdirSync(/** @type {string} */ (process.env.WORKFLOWS_CONFIG_DIR)), []);
   });
 
-  it('takes each log\'s finished lines alone, under the copy\'s lock, waited on while its holder runs, a line its writer left unfinished cut first; merges a conversation\'s waiting trust events held in both line by line, never twice; copies a link as the link it is; and never copies a lock, its guard or a file staged beside its target', () => {
+  it('takes the trust log\'s finished lines alone, under the copy\'s lock, waited on while its holder runs, a line its writer left unfinished cut first; merges this project\'s waiting trust events into a conversation\'s held in both, never twice; copies a link as the link it is; and never copies a lock, its guard or a file staged beside its target', () => {
     const from = config.LEDGER_CONFIG_DIR;
     const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
     const [old, now] = [path.join(main, '.ledger'), path.join(main, STATE)];
@@ -592,7 +624,7 @@ describe('migration 082 — this Mac\'s config', () => {
     createFile(from, 'trust.jsonl', '{"n":1}\n{"n":2}\n{"n":3');
     createFile(to, 'trust.jsonl', '{"n":1}\n{"mi');
     createFile(from, 'conversations/c1/trust-pending.jsonl', `${event('e1', old)}\n${event('e2', old)}\n`);
-    createFile(to, 'conversations/c1/trust-pending.jsonl', `${event('e1', now)}\n${event('e3', old)}\n`);
+    createFile(to, 'conversations/c1/trust-pending.jsonl', `${event('e1', now)}\n${event('e3', path.join(world, 'other/.agentic-workflows'))}\n`);
     for (const rel of ['trust.jsonl.lock', 'x.lock.breaking', '.person.md.123.tmp', 'conversations/c1/trust-pending.jsonl.lock']) createFile(from, rel, '1');
     fs.symlinkSync('/nowhere/at/all', path.join(from, 'credentials.json'));
     const holder = sleeper(0.5);
@@ -602,9 +634,66 @@ describe('migration 082 — this Mac\'s config', () => {
 
     assert.throws(() => process.kill(holder, 0), { code: 'ESRCH' }, 'the copy waited on the log\'s lock');
     assert.strictEqual(read(to, 'trust.jsonl'), '{"n":1}\n{"n":2}\n');
-    assert.strictEqual(read(to, 'conversations/c1/trust-pending.jsonl'), `${event('e1', now)}\n${event('e3', now)}\n${event('e2', now)}\n`);
+    assert.strictEqual(read(to, 'conversations/c1/trust-pending.jsonl'), `${event('e1', now)}\n${event('e3', path.join(world, 'other/.agentic-workflows'))}\n${event('e2', now)}\n`);
     assert.strictEqual(fs.readlinkSync(path.join(to, 'credentials.json')), '/nowhere/at/all');
     assert.deepStrictEqual(fs.readdirSync(to, { recursive: true }).sort(), ['conversations', 'conversations/c1', 'conversations/c1/trust-pending.jsonl', 'credentials.json', 'trust.jsonl']);
+  });
+
+  it('takes from a conversation\'s waiting trust events only those waiting on this project\'s ledger, each once, however many projects move in turn — never bringing back one another project\'s move took and the engine has since landed', () => {
+    const from = config.LEDGER_CONFIG_DIR;
+    const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
+    const pending = 'conversations/c1/trust-pending.jsonl';
+    const [a, b, c] = ['a', 'b', 'c'].map((name) => ledgerProject(path.join(world, name)).main);
+    const old = (/** @type {string} */ dir) => path.join(dir, '.ledger');
+    const now = (/** @type {string} */ dir) => path.join(dir, STATE);
+    const lines = (/** @type {[string, string][]} */ ...events) => events.map(([id, root]) => `${JSON.stringify({ v: 1, awaits: { ledger: root, entry: id }, event: { kind: 'call' } })}\n`).join('');
+    /** The engine landing each event waiting in the new folder: gone from the conversation's file into the trust log. */
+    const land = () => {
+      fs.appendFileSync(path.join(to, 'trust.jsonl'), read(to, pending));
+      fs.writeFileSync(path.join(to, pending), '');
+    };
+    createFile(from, pending, lines(['ea', old(a)], ['eb', old(b)], ['ec', old(c)]));
+
+    move(a);
+    assert.strictEqual(read(to, pending), lines(['ea', now(a)]));
+    land();
+
+    move(b);
+    assert.strictEqual(read(to, pending), lines(['eb', now(b)]), 'a\'s event, landed, never brought back');
+    land();
+
+    fs.appendFileSync(path.join(from, pending), lines(['ec2', old(c)]));
+    move(c);
+    withEnv(config, () => copyConfig(old(c), now(c)));
+    assert.strictEqual(read(to, pending), lines(['ec', now(c)], ['ec2', now(c)]), 'c\'s events alone, each once');
+    assert.strictEqual(read(from, pending), lines(['ea', old(a)], ['eb', old(b)], ['ec', old(c)], ['ec2', old(c)]), 'the old folder as it was');
+  });
+
+  it('appends the one-decision check\'s log as the engine does, a whole line at a time, with no lock waited on and nothing cut; and merges a log linked from elsewhere through its link, on either side', () => {
+    const from = config.LEDGER_CONFIG_DIR;
+    const to = config.AGENTIC_WORKFLOWS_CONFIG_DIR;
+    const dotfiles = path.join(world, 'dotfiles');
+    createFile(dotfiles, 'ledger-trust.jsonl', '{"n":1}\n{"n":2}\n');
+    createFile(dotfiles, 'trust.jsonl', '{"n":1}\n');
+    for (const [folder, target] of [[from, 'ledger-trust.jsonl'], [to, 'trust.jsonl']]) {
+      fs.mkdirSync(folder, { recursive: true });
+      fs.symlinkSync(path.join(dotfiles, target), path.join(folder, 'trust.jsonl'));
+    }
+    createFile(from, 'decision-checks.jsonl', '{"d":1}\n{"d":2}\n');
+    createFile(to, 'decision-checks.jsonl', '{"d":1}\n{"d":');
+    const holder = sleeper(5);
+    createFile(to, 'decision-checks.jsonl.lock', claimOf(holder, startOf(holder)));
+
+    try {
+      ran(move(main));
+
+      assert.doesNotThrow(() => process.kill(holder, 0), 'no lock waited on');
+    } finally {
+      process.kill(holder);
+    }
+    assert.strictEqual(read(to, 'decision-checks.jsonl'), '{"d":1}\n{"d":\n{"d":2}\n');
+    assert.strictEqual(read(dotfiles, 'trust.jsonl'), '{"n":1}\n{"n":2}\n');
+    assert.ok(fs.lstatSync(path.join(to, 'trust.jsonl')).isSymbolicLink(), 'the link kept');
   });
 
   it('with no variable naming either folder, copies ~/.config/ledger/ into ~/.config/agentic-workflows/ in the home folder, the old folder kept and the record of the person there already kept as it is; a second copy adds nothing', () => {
@@ -701,7 +790,7 @@ describe('migration 082 — work in flight', () => {
     assert.deepStrictEqual([moved, path.join(moved, 'api')].map((dir) => git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()), ['fix/typo', 'fix/typo']);
   });
 
-  it('carries layouts holding a nested repository\'s checkout the project holds as a gitlink, which git will not move or remove: a quick-fix\'s renamed on disk, it and the nested worktree in it relinked; a kind\'s taken apart; a held merge\'s the same as a layout; and one a run cut short renamed, relinked at the next', () => {
+  it('carries layouts holding a nested repository\'s checkout the project holds as a gitlink, which git will not move or remove: a quick-fix\'s renamed on disk, it and the nested worktree in it relinked; a kind\'s taken apart; a held merge\'s the same as a layout; and one a run cut short renamed, relinked at the next, its registration naming it through a linked folder', () => {
     put('.ledger/typo/manifest.json', { name: 'typo', work_type: 'quick-fix', status: 'in-progress' });
     const api = gitlinked('api');
     const fix = ledgerLayout(main, 'typo', 'fix/typo');
@@ -712,6 +801,9 @@ describe('migration 082 — work in flight', () => {
     const held = holdLedgerMerge(main, 'feature/payments');
     git(api, ['worktree', 'add', '-q', '--detach', path.join(held, 'api')]);
     fs.renameSync(ledgerLayout(main, 'payments-1.3', 'payments-1-3'), path.join(main, '.claude/worktrees/workflows-payments-1.3'));
+    fs.symlinkSync(main, path.join(world, 'alias'));
+    const registration = path.join(main, '.git/worktrees/ledger-payments-1.3/gitdir');
+    fs.writeFileSync(registration, fs.readFileSync(registration, 'utf8').split(main).join(path.join(world, 'alias')));
     assert.throws(() => git(main, ['worktree', 'move', fix, path.join(world, 'elsewhere')]), /submodules/, 'git refuses to move such a layout');
 
     move(main);
@@ -896,10 +988,13 @@ describe('migration 082 — boot (real scripts)', () => {
     assert.doesNotThrow(() => git(main, ['merge-base', '--is-ancestor', theirs, 'agentic-workflows-state']), 'the remote\'s line taken in');
   });
 
-  it('reads only the state\'s branch by Ledger\'s exact name as the state\'s own line, never a code branch whose name ends in it', () => {
-    const refs = ['refs/heads/ledger-state', 'refs/remotes/origin/ledger-state', 'refs/heads/fix/ledger-state', 'refs/remotes/origin/fix/ledger-state', 'refs/remotes/origin/my-ledger-state'];
+  it('reads only the state\'s branch by Ledger\'s exact name as the state\'s own line, a remote\'s by the remote\'s own name, never a code branch whose name ends in it', () => {
+    const refs = [
+      'refs/heads/ledger-state', 'refs/remotes/origin/ledger-state', 'refs/remotes/up/stream/ledger-state',
+      'refs/heads/fix/ledger-state', 'refs/remotes/origin/fix/ledger-state', 'refs/remotes/origin/my-ledger-state', 'refs/remotes/gone/ledger-state',
+    ];
 
-    assert.deepStrictEqual(refs.map(isLedgerStateRef), [true, true, false, false, false]);
+    assert.deepStrictEqual(refs.map((ref) => isLedgerStateRef(ref, ['origin', 'up/stream'])), [true, true, true, false, false, false, false]);
   });
 
   it('brings a move cut short past the branch\'s rename, the record without it, to its review at the next boot', () => {

@@ -9,6 +9,7 @@
 //
 
 const fs = require('fs');
+const path = require('path');
 const { spawnSync } = require('child_process');
 const { git } = require('../reshape/shared.cjs');
 
@@ -55,20 +56,31 @@ function mustGit(cwd, args) {
   return res.stdout;
 }
 
-/** A path that resolves symbolic links where it is there, as given where it is not. @param {string} at */
+/**
+ * A path with its symbolic links resolved: its nearest folder that is
+ * there resolved, and the rest, gone, joined back — so a path whose folder
+ * went reads in the same form as one still there.
+ * @param {string} at
+ */
 function realOf(at) {
-  try {
-    return fs.realpathSync(at);
-  } catch {
-    return at;
+  const whole = path.resolve(at);
+  for (let there = whole; ; there = path.dirname(there)) {
+    try {
+      return path.join(fs.realpathSync(there), path.relative(there, whole));
+    } catch {
+      if (there === path.dirname(there)) return whole;
+    }
   }
 }
 
 // A lock as the engine keeps one: claimed exclusively, its record written
 // beside it and linked into place; waited on while its holder runs, up to
-// as long as the engine waits on its state's lock; taken over at once from
-// a holder that is gone, and from one whose record does not read once it
-// is stale.
+// as long as the engine waits on its state's lock; taken over from a
+// holder that is gone, and from one whose record does not read once it is
+// stale. A lock is broken as the engine breaks one: under a guard,
+// `{lock}.breaking`, made exclusively, the lock judged again inside it
+// before it goes, so two processes judging the same dead lock never both
+// take it — a guard its breaker left healing once it is stale.
 const LOCK_TIMEOUT_MS = 60000;
 const LOCK_STALE_MS = 30000;
 const LOCK_RETRY_MS = 50;
@@ -89,7 +101,7 @@ function lockRecord(file) {
   }
   const pid = isObject(record) ? record.pid : record;
   if (!Number.isInteger(pid) || pid <= 0) return null;
-  return { pid, start: isObject(record) && typeof record.pid_start === 'string' ? record.pid_start : null };
+  return { pid, start: isObject(record) && typeof record.pid_start === 'string' && record.pid_start !== '' ? record.pid_start : null };
 }
 
 /** When the process `pid` started, as the engine records it — `ps`'s `lstart`, in UTC and the C locale — or null where it cannot be read. @param {number} pid */
@@ -117,8 +129,11 @@ function alive(pid) {
 function lockStands(file) {
   const record = lockRecord(file);
   if (record === null) {
-    const age = fs.existsSync(file) ? Date.now() - fs.statSync(file).mtimeMs : 0;
-    return age <= LOCK_STALE_MS;
+    try {
+      return Date.now() - fs.lstatSync(file).mtimeMs <= LOCK_STALE_MS;
+    } catch {
+      return false;
+    }
   }
   if (!alive(record.pid)) return false;
   const start = record.start === null ? null : startOf(record.pid);
@@ -148,12 +163,41 @@ function created(file) {
 function claim(file, name) {
   const deadline = Date.now() + LOCK_TIMEOUT_MS;
   while (!created(file)) {
-    if (!lockStands(file)) {
-      fs.rmSync(file, { force: true });
-      continue;
-    }
+    if (!lockStands(file) && broken(file)) continue;
     if (Date.now() >= deadline) throw new Error(`timed out waiting for ${name} at ${file}, which process ${lockRecord(file)?.pid ?? 'unknown'} holds, so the move stopped — start again once it lets go`);
     pause(LOCK_RETRY_MS);
+  }
+}
+
+/**
+ * Whether this process broke the lock at `file` (the header's): false
+ * where another breaker holds the guard, or the lock stands once judged
+ * inside it.
+ * @param {string} file
+ */
+function broken(file) {
+  const guard = `${file}.breaking`;
+  let fd;
+  try {
+    fd = fs.openSync(guard, 'wx');
+  } catch {
+    try {
+      if (Date.now() - fs.lstatSync(guard).mtimeMs > LOCK_STALE_MS) fs.unlinkSync(guard);
+    } catch {
+      // the guard went meanwhile
+    }
+    return false;
+  }
+  try {
+    fs.writeSync(fd, String(process.pid));
+    if (lockStands(file)) return false;
+    fs.unlinkSync(file);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    fs.closeSync(fd);
+    fs.rmSync(guard, { force: true });
   }
 }
 

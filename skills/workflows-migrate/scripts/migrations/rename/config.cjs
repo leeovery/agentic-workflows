@@ -12,17 +12,23 @@
 //   too is merged, each file the new one lacks copied in, and each it has
 //   left as it is. A lock, a lock's breaking guard and a file staged to be
 //   renamed into place are never copied: each is a moment of a process's,
-//   never the config.
-// - The logs kept a line at a time — `trust.jsonl` and
-//   `decision-checks.jsonl`, and each conversation's waiting trust events,
-//   `trust-pending.jsonl` — each take the lines the new folder's copy
-//   lacks, appended in their order under the copy's lock as the engine
-//   holds it (`{file}.lock`). A last line a writer has not finished is
-//   never taken, and one left unfinished in the new copy is cut away first,
-//   as the engine cuts it.
-// - Each trust event waiting on this project's ledger names its new root:
-//   those copied, as they are compared and appended, and those the new
-//   folder held already, rewritten under the same lock.
+//   never the config. An entry gone before the walk reaches it — a
+//   conversation's folder the old engine tidied away meanwhile — is passed.
+// - The logs kept a line at a time each take the finished lines the new
+//   folder's copy lacks — a last line its writer has not finished is never
+//   taken — appended in their order, as the engine writes each: the trust
+//   log, `trust.jsonl`, under its lock (`{file}.lock`), a last line its
+//   writer left unfinished cut away first; and the one-decision check's
+//   log, `decision-checks.jsonl`, which the engine appends a whole line at
+//   a time with no lock, with neither. A log linked from elsewhere is read
+//   and written through its link.
+// - A conversation's waiting trust events, `trust-pending.jsonl`: only
+//   those waiting on this project's ledger are taken, each waiting on its
+//   new root, appended under the copy's lock where the copy lacks them.
+//   Another project's stay with the old engine, which lands them in the
+//   trust log while that project is on 0.9.x, and that project's own move
+//   takes those still waiting — so no move brings back an event another
+//   has taken and the engine has since landed, nor takes one twice.
 // - The record of the person copied in carries today's version line.
 // - `~/.config/workflows/`, which a project from before the reshape reads,
 //   is never touched.
@@ -31,11 +37,12 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { isObject, textOf, writeWhole, withLock } = require('./io.cjs');
+const { isObject, textOf, writeWhole, namesIn, withLock } = require('./io.cjs');
 
 const OLD_CONFIG = { variable: 'LEDGER_CONFIG_DIR', home: ['.config', 'ledger'] };
 const NEW_CONFIG = { variable: 'AGENTIC_WORKFLOWS_CONFIG_DIR', home: ['.config', 'agentic-workflows'] };
-const LOGS = ['trust.jsonl', 'decision-checks.jsonl'];
+const TRUST_LOG = 'trust.jsonl';
+const DECISION_CHECKS = 'decision-checks.jsonl';
 const CONVERSATIONS = 'conversations';
 const WAITING = 'trust-pending.jsonl';
 const PERSON = 'person.md';
@@ -44,7 +51,14 @@ const OLD_VERSION_LINE = /^<!-- Ledger: the record of you, version (\d+) -->$/m;
 // or `.x.{pid}.tmp` — by name.
 const PASSING = /\.(?:lock|breaking|tmp)$/;
 
-/** How a log's line is taken across: as it is, or, a waiting trust event, repointed. @typedef {(line: string) => string} LineOf */
+/** How a log's finished lines are taken across: which, and as what. @typedef {(lines: string[]) => string[]} Taken */
+
+/**
+ * How a log is merged: its lines as taken across, and whether it is held
+ * under its lock with an unfinished last line cut away, as the engine
+ * writes it.
+ * @typedef {{taken: Taken, locked: boolean}} LogWay
+ */
 
 /** A config folder, as its variable names it, else its place in the home folder. @param {{variable: string, home: string[]}} config */
 function configFolder({ variable, home }) {
@@ -60,20 +74,20 @@ function entryAt(at) {
   }
 }
 
-/** Whether the log at the path `rel` from the config folder is kept a line at a time (the header's). @param {string} rel */
-function isLog(rel) {
-  const parts = rel.split(path.sep);
-  return (parts.length === 1 && LOGS.includes(rel)) || (parts.length === 3 && parts[0] === CONVERSATIONS && parts[2] === WAITING);
+/** Whether `at` is a file, or a link to one. @param {fs.Stats} entry @param {string} at */
+function fileLike(entry, at) {
+  if (entry.isFile()) return true;
+  try {
+    return entry.isSymbolicLink() && fs.statSync(at).isFile();
+  } catch {
+    return false;
+  }
 }
 
-/** The finished lines of a log's text: those a newline ends. @param {string} text */
-const finishedLines = (text) => text.split('\n').slice(0, -1);
+/** The finished lines of a log's text, those a newline ends, blank ones passed. @param {string} text */
+const finishedLines = (text) => text.split('\n').slice(0, -1).filter((line) => line !== '');
 
-/**
- * The log at `file` with a last line a writer left unfinished cut away:
- * its finished text.
- * @param {string} file
- */
+/** The log at `file` with a last line a writer left unfinished cut away: its finished text. @param {string} file */
 function cutUnfinished(file) {
   const text = textOf(file) ?? '';
   const finished = text.slice(0, text.lastIndexOf('\n') + 1);
@@ -82,65 +96,74 @@ function cutUnfinished(file) {
 }
 
 /**
- * The finished lines of the log `from`, each taken as `lineOf` takes it,
- * that the log `to` lacks, appended to it in their order under its lock;
- * whether any were.
- * @param {string} from @param {string} to @param {LineOf} lineOf
+ * The lines of the log `from` taken across (`way`), those the log `to`
+ * lacks appended to it in their order; whether any were.
+ * @param {string} from @param {string} to @param {LogWay} way
  */
-function appendMissing(from, to, lineOf) {
-  const lines = finishedLines(textOf(from) ?? '').filter((line) => line !== '').map(lineOf);
-  fs.mkdirSync(path.dirname(to), { recursive: true });
-  return withLock(`${to}.lock`, `the lock on ${to}`, () => {
-    const known = new Set(finishedLines(cutUnfinished(to)));
+function appendMissing(from, to, { taken, locked }) {
+  const lines = taken(finishedLines(textOf(from) ?? ''));
+  if (lines.length === 0) return false;
+  const append = () => {
+    const held = locked ? cutUnfinished(to) : textOf(to) ?? '';
+    const known = new Set(held.split('\n'));
     const missing = lines.filter((line) => !known.has(line));
     if (missing.length === 0) return false;
-    fs.appendFileSync(to, `${missing.join('\n')}\n`);
+    fs.appendFileSync(to, `${held === '' || held.endsWith('\n') ? '' : '\n'}${missing.join('\n')}\n`);
     return true;
-  });
+  };
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  return locked ? withLock(`${to}.lock`, `the lock on ${to}`, append) : append();
+}
+
+/**
+ * The trust events of `lines` waiting on the ledger at `old`, each waiting
+ * on the one at `now`.
+ * @param {string} old @param {string} now @returns {Taken}
+ */
+const waitingHere = (old, now) => (lines) => lines.flatMap((line) => {
+  let kept;
+  try {
+    kept = JSON.parse(line);
+  } catch {
+    return [];
+  }
+  return isObject(kept) && isObject(kept.awaits) && kept.awaits.ledger === old ? [JSON.stringify({ ...kept, awaits: { ...kept.awaits, ledger: now } })] : [];
+});
+
+/**
+ * How the log at the path `rel` from the config folder is merged (the
+ * header's), or null where it is no log.
+ * @param {string} rel @param {Taken} waiting
+ * @returns {LogWay|null}
+ */
+function logWay(rel, waiting) {
+  const parts = rel.split(path.sep);
+  if (rel === TRUST_LOG) return { taken: (lines) => lines, locked: true };
+  if (rel === DECISION_CHECKS) return { taken: (lines) => lines, locked: false };
+  return parts.length === 3 && parts[0] === CONVERSATIONS && parts[2] === WAITING ? { taken: waiting, locked: true } : null;
 }
 
 /**
  * What the folder `to` lacks of `from` copied into it (the header's): each
  * entry copied or log added to, by its path from the config folder.
- * @param {string} from @param {string} to @param {LineOf} waiting how a waiting trust event is taken across @param {string} [rel]
+ * @param {string} from @param {string} to @param {Taken} waiting how a conversation's waiting trust events are taken @param {string} [rel]
  * @returns {string[]}
  */
 function copyMissing(from, to, waiting, rel = '') {
-  return fs.readdirSync(from).sort().filter((name) => !PASSING.test(name)).flatMap((name) => {
+  return namesIn(from).filter((name) => !PASSING.test(name)).flatMap((name) => {
     const at = path.join(from, name);
     const dest = path.join(to, name);
     const inside = rel === '' ? name : path.join(rel, name);
-    const entry = /** @type {fs.Stats} */ (entryAt(at));
+    const entry = entryAt(at);
+    if (entry === null) return [];
     if (entry.isDirectory()) return copyMissing(at, dest, waiting, inside);
-    if (entry.isFile() && isLog(inside)) return appendMissing(at, dest, name === WAITING ? waiting : (line) => line) ? [inside] : [];
+    const way = fileLike(entry, at) ? logWay(inside, waiting) : null;
+    if (way !== null) return appendMissing(at, dest, way) ? [inside] : [];
     if (entryAt(dest) !== null) return [];
     fs.mkdirSync(to, { recursive: true });
     if (entry.isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(at), dest);
     else fs.copyFileSync(at, dest);
     return [inside];
-  });
-}
-
-/** A waiting trust event's line, waiting on the ledger at `now` where it waited on the one at `old`. @param {string} old @param {string} now @returns {LineOf} */
-const repointed = (old, now) => (line) => {
-  let kept;
-  try {
-    kept = JSON.parse(line);
-  } catch {
-    return line;
-  }
-  return isObject(kept) && isObject(kept.awaits) && kept.awaits.ledger === old ? JSON.stringify({ ...kept, awaits: { ...kept.awaits, ledger: now } }) : line;
-};
-
-/** Each trust event waiting in `file` taken as `lineOf` takes it, under the file's lock; whether any changed. @param {string} file @param {LineOf} lineOf */
-function repointWaiting(file, lineOf) {
-  if (!fs.existsSync(file)) return false;
-  return withLock(`${file}.lock`, `the lock on ${file}`, () => {
-    const text = textOf(file) ?? '';
-    const next = text.split('\n').map((line) => (line === '' ? line : lineOf(line))).join('\n');
-    if (next === text) return false;
-    writeWhole(file, next);
-    return true;
   });
 }
 
@@ -162,22 +185,18 @@ function keptNotice(from, to) {
 
 /**
  * This Mac's config copied to today's folder (the header's): what changed —
- * anything copied, trust events repointed, the person's record's version
- * line — and the notice, where the old folder is there.
+ * anything copied, and the person's record's version line — and the
+ * notice, where the old folder is there.
  * @param {string} oldRoot the project's state as its ledger was named under the old names @param {string} root as it is named now
  * @returns {{changed: boolean[], notice: string|null}}
  */
 function copyConfig(oldRoot, root) {
   const from = configFolder(OLD_CONFIG);
   const to = configFolder(NEW_CONFIG);
-  const there = from !== to && fs.existsSync(from);
-  const waiting = repointed(oldRoot, root);
-  const copied = there ? copyMissing(from, to, waiting) : [];
-  const conversations = path.join(to, CONVERSATIONS);
-  const ids = fs.existsSync(conversations) ? fs.readdirSync(conversations).sort() : [];
-  const moved = ids.map((id) => repointWaiting(path.join(conversations, id, WAITING), waiting));
+  if (from === to || !fs.existsSync(from)) return { changed: [], notice: null };
+  const copied = copyMissing(from, to, waitingHere(oldRoot, root));
   const person = copied.includes(PERSON) && renameVersionLine(path.join(to, PERSON));
-  return { changed: [copied.length > 0, moved.some(Boolean), person], notice: there ? keptNotice(from, to) : null };
+  return { changed: [copied.length > 0, person], notice: keptNotice(from, to) };
 }
 
 module.exports = { copyConfig };

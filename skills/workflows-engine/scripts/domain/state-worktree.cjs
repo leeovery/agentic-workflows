@@ -684,11 +684,12 @@ function fetchRemoteBranches(root, remote, { timeoutMs = FETCH_TIMEOUT_MS } = {}
 
 /**
  * Whether a ref is a state branch: this clone's, or a remote's as last
- * fetched — or the state's branch under Ledger's name (the header's).
- * @param {string} ref
+ * fetched — or the state's branch under Ledger's name (the header's), a
+ * remote's by its name among `remotes`, the repository's.
+ * @param {string} ref @param {string[]} remotes
  */
-function isStateRef(ref) {
-  return ref === BRANCH_REF || (ref.startsWith('refs/remotes/') && ref.endsWith(`/${STATE_BRANCH}`)) || isLedgerStateRef(ref);
+function isStateRef(ref, remotes) {
+  return ref === BRANCH_REF || (ref.startsWith('refs/remotes/') && ref.endsWith(`/${STATE_BRANCH}`)) || isLedgerStateRef(ref, remotes);
 }
 
 /**
@@ -702,9 +703,10 @@ function isStateRef(ref) {
  */
 function codeBranchSharing(root, ref) {
   const git = isolatedGit(mainOf(root));
+  const remotes = git.run(['remote']).split('\n').filter(Boolean);
   for (const first of git.run(['rev-list', '--max-parents=0', ref]).split('\n').filter(Boolean)) {
     const holders = git.run(['for-each-ref', '--format=%(refname)', '--contains', first, 'refs/heads', 'refs/remotes']).split('\n');
-    const code = holders.find((holder) => holder !== '' && !isStateRef(holder));
+    const code = holders.find((holder) => holder !== '' && !isStateRef(holder, remotes));
     if (code !== undefined) return code.replace(/^refs\/(heads|remotes)\//, '');
   }
   return null;

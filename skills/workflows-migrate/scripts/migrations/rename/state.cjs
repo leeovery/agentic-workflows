@@ -59,12 +59,15 @@ function refsIn(main, patterns) {
   return mustGit(main, ['for-each-ref', '--format=%(refname)', ...patterns]).split('\n').filter(Boolean);
 }
 
-/** The remotes whose `branch`, as last fetched, `refs` holds. @param {string[]} refs @param {string} branch */
-function remotesHolding(refs, branch) {
-  return refs.flatMap((ref) => {
-    const held = /^refs\/remotes\/([^/]+)\/(.+)$/.exec(ref);
-    return held !== null && held[2] === branch ? [held[1]] : [];
-  });
+/** The repository's remotes, by name. @param {string} main */
+const remotesOf = (main) => git(main, ['remote']).stdout.split('\n').filter(Boolean);
+
+/** The remotes whose `branch`, as last fetched, this clone holds, each matched by its name. @param {string} main @param {string} branch */
+function remotesHolding(main, branch) {
+  const remotes = remotesOf(main);
+  if (remotes.length === 0) return [];
+  const held = new Set(refsIn(main, remotes.map((remote) => `refs/remotes/${remote}/${branch}`)));
+  return remotes.filter((remote) => held.has(`refs/remotes/${remote}/${branch}`));
 }
 
 /** Whether a git directory has `ledger-state` checked out. @param {string} dir */
@@ -94,13 +97,13 @@ function heldFolder(main) {
  * @param {string} main @returns {LedgerState|null}
  */
 function ledgerState(main) {
-  const refs = refsIn(main, [OLD_REF, NEW_REF, `refs/remotes/*/${OLD_BRANCH}`, `refs/remotes/*/${NEW_BRANCH}`]);
+  const refs = refsIn(main, [OLD_REF, NEW_REF]);
   if (refs.includes(NEW_REF)) return null;
   const held = heldFolder(main);
   if (refs.includes(OLD_REF)) return { held, carried: null, born: true };
   if (held !== null) return { held, carried: null, born: false };
-  const remotes = remotesHolding(refs, OLD_BRANCH);
-  if (remotes.length === 0 || remotesHolding(refs, NEW_BRANCH).length > 0) return null;
+  const remotes = remotesHolding(main, OLD_BRANCH);
+  if (remotes.length === 0 || remotesHolding(main, NEW_BRANCH).length > 0) return null;
   return { held: null, carried: `refs/remotes/${remotes.includes(PREFERRED_REMOTE) ? PREFERRED_REMOTE : remotes[0]}/${OLD_BRANCH}`, born: true };
 }
 
@@ -125,7 +128,7 @@ function obstacle(main, { held }) {
 
 /** The remote the state goes to, as the engine chooses it (the header's), or null. @param {string} main */
 function stateRemoteOf(main) {
-  const remotes = git(main, ['remote']).stdout.split('\n').filter(Boolean);
+  const remotes = remotesOf(main);
   if (remotes.includes(PREFERRED_REMOTE)) return PREFERRED_REMOTE;
   if (remotes.length < 2) return remotes[0] ?? null;
   const branch = git(main, ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();
@@ -273,7 +276,7 @@ function ruleWasSet(main) {
  * @param {string} main @returns {string|null}
  */
 function oldBranchNotice(main) {
-  const remotes = remotesHolding(refsIn(main, [`refs/remotes/*/${OLD_BRANCH}`]), OLD_BRANCH)
+  const remotes = remotesHolding(main, OLD_BRANCH)
     .filter((remote) => git(main, ['merge-base', '--is-ancestor', `refs/remotes/${remote}/${OLD_BRANCH}`, OLD_REF]).ok);
   if (remotes.length === 0) return null;
   const where = `${remotes.join(' and ')} still ${remotes.length === 1 ? 'holds' : 'hold'} ${OLD_BRANCH}, the state's branch under its old name`;

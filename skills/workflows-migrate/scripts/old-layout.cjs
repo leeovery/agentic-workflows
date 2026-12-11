@@ -165,18 +165,24 @@ function reshaping(projectDir) {
 function owesRename(projectDir) {
   const main = mainCheckout(projectDir);
   if (main === null) return false;
-  const branches = [LEDGER_BRANCH, STATE_BRANCH];
-  const refs = new Set(git(main, ['for-each-ref', '--format=%(refname)', ...branches.flatMap((name) => [`refs/heads/${name}`, `refs/remotes/*/${name}`])])
-    .stdout.split('\n').map((ref) => ref.replace(/^refs\/remotes\/[^/]+\//, 'remote:')));
+  const remotes = git(main, ['remote']).stdout.split('\n').filter(Boolean);
+  const named = (/** @type {string} */ branch) => [`refs/heads/${branch}`, ...remotes.map((remote) => `refs/remotes/${remote}/${branch}`)];
+  const refs = new Set(git(main, ['for-each-ref', '--format=%(refname)', ...named(LEDGER_BRANCH), ...named(STATE_BRANCH)]).stdout.split('\n'));
+  const onARemote = (/** @type {string} */ branch) => remotes.some((remote) => refs.has(`refs/remotes/${remote}/${branch}`));
   if (refs.has(`refs/heads/${STATE_BRANCH}`)) return false;
   if (refs.has(`refs/heads/${LEDGER_BRANCH}`)) return true;
-  if (refs.has(`remote:${LEDGER_BRANCH}`) && !refs.has(`remote:${STATE_BRANCH}`)) return true;
+  if (onARemote(LEDGER_BRANCH) && !onARemote(STATE_BRANCH)) return true;
   return onLedgerBranch(path.join(main, LEDGER_STATE));
 }
 
-/** Whether `ref` is the state's branch under Ledger's name, by that exact name: this clone's, or a remote's as last fetched. @param {string} ref */
-function isLedgerStateRef(ref) {
-  return ref === `refs/heads/${LEDGER_BRANCH}` || new RegExp(`^refs/remotes/[^/]+/${LEDGER_BRANCH}$`).test(ref);
+/**
+ * Whether `ref` is the state's branch under Ledger's name, by that exact
+ * name: this clone's, or, as last fetched, that of one of `remotes`, the
+ * repository's remotes by name.
+ * @param {string} ref @param {string[]} remotes
+ */
+function isLedgerStateRef(ref, remotes) {
+  return ref === `refs/heads/${LEDGER_BRANCH}` || remotes.some((remote) => ref === `refs/remotes/${remote}/${LEDGER_BRANCH}`);
 }
 
 /** Whether the folder at `root` holds a worktree with `ledger-state` checked out. @param {string} root */
