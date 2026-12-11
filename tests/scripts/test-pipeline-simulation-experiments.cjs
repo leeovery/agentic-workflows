@@ -73,8 +73,8 @@ describe('pipeline simulation: experiments, in an epic', () => {
     // still running, never waited for: the spawn gate's yes hands the
     // session straight to the laboratory.
     assert.deepStrictEqual(answerGate(sim, 'experiment spawn gate', '--pick', 'y').next,
-      { kind: 'handoff', skill: 'ledger-experiment-process', args: ['epic', wu, 'timing', e1.id] });
-    handoff(sim, `/ledger-experiment-process epic ${wu} timing E1`);
+      { kind: 'handoff', skill: 'workflows-experiment-process', args: ['epic', wu, 'timing', e1.id] });
+    handoff(sim, `/workflows-experiment-process epic ${wu} timing E1`);
 
     // The walk to verdict: the entry names the one live experiment, then
     // design → the briefing's freeze → run → conclude, each step committing
@@ -88,20 +88,20 @@ describe('pipeline simulation: experiments, in an epic', () => {
     assert.deepStrictEqual(freeze, { kind: 'engine', argv: ['experiment', 'approve', wu, 'timing', 'E1'] });
     sim.run(freeze.argv);
     sim.run(['experiment', 'advance', wu, 'timing', 'E1']);
-    sim.run(['experiment', 'runs', wu, 'timing', 'E1', '--file', sim.write(`.ledger/.cache/${wu}/experiment/timing/E1-runs.json`,
+    sim.run(['experiment', 'runs', wu, 'timing', 'E1', '--file', sim.write(`.agentic-workflows/.cache/${wu}/experiment/timing/E1-runs.json`,
       JSON.stringify([{ condition: 'one monitor', of: 4, values: [1, 1] }, { condition: 'two monitors', of: 4, values: [] }]))]);
 
     // A split: the running question decomposes into sub-experiments walked in
     // miniature; the lock stays on E1 and the parent's verdict waits for them.
     const sub = sim.run(['experiment', 'create', wu, 'timing', '--slug', 'single-monitor', '--parent', 'E1']);
     assert.strictEqual(sub.id, 'E1.1');
-    assert.strictEqual(sub.dir, path.join(sim.dir, `.ledger/${wu}/topics/timing/experiments/E1-window-placement/E1.1-single-monitor`));
+    assert.strictEqual(sub.dir, path.join(sim.dir, `.agentic-workflows/${wu}/topics/timing/experiments/E1-window-placement/E1.1-single-monitor`));
     sim.refuses(['experiment', 'conclude', wu, 'timing', 'E1', '--verdict', 'held'], /live sub-experiments/);
     sim.write(`${sub.dir}/design.md`, '# Design — E1.1\n');
     sim.run(['experiment', 'advance', wu, 'timing', 'E1.1']);
     sim.run(['experiment', 'approve', wu, 'timing', 'E1.1']);
     sim.run(['experiment', 'advance', wu, 'timing', 'E1.1']);
-    assert.deepStrictEqual(sim.run(['experiment', 'runs', wu, 'timing', 'E1.1', '--file', sim.write(`.ledger/.cache/${wu}/experiment/timing/E1.1-runs.json`,
+    assert.deepStrictEqual(sim.run(['experiment', 'runs', wu, 'timing', 'E1.1', '--file', sim.write(`.agentic-workflows/.cache/${wu}/experiment/timing/E1.1-runs.json`,
       JSON.stringify([{ condition: 'one monitor', of: 2, values: [3, 5], unit: 'ms' }]))]).runs, [{ condition: 'one monitor', of: 2, done: 2, median: 4, unit: 'ms' }]);
     const subDone = sim.run(['experiment', 'conclude', wu, 'timing', 'E1.1', '--verdict', 'placed correctly']);
     assert.strictEqual(subDone.released_waits, undefined, 'a sub releases nothing — the lock is the parent to release');
@@ -164,7 +164,7 @@ describe('pipeline simulation: experiments, in an epic', () => {
     assert.strictEqual(sim.run(['enter', 'experiment', wu, 'timing']).entered, false);
     assert.match(sim.sections, /=== MENU: experiment pick /);
     const back = answerGate(sim, 'experiment pick', '--pick', 'b').next;
-    assert.deepStrictEqual(back, { kind: 'handoff', skill: 'ledger-continue-epic', args: [wu] });
+    assert.deepStrictEqual(back, { kind: 'handoff', skill: 'workflows-continue-epic', args: [wu] });
     follow(sim, back);
     // From the menu again, the pick's row enters the experiment it names.
     epicPick(sim, wu, 'timing');
@@ -195,7 +195,7 @@ describe('pipeline simulation: experiments, in an epic', () => {
     const last = sim.run(['experiment', 'abandon', wu, 'timing', 'E3', '--reason', 'settled by E1 after all']);
     assert.deepStrictEqual(last.released_waits, [{ phase: 'discussion', released: ['E3'], remaining: [] }]);
     assert.strictEqual(last.item_status, 'completed', 'every record terminal closes the item');
-    assert.strictEqual(handoffBy(sim, last.next.argv).invoked, `/ledger-continue-epic ${wu}`);
+    assert.strictEqual(handoffBy(sim, last.next.argv).invoked, `/workflows-continue-epic ${wu}`);
     claudeDecides(sim, wu, 'timing', monitor, 'The one holding focus.');
     claudeDecides(sim, wu, 'timing', stacking, 'The newest.');
     decideTopic(sim, wu, 'timing');

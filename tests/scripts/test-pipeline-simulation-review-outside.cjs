@@ -79,7 +79,7 @@ describe('pipeline simulation: a task beyond the review\'s findings', () => {
     requestBuilt();
     areaRead(sim, WU);
     testsRead(sim, WU);
-    sim.run(['review', 'round', WU, '--file', sim.write(`.ledger/.cache/${WU}/review/round.json`, { can_now: ['Keep a ledger.'], findings: [] })]);
+    sim.run(['review', 'round', WU, '--file', sim.write(`.agentic-workflows/.cache/${WU}/review/round.json`, { can_now: ['Keep a ledger.'], findings: [] })]);
 
     assert.strictEqual(reviewNext(sim, WU).move, 'closing');
     finished(sim, WU);
@@ -90,7 +90,7 @@ describe('pipeline simulation: a task beyond the review\'s findings', () => {
     reviewNext(sim, WU);
     areaRead(sim, WU);
     testsRead(sim, WU);
-    sim.run(['review', 'round', WU, '--file', sim.write(`.ledger/.cache/${WU}/review/round.json`, { can_now: ['Keep a ledger.'], findings: [] })]);
+    sim.run(['review', 'round', WU, '--file', sim.write(`.agentic-workflows/.cache/${WU}/review/round.json`, { can_now: ['Keep a ledger.'], findings: [] })]);
     finishClosed(sim, WU);
     sim.render(['finish', WU], { expect: 'content' });
     typeAtGate(sim, 'finish', 'Make the close button teal');

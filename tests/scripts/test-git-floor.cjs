@@ -14,7 +14,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { GIT_FLOOR, gitShortfall, gitFloorStopSurface } = require('../../skills/ledger-engine/scripts/domain/git-floor.cjs');
+const { GIT_FLOOR, gitShortfall, gitFloorStopSurface } = require('../../skills/workflows-engine/scripts/domain/git-floor.cjs');
 const { withEnv } = require('./discovery-test-utils.cjs');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -32,7 +32,7 @@ describe('the git floor', () => {
         assert.deepStrictEqual(gitShortfall(), { found: floor });
         const [raised, old] = [GIT_FLOOR.join('\\.'), floor.replace(/\./g, '\\.')];
         const shown = gitFloorStopSurface();
-        assert.match(shown, new RegExp(`Ledger runs on git ${raised} or newer, and the git on this machine is ${old}\\.`));
+        assert.match(shown, new RegExp(`Agentic Workflows runs on git ${raised} or newer, and the git on this machine is ${old}\\.`));
         assert.match(shown, new RegExp(`Install git ${raised} or newer, then`));
       });
     } finally {
@@ -43,7 +43,7 @@ describe('the git floor', () => {
 
   for (const [rel, line] of [
     ['README.md', /^Needs .*\bgit (\d+\.\d+\.\d+)\+/m],
-    ['docs/configuration.md', /^Ledger needs .*\bgit (\d+\.\d+\.\d+) or newer/m],
+    ['docs/configuration.md', /^Agentic Workflows needs .*\bgit (\d+\.\d+\.\d+) or newer/m],
     ['docs/contributing.md', /The engine needs git (\d+\.\d+\.\d+) or newer/],
   ]) {
     it(`is the version ${rel} requires`, () => {

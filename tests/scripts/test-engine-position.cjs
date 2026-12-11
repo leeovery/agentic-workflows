@@ -5,7 +5,7 @@
 // arrival records in the conversation's folder, labels on or off — a phase,
 // a work unit's menu, the project-level places — a place this project lacks
 // refused, marking the conversation first where the call runs in a
-// Ledger project, and nothing without a session id; the builder and
+// Agentic Workflows project, and nothing without a session id; the builder and
 // reviewers the gate mod's `conversation builder` records against the task
 // its brief was issued for, riding with that task alone, two recorded at
 // once both standing (24.2.4, 13.3.3, 12.S21) — the tracker's `task start`
@@ -50,21 +50,21 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const harness = require('./engine-harness.cjs');
-const { skillAt } = require('../../skills/ledger-engine/scripts/domain/position.cjs');
-const { ROLES } = require('../../skills/ledger-engine/scripts/domain/brief-names.cjs');
-const { storeBrief } = require('../../skills/ledger-engine/scripts/domain/brief.cjs');
-const { HANDOFF_TARGETS } = require('../../skills/ledger-engine/scripts/domain/handoff.cjs');
-const { PROJECT_IDENTITIES, VALID_PHASES } = require('../../skills/ledger-engine/scripts/kernel/manifest-schema.cjs');
+const { skillAt } = require('../../skills/workflows-engine/scripts/domain/position.cjs');
+const { ROLES } = require('../../skills/workflows-engine/scripts/domain/brief-names.cjs');
+const { storeBrief } = require('../../skills/workflows-engine/scripts/domain/brief.cjs');
+const { HANDOFF_TARGETS } = require('../../skills/workflows-engine/scripts/domain/handoff.cjs');
+const { PROJECT_IDENTITIES, VALID_PHASES } = require('../../skills/workflows-engine/scripts/kernel/manifest-schema.cjs');
 
-const POSITION_MODULE = path.join(__dirname, '../../skills/ledger-engine/scripts/domain/position.cjs');
+const POSITION_MODULE = path.join(__dirname, '../../skills/workflows-engine/scripts/domain/position.cjs');
 
-let dir; // a Ledger project
+let dir; // an Agentic Workflows project
 let config; // this test's system config directory
 let claude; // this test's Claude Code config directory
 
 /** The engine as the conversation `sessionId` runs it — null runs it with no id. */
 function env(sessionId = 'sess-1') {
-  return { LEDGER_CONFIG_DIR: config, CLAUDE_CONFIG_DIR: claude, CLAUDE_CODE_SESSION_ID: sessionId ?? undefined, TMUX: undefined, TMUX_PANE: undefined };
+  return { AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CONFIG_DIR: claude, CLAUDE_CODE_SESSION_ID: sessionId ?? undefined, TMUX: undefined, TMUX_PANE: undefined };
 }
 
 /** A call that must succeed, its response line parsed. */
@@ -103,7 +103,7 @@ const fresh = (task) => ({ task, builder: null, reviewers: [] });
  */
 function issue(id, role, task, unit = 'pay', sessionId = 'sess-1') {
   const issued = { role, agent: ROLES[role].agent, unit, task, topic: task === null ? 'ledger' : null };
-  harness.withEnv({ LEDGER_CONFIG_DIR: config }, () => storeBrief(sessionId, id, `Brief ${id}\n`, issued));
+  harness.withEnv({ AGENTIC_WORKFLOWS_CONFIG_DIR: config }, () => storeBrief(sessionId, id, `Brief ${id}\n`, issued));
 }
 
 /** Mark a conversation as the engine does: any call it makes in the project. */
@@ -130,7 +130,7 @@ function install(skill) {
 
 /** A work unit's manifest, its `phases` given. */
 function workUnit(name, workType, phases = {}, extra = {}) {
-  write(`.ledger/${name}/manifest.json`, JSON.stringify({ name, work_type: workType, status: 'in-progress', phases, ...extra }, null, 2));
+  write(`.agentic-workflows/${name}/manifest.json`, JSON.stringify({ name, work_type: workType, status: 'in-progress', phases, ...extra }, null, 2));
 }
 
 /** `conversation position`'s answer: the DATA text and the parsed POSITION line. */
@@ -183,11 +183,11 @@ describe('the position every arrival records', () => {
     assert.deepStrictEqual(position(), { name: 'pay', phase: 'discussion', topic: 'ledger' });
   });
 
-  it('a call run outside a Ledger project records nothing and marks nothing', () => {
+  it('a call run outside an Agentic Workflows project records nothing and marks nothing', () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-position-outside-'));
     try {
       harness.ok(outside, ['session', 'label', 'roadmap'], { env: env('sess-out') });
-      assert.ok(!fs.existsSync(folder('sess-out')), 'no folder for a conversation that never ran in a Ledger project');
+      assert.ok(!fs.existsSync(folder('sess-out')), 'no folder for a conversation that never ran in an Agentic Workflows project');
     } finally {
       fs.rmSync(outside, { recursive: true, force: true });
     }
@@ -195,7 +195,7 @@ describe('the position every arrival records', () => {
 
   it('refuses a place this project lacks, labels off, keeping the last one — a missing work unit, an unknown phase, an identity with a phase, an illegal name', () => {
     ok(['session', 'label', 'pay', 'discussion', 'ledger']);
-    const missing = (name) => `no work unit directory: ${abs(`.ledger/${name}`)}`;
+    const missing = (name) => `no work unit directory: ${abs(`.agentic-workflows/${name}`)}`;
     for (const [args, error] of [
       [['ghost'], missing('ghost')],
       [['pay', 'deploying', 'ledger'], /^unknown phase "deploying" — one of /],
@@ -423,7 +423,7 @@ describe('the builders and reviewers the gate mod records (24.2.4, 13.3.3, 29.14
       'const ids = [];',
       "while (ids.length < 10 || (!fs.existsSync(met) && ids.length < 500)) { const id = `${brief}-${ids.length}`; if (recordBuilder('sess-1', id, brief).recorded) ids.push(id); }",
       'report({ taken, ids });',
-    ].join('\n'), (i) => [`R${i + 1}`, lock, met], { ...process.env, LEDGER_CONFIG_DIR: config });
+    ].join('\n'), (i) => [`R${i + 1}`, lock, met], { ...process.env, AGENTIC_WORKFLOWS_CONFIG_DIR: config });
 
     assert.ok(reports[0].taken + reports[1].taken > 0, 'neither found the lock held: the two never met');
     const { reviewers } = position().tasks[0];
@@ -453,7 +453,7 @@ describe('the builders and reviewers the gate mod records (24.2.4, 13.3.3, 29.14
       "  clearTask('pay', 'pay-1-1');",
       '  report({ closed: true });',
       '}',
-    ].join('\n'), (i) => [i === 0 ? 'record' : 'close', file, met], { ...process.env, LEDGER_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'sess-1' });
+    ].join('\n'), (i) => [i === 0 ? 'record' : 'close', file, met], { ...process.env, AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'sess-1' });
 
     assert.deepStrictEqual(reports, [{ recorded: true }, { closed: true }]);
     assert.strictEqual(position(), null, 'the position its last task took with it came back');
@@ -481,9 +481,9 @@ describe('conversation position', () => {
       const text = fs.readFileSync(path.join(__dirname, '../../skills', /** @type {string} */ (skill), 'SKILL.md'), 'utf8');
       assert.doesNotMatch(text, /^## Resuming After Context Refresh$/m, `${skill} carries no recovery section`);
     }
-    assert.strictEqual(quickFix, 'ledger-quick-fix-process', 'a quick-fix\'s implementation runs in its own skill');
+    assert.strictEqual(quickFix, 'workflows-quick-fix-process', 'a quick-fix\'s implementation runs in its own skill');
     assert.strictEqual(skillAt('pay', undefined, 'feature'), null, 'a linear unit\'s menu');
-    assert.strictEqual(skillAt('pay', undefined, 'epic'), 'ledger-continue-epic', 'an epic\'s menu carries on in its own skill');
+    assert.strictEqual(skillAt('pay', undefined, 'epic'), 'workflows-continue-epic', 'an epic\'s menu carries on in its own skill');
   });
 
   it('a conversation with no position has nothing to carry on from', () => {
@@ -493,13 +493,13 @@ describe('conversation position', () => {
       place: null,
       skill: null,
       files: [],
-      text: 'This conversation holds no position in Ledger, so there is nothing to carry on from.',
+      text: 'This conversation holds no position in Agentic Workflows, so there is nothing to carry on from.',
     });
   });
 
   it('a conversation carrying the migration on, at no position, carries on in the migration, in the start skill, whose boot, run again, stops where the migration stands; another conversation\'s carrying it leaves this one nothing', () => {
-    write('.ledger/.cache/migrate/presence', JSON.stringify({ session_id: 'sess-1', pid: 1 }));
-    const skill = abs('.claude/skills/ledger/SKILL.md');
+    write('.agentic-workflows/.cache/migrate/presence', JSON.stringify({ session_id: 'sess-1', pid: 1 }));
+    const skill = abs('.claude/skills/workflows/SKILL.md');
 
     assert.deepStrictEqual(reads(), {
       session_id: 'sess-1',
@@ -519,25 +519,25 @@ describe('conversation position', () => {
   });
 
   it('a conversation carrying the migration on at a position of its own carries on where it stands, not in the migration', () => {
-    write('.ledger/.cache/migrate/presence', JSON.stringify({ session_id: 'sess-1', pid: 1 }));
-    install('ledger-continue-epic');
+    write('.agentic-workflows/.cache/migrate/presence', JSON.stringify({ session_id: 'sess-1', pid: 1 }));
+    install('workflows-continue-epic');
     ok(['session', 'label', 'pay']);
     const { place, skill } = reads();
-    assert.deepStrictEqual([place, skill], ['pay', abs('.claude/skills/ledger-continue-epic/SKILL.md')]);
+    assert.deepStrictEqual([place, skill], ['pay', abs('.claude/skills/workflows-continue-epic/SKILL.md')]);
   });
 
   it('an epic\'s menu carries on in its skill, which draws the menu again', () => {
-    install('ledger-continue-epic');
+    install('workflows-continue-epic');
     ok(['session', 'label', 'pay']);
     assert.deepStrictEqual(reads(), {
       session_id: 'sess-1',
       position: { name: 'pay' },
       place: 'pay',
-      skill: abs('.claude/skills/ledger-continue-epic/SKILL.md'),
+      skill: abs('.claude/skills/workflows-continue-epic/SKILL.md'),
       files: [],
       text: [
         'The conversation was just compacted. This conversation is working in the epic "pay". Before anything else, re-read these in full, running each engine call:',
-        `- ${abs('.claude/skills/ledger-continue-epic/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
+        `- ${abs('.claude/skills/workflows-continue-epic/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
         'Then carry on from where the conversation was, as if the break never happened — no recap and no announcement.',
       ].join('\n'),
     });
@@ -558,12 +558,12 @@ describe('conversation position', () => {
 
   /** A topic's note, a discussion's or an investigation's: its log named where written, the transcript found or not, the log's header line owed or not — again where the conversation wrote there before another. */
   function topicNote(where, unit, topic, { brief = false, log = false, transcript = null, header = null, again = false, phase = 'discussion' } = {}) {
-    const logFile = abs(`.ledger/${unit}/topics/${topic}/log.md`);
+    const logFile = abs(`.agentic-workflows/${unit}/topics/${topic}/log.md`);
     return [
       `The conversation was just compacted. This conversation is working in ${where}. Before anything else, re-read these in full, running each engine call:`,
-      `- ${abs(`.claude/skills/ledger-${phase}-process/SKILL.md`)}, what its Instructions section loads, and the reference of the step this conversation was working in`,
-      `- \`node .claude/skills/ledger-engine/scripts/engine.cjs ledger record ${unit} ${topic}\``,
-      ...(brief ? [`- ${abs(`.ledger/${unit}/topics/${topic}/brief.md`)}`] : []),
+      `- ${abs(`.claude/skills/workflows-${phase}-process/SKILL.md`)}, what its Instructions section loads, and the reference of the step this conversation was working in`,
+      `- \`node .claude/skills/workflows-engine/scripts/engine.cjs ledger record ${unit} ${topic}\``,
+      ...(brief ? [`- ${abs(`.agentic-workflows/${unit}/topics/${topic}/brief.md`)}`] : []),
       ...(log ? [`- ${logFile}`] : []),
       transcript === null
         ? 'This conversation\'s transcript cannot be found: say so in one line, and carry on from the log.'
@@ -584,28 +584,28 @@ describe('conversation position', () => {
   }
 
   it('a discussion carries its recovery whole: the skill, the topic\'s record, its brief and its log, the log caught up from the conversation\'s transcript (24.S10)', () => {
-    install('ledger-discussion-process');
-    write('.ledger/pay/topics/ledger/brief.md', '# Ledger\n');
-    write('.ledger/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-1\n\nWhere it stands.\n');
+    install('workflows-discussion-process');
+    write('.agentic-workflows/pay/topics/ledger/brief.md', '# Agentic Workflows\n');
+    write('.agentic-workflows/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-1\n\nWhere it stands.\n');
     const file = transcript();
     ok(['session', 'label', 'pay', 'discussion', 'ledger']);
     const answer = reads();
     assert.deepStrictEqual([answer.position, answer.place, answer.skill, answer.files], [
       { name: 'pay', phase: 'discussion', topic: 'ledger' }, 'pay › discussion › ledger',
-      abs('.claude/skills/ledger-discussion-process/SKILL.md'), [abs('.ledger/pay/topics/ledger/brief.md'), abs('.ledger/pay/topics/ledger/log.md')],
+      abs('.claude/skills/workflows-discussion-process/SKILL.md'), [abs('.agentic-workflows/pay/topics/ledger/brief.md'), abs('.agentic-workflows/pay/topics/ledger/log.md')],
     ]);
     assert.strictEqual(answer.text, topicNote('the discussion of "ledger" in the epic "pay"', 'pay', 'ledger', { brief: true, log: true, transcript: file }));
   });
 
   it('a bugfix\'s investigation carries its recovery whole, as a discussion does — the topic\'s record and its log, the investigation itself, caught up from the transcript, and no document beside them (19.4.3)', () => {
-    install('ledger-investigation-process');
-    write('.ledger/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-1\n\nThe hunt so far.\n');
-    write('.ledger/pay/investigation/ledger.md');
+    install('workflows-investigation-process');
+    write('.agentic-workflows/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-1\n\nThe hunt so far.\n');
+    write('.agentic-workflows/pay/investigation/ledger.md');
     const file = transcript();
     ok(['session', 'label', 'pay', 'investigation', 'ledger']);
     const answer = reads();
     assert.deepStrictEqual([answer.skill, answer.files], [
-      abs('.claude/skills/ledger-investigation-process/SKILL.md'), [abs('.ledger/pay/topics/ledger/log.md')],
+      abs('.claude/skills/workflows-investigation-process/SKILL.md'), [abs('.agentic-workflows/pay/topics/ledger/log.md')],
     ]);
     assert.strictEqual(answer.text, topicNote('the investigation of "ledger" in the epic "pay"', 'pay', 'ledger', {
       phase: 'investigation', log: true, transcript: file,
@@ -613,65 +613,65 @@ describe('conversation position', () => {
   });
 
   it('a discussion whose log does not name the conversation yet: the line its first write opens with, and a transcript gone said in one line; and one another conversation has written since: the line again (9.S67)', () => {
-    install('ledger-discussion-process');
+    install('workflows-discussion-process');
     ok(['session', 'label', 'pay', 'discussion', 'ledger']);
     const today = harness.FROZEN_AT.slice(0, 10);
     const unwritten = harness.withFrozenClock(() => reads());
     assert.deepStrictEqual(unwritten.files, []);
     assert.strictEqual(unwritten.text, topicNote('the discussion of "ledger" in the epic "pay"', 'pay', 'ledger', { header: `## ${today} · session sess-1` }));
-    write('.ledger/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-2\n');
+    write('.agentic-workflows/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-2\n');
     const file = transcript();
     assert.strictEqual(harness.withFrozenClock(() => reads()).text, topicNote('the discussion of "ledger" in the epic "pay"', 'pay', 'ledger', {
       log: true, transcript: file, header: `## ${today} · session sess-1 · transcript ${file}`,
     }), 'another conversation\'s write leaves this one\'s line owed');
-    write('.ledger/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-1\n\nMine.\n\n## 2026-01-02 · session sess-2\n\nTheirs.\n');
+    write('.agentic-workflows/pay/topics/ledger/log.md', '## 2026-01-01 · session sess-1\n\nMine.\n\n## 2026-01-02 · session sess-2\n\nTheirs.\n');
     assert.strictEqual(harness.withFrozenClock(() => reads()).text, topicNote('the discussion of "ledger" in the epic "pay"', 'pay', 'ledger', {
       log: true, transcript: file, header: `## ${today} · session sess-1 · transcript ${file}`, again: true,
     }), 'the log\'s last line naming another, this conversation\'s is owed again');
   });
 
   it('a specification carries its recovery whole, at the unit: each live topic\'s record and its log, the unit\'s own record, the files linked canonical, then the spec once written and the cut once cut, and the review page while it is open, and no log of its own (24.2.6)', () => {
-    install('ledger-specification-process');
+    install('workflows-specification-process');
     const pay = (/** @type {string} */ ledger) => workUnit('pay', 'epic', {
       discovery: { items: { ledger: { order: 1 }, refunds: { order: 2, cancelled: true } } },
       discussion: { items: { ledger: { status: ledger }, refunds: { status: 'cancelled' } } },
     });
     pay('in-progress');
-    const log = write('.ledger/pay/topics/ledger/log.md');
+    const log = write('.agentic-workflows/pay/topics/ledger/log.md');
     const made = { by: 'claude', who_moved_whom: 'none' };
     const asked = harness.ok(dir, ['ledger', 'ask', 'pay.discussion.ledger'], { env: env(), stdin: JSON.stringify({ ...made, text: 'What does the ledger hold?' }) }).id;
     const decided = harness.ok(dir, ['ledger', 'decide', 'pay.discussion.ledger', '--answers', asked], { env: env(), stdin: JSON.stringify({ ...made, text: 'Entries.', why: 'Because.' }) }).id;
     pay('completed');
-    const asset = write('.ledger/pay/assets/flow.png');
+    const asset = write('.agentic-workflows/pay/assets/flow.png');
     ok(['asset', 'add', 'pay', 'pay/assets/flow.png', '--entry', decided, '--status', 'canonical']);
     ok(['session', 'label', 'pay', 'specification', 'pay']);
-    const engine = 'node .claude/skills/ledger-engine/scripts/engine.cjs';
+    const engine = 'node .claude/skills/workflows-engine/scripts/engine.cjs';
     const specNote = (/** @type {string[]} */ calls, /** @type {string[]} */ files, /** @type {string[]} */ lines = []) => [
       'The conversation was just compacted. This conversation is working in the specification of the epic "pay". Before anything else, re-read these in full, running each engine call:',
-      `- ${abs('.claude/skills/ledger-specification-process/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
+      `- ${abs('.claude/skills/workflows-specification-process/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
       ...calls.map((call) => `- \`${engine} ${call}\``),
       ...files.map((file) => `- ${abs(file)}`),
       ...lines,
       'Then carry on from where the conversation was, as if the break never happened — no recap and no announcement.',
     ].join('\n');
     const unwritten = reads();
-    const spec = write('.ledger/pay/spec.md');
-    const manifest = JSON.parse(fs.readFileSync(abs('.ledger/pay/manifest.json'), 'utf8'));
+    const spec = write('.agentic-workflows/pay/spec.md');
+    const manifest = JSON.parse(fs.readFileSync(abs('.agentic-workflows/pay/manifest.json'), 'utf8'));
     workUnit('pay', 'epic', manifest.phases, { cut: { phases: [] } });
     const written = reads();
     const url = 'https://claude.ai/public/artifacts/pay';
-    write('.ledger/.cache/pay/specification/published.json', JSON.stringify({ url, at: '2026-11-01T00:00:00.000Z' }));
+    write('.agentic-workflows/.cache/pay/specification/published.json', JSON.stringify({ url, at: '2026-11-01T00:00:00.000Z' }));
     const open = reads();
 
     assert.deepStrictEqual([unwritten.place, unwritten.files, unwritten.text], ['pay › specification', [abs(log), abs(asset)], specNote(['ledger record pay ledger', 'ledger record pay'], [log, asset])]);
     assert.deepStrictEqual([written.files, written.text], [[abs(log), abs(asset), abs(spec)], specNote(['ledger record pay ledger', 'ledger record pay', 'manifest get pay cut'], [log, asset, spec])]);
     assert.strictEqual(open.text, specNote(['ledger record pay ledger', 'ledger record pay', 'manifest get pay cut'], [log, asset, spec], [
-      `The review page is open at ${url}; its marks are read back into ${abs('.ledger/.cache/pay/specification/read-back.json')}.`,
+      `The review page is open at ${url}; its marks are read back into ${abs('.agentic-workflows/.cache/pay/specification/read-back.json')}.`,
     ]), 'while the review page is open, the note names its address and the file its marks are read back to');
   });
 
   it('a spec concluded, its build begun, carries nothing on', () => {
-    install('ledger-specification-process');
+    install('workflows-specification-process');
     workUnit('pay', 'epic', {}, { build: { position: 'auto' } });
     ok(['session', 'label', 'pay', 'specification', 'pay']);
     assert.deepStrictEqual([reads().skill, reads().text], [null, 'This conversation was working in the specification of the epic "pay", but its spec is concluded, so there is nothing to carry on from.']);
@@ -679,8 +679,8 @@ describe('conversation position', () => {
 
   it('names the work unit by its work type, the topic collapsed where it is the work unit', () => {
     workUnit('auth', 'feature');
-    install('ledger-discussion-process');
-    write('.ledger/auth/topics/auth/log.md', '## 2026-01-01 · session sess-1\n');
+    install('workflows-discussion-process');
+    write('.agentic-workflows/auth/topics/auth/log.md', '## 2026-01-01 · session sess-1\n');
     ok(['session', 'label', 'auth', 'discussion', 'auth']);
     const answer = reads();
     assert.strictEqual(answer.text, topicNote('the discussion of the feature "auth"', 'auth', 'auth', { log: true }));
@@ -688,7 +688,7 @@ describe('conversation position', () => {
   });
 
   it('24.S12: a build that compacts with three tasks in flight — the note names each with its builder and its pair, so a fix round on any goes back to that task\'s builder, a re-review to its pair', () => {
-    install('ledger-implementation-process');
+    install('workflows-implementation-process');
     const tasks = [fresh('1.1'), fresh('1.2'), fresh('2.1')];
     writePosition({ name: 'pay', phase: 'implementation', topic: 'pay', tasks });
     for (const [brief, role, task, agentId] of [
@@ -710,8 +710,8 @@ describe('conversation position', () => {
   });
 
   it('a build not to be entered carries nothing on, at either of its places — a build not begun, and a quick-fix\'s review, which the person has not asked for (11.8.3, 19.5.14)', () => {
-    install('ledger-implementation-process');
-    install('ledger-review-process');
+    install('workflows-implementation-process');
+    install('workflows-review-process');
     workUnit('pay', 'epic');
     workUnit('fix', 'quick-fix');
     const notes = [['pay', 'implementation'], ['pay', 'review'], ['fix', 'review']].map(([unit, phase]) => {
@@ -728,26 +728,26 @@ describe('conversation position', () => {
   });
 
   it('a quick-fix\'s implementation, which its own arm enters, carries on in its own skill as its entry reads it: the unit\'s record by its call, then its change and its fixes', () => {
-    install('ledger-implementation-process');
-    install('ledger-quick-fix-process');
+    install('workflows-implementation-process');
+    install('workflows-quick-fix-process');
     workUnit('fix', 'quick-fix', {}, { description: 'Spell the flag --colour' });
     writePosition({ name: 'fix', phase: 'implementation', topic: 'fix' });
     const { skill, text } = reads();
 
-    assert.strictEqual(skill, abs('.claude/skills/ledger-quick-fix-process/SKILL.md'));
+    assert.strictEqual(skill, abs('.claude/skills/workflows-quick-fix-process/SKILL.md'));
     for (const line of ['ledger record fix`', 'change: Spell the flag --colour', 'tasks: none yet']) assert.ok(text.includes(line), `the note names ${line}\n${text}`);
   });
 
   it('names only what this project has — a missing document is left out', () => {
-    install('ledger-investigation-process');
+    install('workflows-investigation-process');
     ok(['session', 'label', 'pay', 'investigation', 'ledger']);
     assert.deepStrictEqual(reads().files, []);
-    write('.ledger/pay/topics/ledger/log.md');
-    assert.deepStrictEqual(reads().files, [abs('.ledger/pay/topics/ledger/log.md')]);
+    write('.agentic-workflows/pay/topics/ledger/log.md');
+    assert.deepStrictEqual(reads().files, [abs('.agentic-workflows/pay/topics/ledger/log.md')]);
   });
 
   it('a place whose skill this project lacks carries nothing on, whatever documents it has', () => {
-    write('.ledger/pay/topics/ledger/log.md');
+    write('.agentic-workflows/pay/topics/ledger/log.md');
     ok(['session', 'label', 'pay', 'investigation', 'ledger']);
     assert.deepStrictEqual(reads(), {
       session_id: 'sess-1',
@@ -755,7 +755,7 @@ describe('conversation position', () => {
       place: 'pay › investigation › ledger',
       skill: null,
       files: [],
-      text: 'This conversation was working in the investigation of "ledger" in the epic "pay", but this project has no ledger-investigation-process skill, so there is nothing to carry on from.',
+      text: 'This conversation was working in the investigation of "ledger" in the epic "pay", but this project has no workflows-investigation-process skill, so there is nothing to carry on from.',
     });
   });
 
@@ -764,7 +764,7 @@ describe('conversation position', () => {
     const caught = picture === null ? `the log, ${abs(log)},` : `the log, ${abs(log)}, and the picture, ${abs(picture)},`;
     return [
       `The conversation was just compacted. This conversation is working in ${where}. Before anything else, re-read these in full, running each engine call:`,
-      `- ${abs('.claude/skills/ledger-discovery/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
+      `- ${abs('.claude/skills/workflows-discovery/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
       ...calls.map((call) => `- \`${call}\``),
       ...documents.map((file) => (file.includes('#') ? `- ${abs(file.split('#')[0])}, its section \`#${file.split('#')[1]}\` alone` : `- ${abs(file)}`)),
       transcript === null
@@ -775,35 +775,35 @@ describe('conversation position', () => {
   }
 
   it('an epic\'s discovery carries its recovery whole: the skill, the unit\'s map and the open log — the latest on disk where none is open — caught up from the log\'s transcript (24.S19, 8.S67)', () => {
-    install('ledger-discovery');
-    for (const n of ['001', '002', '010']) write(`.ledger/pay/discovery/session-${n}.md`, '## 2026-01-01 · session sess-1\n');
+    install('workflows-discovery');
+    for (const n of ['001', '002', '010']) write(`.agentic-workflows/pay/discovery/session-${n}.md`, '## 2026-01-01 · session sess-1\n');
     const file = transcript();
     ok(['session', 'label', 'pay', 'discovery', 'pay']);
-    const map = 'node .claude/skills/ledger-engine/scripts/engine.cjs render discovery-map pay';
+    const map = 'node .claude/skills/workflows-engine/scripts/engine.cjs render discovery-map pay';
     let answer = reads();
-    assert.deepStrictEqual([answer.skill, answer.files], [abs('.claude/skills/ledger-discovery/SKILL.md'), [abs('.ledger/pay/discovery/session-010.md')]]);
-    assert.strictEqual(answer.text, discoveryNote('the discovery of the epic "pay"', [map], '.ledger/pay/discovery/session-010.md', file));
+    assert.deepStrictEqual([answer.skill, answer.files], [abs('.claude/skills/workflows-discovery/SKILL.md'), [abs('.agentic-workflows/pay/discovery/session-010.md')]]);
+    assert.strictEqual(answer.text, discoveryNote('the discovery of the epic "pay"', [map], '.agentic-workflows/pay/discovery/session-010.md', file));
     workUnit('pay', 'epic', { discovery: { active_session: '002' } });
     answer = reads();
-    assert.deepStrictEqual(answer.files, [abs('.ledger/pay/discovery/session-002.md')]);
-    assert.strictEqual(answer.text, discoveryNote('the discovery of the epic "pay"', [map], '.ledger/pay/discovery/session-002.md', file));
+    assert.deepStrictEqual(answer.files, [abs('.agentic-workflows/pay/discovery/session-002.md')]);
+    assert.strictEqual(answer.text, discoveryNote('the discovery of the epic "pay"', [map], '.agentic-workflows/pay/discovery/session-002.md', file));
   });
 
   it('an epic\'s discovery re-reads, beside its open log, each section of the product\'s sessions its first log points at and the points from before it carries', () => {
-    install('ledger-discovery');
-    write('.ledger/.product/sessions/session-004.md', '## Payouts\n');
-    write('.ledger/pay/discovery/session-001.md', 'Shaped by: [.product/sessions/session-004.md#payouts](../../.product/sessions/session-004.md#payouts)\n\n## 2026-01-01 · session sess-1\n');
-    write('.ledger/pay/discovery/from-before.md', '# From before\n\n- D101: One gift shape (planning/decision-log.md)\n');
+    install('workflows-discovery');
+    write('.agentic-workflows/.product/sessions/session-004.md', '## Payouts\n');
+    write('.agentic-workflows/pay/discovery/session-001.md', 'Shaped by: [.product/sessions/session-004.md#payouts](../../.product/sessions/session-004.md#payouts)\n\n## 2026-01-01 · session sess-1\n');
+    write('.agentic-workflows/pay/discovery/from-before.md', '# From before\n\n- D101: One gift shape (planning/decision-log.md)\n');
     const file = transcript();
     ok(['session', 'label', 'pay', 'discovery', 'pay']);
-    const map = 'node .claude/skills/ledger-engine/scripts/engine.cjs render discovery-map pay';
+    const map = 'node .claude/skills/workflows-engine/scripts/engine.cjs render discovery-map pay';
     const answer = reads();
-    const documents = ['.ledger/pay/discovery/session-001.md', '.ledger/.product/sessions/session-004.md#payouts', '.ledger/pay/discovery/from-before.md'];
+    const documents = ['.agentic-workflows/pay/discovery/session-001.md', '.agentic-workflows/.product/sessions/session-004.md#payouts', '.agentic-workflows/pay/discovery/from-before.md'];
     assert.deepStrictEqual([answer.files, answer.text], [documents.map(abs), discoveryNote('the discovery of the epic "pay"', [map], documents[0], file, documents)]);
   });
 
   it('the laboratory carries on what its entry reads of the experiment the position holds: its documents and its splits\', never another record\'s, the experiment named in a line; before the approval the spawning topic\'s record and its log as well (24.2.1)', () => {
-    install('ledger-experiment-process');
+    install('workflows-experiment-process');
     workUnit('pay', 'epic', {
       experiment: { items: { ledger: { status: 'in-progress', experiments: {
         'E2.1': { slug: 'batch', status: 'designed' },
@@ -814,21 +814,21 @@ describe('conversation position', () => {
     for (const f of [
       'E1-latency/problem.md', 'E1-latency/design.md',
       'E2-throughput/problem.md', 'E2-throughput/design.md', 'E2-throughput/report.md', 'E2-throughput/E2.1-batch/problem.md',
-    ]) write(`.ledger/pay/topics/ledger/experiments/${f}`);
-    write('.ledger/pay/topics/ledger/log.md');
+    ]) write(`.agentic-workflows/pay/topics/ledger/experiments/${f}`);
+    write('.agentic-workflows/pay/topics/ledger/log.md');
     writePosition({ name: 'pay', phase: 'experiment', topic: 'ledger', record: 'E2' });
     const running = reads();
     writePosition({ name: 'pay', phase: 'experiment', topic: 'ledger', record: 'E1' });
     const designed = reads();
-    assert.deepStrictEqual([running.skill, running.files, designed.files], [abs('.claude/skills/ledger-experiment-process/SKILL.md'), [
+    assert.deepStrictEqual([running.skill, running.files, designed.files], [abs('.claude/skills/workflows-experiment-process/SKILL.md'), [
       'E2-throughput/problem.md', 'E2-throughput/design.md', 'E2-throughput/report.md', 'E2-throughput/E2.1-batch/problem.md',
-    ].map((f) => abs(`.ledger/pay/topics/ledger/experiments/${f}`)), [
-      abs('.ledger/pay/topics/ledger/experiments/E1-latency/problem.md'), abs('.ledger/pay/topics/ledger/experiments/E1-latency/design.md'), abs('.ledger/pay/topics/ledger/log.md'),
+    ].map((f) => abs(`.agentic-workflows/pay/topics/ledger/experiments/${f}`)), [
+      abs('.agentic-workflows/pay/topics/ledger/experiments/E1-latency/problem.md'), abs('.agentic-workflows/pay/topics/ledger/experiments/E1-latency/design.md'), abs('.agentic-workflows/pay/topics/ledger/log.md'),
     ]]);
     const note = (/** @type {string[]} */ calls, /** @type {string[]} */ files, /** @type {string} */ line) => [
       'The conversation was just compacted. This conversation is working in the experiment of "ledger" in the epic "pay". Before anything else, re-read these in full, running each engine call:',
-      `- ${abs('.claude/skills/ledger-experiment-process/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
-      ...calls.map((call) => `- \`node .claude/skills/ledger-engine/scripts/engine.cjs ${call}\``),
+      `- ${abs('.claude/skills/workflows-experiment-process/SKILL.md')}, what its Instructions section loads, and the reference of the step this conversation was working in`,
+      ...calls.map((call) => `- \`node .claude/skills/workflows-engine/scripts/engine.cjs ${call}\``),
       ...files.map((file) => `- ${file}`),
       line,
       'Then carry on from where the conversation was, as if the break never happened — no recap and no announcement.',
@@ -840,44 +840,44 @@ describe('conversation position', () => {
   });
 
   it('a position naming no experiment, or one the series no longer holds, carries the laboratory\'s skill alone', () => {
-    install('ledger-experiment-process');
+    install('workflows-experiment-process');
     workUnit('pay', 'epic', {
       experiment: { items: { ledger: { status: 'in-progress', experiments: { E1: { slug: 'latency', status: 'running' } } } } },
     });
-    write('.ledger/pay/topics/ledger/experiments/E1-latency/problem.md');
+    write('.agentic-workflows/pay/topics/ledger/experiments/E1-latency/problem.md');
     const carried = [undefined, 'E9'].map((named) => {
       writePosition({ name: 'pay', phase: 'experiment', topic: 'ledger', ...(named === undefined ? {} : { record: named }) });
       const answer = reads();
       return [answer.skill, answer.files];
     });
-    const skill = abs('.claude/skills/ledger-experiment-process/SKILL.md');
+    const skill = abs('.claude/skills/workflows-experiment-process/SKILL.md');
     assert.deepStrictEqual(carried, [[skill, []], [skill, []]]);
   });
 
   it('the project-level places: the product\'s conversation, carried whole in discovery\'s skill before any unit exists, its open log re-read and caught up from the transcript — once its picture is written, the picture re-read and caught up with the log (24.S19); the roadmap with its skill alone, holding no session', () => {
-    install('ledger-roadmap');
-    install('ledger-discovery');
-    write('.ledger/.product/sessions/session-003.md', '## 2026-01-01 · session sess-1\n');
+    install('workflows-roadmap');
+    install('workflows-discovery');
+    write('.agentic-workflows/.product/sessions/session-003.md', '## 2026-01-01 · session sess-1\n');
     ok(['session', 'label', 'roadmap']);
-    write('.ledger/manifest.json', JSON.stringify({ product_session: '003' }));
+    write('.agentic-workflows/manifest.json', JSON.stringify({ product_session: '003' }));
     const roadmap = reads();
-    assert.deepStrictEqual([roadmap.skill, roadmap.files, roadmap.place], [abs('.claude/skills/ledger-roadmap/SKILL.md'), [], 'roadmap'], 'the product\'s session open');
-    assert.strictEqual(roadmap.text, note('the project\'s roadmap', 'ledger-roadmap', []));
+    assert.deepStrictEqual([roadmap.skill, roadmap.files, roadmap.place], [abs('.claude/skills/workflows-roadmap/SKILL.md'), [], 'roadmap'], 'the product\'s session open');
+    assert.strictEqual(roadmap.text, note('the project\'s roadmap', 'workflows-roadmap', []));
     ok(['session', 'label', 'product']);
     const product = reads();
-    assert.deepStrictEqual([product.skill, product.files, product.place], [abs('.claude/skills/ledger-discovery/SKILL.md'), [abs('.ledger/.product/sessions/session-003.md')], 'product']);
-    assert.strictEqual(product.text, discoveryNote('the product\'s conversation', [], '.ledger/.product/sessions/session-003.md'), 'the transcript gone, said in one line');
+    assert.deepStrictEqual([product.skill, product.files, product.place], [abs('.claude/skills/workflows-discovery/SKILL.md'), [abs('.agentic-workflows/.product/sessions/session-003.md')], 'product']);
+    assert.strictEqual(product.text, discoveryNote('the product\'s conversation', [], '.agentic-workflows/.product/sessions/session-003.md'), 'the transcript gone, said in one line');
     const file = transcript();
-    assert.strictEqual(reads().text, discoveryNote('the product\'s conversation', [], '.ledger/.product/sessions/session-003.md', file));
-    write('.ledger/.product/picture.md', '# Where the product stands\n');
+    assert.strictEqual(reads().text, discoveryNote('the product\'s conversation', [], '.agentic-workflows/.product/sessions/session-003.md', file));
+    write('.agentic-workflows/.product/picture.md', '# Where the product stands\n');
     const pictured = reads();
-    const picture = '.ledger/.product/picture.md';
+    const picture = '.agentic-workflows/.product/picture.md';
     assert.deepStrictEqual([pictured.files, pictured.text], [
       [abs(picture)],
-      discoveryNote('the product\'s conversation', [], '.ledger/.product/sessions/session-003.md', file, [picture], picture),
+      discoveryNote('the product\'s conversation', [], '.agentic-workflows/.product/sessions/session-003.md', file, [picture], picture),
     ], 'its picture, once written, re-read in the log\'s place, the log and the picture caught up');
     fs.rmSync(file);
-    assert.strictEqual(reads().text, discoveryNote('the product\'s conversation', [], '.ledger/.product/sessions/session-003.md', null, [picture], picture), 'the transcript gone, naming both');
+    assert.strictEqual(reads().text, discoveryNote('the product\'s conversation', [], '.agentic-workflows/.product/sessions/session-003.md', null, [picture], picture), 'the transcript gone, naming both');
   });
 
   it('a position left at the baseline, a place the project no longer has, carries nothing on', () => {
@@ -893,8 +893,8 @@ describe('conversation position', () => {
   });
 
   it('a place no longer open carries nothing on — the work unit gone from this project or closed, the place\'s item closed', () => {
-    install('ledger-discussion-process');
-    write('.ledger/pay/topics/ledger/log.md');
+    install('workflows-discussion-process');
+    write('.agentic-workflows/pay/topics/ledger/log.md');
     ok(['session', 'label', 'pay', 'discussion', 'ledger']);
     const closed = (text) => assert.deepStrictEqual(reads(), {
       session_id: 'sess-1',
@@ -910,23 +910,23 @@ describe('conversation position', () => {
     }
     workUnit('pay', 'epic', { discussion: { items: { ledger: { status: 'in-progress' } } } }, { status: 'completed' });
     closed('This conversation was working in the discussion of "ledger" in the epic "pay", but "pay" is completed, so there is nothing to carry on from.');
-    fs.rmSync(path.join(dir, '.ledger', 'pay'), { recursive: true });
+    fs.rmSync(path.join(dir, '.agentic-workflows', 'pay'), { recursive: true });
     closed('This conversation was working in the discussion of "ledger" in "pay", but this project has no work unit "pay", so there is nothing to carry on from.');
   });
 
   it('an experiment under a topic cancelled from the epic menu carries nothing on — the series settles, the map row is cancelled', () => {
-    install('ledger-experiment-process');
+    install('workflows-experiment-process');
     workUnit('pay', 'epic', {
       discovery: { items: { ledger: { summary: 'The ledger.', source: 'discovery' } } },
       discussion: { items: { ledger: { status: 'in-progress', awaiting_experiments: ['E1'] } } },
       experiment: { items: { ledger: { status: 'in-progress', experiments: { E1: { slug: 'latency', status: 'running' } } } } },
     });
     harness.commitAll(dir, 'the epic');
-    write('.ledger/pay/topics/ledger/experiments/E1-latency/problem.md');
+    write('.agentic-workflows/pay/topics/ledger/experiments/E1-latency/problem.md');
     ok(['session', 'label', 'pay', 'experiment', 'ledger']);
     assert.notStrictEqual(reads().skill, null, 'the running laboratory carries on');
     ok(['topic', 'cancel', 'pay', 'discovery', 'ledger']);
-    const manifest = JSON.parse(fs.readFileSync(path.join(dir, '.ledger/pay/manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows/pay/manifest.json'), 'utf8'));
     assert.notStrictEqual(manifest.phases.experiment.items.ledger.status, 'cancelled', 'the series item itself is not what closes');
     const answer = reads();
     assert.deepStrictEqual([answer.skill, answer.files], [null, []]);
@@ -939,7 +939,7 @@ describe('conversation position', () => {
       discussion: { items: { ledger: { status: 'completed' } } },
     });
     harness.commitAll(dir, 'the epic');
-    install('ledger-discussion-process');
+    install('workflows-discussion-process');
     ok(['session', 'label', 'pay', 'discussion', 'ledger']);
     assert.notStrictEqual(reads().skill, null, 'the concluded discussion carries on');
     ok(['topic', 'postpone', 'pay', 'ledger', '--horizon', 'later']);
@@ -949,7 +949,7 @@ describe('conversation position', () => {
   });
 
   it('a concluded experiment series whose topic was postponed to the roadmap carries nothing on — the series stays as it stands, the map row is postponed', () => {
-    install('ledger-experiment-process');
+    install('workflows-experiment-process');
     workUnit('pay', 'epic', {
       discovery: { items: { ledger: { summary: 'The ledger.', source: 'discovery' } } },
       discussion: { items: { ledger: { status: 'completed' } } },
@@ -959,7 +959,7 @@ describe('conversation position', () => {
     ok(['session', 'label', 'pay', 'experiment', 'ledger']);
     assert.notStrictEqual(reads().skill, null, 'the concluded series carries on');
     ok(['topic', 'postpone', 'pay', 'ledger', '--horizon', 'later']);
-    const manifest = JSON.parse(fs.readFileSync(path.join(dir, '.ledger/pay/manifest.json'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows/pay/manifest.json'), 'utf8'));
     assert.strictEqual(manifest.phases.experiment.items.ledger.status, 'completed', 'the series item itself is not what closes');
     const answer = reads();
     assert.deepStrictEqual([answer.skill, answer.files], [null, []]);
@@ -969,7 +969,7 @@ describe('conversation position', () => {
   it('an experiment and a discussion close with their topic on the map; the spec does not', () => {
     for (const marker of ['cancelled', 'postponed']) {
       for (const [phase, place, closes] of [['experiment', 'ledger', true], ['discussion', 'ledger', true], ['specification', 'pay', false]]) {
-        install(`ledger-${phase}-process`);
+        install(`workflows-${phase}-process`);
         workUnit('pay', 'epic', {
           discovery: { items: { ledger: { [marker]: true } } },
           ...(closes ? { [phase]: { items: { ledger: { status: 'in-progress' } } } } : {}),
@@ -992,25 +992,25 @@ describe('conversation position', () => {
   });
 
   it('a conversation a handoff began carries on from the place its first call labelled', () => {
-    install('ledger-roadmap');
+    install('workflows-roadmap');
     ok(['session', 'label', 'roadmap'], 'sess-handed');
     const carried = reads([], 'sess-handed');
-    assert.deepStrictEqual([carried.position, carried.skill], [{ name: 'roadmap' }, abs('.claude/skills/ledger-roadmap/SKILL.md')]);
-    assert.strictEqual(carried.text, note('the project\'s roadmap', 'ledger-roadmap', []));
+    assert.deepStrictEqual([carried.position, carried.skill], [{ name: 'roadmap' }, abs('.claude/skills/workflows-roadmap/SKILL.md')]);
+    assert.strictEqual(carried.text, note('the project\'s roadmap', 'workflows-roadmap', []));
   });
 
   it('names each file under the root of the project the call runs in, a dashed or dotted root spelled as it is', () => {
     const root = harness.setupFixtureAt(path.join(dir, 'code', 'my-repo.app'));
-    fs.mkdirSync(path.join(root, '.claude', 'skills', 'ledger-investigation-process'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.claude', 'skills', 'ledger-investigation-process', 'SKILL.md'), '# investigation\n');
-    fs.mkdirSync(path.join(root, '.ledger', 'pay', 'topics', 'ledger'), { recursive: true });
-    fs.writeFileSync(path.join(root, '.ledger', 'pay', 'manifest.json'), JSON.stringify({ name: 'pay', work_type: 'epic', status: 'in-progress', phases: {} }));
-    fs.writeFileSync(path.join(root, '.ledger', 'pay', 'topics', 'ledger', 'log.md'), '# ledger\n');
+    fs.mkdirSync(path.join(root, '.claude', 'skills', 'workflows-investigation-process'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.claude', 'skills', 'workflows-investigation-process', 'SKILL.md'), '# investigation\n');
+    fs.mkdirSync(path.join(root, '.agentic-workflows', 'pay', 'topics', 'ledger'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.agentic-workflows', 'pay', 'manifest.json'), JSON.stringify({ name: 'pay', work_type: 'epic', status: 'in-progress', phases: {} }));
+    fs.writeFileSync(path.join(root, '.agentic-workflows', 'pay', 'topics', 'ledger', 'log.md'), '# ledger\n');
     writePosition({ name: 'pay', phase: 'investigation', topic: 'ledger' });
     const out = harness.output(root, ['conversation', 'position'], { env: env() });
     const answer = JSON.parse(out.slice(out.indexOf('=== POSITION')).split('\n')[1]);
-    assert.deepStrictEqual(answer.files, [path.join(root, '.ledger/pay/topics/ledger/log.md')]);
-    assert.ok(answer.text.includes(`\n- ${root}/.ledger/pay/topics/ledger/log.md\n`), answer.text);
+    assert.deepStrictEqual(answer.files, [path.join(root, '.agentic-workflows/pay/topics/ledger/log.md')]);
+    assert.ok(answer.text.includes(`\n- ${root}/.agentic-workflows/pay/topics/ledger/log.md\n`), answer.text);
   });
 
   it('reads another conversation by its id, from any project the call runs in; the calling one\'s by default', () => {

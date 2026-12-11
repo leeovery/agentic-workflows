@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// A quick-fix's move to another type (ledger-engine/scripts/domain/
+// A quick-fix's move to another type (workflows-engine/scripts/domain/
 // workunit-move.cjs; 19.5.9, 19.5.16, P7): `workunit move` staging Claude's
 // payload where start this work stages a start and drawing its screen, the
 // name a quick-fix's branch is kept under in one line, nothing moved; the
@@ -51,9 +51,9 @@ const {
 const { recordFile, parkedOn } = require('./quick-fix-world.cjs');
 
 /** A quick-fix's worktree in the project, by its unit. @param {string} unit */
-const treeOf = (unit) => path.join(dir, '.claude', 'worktrees', `ledger-${unit}`);
+const treeOf = (unit) => path.join(dir, '.claude', 'worktrees', `workflows-${unit}`);
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { quickFixBranch } = require(path.join(SCRIPTS, 'domain/landing-names.cjs'));
 const { callsOf } = require(path.join(SCRIPTS, 'domain/build-screens.cjs'));
 const { quickFixLanding } = require(path.join(SCRIPTS, 'domain/landing.cjs'));
@@ -120,7 +120,7 @@ describe('the yes: a quick-fix moved (19.S24, 19.5.16)', () => {
       branches: [KEPT],
       pull_request_closed: false,
       committed: head(dir).slice(0, res.committed.length),
-      next: { kind: 'invoke', skill: 'ledger-discussion-process', args: ['feature', QF] },
+      next: { kind: 'invoke', skill: 'workflows-discussion-process', args: ['feature', QF] },
     });
     const manifest = readManifest(dir, QF);
     assert.deepStrictEqual([manifest.work_type, manifest.description, manifest.fixes, manifest.phases, manifest.seeds.length],
@@ -151,7 +151,7 @@ describe('the yes: a quick-fix moved (19.S24, 19.5.16)', () => {
       'the fix\'s record goes with its close, so no summary is left to set aside',
     );
     assert.deepStrictEqual(chunkTypes(QF), ['feature']);
-    assert.deepStrictEqual(stateGit(dir, ['log', '-2', '--format=%s']).trim().split('\n'), [`ledger(${QF}): move quick-fix to feature`, `task(${QF}): close 1.1`]);
+    assert.deepStrictEqual(stateGit(dir, ['log', '-2', '--format=%s']).trim().split('\n'), [`workflows(${QF}): move quick-fix to feature`, `task(${QF}): close 1.1`]);
     assert.deepStrictEqual([fs.existsSync(statePath(dir, STAGED)), stateGit(dir, ['status', '--porcelain'])], [false, '']);
     assert.deepStrictEqual(unitHistory(dir, QF).slice(0, 1).map(({ kind, detail }) => [kind, detail]), [['moved', 'feature']]);
     assert.deepStrictEqual(ok(dir, ['ledger', 'product', QF, QF], { env: env() }).discovery.map((e) => [e.text, e.unit, e.topic, e.phase]), [['The flag is spelt three ways.', QF, null, 'discovery']],
@@ -165,7 +165,7 @@ describe('the yes: a quick-fix moved (19.S24, 19.5.16)', () => {
     const again = okSections(dir, ['enter', 'investigation', QF], { env: { ...env(), CLAUDE_CODE_SESSION_ID: 'sess-2' } }).sections;
     const buildCalls = RECORDS['build-calls'].draw({ cwd: dir, role: 'task-writer', ref: null, task: null, place: null, unit: QF, given: {}, session: 'sess-1' }, []);
 
-    assert.deepStrictEqual([res.work_type, res.next], ['bugfix', { kind: 'invoke', skill: 'ledger-investigation-process', args: ['bugfix', QF] }]);
+    assert.deepStrictEqual([res.work_type, res.next], ['bugfix', { kind: 'invoke', skill: 'workflows-investigation-process', args: ['bugfix', QF] }]);
     assert.deepStrictEqual([ledgerLines().at(-1).event, ledgerLines().at(-1).phase], ['rehomed', 'investigation']);
     assert.deepStrictEqual(readManifest(dir, '.').work_units[QF], { work_type: 'bugfix' });
     assert.deepStrictEqual(ok(dir, ['ledger', 'record', QF, QF]).questions.map((q) => q.phase), ['investigation', 'investigation']);

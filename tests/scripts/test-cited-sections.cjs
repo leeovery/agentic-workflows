@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The section a record's cite names (ledger-migrate/scripts/cited-sections.cjs,
+// The section a record's cite names (workflows-migrate/scripts/cited-sections.cjs,
 // 21.6.3): the one resolver the carry, the records' check and the walk sheet
 // read every cite by. A cite names one heading alone or none; in a joined
 // spec a cite opening on a part's heading names a heading of that part,
@@ -17,7 +17,7 @@ require('./hermetic-env.cjs');
 
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
-const { outlineOf, citedSection, couldMean, citeNameOf } = require('../../skills/ledger-migrate/scripts/cited-sections.cjs');
+const { outlineOf, citedSection, couldMean, citeNameOf } = require('../../skills/workflows-migrate/scripts/cited-sections.cjs');
 
 // A joined spec shaped as the move joins old specs (078): a part whose old
 // spec opened on its own heading, which every heading of the part sits under,
@@ -31,8 +31,8 @@ const JOINED = [
   '##### Notes', '', 'One.', '', '##### Notes', '', 'Two.', '',
 ].join('\n');
 
-/** The heading of `headings` at a path, the first of those sharing it. @param {import('../../skills/ledger-migrate/scripts/cited-sections.cjs').Heading[]} headings @param {string} at */
-const at = (headings, at) => /** @type {import('../../skills/ledger-migrate/scripts/cited-sections.cjs').Heading} */ (headings.find(({ path }) => path === at));
+/** The heading of `headings` at a path, the first of those sharing it. @param {import('../../skills/workflows-migrate/scripts/cited-sections.cjs').Heading[]} headings @param {string} at */
+const at = (headings, at) => /** @type {import('../../skills/workflows-migrate/scripts/cited-sections.cjs').Heading} */ (headings.find(({ path }) => path === at));
 
 describe('the section a cite names (21.6.3)', () => {
   const headings = outlineOf(JOINED, true);

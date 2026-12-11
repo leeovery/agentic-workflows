@@ -1,14 +1,14 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Boot's migrations (ledger-engine/scripts/domain/boot.cjs): the run's
+// Boot's migrations (workflows-engine/scripts/domain/boot.cjs): the run's
 // report and notices, the stop gate's lines stripped; what boot commits of a
 // run and what it leaves to the reviewed commit, the migrations record
 // included; a peer session's staged work surviving every commit; and a
 // failing migrate.cjs a hard error.
 //
 // Layer: verb. World: the project fixture (boot-world.cjs), a git repository
-// with its state worktree and Ledger's hooks, made once per run and
+// with its state worktree and Agentic Workflows' hooks, made once per run and
 // copied; boot runs from a copy of the engine beside a stand-in migration
 // runner whose behaviour the test picks through the environment.
 // ---------------------------------------------------------------------------
@@ -20,7 +20,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const harness = require('./engine-harness.cjs');
-const { git, stateGit, commitAll, statePath, layout, writeState, LEDGER_HOOKS, hooked } = harness;
+const { git, stateGit, commitAll, statePath, layout, writeState, WORKFLOWS_HOOKS, hooked } = harness;
 const REAL_SCRIPTS = path.dirname(harness.ENGINE);
 const { OWNED_PATHS } = require(path.join(REAL_SCRIPTS, 'domain/commit.cjs'));
 
@@ -38,7 +38,7 @@ describe('engine boot', () => {
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.migrations.changed, true);
     assert.strictEqual(res.migrations.output, '1 migration(s) applied, 2 file(s) updated.');
-    // The migration landed in the project's .ledger tree.
+    // The migration landed in the project's .agentic-workflows tree.
     assert.ok(fs.existsSync(statePath(fix.project, layout.unit('payments', 'marker.md'))));
     assert.match(stateGit(fix.project, ['status', '--porcelain']), /marker\.md/);
   });
@@ -69,7 +69,7 @@ describe('engine boot', () => {
   it('a migration touching config files commits none of them — the reviewed commit takes them with the rest', () => {
     const res = runEngine(stubbed, fix.project, ['boot'], {
       STUB_MIGRATE_MODE: 'update-config',
-      STUB_MIGRATE_SETTINGS: hooked(LEDGER_HOOKS, { permissions: {} }),
+      STUB_MIGRATE_SETTINGS: hooked(WORKFLOWS_HOOKS, { permissions: {} }),
     });
 
     assert.strictEqual(res.ok, true);
@@ -82,7 +82,7 @@ describe('engine boot', () => {
       [' M .claude/settings.json', ' M .gitignore']);
     assert.deepStrictEqual(stateGit(fix.project, ['status', '--porcelain']).split('\n').filter(Boolean), ['?? .state/']);
 
-    runEngine(stubbed, fix.project, ['commit', '--migrations', '-m', "chore: apply Ledger's migrations"]);
+    runEngine(stubbed, fix.project, ['commit', '--migrations', '-m', "chore: apply Agentic Workflows' migrations"]);
 
     assert.deepStrictEqual(
       git(fix.project, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim().split('\n').sort(),
@@ -99,7 +99,7 @@ describe('engine boot', () => {
 
     const res = runEngine(stubbed, fix.project, ['boot'], {
       STUB_MIGRATE_MODE: 'update-config',
-      STUB_MIGRATE_SETTINGS: hooked(LEDGER_HOOKS, { permissions: {} }),
+      STUB_MIGRATE_SETTINGS: hooked(WORKFLOWS_HOOKS, { permissions: {} }),
     });
 
     assert.strictEqual(res.migrations.changed, true);
@@ -109,7 +109,7 @@ describe('engine boot', () => {
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8')),
       { permissions: {}, ...JSON.parse(LABELS_ON) }, 'the migration\'s edit and the hooks, side by side');
 
-    runEngine(stubbed, fix.project, ['commit', '--migrations', '-m', "chore: apply Ledger's migrations"]);
+    runEngine(stubbed, fix.project, ['commit', '--migrations', '-m', "chore: apply Agentic Workflows' migrations"]);
 
     assert.deepStrictEqual(
       git(fix.project, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim().split('\n').sort(),
@@ -122,11 +122,11 @@ describe('engine boot', () => {
 
   it('no migrations ran: dirty config files are left untouched, never committed by boot', () => {
     // Track a config baseline, then dirty both files with no migration running.
-    createFile(fix.project, '.claude/settings.json', hooked(LEDGER_HOOKS, { permissions: {} }));
-    createFile(fix.project, '.gitignore', '.ledger/\nnode_modules\n');
+    createFile(fix.project, '.claude/settings.json', hooked(WORKFLOWS_HOOKS, { permissions: {} }));
+    createFile(fix.project, '.gitignore', '.agentic-workflows/\nnode_modules\n');
     commitAll(fix.project, 'config baseline');
-    createFile(fix.project, '.claude/settings.json', hooked(LEDGER_HOOKS, { permissions: { allow: ['x'] } }));
-    createFile(fix.project, '.gitignore', '.ledger/\nnode_modules\n.DS_Store\n');
+    createFile(fix.project, '.claude/settings.json', hooked(WORKFLOWS_HOOKS, { permissions: { allow: ['x'] } }));
+    createFile(fix.project, '.gitignore', '.agentic-workflows/\nnode_modules\n.DS_Store\n');
 
     const res = runEngine(stubbed, fix.project, ['boot']);
 
@@ -146,7 +146,7 @@ describe('engine boot', () => {
     assert.strictEqual(res.migrations.ran, 1);
     assert.deepStrictEqual(res.warnings, []);
     assert.strictEqual(res.migrations_committed, stateGit(fix.project, ['rev-parse', '--short', 'HEAD']).trim());
-    assert.strictEqual(stateGit(fix.project, ['log', '-1', '--pretty=%s']).trim(), "chore: record Ledger's migrations");
+    assert.strictEqual(stateGit(fix.project, ['log', '-1', '--pretty=%s']).trim(), "chore: record Agentic Workflows' migrations");
     assert.deepStrictEqual(
       stateGit(fix.project, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim().split('\n'),
       [layout.migrations]
@@ -198,7 +198,7 @@ describe('engine boot', () => {
 
   it('a failing commit of the migrations record is a warning, never a block — the record is already right on disk', () => {
     // Another git process holding the state branch's ref lock.
-    fs.writeFileSync(path.join(fix.project, '.git/refs/heads/ledger-state.lock'), '');
+    fs.writeFileSync(path.join(fix.project, '.git/refs/heads/agentic-workflows-state.lock'), '');
 
     const res = runEngine(stubbed, fix.project, ['boot'], { STUB_MIGRATE_MODE: 'record-only' });
 
@@ -255,11 +255,11 @@ describe('engine boot', () => {
     assert.deepStrictEqual(res.warnings, []);
     assert.strictEqual(res.session_hooks_installed, true);
     assert.deepStrictEqual(git(fix.project, ['log', '-2', '--pretty=%s']).trim().split('\n'), [
-      'chore: install Ledger session hooks',
+      'chore: install Agentic Workflows session hooks',
       'init',
     ]);
     assert.deepStrictEqual(stateGit(fix.project, ['log', '-2', '--pretty=%s']).trim().split('\n'), [
-      "chore: record Ledger's migrations",
+      "chore: record Agentic Workflows' migrations",
       'a peer topic',
     ]);
     const files = stateGit(fix.project, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim().split('\n').filter(Boolean);

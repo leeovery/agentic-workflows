@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // `record-kept`, the engine's item of a topic's decided checklist, worked
-// out at every call and naming its fault with its way on (ledger-engine/
+// out at every call and naming its fault with its way on (workflows-engine/
 // scripts/domain/record-kept.cjs, through checklist.cjs): a file the
 // topic's log links no entry made in the unit links — a replaced one's link
 // counting, another unit's file passed over. `compliance`, the read the

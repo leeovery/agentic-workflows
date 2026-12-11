@@ -12,7 +12,7 @@ require('./hermetic-env.cjs');
 
 const path = require('path');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const manifestIo = require(path.join(SCRIPTS, 'kernel/manifest-io.cjs'));
 const projection = require(path.join(SCRIPTS, 'domain/projections/ledger-copy.cjs'));
 /** @type {{claimed: ((release: () => void) => () => void)|null, folded: (() => void)|null}} */

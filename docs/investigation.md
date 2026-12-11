@@ -65,7 +65,7 @@ From there a bugfix runs as a feature does, with two differences. [The build](th
 
 ## Setting aside and cancelling
 
-Once the investigation has concluded, nothing comes back to it from the phases after it: a gap the specification meets in the fix is decided at the specification, as any gap is. A message waiting in the investigation's mail, such as one carried over from before Ledger, is raised as a question when the investigation next opens, and it cannot conclude while one waits.
+Once the investigation has concluded, nothing comes back to it from the phases after it: a gap the specification meets in the fix is decided at the specification, as any gap is. A message waiting in the investigation's mail, such as one carried over from before Agentic Workflows, is raised as a question when the investigation next opens, and it cannot conclude while one waits.
 
 A bug or an idea that surfaces along the way is put aside to the roadmap or the inbox in a line. A bugfix's topic is the work itself, so there is nothing to postpone: its "not now" is a cancel, which keeps its record.
 

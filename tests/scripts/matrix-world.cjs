@@ -35,7 +35,7 @@ const CARRY_ON = Object.freeze({ kind: 'continue' });
 const render = (dir, args) => withFrozenClock(() => output(dir, ['render', ...args], { env: ENV }));
 
 /** A surface drawn as `render` draws it, the gate surface announced: its payload, held against its menu. @param {string} dir @param {string[]} args */
-const audited = (dir, args) => auditGate(withFrozenClock(() => output(dir, ['render', ...args], { env: { ...ENV, LEDGER_GATE_SURFACE: '1' } })), `render ${args.join(' ')}`);
+const audited = (dir, args) => auditGate(withFrozenClock(() => output(dir, ['render', ...args], { env: { ...ENV, AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } })), `render ${args.join(' ')}`);
 
 /** A command that must succeed in the conversation on the frozen clock: its response. @param {string} dir @param {string[]} args */
 const run = (dir, args) => withFrozenClock(() => ok(dir, args, { env: ENV }));
@@ -91,7 +91,7 @@ function useMatrixWorld(prefix) {
   /** The record of the person holding the care entries `entries` alone, each `[kind, project id, when added]`, the project Fumi. @param {...[string, string, number]} entries */
   function careHeld(...entries) {
     fs.mkdirSync(path.join(folder(), 'config'), { recursive: true });
-    fs.writeFileSync(path.join(folder(), 'config', 'person.md'), `<!-- Ledger: the record of you, version 1 -->\n\n# The record of you\n\n## Care entries\n\n${entries.map(([kind, id, added]) => `- Fumi: ${kind} · ${id} · ${new Date(added).toISOString()}`).join('\n')}\n`);
+    fs.writeFileSync(path.join(folder(), 'config', 'person.md'), `<!-- Agentic Workflows: the record of you, version 1 -->\n\n# The record of you\n\n## Care entries\n\n${entries.map(([kind, id, added]) => `- Fumi: ${kind} · ${id} · ${new Date(added).toISOString()}`).join('\n')}\n`);
   }
 
   return { folder, logPath, logHolding, settingsFile, settingsHolding, fumi, careHeld };

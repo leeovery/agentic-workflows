@@ -1,6 +1,6 @@
 # The kinds of work
 
-Not every piece of work deserves the same process. A tweak to a settled feature and a months-long initiative both benefit from some structure, but forcing the tweak through weeks of discussion would be absurd, and letting the initiative skip straight to code would be reckless. So Ledger has four kinds of work, each with a route sized to fit, and the kind is settled for you at the start from how you describe what you want.
+Not every piece of work deserves the same process. A tweak to a settled feature and a months-long initiative both benefit from some structure, but forcing the tweak through weeks of discussion would be absurd, and letting the initiative skip straight to code would be reckless. So Agentic Workflows has four kinds of work, each with a route sized to fit, and the kind is settled for you at the start from how you describe what you want.
 
 You never have to choose. You describe the work in your own words and [discovery](discovery.md) works out the kind in conversation, tells you its read and the signals behind it, and asks whether it is right before anything is created. A kind you name yourself is a hint it trusts, reconsidered only on a clear signal the other way.
 
@@ -36,7 +36,7 @@ The stage tells you how much a phase will ask of you. Discovery-stage phases are
 
 ## Work units and topics
 
-A **work unit** is one named piece of work of one kind, such as a feature called `saved-filters` or an epic called `billing-overhaul`. Each has its own folder in `.ledger/` and its own record. "A piece of work" is the plain phrase; work unit is the formal one.
+A **work unit** is one named piece of work of one kind, such as a feature called `saved-filters` or an epic called `billing-overhaul`. Each has its own folder in `.agentic-workflows/` and its own record. "A piece of work" is the plain phrase; work unit is the formal one.
 
 A **topic** is one part of an epic, with its own name, its own brief and its own conversation. For a feature or a bugfix there is only ever one topic and it is the work itself, so the word never comes up. For an epic, the topics are the distinct parts it breaks into, each travelling the discussion on its own until every one is decided, cancelled or postponed, and then the epic is specified and built as one.
 

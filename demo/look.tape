@@ -1,5 +1,5 @@
 # The look every tape shares, sourced first: JetBrains Mono in Nordfox,
-# 100 columns wide. Claude Code and Ledger's engine lay their
+# 100 columns wide. Claude Code and Agentic Workflows' engine lay their
 # screens out to the terminal's width, so at 100 the menus and their rows
 # sit whole, as they would in any wider terminal. A tape sets a height of
 # its own after it, for what it shows: 37 px a row, and 64 more, kept even

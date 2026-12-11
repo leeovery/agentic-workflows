@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // The closing pass of a topic's decided checklist, Claude's to mark, its
-// mark refused for what the engine sees (ledger-engine/scripts/domain/
+// mark refused for what the engine sees (workflows-engine/scripts/domain/
 // checklist.cjs, over agent-state.cjs's `closingPasses`): done or skipped
 // only once a pass has reported on the topic, or, two readers lost since
 // the topic's last close, skipped as the person closes without one; done

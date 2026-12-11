@@ -82,11 +82,11 @@ A bug you report mid-build, something you ask for, a gap or a find an agent repo
 
 ## The drivers
 
-Ledger reaches the tools around your code through two drivers, chosen per project. The task driver keeps the build's tasks in your tracker; the landing driver lands each task's change in your repository. Both are checked at ready to build, and a driver changes from manage only while no build is in flight, since a build never changes driver under it. [Configuration](configuration.md) covers choosing them.
+Agentic Workflows reaches the tools around your code through two drivers, chosen per project. The task driver keeps the build's tasks in your tracker; the landing driver lands each task's change in your repository. Both are checked at ready to build, and a driver changes from manage only while no build is in flight, since a build never changes driver under it. [Configuration](configuration.md) covers choosing them.
 
 ### The tracker
 
-The default task driver keeps the tasks in [Tick](https://github.com/leeovery/tick). Each piece of work is one entry in it, with a child for each phase as it is written and the phase's tasks beneath that; the links between tasks are what the build reads to know what waits on what. Its store lives with Ledger's records on the state branch, so the tasks travel with them. Everything in the tracker is written through the engine as the build goes; you can read it with the tracker's own commands whenever you want to see the build that way.
+The default task driver keeps the tasks in [Tick](https://github.com/leeovery/tick). Each piece of work is one entry in it, with a child for each phase as it is written and the phase's tasks beneath that; the links between tasks are what the build reads to know what waits on what. Its store lives with Agentic Workflows' records on the state branch, so the tasks travel with them. Everything in the tracker is written through the engine as the build goes; you can read it with the tracker's own commands whenever you want to see the build that way.
 
 ### Landing
 
@@ -113,7 +113,7 @@ A quick-fix is built by the same task loop, without a specification or a cut. Th
 
 The differences come from size:
 
-- **A worktree of its own, one branch.** The fixes are built one at a time on the quick-fix's one branch, in a git worktree of its own, `.claude/worktrees/ledger-{unit}`, laid out as the first fix starts and taken apart at the close, a cancel or a move. Your checkout never moves while the fixes are built, whatever branch you have out and whatever it holds; Claude runs a fix from the worktree to show it to you. Another session's build or review never waits on a quick-fix, nor a quick-fix on them.
+- **A worktree of its own, one branch.** The fixes are built one at a time on the quick-fix's one branch, in a git worktree of its own, `.claude/worktrees/workflows-{unit}`, laid out as the first fix starts and taken apart at the close, a cancel or a move. Your checkout never moves while the fixes are built, whatever branch you have out and whatever it holds; Claude runs a fix from the worktree to show it to you. Another session's build or review never waits on a quick-fix, nor a quick-fix on them.
 - **One pull request.** Every commit goes to the quick-fix's one pull request as it is made, or under the local driver its one branch. There is no stack, no stop after a fix, and no position to choose.
 - **A question parks its fix.** A question a builder asks parks its fix and sets aside the work it had not committed, leaving the worktree clean for the next fix. Once you answer, the work is put back and the fix carries on.
 - **A short record for each fix**: what changed, why, and what it leaves out, in the product's terms. It is what the [knowledge base](knowledge-base.md) keeps of a quick-fix.

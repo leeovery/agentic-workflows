@@ -1,16 +1,16 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The project's session hooks at boot (ledger-engine/scripts/domain/boot.cjs
+// The project's session hooks at boot (workflows-engine/scripts/domain/boot.cjs
 // with domain/session-label.cjs): the label choice reported, in tmux or Portal, the
-// calling conversation's position dropped, Ledger's own hooks and the
+// calling conversation's position dropped, Agentic Workflows' own hooks and the
 // label hooks installed or taken out, the sync under the writer lock, and
 // the person's settings kept; and the guards as installed, run by a later
 // session the way Claude Code runs them, with the mod off (6.S31).
 //
 // Layer: verb, and process for the installed command lines. World: the
 // project fixture (boot-world.cjs), a git repository with its state worktree
-// and Ledger's hooks, made once per run and copied; boot runs from
+// and Agentic Workflows' hooks, made once per run and copied; boot runs from
 // a copy of the engine beside a stand-in migration runner whose behaviour
 // the test picks through the environment.
 // ---------------------------------------------------------------------------
@@ -26,7 +26,7 @@ const { spawnSync } = require('child_process');
 const { installTmuxStub, tmuxStubEnv, tmuxStubName } = require('./tmux-stub.cjs');
 const { installPortalStub, portalStubEnv } = require('./portal-stub.cjs');
 const harness = require('./engine-harness.cjs');
-const { git, stateGit, commitAll, statePath, layout, writeState, LEDGER_HOOKS, LAYOUT_GROUP, GUARD_GROUPS, RESUME_GROUP, OWN_HOOKS, hooked } = harness;
+const { git, stateGit, commitAll, statePath, layout, writeState, WORKFLOWS_HOOKS, LAYOUT_GROUP, GUARD_GROUPS, RESUME_GROUP, OWN_HOOKS, hooked } = harness;
 const REAL_SCRIPTS = path.dirname(harness.ENGINE);
 const { processStartTime } = require(path.join(REAL_SCRIPTS, 'kernel/process.cjs'));
 const { conversationDir, positionPath } = require(path.join(REAL_SCRIPTS, 'domain/conversation.cjs'));
@@ -107,7 +107,7 @@ describe('engine boot: the project\'s session hooks, and the gate mod', () => {
     recordChoice(false);
     const config = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-boot-config-'));
     try {
-      const as = (id) => ({ LEDGER_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: id });
+      const as = (id) => ({ AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: id });
       const positionOf = (id) => path.join(config, 'conversations', id, 'position.json');
       for (const id of ['sess-1', 'sess-2']) runEngine(stubbed, fix.project, ['session', 'label', 'payments', 'discussion', 'payments'], as(id));
       assert.ok(fs.existsSync(positionOf('sess-1')) && fs.existsSync(positionOf('sess-2')));
@@ -122,7 +122,7 @@ describe('engine boot: the project\'s session hooks, and the gate mod', () => {
   it('drops the calling conversation\'s own position before its migrations run — a boot that fails leaves none', () => {
     const config = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-boot-config-'));
     try {
-      const as = { LEDGER_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'sess-1' };
+      const as = { AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'sess-1' };
       const position = path.join(config, 'conversations', 'sess-1', 'position.json');
       runEngine(stubbed, fix.project, ['session', 'label', 'payments', 'discussion', 'payments'], as);
       assert.ok(fs.existsSync(position));
@@ -142,38 +142,38 @@ describe('engine boot: the project\'s session hooks, and the gate mod', () => {
 
     assert.strictEqual(res.session_hooks_installed, true);
     assert.deepStrictEqual(res.warnings, []);
-    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(LEDGER_HOOKS));
-    assert.strictEqual(git(fix.project, ['log', '-1', '--pretty=%s', 'main']).trim(), 'chore: install Ledger session hooks');
+    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(WORKFLOWS_HOOKS));
+    assert.strictEqual(git(fix.project, ['log', '-1', '--pretty=%s', 'main']).trim(), 'chore: install Agentic Workflows session hooks');
     assert.deepStrictEqual(git(fix.project, ['show', '--name-only', '--pretty=format:', 'main']).trim().split('\n'), ['.claude/settings.json']);
-    assert.strictEqual(stateGit(fix.project, ['rev-parse', 'HEAD']).trim(), stateHead, 'no commit on ledger-state');
+    assert.strictEqual(stateGit(fix.project, ['rev-parse', 'HEAD']).trim(), stateHead, 'no commit on agentic-workflows-state');
     assert.strictEqual(fs.existsSync(path.join(state, '.claude')), false);
     assert.strictEqual(fs.existsSync(path.join(state, '.worktreeinclude')), false);
     assert.strictEqual(stateGit(fix.project, ['status', '--porcelain']), '', 'nothing written into the state worktree');
   });
 
-  it('a project with no settings gets Ledger\'s own hooks installed — `presence cleanup` and `conversation end`, the layout hook before Write, Edit and NotebookEdit, the brief hook before Agent and SendMessage, and the shell hook before Bash — committed confined, and a second boot changes nothing', () => {
+  it('a project with no settings gets Agentic Workflows\' own hooks installed — `presence cleanup` and `conversation end`, the layout hook before Write, Edit and NotebookEdit, the brief hook before Agent and SendMessage, and the shell hook before Bash — committed confined, and a second boot changes nothing', () => {
     dropSettings();
     const first = bootWith();
     assert.strictEqual(first.session_hooks_installed, true);
     assert.deepStrictEqual(first.warnings, []);
-    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(LEDGER_HOOKS));
-    assert.strictEqual(git(fix.project, ['log', '-1', '--pretty=%s']).trim(), 'chore: install Ledger session hooks');
+    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(WORKFLOWS_HOOKS));
+    assert.strictEqual(git(fix.project, ['log', '-1', '--pretty=%s']).trim(), 'chore: install Agentic Workflows session hooks');
     assert.deepStrictEqual(git(fix.project, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim().split('\n'), ['.claude/settings.json']);
     const head = git(fix.project, ['rev-parse', 'HEAD']);
 
     const second = bootWith();
     assert.strictEqual(second.session_hooks_installed, false);
     assert.strictEqual(git(fix.project, ['rev-parse', 'HEAD']), head, 'nothing new to commit');
-    assert.strictEqual(git(fix.project, ['status', '--porcelain', '--', '.claude', '.ledger']).trim(), '', 'and no new dirt');
+    assert.strictEqual(git(fix.project, ['status', '--porcelain', '--', '.claude', '.agentic-workflows']).trim(), '', 'and no new dirt');
   });
 
   it('a project holding the layout group alone gains the brief and shell groups beside it — the foreign groups as they were, a foreign Bash group among them — committed, and a second boot changes nothing', () => {
     const theirs = { matcher: 'Bash', hooks: [{ type: 'command', command: 'echo theirs' }] };
-    commitSettings(JSON.stringify({ hooks: { SessionEnd: [{ hooks: LEDGER_HOOKS }], PreToolUse: [theirs, LAYOUT_GROUP] } }, null, 2) + '\n');
+    commitSettings(JSON.stringify({ hooks: { SessionEnd: [{ hooks: WORKFLOWS_HOOKS }], PreToolUse: [theirs, LAYOUT_GROUP] } }, null, 2) + '\n');
     const first = bootWith();
     assert.strictEqual(first.session_hooks_installed, true);
-    assert.deepStrictEqual(settings(), { hooks: { SessionEnd: [{ hooks: LEDGER_HOOKS }], PreToolUse: [theirs, ...GUARD_GROUPS], SessionStart: [RESUME_GROUP] } });
-    assert.strictEqual(git(fix.project, ['log', '-1', '--pretty=%s']).trim(), 'chore: install Ledger session hooks');
+    assert.deepStrictEqual(settings(), { hooks: { SessionEnd: [{ hooks: WORKFLOWS_HOOKS }], PreToolUse: [theirs, ...GUARD_GROUPS], SessionStart: [RESUME_GROUP] } });
+    assert.strictEqual(git(fix.project, ['log', '-1', '--pretty=%s']).trim(), 'chore: install Agentic Workflows session hooks');
     const head = git(fix.project, ['rev-parse', 'HEAD']);
 
     assert.strictEqual(bootWith().session_hooks_installed, false);
@@ -182,7 +182,7 @@ describe('engine boot: the project\'s session hooks, and the gate mod', () => {
 
   it('6.S31: boot installs the hooks before Bash and before Agent and SendMessage beside the layout hook, committed on the branch checked out, naming no task while one is in flight (6.S25); a later session with the mod off runs them as installed, and a raw commit during a build and a dispatch of the builder with no brief are each refused', () => {
     const session = 'later-session';
-    const refusals = path.join(/** @type {string} */ (process.env.LEDGER_CONFIG_DIR), 'brief-refusals.jsonl');
+    const refusals = path.join(/** @type {string} */ (process.env.AGENTIC_WORKFLOWS_CONFIG_DIR), 'brief-refusals.jsonl');
     /** The installed hook for `matcher`, run as Claude Code runs it on `toolInput`. @param {string} matcher @param {string} tool @param {object} toolInput */
     const asInstalled = (matcher, tool, toolInput) => {
       const { command } = settings().hooks.PreToolUse.find((/** @type {{matcher: string}} */ group) => group.matcher === matcher).hooks[0];
@@ -198,16 +198,16 @@ describe('engine boot: the project\'s session hooks, and the gate mod', () => {
 
       assert.strictEqual(bootWith().session_hooks_installed, true);
       assert.deepStrictEqual(settings().hooks.PreToolUse, GUARD_GROUPS);
-      assert.strictEqual(git(fix.project, ['log', '-1', '--format=%B', 'feature']), 'chore: install Ledger session hooks\n\n', 'the subject alone, no Ledger-Task trailer');
+      assert.strictEqual(git(fix.project, ['log', '-1', '--format=%B', 'feature']), 'chore: install Agentic Workflows session hooks\n\n', 'the subject alone, no Workflows-Task trailer');
       assert.strictEqual(git(fix.project, ['rev-parse', 'main']), main, 'the branch checked out takes the commit');
 
       fs.mkdirSync(path.join(fix.project, '.claude', 'skills'));
-      fs.symlinkSync(path.dirname(REAL_SCRIPTS), path.join(fix.project, '.claude', 'skills', 'ledger-engine'));
-      assert.strictEqual(process.env.LEDGER_GATE_SURFACE, undefined, 'the mod is off');
+      fs.symlinkSync(path.dirname(REAL_SCRIPTS), path.join(fix.project, '.claude', 'skills', 'workflows-engine'));
+      assert.strictEqual(process.env.AGENTIC_WORKFLOWS_GATE_SURFACE, undefined, 'the mod is off');
       const commit = asInstalled('Bash', 'Bash', { command: 'git commit -am "Take the card"' });
       assert.deepStrictEqual([commit.status, commit.stdout], [2, '']);
       assert.match(commit.stderr, /^a raw git commit is refused while task 1\.1 of payments is in flight/);
-      const dispatch = asInstalled('Agent|SendMessage', 'Agent', { subagent_type: 'ledger-builder', prompt: 'Build task 1.1.' });
+      const dispatch = asInstalled('Agent|SendMessage', 'Agent', { subagent_type: 'workflows-builder', prompt: 'Build task 1.1.' });
       assert.deepStrictEqual([dispatch.status, dispatch.stdout], [2, '']);
       assert.match(dispatch.stderr, /this one names no brief\n$/);
     } finally {
@@ -216,7 +216,7 @@ describe('engine boot: the project\'s session hooks, and the gate mod', () => {
     }
   });
 
-  it('labels on adds `session cleanup` beside Ledger\'s own, in one group, and a SessionStart `session resume` matched to resume — one commit', () => {
+  it('labels on adds `session cleanup` beside Agentic Workflows\' own, in one group, and a SessionStart `session resume` matched to resume — one commit', () => {
     recordChoice(true);
     const res = bootWith();
     assert.strictEqual(res.session_hooks_installed, true);
@@ -225,21 +225,21 @@ describe('engine boot: the project\'s session hooks, and the gate mod', () => {
     assert.strictEqual(bootWith().session_hooks_installed, false);
   });
 
-  it('labels off wants Ledger\'s own alone — a `session cleanup` left behind comes back out, `session resume` staying as Ledger\'s own', () => {
+  it('labels off wants Agentic Workflows\' own alone — a `session cleanup` left behind comes back out, `session resume` staying as Agentic Workflows\' own', () => {
     recordChoice(false);
     commitSettings(LABELS_ON);
     const res = bootWith();
     assert.strictEqual(res.session_hooks_installed, true);
-    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(LEDGER_HOOKS));
+    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(WORKFLOWS_HOOKS));
   });
 
-  it('labels never asked wants Ledger\'s own alone too — a stale `session cleanup` comes back out', () => {
+  it('labels never asked wants Agentic Workflows\' own alone too — a stale `session cleanup` comes back out', () => {
     assert.strictEqual(bootWith().session_hooks_installed, false, 'the fixture already carries it');
     assert.ok(!('defaults' in JSON.parse(fs.readFileSync(statePath(fix.project, layout.projectManifest), 'utf8'))), 'no choice recorded');
     commitSettings(LABELS_ON);
     const res = bootWith();
     assert.strictEqual(res.session_hooks_installed, true);
-    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(LEDGER_HOOKS));
+    assert.strictEqual(fs.readFileSync(path.join(fix.project, '.claude/settings.json'), 'utf8'), hooked(WORKFLOWS_HOOKS));
   });
 
   it('the hook sync waits on a live writer lock — the opt-in read and the write are one hold', (t) => {

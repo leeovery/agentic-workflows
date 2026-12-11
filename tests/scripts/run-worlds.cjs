@@ -4,7 +4,7 @@
 // Worlds built once per run (tests/README.md §3): every world a suite starts
 // from, named for what builds it, built by the first process of an `npm
 // test` run that asks for it and copied by every other. The run names the
-// folder its worlds are kept in, LEDGER_TEST_WORLDS, made at its start and
+// folder its worlds are kept in, AGENTIC_WORKFLOWS_TEST_WORLDS, made at its start and
 // removed at its end (package.json), so no world outlives its run; a process
 // run outside one builds its own, once, as a suite's own world is.
 //
@@ -12,7 +12,7 @@
 // build it — every file under skills/ and the test library's modules, the
 // files of tests/scripts/ and tests/drivers/ that are no suite — so it never
 // outlives the code that built it. The run's starter hashes the sources once
-// and hands the hash down (LEDGER_TEST_SOURCES, from this module run as a
+// and hands the hash down (AGENTIC_WORKFLOWS_TEST_SOURCES, from this module run as a
 // script); a process outside a run hashes its own. One name is one build:
 // the world's mark names the source of what built it — the builder, and
 // what a helper that wraps it was given — and an asker whose builder's
@@ -38,8 +38,8 @@ require('./hermetic-env.cjs');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { tryClaimFile } = require('../../skills/ledger-engine/scripts/kernel/manifest-io.cjs');
-const { sleepSync } = require('../../skills/ledger-engine/scripts/kernel/process.cjs');
+const { tryClaimFile } = require('../../skills/workflows-engine/scripts/kernel/manifest-io.cjs');
+const { sleepSync } = require('../../skills/workflows-engine/scripts/kernel/process.cjs');
 const { templateFolder } = require('./discovery-test-utils.cjs');
 
 const REPO = path.join(__dirname, '../..');
@@ -81,7 +81,7 @@ const hashes = new Map();
  * @param {string} name @param {string} [root]
  */
 function worldKey(name, root = REPO) {
-  if (!hashes.has(root)) hashes.set(root, (root === REPO && process.env.LEDGER_TEST_SOURCES) || sourcesHash(root));
+  if (!hashes.has(root)) hashes.set(root, (root === REPO && process.env.AGENTIC_WORKFLOWS_TEST_SOURCES) || sourcesHash(root));
   const hash = crypto.createHash('sha256').update(`${name}\0${hashes.get(root)}`).digest('hex');
   return `${slug(name)}-${hash.slice(0, 16)}`;
 }
@@ -198,7 +198,7 @@ const fetched = new Map();
  * @returns {RunWorld}
  */
 function worldOfTheRun(name, build, { by, limitMs = WAIT_LIMIT_MS, pollMs = POLL_MS } = {}) {
-  const folder = process.env.LEDGER_TEST_WORLDS || '';
+  const folder = process.env.AGENTIC_WORKFLOWS_TEST_WORLDS || '';
   const at = `${folder}\0${name}`;
   const builder = { source: sourceOf(by ?? build), site: askedFrom() };
   const known = fetched.get(at);
@@ -211,7 +211,7 @@ function worldOfTheRun(name, build, { by, limitMs = WAIT_LIMIT_MS, pollMs = POLL
   return world;
 }
 
-// Run as a script, by the run's starter: this checkout's sources hash, for LEDGER_TEST_SOURCES.
+// Run as a script, by the run's starter: this checkout's sources hash, for AGENTIC_WORKFLOWS_TEST_SOURCES.
 if (require.main === module) process.stdout.write(sourcesHash(REPO));
 
 module.exports = { worldOfTheRun, worldKey };

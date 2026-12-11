@@ -45,7 +45,7 @@ function spawned(sim, wu, question, slug, pick) {
   return { made, next: answerGate(sim, 'experiment spawn gate', '--pick', pick).next };
 }
 
-/** The laboratory's leave, an end's next once its series has nothing left to work: the unit's Continue. @param {Sim} sim @param {string} wu @param {{next: import('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs').Next}} ended */
+/** The laboratory's leave, an end's next once its series has nothing left to work: the unit's Continue. @param {Sim} sim @param {string} wu @param {{next: import('../../skills/workflows-engine/scripts/domain/projections/surfaces.cjs').Next}} ended */
 function leaveTheLab(sim, wu, { next }) {
   assert.deepStrictEqual(next, { kind: 'engine', argv: ['handoff', 'unit', wu] });
   return handoffBy(sim, next.argv).invoked;
@@ -54,7 +54,7 @@ function leaveTheLab(sim, wu, { next }) {
 /** The feature's topic closed into its spec, and its `next` followed there. @param {Sim} sim @param {string} wu */
 function intoTheSpec(sim, wu) {
   const { next } = decideTopic(sim, wu, wu);
-  assert.deepStrictEqual(next, { kind: 'handoff', skill: 'ledger-specification-process', args: ['feature', wu] });
+  assert.deepStrictEqual(next, { kind: 'handoff', skill: 'workflows-specification-process', args: ['feature', wu] });
   follow(sim, next);
 }
 
@@ -79,7 +79,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     for (const slug of ['vsync-cost', 'jank-budget']) assert.deepStrictEqual(spawned(sim, wu, askedOn(sim, wu, wu, `What does ${slug} settle?`), slug, 'l').next, { kind: 'continue' });
     // 24.S18: put off for later, the laboratory is reached by the feature's
     // Continue while a record waits unrun.
-    assert.strictEqual(continueUnit(sim, wu).text, `Invoke \`/ledger-experiment-process feature ${wu} ${wu}\`.`);
+    assert.strictEqual(continueUnit(sim, wu).text, `Invoke \`/workflows-experiment-process feature ${wu} ${wu}\`.`);
     sim.handOver();
 
     // Two live records put the entry's pick to the person; a back out of it,
@@ -99,7 +99,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     assert.strictEqual(sim.run(answerGate(sim, 'experiment pick', '--pick', 'E1').next.argv).entered, true);
     const ended = sim.run(['experiment', 'abandon', wu, wu, 'E1', '--reason', 'covered by jank-budget']);
     sim.render(ended.next.argv.slice(1), { expect: 'content' });
-    assert.deepStrictEqual(answerGate(sim, 'experiment next gate', '--pick', 'm').next, { kind: 'handoff', skill: 'ledger', args: [] });
+    assert.deepStrictEqual(answerGate(sim, 'experiment next gate', '--pick', 'm').next, { kind: 'handoff', skill: 'workflows', args: [] });
   });
 
   it('feature experiments: the waiting conversation routes to the laboratory and back, and decided over them goes on to its specification', () => {
@@ -119,7 +119,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     sim.run(['experiment', 'advance', wu, wu, 'E1']);
     sim.run(['experiment', 'approve', wu, wu, 'E1']);
     sim.run(['experiment', 'advance', wu, wu, 'E1']);
-    sim.run(['experiment', 'runs', wu, wu, 'E1', '--file', sim.write(`.ledger/.cache/${wu}/experiment/${wu}/E1-runs.json`,
+    sim.run(['experiment', 'runs', wu, wu, 'E1', '--file', sim.write(`.agentic-workflows/.cache/${wu}/experiment/${wu}/E1-runs.json`,
       JSON.stringify([{ condition: 'a full scroll', of: 3, values: [16.1, 16.4, 15.9], unit: 'ms' }]))]);
     sim.write(path.relative(sim.dir, path.join(e1.made.dir, 'report.md')), '# Report — E1\n\n## Results\n\nA full scroll holds 16 ms.\n');
     const concluded = sim.run(['experiment', 'conclude', wu, wu, 'E1', '--verdict', 'budget holds at 60fps']);
@@ -129,7 +129,7 @@ describe('pipeline simulation: experiments, in a feature', () => {
     // whose entry names the report not yet taken in; taken in, it is a
     // measured finding citing the report, which the question it measured is
     // settled on.
-    assert.strictEqual(leaveTheLab(sim, wu, concluded), `/ledger-discussion-process feature ${wu}`);
+    assert.strictEqual(leaveTheLab(sim, wu, concluded), `/workflows-discussion-process feature ${wu}`);
     const { waiting: { experiments: [{ report }] } } = topicEntered(sim, wu, wu);
     const measured = resultTakenIn(sim, wu, wu, /** @type {string} */ (report));
 

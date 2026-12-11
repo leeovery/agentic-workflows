@@ -1,10 +1,10 @@
 'use strict';
 
 // The world the boot suites share (test-engine-boot-*.cjs): the project
-// fixture, a git repository with its state worktree and Ledger's own
+// fixture, a git repository with its state worktree and Agentic Workflows' own
 // hooks in its settings, made once per run and copied (`bootProject`,
-// `setupProject`); a real project on the layout before Ledger's, with no
-// `.ledger/`, its settings holding the hooks today's product leaves
+// `setupProject`); a real project on the layout before Agentic Workflows', with no
+// `.agentic-workflows/`, its settings holding the hooks today's product leaves
 // (`legacyProject`), with labels on or off, and the SessionEnd hooks a
 // checkout's settings hold run as Claude Code runs them
 // (`sessionEndAsInstalled`); the library's stub engine, whose migration runner
@@ -21,7 +21,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const harness = require('./engine-harness.cjs');
-const { git, commitAll, fixtureFrom, folderFrom, layout, statePath, writeState, engineHook, endHook, LEDGER_HOOKS, GUARD_GROUPS, hooked } = harness;
+const { git, commitAll, fixtureFrom, folderFrom, layout, statePath, writeState, engineHook, endHook, WORKFLOWS_HOOKS, GUARD_GROUPS, hooked } = harness;
 const { createFile } = require('./discovery-test-utils.cjs');
 const store = require(path.join(path.dirname(harness.ENGINE), 'kernel/knowledge/store.cjs'));
 
@@ -32,7 +32,7 @@ const SESSION_HOOK = endHook('session cleanup');
 const RESUME_HOOK = engineHook('session resume');
 /** The settings such a project reaches with labels on: every SessionEnd hook, the SessionStart resume hook, and the guard groups. */
 const LABELS_ON = JSON.stringify({
-  hooks: { SessionEnd: [{ hooks: [SESSION_HOOK, ...LEDGER_HOOKS] }], SessionStart: [{ matcher: 'resume', hooks: [RESUME_HOOK] }], PreToolUse: GUARD_GROUPS },
+  hooks: { SessionEnd: [{ hooks: [SESSION_HOOK, ...WORKFLOWS_HOOKS] }], SessionStart: [{ matcher: 'resume', hooks: [RESUME_HOOK] }], PreToolUse: GUARD_GROUPS },
 }, null, 2) + '\n';
 
 /** A hook running a verb of today's product's engine, at its own path. @param {string} verb */
@@ -53,7 +53,7 @@ const TODAYS_HOOKS_UNLABELLED = JSON.stringify({ hooks: { SessionEnd: [{ hooks: 
  */
 function sessionEndAsInstalled(checkout, session) {
   const skills = path.join(checkout, '.claude/skills');
-  const link = path.join(skills, 'ledger-engine');
+  const link = path.join(skills, 'workflows-engine');
   fs.mkdirSync(skills, { recursive: true });
   fs.symlinkSync(path.dirname(path.dirname(harness.ENGINE)), link);
   try {
@@ -71,8 +71,8 @@ function sessionEndAsInstalled(checkout, session) {
 const STORE_FILES = ['store.bin', 'metadata.json', 'config.json'].map((name) => layout.knowledge(name));
 
 /**
- * A project fixture: a real git repo with its state worktree at `.ledger/`,
- * its settings already carrying Ledger's own hooks — the state every
+ * A project fixture: a real git repo with its state worktree at `.agentic-workflows/`,
+ * its settings already carrying Agentic Workflows' own hooks — the state every
  * booted project reaches, so boot's own plumbing commits never join the
  * history a test reads. A test about the install takes the hooks away first.
  * The gate mod is not installed, so boot reports it unavailable; a test
@@ -80,7 +80,7 @@ const STORE_FILES = ['store.bin', 'metadata.json', 'config.json'].map((name) => 
  */
 const projectWorld = fixtureFrom('engine-boot-project-', (project) => {
   writeState(project, layout.manifest('payments'), '{"name":"payments"}\n');
-  createFile(project, '.claude/settings.json', hooked(LEDGER_HOOKS));
+  createFile(project, '.claude/settings.json', hooked(WORKFLOWS_HOOKS));
   commitAll(project, 'init');
 });
 
@@ -101,12 +101,12 @@ function setupProject(root) {
 }
 
 /** The migrations a project at 070 had run, as its old record lists them. */
-const MIGRATED_TO_070 = [...new Set(fs.readdirSync(path.join(path.dirname(harness.ENGINE), '../../ledger-migrate/scripts/migrations'))
+const MIGRATED_TO_070 = [...new Set(fs.readdirSync(path.join(path.dirname(harness.ENGINE), '../../workflows-migrate/scripts/migrations'))
   .filter((name) => /^[0-9]+-/.test(name) && !name.endsWith('.check.cjs'))
   .map((name) => name.slice(0, name.indexOf('-'))))].filter((id) => Number(id) <= 70).sort();
 
 /**
- * A real project on the layout before Ledger's, no `.ledger/` in it: its
+ * A real project on the layout before Agentic Workflows', no `.agentic-workflows/` in it: its
  * `.workflows/` committed on `main` as the chain up to 070 left it — its
  * cache ignored there, its old migrations record at 070, labels on, a
  * roadmap item with no kind, and a feature mid-discussion — beside the hooks

@@ -123,7 +123,7 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
     // holds; the log brought up to date, the session hands back to the menu.
     assert.strictEqual((await affectedSettled(sim, wu, 'alpha', affected, 'all', { [relying]: 'holds' })).result, 'taken');
     logged(sim, wu, 'alpha', `${relying} still holds after ${replaced}.`);
-    handoff(sim, `/ledger-continue-epic ${wu}`);
+    handoff(sim, `/workflows-continue-epic ${wu}`);
     assert.match(epicMenuAt(sim, wu), /^DECIDED\n {2}└─ Alpha$/m);
     sim.refuses(['handoff', 'topic', wu, 'alpha'], /^the topic "alpha" is decided — it reopens through a message sent to it, or through the epic menu's discovery row$/);
   });
@@ -169,7 +169,7 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
     assert.deepStrictEqual(aBreak(sim, wu, 'alpha').affected, [], 'nothing waits');
     logged(sim, wu, 'alpha', `${relying} replaced; ${theirs} stands.`);
     callsShown(sim, wu, 'alpha', [{ id: relying }]);
-    handoff(sim, `/ledger-continue-epic ${wu}`);
+    handoff(sim, `/workflows-continue-epic ${wu}`);
     assert.match(epicMenuAt(sim, wu), /^DECIDED\n {2}└─ Alpha$/m);
     assert.strictEqual(sim.manifest(wu).phases.discussion.items.alpha.status, 'completed', 'the topic stays decided');
   });
@@ -198,7 +198,7 @@ describe('pipeline simulation: the epic menu\'s doors', () => {
     // topic itself, which opens it again.
     const point = { ...CLAUDE, text: 'Does a note open in a space that was deleted?' };
     sim.refuses(['ledger', 'ask', alphaAt], /is decided — a question reaches it as a message sent to it, which reopens it/, null, JSON.stringify(point));
-    const content = sim.write(`.ledger/.cache/${wu}/discussion/alpha/message-deleted-space.md`, 'A deleted space\n\nWhere does a note open once its space is gone?\n');
+    const content = sim.write(`.agentic-workflows/.cache/${wu}/discussion/alpha/message-deleted-space.md`, 'A deleted space\n\nWhere does a note open once its space is gone?\n');
     const self = sim.run(['topic', 'send', wu, 'alpha', '--from', 'alpha', '--content', content, '--slug', 'deleted-space']);
     assert.strictEqual(self.reopened, true, 'the message opens the topic again');
     sim.render(['send-report', `${wu}.alpha`, '--sent', self.message_path], { expect: 'content' });

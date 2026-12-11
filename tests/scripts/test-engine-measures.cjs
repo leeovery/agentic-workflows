@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The measures (ledger-engine/scripts/domain/measures.cjs), over the
+// The measures (workflows-engine/scripts/domain/measures.cjs), over the
 // projects named, the calling one where none is: `engine measures findings
 // [--project <path>]…`, review findings per phase (17.1.5, 17.2.4) —
 // discussion's reviews and closing pass, the spec's review, the task
@@ -99,7 +99,7 @@ describe('measures findings (17.1.5, 17.2.4)', () => {
           { phase: 'review', findings: 1, calls: { serious: 0, bug: 1, nit: 0 }, rounds: 1, failed: 1 },
         ],
       });
-      assert.deepStrictEqual(unread.map((/** @type {string} */ line) => line.split(' — ')[0]), [path.join(dir, '.ledger', UNIT, 'build', 'tasks', '1.2', 'round-1-a.md')]);
+      assert.deepStrictEqual(unread.map((/** @type {string} */ line) => line.split(' — ')[0]), [path.join(dir, '.agentic-workflows', UNIT, 'build', 'tasks', '1.2', 'round-1-a.md')]);
     } finally {
       cleanupFixture(elsewhere);
     }
@@ -114,13 +114,13 @@ describe('measures findings (17.1.5, 17.2.4)', () => {
     assert.deepStrictEqual(ok(dir, ['measures', 'findings']).phases[3], { phase: 'build', findings: 2, calls: { serious: 0, bug: 1, nit: 1 }, rounds: 1, failed: 1 });
   });
 
-  it('reads the calling project where none is named, and refuses a project with no Ledger state and arguments of another shape, writing nothing', () => {
+  it('reads the calling project where none is named, and refuses a project with no Agentic Workflows state and arguments of another shape, writing nothing', () => {
     asked(`${UNIT}.specification`, 'review', 'Is a refund ever partial?');
     const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'measures-bare-'));
 
     try {
       assert.deepStrictEqual(ok(dir, ['measures', 'findings']).phases[1], { phase: 'specification', findings: 1 });
-      assert.match(refusedPristine(dir, ['measures', 'findings', '--project', bare]).error, new RegExp(`^measures findings: no Ledger state for ${bare}`));
+      assert.match(refusedPristine(dir, ['measures', 'findings', '--project', bare]).error, new RegExp(`^measures findings: no Agentic Workflows state for ${bare}`));
       for (const args of [['measures'], ['measures', 'calls'], ['measures', 'findings', 'more'], ['measures', 'findings', 'bugs'], ['measures', 'findings', '--unit', UNIT], ['measures', 'bugs', '--area', 'checkout']]) {
         assert.strictEqual(refusedPristine(dir, args).error, 'Usage: engine measures findings|bugs [--project <path>]…', args.join(' '));
       }
@@ -142,8 +142,8 @@ describe('measures bugs (17.1.6, 17.3.1)', () => {
     bugfix(dir, 'old-code', 1, { area: 'CheckOut' });
     ok(dir, ['manifest', 'set', 'card-refund', 'status', 'cancelled']);
     createManifest(dir, 'moved', { phases: { investigation: { items: { moved: { status: 'completed', fixes: 'cards', after_review: true, area: 'checkout' } } } } });
-    const project = JSON.parse(fs.readFileSync(path.join(dir, '.ledger', 'manifest.json'), 'utf8'));
-    const units = fs.readdirSync(path.join(dir, '.ledger'), { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name).sort().reverse();
+    const project = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows', 'manifest.json'), 'utf8'));
+    const units = fs.readdirSync(path.join(dir, '.agentic-workflows'), { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name).sort().reverse();
     writeState(dir, 'manifest.json', JSON.stringify({ ...project, work_units: Object.fromEntries(units.map((unit) => [unit, project.work_units?.[unit] ?? {}])) }, null, 2));
     const elsewhere = other();
 

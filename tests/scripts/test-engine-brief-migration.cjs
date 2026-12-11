@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The migration's briefs (ledger-engine/scripts/domain/brief.cjs, the
+// The migration's briefs (workflows-engine/scripts/domain/brief.cjs, the
 // records domain/brief-records.cjs, the templates content/briefs/; 21.10.5,
 // 21.10.7): `engine brief migration-topic|migration-verifier --topic
 // <unit.phase.topic> --directive <id>`. The per-topic agent's brief — the
@@ -52,13 +52,13 @@ const harness = require('./engine-harness.cjs');
 const { ok, git, statePath, layout, writeState, readState, cleanupFixture } = harness;
 const { recordsMigration, refusedUntouched } = require('./migration-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { ENGINE_RUN } = require(path.join(SCRIPTS, 'kernel/call.cjs'));
 const { ROLES, briefPath, issuedPath } = require(path.join(SCRIPTS, 'domain/brief-names.cjs'));
 const { conversationDir } = require(path.join(SCRIPTS, 'domain/conversation.cjs'));
 const { carriedPath, composedPath, findingsPath, rulingsPath, handbackPath, checkedPath, verifyingPath, refusedPath, roundsPath } = require(path.join(SCRIPTS, 'domain/ledger-carry.cjs'));
-const TEMPLATES = path.join(__dirname, '../../skills/ledger-engine/content/briefs');
-const DIRECTIVE = path.join(__dirname, '../../skills/ledger-migrate/scripts/migrations/079-records.md');
+const TEMPLATES = path.join(__dirname, '../../skills/workflows-engine/content/briefs');
+const DIRECTIVE = path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations/079-records.md');
 const AGENTS = path.join(__dirname, '../../agents');
 
 const SESSION_ID = 'migration-brief-session';
@@ -221,11 +221,11 @@ describe('the per-topic agent\'s brief (21.10.5)', () => {
 
     const { res, brief } = issued(['migration-topic', ...LICENSING]);
 
-    assert.deepStrictEqual(res, { ok: true, id: res.id, role: 'migration-topic', agent: 'ledger-migration-topic', pointer: `brief:${res.id}` });
+    assert.deepStrictEqual(res, { ok: true, id: res.id, role: 'migration-topic', agent: 'workflows-migration-topic', pointer: `brief:${res.id}` });
     assert.strictEqual(brief, `Brief ${res.id} — the migration's, for one topic\n\n${filledTemplate('migration-topic', {
       'migrated-topic': licensingDrawn(), 'verifier-findings': 'None recorded.', 'verifier-rulings': 'None recorded.', 'carry-refusal': 'None recorded.', 'settled-points': 'None recorded.', 'record-check': RECORD_CHECK, directive: directiveDrawn(),
     })}`);
-    assert.deepStrictEqual(JSON.parse(fs.readFileSync(issuedPath(SESSION_ID, res.id), 'utf8')), { role: 'migration-topic', agent: 'ledger-migration-topic', unit: null, task: null, topic: null });
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(issuedPath(SESSION_ID, res.id), 'utf8')), { role: 'migration-topic', agent: 'workflows-migration-topic', unit: null, task: null, topic: null });
   });
 
   it('a topic\'s research threads still open and its map\'s undecided subtopics, and none of either where it has none; a building unit\'s specs as the parts of its spec.md each makes, approved', () => {
@@ -522,7 +522,7 @@ describe('the verifier\'s brief (21.10.7)', () => {
 
     const { res, brief } = issued(['migration-verifier', ...LICENSING]);
 
-    assert.deepStrictEqual([res.role, res.agent], ['migration-verifier', 'ledger-migration-verifier']);
+    assert.deepStrictEqual([res.role, res.agent], ['migration-verifier', 'workflows-migration-verifier']);
     assert.strictEqual(brief, `Brief ${res.id} — the migration verifier's\n\n${filledTemplate('migration-verifier', {
       'migrated-topic': licensingDrawn(true), 'composed-record': `\`\`\`json\n${RECORD}\n\`\`\``, 'walk-sheet': UNCITED_SHEET, 'earlier-findings': 'None recorded.', 'settled-points': 'None recorded.', directive: directiveDrawn(),
     })}`);
@@ -567,7 +567,7 @@ describe('the walk of a record\'s sources', () => {
   const LISTED = 'its sources section by section, as the brief below lists them: its files, its log, its brief and its experiments among them; each section of the specs it draws on, every section of them the record cites among them; and each point of the discovery sessions, and of the unit\'s assets the brief below lists to walk, bearing on its subject, or for a unit\'s own record on no topic\'s subject.';
 
   it('the composer composing a record from the start walks its sources section by section, each current decision, finding and open question carried or not the record\'s, an amend answering the findings in its place and keeping everything else; the verifier walks every one, its findings every gap the walk turns up, a cited section carried whole; neither reads another topic\'s log, brief or record, nor another unit\'s, nor the project\'s code, which the per-topic agent\'s definition names among no sources, the other topics listed to judge whose a point is by', () => {
-    assert.ok(!fs.readFileSync(path.join(AGENTS, 'ledger-migration-topic.md'), 'utf8').includes('the code'), 'the per-topic agent\'s definition names no source of its own');
+    assert.ok(!fs.readFileSync(path.join(AGENTS, 'workflows-migration-topic.md'), 'utf8').includes('the code'), 'the per-topic agent\'s definition names no source of its own');
     assert.deepStrictEqual([
       unsaid('migration-topic', [CONFINED, 'keep everything no finding or fault asks you to change.', `Where you compose the record from the start, walk ${LISTED} For each section, confirm that each current decision, finding and open question it holds is carried by an entry, or is not this record's, and carry each it misses.`, `${LATER_ANSWERS}.`, 'Where you amend it, the findings stand in for the walk.']),
       unsaid('migration-verifier', [
@@ -937,9 +937,9 @@ describe('the migration\'s agents and the plain search (21.S35, 26.5.1)', () => 
   const COMPOSING = '**The shell is for reading and searching, for the check your brief names, and for writing the files you touch:** `rg`, `find`, `ls`, `cat`, `head`, `tail`, `wc` and their like, an inline script writing them, and `mkdir` for their folder. Never run the engine for anything else, never run git, and never write, move or delete any other file through it.';
 
   it('each searches through a shell confined to reading, the per-topic agent\'s running its record\'s check and writing what it composes besides — Claude Code giving no Glob or Grep tool — and no agent file names an engine call, nor any brief but the check it names: only the session writes the ledger and the state', () => {
-    assert.ok(fs.readFileSync(path.join(AGENTS, 'ledger-migration-topic.md'), 'utf8').includes('- Touch only the files the directive names for a topic or a phase, and only this one\'s: what you compose, and the hand-back file where your brief names one.'), 'the per-topic agent writes its hand-back');
-    assert.ok(fs.readFileSync(path.join(AGENTS, 'ledger-migration-verifier.md'), 'utf8').includes('- Write only the findings file, and the rulings file and the checked file where your brief names them, the `.txt` files your brief names, with the Write tool.'), 'the verifier writes its rulings and verdicts');
-    for (const [agent, rule] of [['ledger-migration-topic', COMPOSING], ['ledger-migration-verifier', CONFINED], ['ledger-plain-search', CONFINED]]) {
+    assert.ok(fs.readFileSync(path.join(AGENTS, 'workflows-migration-topic.md'), 'utf8').includes('- Touch only the files the directive names for a topic or a phase, and only this one\'s: what you compose, and the hand-back file where your brief names one.'), 'the per-topic agent writes its hand-back');
+    assert.ok(fs.readFileSync(path.join(AGENTS, 'workflows-migration-verifier.md'), 'utf8').includes('- Write only the findings file, and the rulings file and the checked file where your brief names them, the `.txt` files your brief names, with the Write tool.'), 'the verifier writes its rulings and verdicts');
+    for (const [agent, rule] of [['workflows-migration-topic', COMPOSING], ['workflows-migration-verifier', CONFINED], ['workflows-plain-search', CONFINED]]) {
       const text = fs.readFileSync(path.join(AGENTS, `${agent}.md`), 'utf8');
       const tools = String(/^tools: (.*)$/m.exec(text)?.[1]).split(', ');
 

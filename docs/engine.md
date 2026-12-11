@@ -1,8 +1,8 @@
 # The engine
 
-Underneath the conversation sits a deterministic core Ledger calls the engine. You never operate it and rarely see it named, but almost every guarantee in [how it stays reliable](reliability.md) traces back to it, so it is worth knowing what it is and why it was built.
+Underneath the conversation sits a deterministic core Agentic Workflows calls the engine. You never operate it and rarely see it named, but almost every guarantee in [how it stays reliable](reliability.md) traces back to it, so it is worth knowing what it is and why it was built.
 
-Ledger splits control three ways. The engine owns what you see and what gets recorded: the stages and gates, the menus and screens, where every artifact lands, its shape, and every event on the ledger. Claude owns how the work gets done: how it reasons, which agents it sends, the order it builds in. You own the product, and the calls the [ask rule](trust.md#the-ask-rule) sends you. Anything fully determined by data is computed once, in code, and handed to Claude to act on, never re-derived in prose. Judgment decides; code records.
+Agentic Workflows splits control three ways. The engine owns what you see and what gets recorded: the stages and gates, the menus and screens, where every artifact lands, its shape, and every event on the ledger. Claude owns how the work gets done: how it reasons, which agents it sends, the order it builds in. You own the product, and the calls the [ask rule](trust.md#the-ask-rule) sends you. Anything fully determined by data is computed once, in code, and handed to Claude to act on, never re-derived in prose. Judgment decides; code records.
 
 ## Why it exists
 
@@ -20,22 +20,22 @@ Everything Claude records goes through one of the engine's verbs, and each verb 
 
 Behind the verbs, what Claude could do around them is closed off:
 
-- **The layout hook.** A Claude Code hook before every file write refuses any path under `.ledger/` the layout has no place for, and any file only the engine writes: the manifests, the ledger, a verification run.
+- **The layout hook.** A Claude Code hook before every file write refuses any path under `.agentic-workflows/` the layout has no place for, and any file only the engine writes: the manifests, the ledger, a verification run.
 - **The shell hook.** Before every shell command, a hook refuses committing in the state worktree by hand and writing by shell to a file only the engine writes. While a task of work still in progress is in flight, it also refuses a raw `git commit` anywhere: the build commits through the commit door, which runs the tests and stamps the task. [State and git](state-and-git.md#what-protects-it) has the state's side.
 - **The commit door.** Every commit is the engine's. A state commit holds each path against the layout, and refuses a file the hooks missed. A code commit names its task, runs the project's tests and linters first, and is refused without a task, or, in a bugfix, before the bug is proven.
 - **The checklists.** A required procedure — a topic's close, ready to build, a build phase's start and close, finish — is a checklist the engine holds. Claude works its items in any order, each ending done or skipped with a recorded reason, and the closing verb refuses while any is open. A skipped item shows, with its reason, on the next screen you sign off.
-- **The briefs.** Every brief Ledger gives its own agents comes from a template the engine fills from the records, and a hook before every dispatch refuses a Ledger agent sent anything but the pointer to a brief issued in this conversation. A refusal is recorded, so a template that keeps getting in the way is improved rather than worked around.
+- **The briefs.** Every brief Agentic Workflows gives its own agents comes from a template the engine fills from the records, and a hook before every dispatch refuses an Agentic Workflows agent sent anything but the pointer to a brief issued in this conversation. A refusal is recorded, so a template that keeps getting in the way is improved rather than worked around.
 
-All of these hooks are installed in the project's Claude Code settings by boot, so they hold whether or not Ledger's Claude Code mod runs. What a door cannot refuse — a question asked in plain prose in the build, an extra review round — stays in the skills' prose, and is watched in use.
+All of these hooks are installed in the project's Claude Code settings by boot, so they hold whether or not Agentic Workflows' Claude Code mod runs. What a door cannot refuse — a question asked in plain prose in the build, an extra review round — stays in the skills' prose, and is watched in use.
 
 ## Boot
 
-Boot runs first on every entry into Ledger, your command and Claude's alike. It checks the git it runs on, puts the state worktree in place and catches it up from the remote, runs any migration an update brought, brings the knowledge base in line with the records, installs the hooks, and tidies what ended sessions left. Then it stamps the conversation as booted for this project and version, and every verb that touches work refuses until that stamp exists. It stops only where it needs you.
+Boot runs first on every entry into Agentic Workflows, your command and Claude's alike. It checks the git it runs on, puts the state worktree in place and catches it up from the remote, runs any migration an update brought, brings the knowledge base in line with the records, installs the hooks, and tidies what ended sessions left. Then it stamps the conversation as booted for this project and version, and every verb that touches work refuses until that stamp exists. It stops only where it needs you.
 
 ## Every surface is the engine's
 
-The screens you see — the menus, the gates, the matrix, the board's views — are drawn by the engine and relayed exactly as drawn, never written afresh by Claude from a template it was trying to follow. In a discussion, a question raised is said in Claude's own words, not drawn. Each menu has its help beside it. Where Ledger's Claude Code mod runs, it draws the same menus as buttons; without it, the engine's text is the menu.
+The screens you see — the menus, the gates, the matrix, the board's views — are drawn by the engine and relayed exactly as drawn, never written afresh by Claude from a template it was trying to follow. In a discussion, a question raised is said in Claude's own words, not drawn. Each menu has its help beside it. Where Agentic Workflows' Claude Code mod runs, it draws the same menus as buttons; without it, the engine's text is the menu.
 
 ## What it changed
 
-The engine did not change what Ledger is for: the record still drives the work, and the conversation is still the driver. What it changed is who keeps the books. Everything that could be answered by data moved out of the model's prose and into code the model consults; everything that needs judgment stayed with the conversation and with you. [History](history.md) tells how that happened.
+The engine did not change what Agentic Workflows is for: the record still drives the work, and the conversation is still the driver. What it changed is who keeps the books. Everything that could be answered by data moved out of the model's prose and into code the model consults; everything that needs judgment stayed with the conversation and with you. [History](history.md) tells how that happened.

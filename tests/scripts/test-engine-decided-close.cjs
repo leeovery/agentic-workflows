@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The close a topic's decided gate stands on (ledger-engine/scripts/
+// The close a topic's decided gate stands on (workflows-engine/scripts/
 // domain/checklist.cjs, domain/decided.cjs): a topic a message set back in
 // progress closed afresh before its gate shows again, counting the verdicts
 // its close asks, a decision the record widens already taking no second
@@ -156,7 +156,7 @@ describe('a topic set back in progress (P9, 10.2.7)', () => {
     close(SOLO, SOLO);
     const again = ok(dir(), ['decided', 'stage', SOLO, SOLO, '--file', payload(NO_PAYLOAD)], { env: SESSION }).next;
 
-    const handoff = { kind: 'handoff', skill: 'ledger-specification-process', args: ['feature', SOLO] };
+    const handoff = { kind: 'handoff', skill: 'workflows-specification-process', args: ['feature', SOLO] };
     assert.match(land, /^spec land: .*discussion/);
     assert.deepStrictEqual([first, again], [handoff, handoff]);
   });

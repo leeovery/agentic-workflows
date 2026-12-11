@@ -37,11 +37,11 @@ describe('pipeline simulation: assets', () => {
 
     const spike = sim.run(['asset', 'spike', wu, 'frame']);
     const frame = `${spike.path}/Frame.swift`;
-    sim.write(`.ledger/${frame}`, 'struct Frame {}\n');
+    sim.write(`.agentic-workflows/${frame}`, 'struct Frame {}\n');
     const look = sim.run(['ledger', 'ask', note], null, JSON.stringify({ ...made, text: 'What does a note look like?' })).id;
     const call = sim.run(['ledger', 'decide', note, '--answers', look], null, JSON.stringify({ ...made, text: 'A frameless panel.', why: 'Lighter on the desk.' })).id;
     sim.run(['asset', 'add', wu, frame, '--entry', call]);
-    sim.write(`.ledger/${mock}`, 'a mock the person shared\n');
+    sim.write(`.agentic-workflows/${mock}`, 'a mock the person shared\n');
     sim.run(['asset', 'add', wu, mock, '--entry', call, '--status', 'reference']);
     sim.run(['asset', 'status', wu, mock, 'canonical']);
     sim.write(lifted, 'struct Frame {}\n');
@@ -54,12 +54,12 @@ describe('pipeline simulation: assets', () => {
 
   it('legacy files: an epic and the product holding files the migration kept; neither menu offers a row for them, each entry at their place names its folder, and an entry at a place holding none names none', () => {
     const wu = 'fumi';
-    const legacy = `.ledger/${wu}/assets/legacy`;
-    const productLegacy = '.ledger/.product/assets/legacy';
+    const legacy = `.agentic-workflows/${wu}/assets/legacy`;
+    const productLegacy = '.agentic-workflows/.product/assets/legacy';
     mappedEpic(sim, wu, ['note-window']);
     sim.write(`${legacy}/plan.md`, 'The old plan.\n');
     sim.write(`${productLegacy}/notes.md`, 'Old notes.\n');
-    const named = (/** @type {string} */ folder) => `legacy: ${path.join(sim.dir, folder)} — files from before Ledger the migration had no other place for; look in it when the work needs them`;
+    const named = (/** @type {string} */ folder) => `legacy: ${path.join(sim.dir, folder)} — files from before Agentic Workflows the migration had no other place for; look in it when the work needs them`;
     const legacyLines = (data = sim.sections) => data.split('\n').filter((line) => line.startsWith('legacy: '));
 
     assert.ok(startMenu(sim).every(({ head }) => !/legacy/i.test(head)), 'the start menu offers no row for them');

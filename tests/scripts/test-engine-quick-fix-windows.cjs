@@ -49,7 +49,7 @@ const {
   UNIT, BRANCH, DESCRIPTION, SET, quickFix, fixFile, fixTree, createFix, fixChanged, fixBuilt, fixDone, fixesRecorded, recordFile, checklistClosed, onMain,
 } = require('./quick-fix-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { quickFixBranch } = require(path.join(SCRIPTS, 'domain/landing-names.cjs'));
 const { layoutsFolder, layoutFolderName } = require(path.join(SCRIPTS, 'domain/project-layout.cjs'));
 const { READERS, readersDone } = require(path.join(SCRIPTS, 'domain/scratch.cjs'));
@@ -75,7 +75,7 @@ afterEach(() => {
 });
 
 /** A window's conversation, as a call's options: its session and its Claude's process. @param {string} session @param {number} pid */
-const window = (session, pid) => ({ env: { LEDGER_CONFIG_DIR: config(), CLAUDE_CODE_SESSION_ID: session, CLAUDE_PID: String(pid), TMUX: undefined, TMUX_PANE: undefined } });
+const window = (session, pid) => ({ env: { AGENTIC_WORKFLOWS_CONFIG_DIR: config(), CLAUDE_CODE_SESSION_ID: session, CLAUDE_PID: String(pid), TMUX: undefined, TMUX_PANE: undefined } });
 /** The window running typo. */
 const one = () => window('sess-1', process.pid);
 /** Another window, its Claude another process that runs. */

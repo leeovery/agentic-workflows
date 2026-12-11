@@ -22,7 +22,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { run, COMMANDS } = require('../../skills/ledger-engine/scripts/engine.cjs');
+const { run, COMMANDS } = require('../../skills/workflows-engine/scripts/engine.cjs');
 
 const REFERENCE = path.join(__dirname, '../../docs/engine/commands.md');
 

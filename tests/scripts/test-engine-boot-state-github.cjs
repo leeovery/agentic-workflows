@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// What boot offers to set on GitHub (ledger-engine/scripts/domain/
+// What boot offers to set on GitHub (workflows-engine/scripts/domain/
 // github-setup.cjs): the GitHub rule, on a GitHub remote whatever the
 // landing setting, and the squash default where the project lands through
 // GitHub; each never made again once answered, not even to a fresh clone;
@@ -128,7 +128,7 @@ describe('what boot offers on GitHub (4.4.6, 4.S10, 4.S30, 7.2.18)', () => {
     assert.strictEqual(out, [
       '=== MENU: github rule gate (emit verbatim as markdown (not a code block), then STOP for the user\'s response) ===',
       '· · · · · · · · · · · ·',
-      'Ledger keeps its records on the `ledger-state` branch. In Claude Code, Ledger stops anyone deleting or force-pushing it. A rule on GitHub stops that from anywhere else too. Yes adds the rule to Portal\'s repository.',
+      'Agentic Workflows keeps its records on the `agentic-workflows-state` branch. In Claude Code, Agentic Workflows stops anyone deleting or force-pushing it. A rule on GitHub stops that from anywhere else too. Yes adds the rule to Portal\'s repository.',
       '',
       '**`◆ Add that rule on GitHub?`**',
       '',

@@ -52,9 +52,9 @@ const { history, lines, DAY } = require('./trust-world.cjs');
 const { trustLines } = require('./pipeline-oracle.cjs');
 const { FROZEN_AT, git, githubOffline } = require('./engine-harness.cjs');
 const { statePath } = require('./discovery-test-utils.cjs');
-const decisionPoint = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/decision-point.cjs'));
+const decisionPoint = require(path.join(ROOT, 'skills/workflows-engine/scripts/domain/decision-point.cjs'));
 const { gateStep } = decisionPoint;
-const { TRUST_LOG } = require(path.join(ROOT, 'skills/ledger-engine/scripts/domain/trust-log.cjs'));
+const { TRUST_LOG } = require(path.join(ROOT, 'skills/workflows-engine/scripts/domain/trust-log.cjs'));
 
 const CLAUDES = Object.freeze({ by: 'claude', who_moved_whom: 'none' });
 const CUT = Object.freeze([{ name: 'The work', goal: 'The work holds as decided.', scenarios: ['1.S1'], sections: ['1'], relies_on: [] }]);
@@ -132,7 +132,7 @@ describe('pipeline simulation: bugfix', () => {
     startUnit(sim, 'feature', 'saving', 'Saving the file');
     startNew(sim);
     const started = startUnit(sim, 'bugfix', wu, 'Fix the crash');
-    assert.deepStrictEqual(started.next, { kind: 'invoke', skill: 'ledger-investigation-process', args: ['bugfix', wu] });
+    assert.deepStrictEqual(started.next, { kind: 'invoke', skill: 'workflows-investigation-process', args: ['bugfix', wu] });
 
     assert.deepStrictEqual(await huntedAsking(sim, wu), [['root-cause'], ['fix']], 'the board says which validation raised each');
     const { decisions, findings } = JSON.parse(sim.read(['ledger', 'record', wu, wu]));
@@ -154,8 +154,8 @@ describe('pipeline simulation: bugfix', () => {
     // A gap routed back before the spec lands in the topic's mailbox, waiting
     // for its investigation: the delivery voids its close, and the start
     // menu's row has the bugfix back in its investigation, mail waiting.
-    sim.write('.ledger/.cache/scratch/gap-message.md', 'Gap — retry semantics\n\nWhat the spec needs decided.\n');
-    sim.run(['topic', 'send', wu, wu, '--from', wu, '--content', '.ledger/.cache/scratch/gap-message.md', '--slug', 'retry-semantics']);
+    sim.write('.agentic-workflows/.cache/scratch/gap-message.md', 'Gap — retry semantics\n\nWhat the spec needs decided.\n');
+    sim.run(['topic', 'send', wu, wu, '--from', wu, '--content', '.agentic-workflows/.cache/scratch/gap-message.md', '--slug', 'retry-semantics']);
     assert.strictEqual(typeof sim.manifest(wu).checklists.conclusion[wu].voided, 'string');
     assert.strictEqual(startRow(sim, wu), 'Continue bugfix: Crash Fix — *investigation* · mail waiting');
 
@@ -168,7 +168,7 @@ describe('pipeline simulation: bugfix', () => {
     for (const view of ['product', 'record', 'map']) sim.read(['ledger', view, wu, wu]);
     await query('save crash');
     const gapMailbox = sim.run(['topic', 'mailbox', wu, wu]);
-    assert.deepStrictEqual(gapMailbox.files, [path.join(sim.dir, `.ledger/${wu}/topics/${wu}/mail/001-retry-semantics.md`)]);
+    assert.deepStrictEqual(gapMailbox.files, [path.join(sim.dir, `.agentic-workflows/${wu}/topics/${wu}/mail/001-retry-semantics.md`)]);
     const gapQuestion = sim.run(['ledger', 'ask', `${wu}.investigation.${wu}`], null, JSON.stringify({ by: 'claude', who_moved_whom: 'none', text: 'What are the retry semantics?' }));
     sim.run(['topic', 'answered', wu, wu, '001-retry-semantics', '--entry', gapQuestion.id]);
     assert.strictEqual(sim.run(['topic', 'mailbox', wu, wu]).files.length, 0);
@@ -215,11 +215,11 @@ describe('pipeline simulation: bugfix', () => {
     const wu = 'save-crash';
     startNew(sim);
     startUnit(sim, 'bugfix', wu, 'Fix the crash');
-    handoff(sim, `/ledger-investigation-process bugfix ${wu}`);
+    handoff(sim, `/workflows-investigation-process bugfix ${wu}`);
     await rootCaused(sim, wu);
     validated(sim, wu, 'root-cause');
     await fixDirected(sim, wu, { pick: 'rework', design: true });
-    const hunt = fs.readFileSync(path.join(sim.dir, `.ledger/${wu}/topics/${wu}/log.md`), 'utf8');
+    const hunt = fs.readFileSync(path.join(sim.dir, `.agentic-workflows/${wu}/topics/${wu}/log.md`), 'utf8');
     assert.match(hunt, /^## Fix direction\n\n- How should the save stop crashing\? \[\w+\]\n {4}The save was right for the fields it knew/m,
       'the fix direction is logged once it is decided, carrying what the step back found');
 
@@ -231,7 +231,7 @@ describe('pipeline simulation: bugfix', () => {
       description: 'Rework saving', reason: 'The crash is the design\'s: saving meets fields it was never built for.', brief,
     })]);
     const { next } = sim.run(answerGate(sim, 'start this work', '--pick', 'y').next.argv);
-    const route = `/ledger-discussion-process feature ${wu}`;
+    const route = `/workflows-discussion-process feature ${wu}`;
     assert.deepStrictEqual([next.kind, [`/${next.skill}`, ...next.args].join(' ')], ['invoke', route], 'the move opens the feature\'s discussion in this conversation');
 
     // Its first opening reads the investigation as its earlier log, and the
@@ -246,7 +246,7 @@ describe('pipeline simulation: bugfix', () => {
     // Each showing told by its place and the frozen instant it was entered
     // at alone, no key: none blind here.
     const wu = 'save-null';
-    const { project_id: project } = JSON.parse(fs.readFileSync(path.join(sim.dir, '.ledger/manifest.json'), 'utf8'));
+    const { project_id: project } = JSON.parse(fs.readFileSync(path.join(sim.dir, '.agentic-workflows/manifest.json'), 'utf8'));
     const seeded = history({ project, start: Date.now() - DAY });
     for (let i = 0; i < 13; i += 1) seeded.gate('plan gate', { picked: 'y' });
     for (let i = 0; i < 13; i += 1) seeded.gate('ready to build', { picked: 's' });
@@ -256,7 +256,7 @@ describe('pipeline simulation: bugfix', () => {
 
     startNew(sim);
     startUnit(sim, 'bugfix', wu, 'Fix the crash');
-    handoff(sim, `/ledger-investigation-process bugfix ${wu}`);
+    handoff(sim, `/workflows-investigation-process bugfix ${wu}`);
     await rootCaused(sim, wu);
     validated(sim, wu, 'root-cause');
     await fixDirected(sim, wu, { pick: '2' });

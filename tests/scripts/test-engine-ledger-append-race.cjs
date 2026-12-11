@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // The ledger's appends made at once by two processes
-// (ledger-engine/scripts/domain/ledger-write.cjs): each lands under an id of
+// (workflows-engine/scripts/domain/ledger-write.cjs): each lands under an id of
 // its own, none a sequence, every write committed with no merge, and a read
 // made while they land meeting whole lines only (5.S2).
 //

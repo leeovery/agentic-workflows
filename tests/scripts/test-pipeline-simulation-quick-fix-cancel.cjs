@@ -40,7 +40,7 @@ const { git, statePath } = require('./engine-harness.cjs');
 const { Sim, answerGate, startUnit, startThisWork, startBare, startPick, startWith, roadmapMenu, writeTasks, finishClosed, fixTree, fixBuilt, carryOn, presenceRow } = require('./pipeline-world.cjs');
 
 const CONTINUE = Object.freeze({ kind: 'continue' });
-const INTO_THE_PRODUCT = Object.freeze({ kind: 'invoke', skill: 'ledger-discovery', args: ['none', 'none'] });
+const INTO_THE_PRODUCT = Object.freeze({ kind: 'invoke', skill: 'workflows-discovery', args: ['none', 'none'] });
 
 /** In the product's talk, a quick-fix settled there started and entered: the start's answer. @param {Sim} sim @param {string} wu */
 function fromTheTalk(sim, wu) {
@@ -86,7 +86,7 @@ describe('pipeline simulation: quick-fix cancelled mid-fix', () => {
     sim.run(['enter', 'implementation', wu]);
     const started = sim.run(['task', 'start', wu, help]);
     fixBuilt(sim, wu, help, ['src/help.js'], { record: 'The help.' });
-    sim.write(`.ledger/${wu}/build/log.md`, '# The fixes\n');
+    sim.write(`.agentic-workflows/${wu}/build/log.md`, '# The fixes\n');
     finishClosed(sim, wu);
     sim.render(['finish', wu], { expect: 'content' });
     const yes = sim.run(answerGate(sim, 'finish', '--pick', 'y').next.argv);
@@ -119,8 +119,8 @@ describe('pipeline simulation: quick-fix cancelled mid-fix', () => {
     const started = back(sim.run(answerGate(sim, 'cancel gate', '--pick', 'y').next.argv).next);
 
     closed.push(fromTheTalk('grows'));
-    const brief = sim.write('.ledger/.cache/grows/build/brief.md', '# grows\n\nWhat the fix showed.\n');
-    sim.run(['workunit', 'move', 'grows', '--to', 'feature', '--file', sim.write('.ledger/.cache/grows/build/move.json', { description: 'Grows, as a feature.', reason: 'It needs a decision.', brief })]);
+    const brief = sim.write('.agentic-workflows/.cache/grows/build/brief.md', '# grows\n\nWhat the fix showed.\n');
+    sim.run(['workunit', 'move', 'grows', '--to', 'feature', '--file', sim.write('.agentic-workflows/.cache/grows/build/move.json', { description: 'Grows, as a feature.', reason: 'It needs a decision.', brief })]);
     const moved = sim.run(answerGate(sim, 'start this work', '--pick', 'y').next.argv).next;
     const open = sim.manifest('.').product_session;
 
@@ -131,7 +131,7 @@ describe('pipeline simulation: quick-fix cancelled mid-fix', () => {
     sim.run(['enter', 'discovery', 'product']);
     const read = [...sim.sections.matchAll(/^session log: (.*)$/gm)].map((m) => m[1]);
 
-    assert.deepStrictEqual([closed, started, moved, open, read], [[null, null], false, { kind: 'invoke', skill: 'ledger-discussion-process', args: ['feature', 'grows'] }, '001', [log]]);
+    assert.deepStrictEqual([closed, started, moved, open, read], [[null, null], false, { kind: 'invoke', skill: 'workflows-discussion-process', args: ['feature', 'grows'] }, '001', [log]]);
     assert.match(fs.readFileSync(read[0], 'utf8'), /Three tiers, the middle one leading\./);
   });
 
@@ -160,7 +160,7 @@ describe('pipeline simulation: quick-fix cancelled mid-fix', () => {
     sim.render(['cancel-gate', 'typo'], { expect: 'content' });
     const cancelled = sim.run(answerGate(sim, 'cancel gate', '--pick', 'y').next.argv);
 
-    assert.deepStrictEqual([cancelled.next, carryOn(sim).position], [{ kind: 'invoke', skill: 'ledger-roadmap', args: [] }, { name: 'roadmap' }]);
+    assert.deepStrictEqual([cancelled.next, carryOn(sim).position], [{ kind: 'invoke', skill: 'workflows-roadmap', args: [] }, { name: 'roadmap' }]);
   });
 
   it('a quick-fix started from the product\'s talk, then the start by words in the same conversation, the quick-fix picked up again and cancelled: boot left the product\'s talk, so the cancel puts the conversation back nowhere', () => {
@@ -177,8 +177,8 @@ describe('pipeline simulation: quick-fix cancelled mid-fix', () => {
   it('a quick-fix started from the product\'s talk and moved to a feature, the handoff carried on in the same conversation: the feature\'s cancel puts the conversation back nowhere', () => {
     sim.handOver();
     fromTheTalk(sim, 'grows');
-    const brief = sim.write('.ledger/.cache/grows/build/brief.md', '# grows\n\nWhat the fix showed.\n');
-    sim.run(['workunit', 'move', 'grows', '--to', 'feature', '--file', sim.write('.ledger/.cache/grows/build/move.json', { description: 'Grows, as a feature.', reason: 'It needs a decision.', brief })]);
+    const brief = sim.write('.agentic-workflows/.cache/grows/build/brief.md', '# grows\n\nWhat the fix showed.\n');
+    sim.run(['workunit', 'move', 'grows', '--to', 'feature', '--file', sim.write('.agentic-workflows/.cache/grows/build/move.json', { description: 'Grows, as a feature.', reason: 'It needs a decision.', brief })]);
     sim.run(answerGate(sim, 'start this work', '--pick', 'y').next.argv);
     const moved = productRow(sim);
     sim.run(['enter', 'discussion', 'grows']);

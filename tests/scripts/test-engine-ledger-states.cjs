@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // Where a topic's open questions stand in the talk (9.5.6)
-// (ledger-engine/scripts/domain/ledger-states.cjs, `engine ledger state`,
+// (workflows-engine/scripts/domain/ledger-states.cjs, `engine ledger state`,
 // with domain/ledger-fold.cjs's map): several questions stated at once, one
 // `stated` line each, appended and committed together; the map reading the
 // latest live line stating a question on the topic it stands on since it
@@ -67,7 +67,7 @@ describe('ledger state (9.5.6)', () => {
       { event: 'stated', unit: UNIT, topic: 'note-window', phase: 'discussion', session: 'session-1', question: full(asked.snap), state: 'converging' },
     ]);
     assert.strictEqual(stateGit(dir, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim(), layout.ledger);
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(${UNIT}): stated ${asked.frame}, ${asked.snap} in note-window`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `workflows(${UNIT}): stated ${asked.frame}, ${asked.snap} in note-window`);
   });
 
   it('draws each open question where its latest line states it, one no line states pending, and a rewording keeping its question\'s state', () => {

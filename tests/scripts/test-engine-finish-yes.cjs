@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Finish's yes (ledger-engine/scripts/domain/finish.cjs): `engine finish yes
+// Finish's yes (workflows-engine/scripts/domain/finish.cjs): `engine finish yes
 // <unit>`, landing what stands, completing the unit and naming where the
 // work goes (24.1.2), a refusal of the landing leaving the unit in progress;
 // what the unit stands on read once, the yes reading the tracker as often
@@ -66,7 +66,7 @@ describe('finish yes (14.5.1, 24.1.2)', () => {
     const [json, ...said] = output(dir, ['finish', 'yes', UNIT], { env: env() }).split('\n');
 
     assert.deepStrictEqual(JSON.parse(json).next, { kind: 'continue' });
-    assert.deepStrictEqual(said.filter((line) => line !== '').slice(-1), ['Pay is done. Nothing waits on you. The menu is one `/ledger` away.']);
+    assert.deepStrictEqual(said.filter((line) => line !== '').slice(-1), ['Pay is done. Nothing waits on you. The menu is one `/workflows` away.']);
     assert.strictEqual(refused(['render', 'epic-menu', UNIT]), `${UNIT} is completed — new work starts from the start menu`);
   });
 
@@ -85,7 +85,7 @@ describe('finish yes (14.5.1, 24.1.2)', () => {
     unreadableKnowledge(dir);
     const project = JSON.parse(readState(dir, layout.projectManifest));
     writeState(dir, layout.projectManifest, JSON.stringify({ ...project, drivers: { ...project.drivers, landing: 'carrier-pigeon' } }, null, 2));
-    commitAll(dir, 'a landing driver Ledger lacks');
+    commitAll(dir, 'a landing driver Agentic Workflows lacks');
     const { error, warnings } = refusedPristine(dir, ['finish', 'yes', UNIT], { env: env() });
 
     assert.match(error, /^finish yes: .*carrier-pigeon/);

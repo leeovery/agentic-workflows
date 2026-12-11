@@ -127,7 +127,7 @@ The rules the read checks, each against its section of CONVENTIONS.md:
   are findings; taste — conduct, voice, named moves — is kept.
 - **Explanation** — a skill explains what Claude cannot know untold: what
   its phase is and where it sits, what each record, tool and door is for
-  and who reads it. What Ledger is belongs to the framework's paragraph,
+  and who reads it. What Agentic Workflows is belongs to the framework's paragraph,
   never to a skill. A missing explanation is a finding; a method's why is
   kept only where it changes what Claude does.
 - **Removal** — conduct and voice are kept where they are taste, and cut
@@ -244,12 +244,12 @@ A change lands in one place and is owed in several. Enumerate them.
 - Prose in every skill and reference that names the changed thing, not just
   the one edited — the shared references and the framework among them.
 - The prose surfaces beside the skills: each menu's help
-  (`skills/ledger-engine/scripts/domain/projections/{menu}.help.md`), the
+  (`skills/workflows-engine/scripts/domain/projections/{menu}.help.md`), the
   walkthrough and its reference cards
-  (`skills/ledger-engine/content/walkthrough/`), the brief templates
-  (`skills/ledger-engine/content/briefs/`), the agents' definitions
+  (`skills/workflows-engine/content/walkthrough/`), the brief templates
+  (`skills/workflows-engine/content/briefs/`), the agents' definitions
   (`agents/`), and the glossary
-  (`skills/ledger-shared/references/glossary.md`).
+  (`skills/workflows-shared/references/glossary.md`).
 - Engine code, its render surfaces, and the strings it emits.
 - Tests, fixtures, goldens, and the pipeline simulation.
 - The conventions lint, where the change alters a rule it holds: the check
@@ -291,7 +291,7 @@ A change lands in one place and is owed in several. Enumerate them.
   simulation is a decision to make, never something to paper over.
 - A test lands alongside any change to engine scripts (the knowledge
   base's among them), adapters, migrations, or the gate mods
-  (`skills/ledger-gates*/`, whose gate is `npm run test:mod`).
+  (`skills/workflows-gates*/`, whose gate is `npm run test:mod`).
 - New `.cjs` migrations have a matching node:test suite, registered in
   `package.json`, covering happy path, skip, idempotency, content
   preservation, and every defensive guard.
@@ -305,7 +305,7 @@ A change lands in one place and is owed in several. Enumerate them.
 
 The code surfaces carry established conventions of their own — the engine's
 two rings, the knowledge subsystem, the migrations, the tests. Read
-`skills/ledger-engine/SKILL.md` before the diff; it is where the
+`skills/workflows-engine/SKILL.md` before the diff; it is where the
 architecture is stated.
 
 **Layering.** Kernel is mechanism and the manifest's on-disk contract;
@@ -365,14 +365,14 @@ a helper left behind by the change that replaced it.
 ## I. July's shape
 
 A skill starts from the shape the skills before the engine gave each
-moment, with Ledger's mechanisms woven into the moment where their July
-equivalent lived. Read `design/soul.md` §4 (July's shape, Ledger woven in)
+moment, with Agentic Workflows' mechanisms woven into the moment where their July
+equivalent lived. Read `design/soul.md` §4 (July's shape, Agentic Workflows woven in)
 first.
 
 The sources: July's skill, `git show e4869c14a^:skills/workflow-{phase}-process/…`,
 its entry skill (`workflow-{phase}-entry`) where it had one, and its shared
 references under `skills/workflow-shared/references/`; the
-Ledger skill the rewrite replaced, at the commit the caller names, only to
+Agentic Workflows skill the rewrite replaced, at the commit the caller names, only to
 recognise what was carried over from it.
 
 For every step and section of the skill:
@@ -380,10 +380,10 @@ For every step and section of the skill:
 - Name its July counterpart — the step, section or rule that handled the
   same moment — and compare the shapes: when it happens, in what order,
   what the person experiences, what Claude judges and what is prescribed.
-- **A shape carried from the pre-rewrite Ledger skill where July had its
+- **A shape carried from the pre-rewrite Agentic Workflows skill where July had its
   own is a finding.** Say which July shape it should follow, quoting both.
 - **A mechanism bolted on is a finding**: an extra step, section or
-  ceremony July's moment did not have, where the Ledger mechanism (a raise,
+  ceremony July's moment did not have, where the Agentic Workflows mechanism (a raise,
   a ledger entry, a map state, a mailbox, an experiment, the checklist)
   should live inside the moment its July equivalent held.
 - **A July moment with no counterpart** is either lost on purpose — a
@@ -445,11 +445,11 @@ of prose that produces it.
 ## K. The design
 
 `design/soul.md` is the design every skill in this programme is built
-from, and it and the session's latest rulings supersede the earlier Ledger
+from, and it and the session's latest rulings supersede the earlier Agentic Workflows
 designs wherever they conflict.
 
 - Trace each item of `design/soul.md` that bears on the skill into the
-  prose, quoting the line that carries it: what Ledger is for (§1), how a
+  prose, quoting the line that carries it: what Agentic Workflows is for (§1), how a
   session should feel (§2), the field's size for its phase (§3), how a
   skill is built (§4), and the skill's own section of §5 — its shape, what
   its rewrite does, the session as agreed, and its rulings. Then each

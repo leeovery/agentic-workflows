@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Finish's screen (ledger-engine/scripts/domain/finish.cjs, its screen
+// Finish's screen (workflows-engine/scripts/domain/finish.cjs, its screen
 // domain/projections/finish.cjs): `engine render finish <unit>`, standing on
 // finish's close — no checklist item skipped drawn, read by a later
 // conversation, no measure (17.S2), each call the person changed in the build and the review phase

@@ -22,9 +22,9 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { PHASE_STAGES } = require('../../skills/ledger-engine/scripts/kernel/manifest-schema.cjs');
+const { PHASE_STAGES } = require('../../skills/workflows-engine/scripts/kernel/manifest-schema.cjs');
 
-const REFERENCES = path.join(__dirname, '..', '..', 'skills', 'ledger-shared', 'references');
+const REFERENCES = path.join(__dirname, '..', '..', 'skills', 'workflows-shared', 'references');
 const GLOSSARY = path.join(REFERENCES, 'glossary.md');
 const RULE = path.join(REFERENCES, 'answering-how-it-works.md');
 
@@ -50,8 +50,8 @@ const holds = (term, retired) => ` ${wordsOf(term).join(' ')} `.includes(` ${wor
 
 /** What a definition says in an engine verb, a path or a skill name. @param {string} definition @returns {string[]} */
 const spokenIn = (definition) => [
-  ...[...definition.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((code) => !/^(?:[a-z#]\/[a-z]+|\/ledger)$/.test(code)),
-  ...(definition.match(/\bledger-[a-z]|\bworkflow-[a-z]|\bengine [a-z]|\.ledger\/|\.claude\/|~\/|\brefs\/|\bengine\.cjs\b|[\w-]+\.(?:md|json|jsonl|cjs)\b/g) ?? []),
+  ...[...definition.matchAll(/`([^`]+)`/g)].map((m) => m[1]).filter((code) => !/^(?:[a-z#]\/[a-z]+|\/workflows)$/.test(code)),
+  ...(definition.match(/\bworkflows-[a-z]|\bworkflow-[a-z]|\bengine [a-z]|\.agentic-workflows\/|\.claude\/|~\/|\brefs\/|\bengine\.cjs\b|[\w-]+\.(?:md|json|jsonl|cjs)\b/g) ?? []),
 ];
 
 const text = fs.readFileSync(GLOSSARY, 'utf8');
@@ -130,11 +130,11 @@ describe('the glossary (23.3)', () => {
   });
 
   it('23.S16: finds an engine verb, a path or a skill name, quoted or not, and passes the keys and the command', () => {
-    assert.deepStrictEqual(spokenIn('written by `ledger decide`, by engine ledger decide, through the workflow-start skill or ledger-discussion-process'),
-      ['ledger decide', 'engine l', 'workflow-s', 'ledger-d']);
-    assert.deepStrictEqual(spokenIn('kept in .ledger/ and ~/.config, under .claude/skills and refs/ledger, by engine.cjs in spec.md'),
-      ['.ledger/', '~/', '.claude/', 'refs/', 'engine.cjs', 'spec.md']);
-    assert.deepStrictEqual(spokenIn('the `/ledger` command, `n/next`, `h/help`, `#/pick` and the menu waits'), []);
+    assert.deepStrictEqual(spokenIn('written by `ledger decide`, by engine ledger decide, through the workflow-start skill or workflows-discussion-process'),
+      ['ledger decide', 'engine l', 'workflow-s', 'workflows-d']);
+    assert.deepStrictEqual(spokenIn('kept in .agentic-workflows/ and ~/.config, under .claude/skills and refs/workflows, by engine.cjs in spec.md'),
+      ['.agentic-workflows/', '~/', '.claude/', 'refs/', 'engine.cjs', 'spec.md']);
+    assert.deepStrictEqual(spokenIn('the `/workflows` command, `n/next`, `h/help`, `#/pick` and the menu waits'), []);
   });
 
   it('23.S16: no entry speaks in an engine verb, a path or a skill name', () => {

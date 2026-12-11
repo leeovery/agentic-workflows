@@ -53,9 +53,9 @@ const harness = require('./engine-harness.cjs');
 const { statePath, stateGit, layout, commitAll, treeSnapshot } = harness;
 const { SIDE, AUTH_MAP, oldProject, migratedProject } = require('./migration-sequence-world.cjs');
 const { listOld, audit } = require('./migration-audit.cjs');
-const { newId } = require('../../skills/ledger-engine/scripts/domain/ledger-ids.cjs');
-const { CARRIED_SESSION } = require('../../skills/ledger-engine/scripts/domain/ledger-events.cjs');
-const { DECISION_CHECKS } = require('../../skills/ledger-engine/scripts/domain/ledger-one-decision.cjs');
+const { newId } = require('../../skills/workflows-engine/scripts/domain/ledger-ids.cjs');
+const { CARRIED_SESSION } = require('../../skills/workflows-engine/scripts/domain/ledger-events.cjs');
+const { DECISION_CHECKS } = require('../../skills/workflows-engine/scripts/domain/ledger-one-decision.cjs');
 
 const AUDIT = path.join(__dirname, 'migration-audit.cjs');
 // The link dead before the migration, in auth's discussion.
@@ -135,8 +135,8 @@ describe('a project the whole sequence migrated', () => {
     const listing = path.join(root, 'old-state.json');
     fs.writeFileSync(listing, JSON.stringify(world.old));
     const config = path.join(root, 'config');
-    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, LEDGER_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'the-callers' };
-    delete env.LEDGER_CLAUDE;
+    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'the-callers' };
+    delete env.AGENTIC_WORKFLOWS_CLAUDE;
     const carried = fs.readFileSync(statePath(world.dir, layout.ledger), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line))
       .find((line) => line.event === 'decided' && fs.existsSync(statePath(world.dir, layout.manifest(line.unit))));
     appendState(layout.ledger, JSON.stringify({ ...carried, id: newId(), at: new Date().toISOString(), session: 'a-conversation', given: 'own', unchecked: true }));
@@ -159,10 +159,10 @@ describe('a project the whole sequence migrated', () => {
     assert.deepStrictEqual([fs.existsSync(calls), stateGit(world.dir, ['rev-parse', 'HEAD']), fs.existsSync(path.join(config, 'conversations'))], [false, head, false]);
 
     const refused = (/** @type {Record<string, string|undefined>} */ pins) => spawnSync(process.execPath, [AUDIT, 'list', world.dir], { env: { ...process.env, ...pins }, encoding: 'utf8' });
-    const unset = refused({ LEDGER_CONFIG_DIR: '' });
+    const unset = refused({ AGENTIC_WORKFLOWS_CONFIG_DIR: '' });
     const home = refused({ WORKFLOWS_CONFIG_DIR: path.join(os.homedir(), '.config', 'workflows') });
     assert.deepStrictEqual([unset.status, unset.stdout, home.status], [2, '', 2]);
-    assert.match(unset.stderr, /^Refused: pin LEDGER_CONFIG_DIR to a folder outside ~\/\.config/);
+    assert.match(unset.stderr, /^Refused: pin AGENTIC_WORKFLOWS_CONFIG_DIR to a folder outside ~\/\.config/);
     assert.match(home.stderr, /^Refused: pin WORKFLOWS_CONFIG_DIR to a folder outside ~\/\.config/);
   });
 });

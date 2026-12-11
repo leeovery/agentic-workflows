@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Ready to build's drivers' check (ledger-engine/scripts/domain/
+// Ready to build's drivers' check (workflows-engine/scripts/domain/
 // ready-to-build.cjs over domain/drivers-verbs.cjs), over the drivers that
 // ship, read from their declarations, so no tool is named here (7.1.10):
 // the drivers checked against the tools they need at the screen and again
@@ -33,11 +33,11 @@ const path = require('path');
 const { ok, output, refusedPristine, sectionOf, readManifest, readState, git, bareRepo, initRepo, killedAt, stateGit, toolless, setEnvironment, commitAll } = require('./engine-harness.cjs');
 const { UNIT, SESSION, closed, useReadyWorld } = require('./ready-to-build-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { listDrivers } = require(path.join(SCRIPTS, 'domain/drivers.cjs'));
 const { driversStopScreen, driversStopReason } = require(path.join(SCRIPTS, 'domain/projections/drivers.cjs'));
 
-/** @typedef {import('../../skills/ledger-engine/scripts/domain/drivers.cjs').Driver} Driver */
+/** @typedef {import('../../skills/workflows-engine/scripts/domain/drivers.cjs').Driver} Driver */
 
 /** A kind's default: the driver it flags. @param {'task'|'landing'} kind */
 const flagged = (kind) => /** @type {Driver} */ (listDrivers(kind).find((driver) => driver.isDefault));
@@ -114,12 +114,12 @@ describe('the squash default\'s offer (4.4.6, 7.2.18)', () => {
     assert.strictEqual(offer, [
       '=== MENU: github squash gate (emit verbatim as markdown (not a code block), then STOP for the user\'s response) ===',
       '· · · · · · · · · · · ·',
-      'Ledger lands each task on GitHub as a pull request squashed into one commit. For that commit to carry the task\'s title and id, GitHub must build it from the pull request\'s title and description. Work of several phases lands on your default branch in one merge commit, so GitHub must allow those too. Yes sets both on Lantern\'s repository.',
+      'Agentic Workflows lands each task on GitHub as a pull request squashed into one commit. For that commit to carry the task\'s title and id, GitHub must build it from the pull request\'s title and description. Work of several phases lands on your default branch in one merge commit, so GitHub must allow those too. Yes sets both on Lantern\'s repository.',
       '',
       '**`◆ Set both on GitHub?`**',
       '',
       '**`y/yes`** → Set both on Lantern\'s repository',
-      '**`n/no`**  → Leave them as they are — *Ledger won\'t merge a phase\'s*',
+      '**`n/no`**  → Leave them as they are — *Agentic Workflows won\'t merge a phase\'s*',
       `${'\u00a0'.repeat(8)}*pull requests without the squash default, nor land work*`,
       `${'\u00a0'.repeat(8)}*of several phases without merge commits*`,
       '',
@@ -137,7 +137,7 @@ describe('the squash default\'s offer (4.4.6, 7.2.18)', () => {
     const offer = screen().split('\n');
 
     assert.deepStrictEqual([offer[2], offer[6]], [
-      'Ledger lands each task on GitHub as a pull request squashed into one commit. For that commit to carry the task\'s title and id, GitHub must build it from the pull request\'s title and description. Work of several phases lands on your default branch in one merge commit, so GitHub must allow those too. Yes sets both on Lantern\'s repository and each one nested in it: ext, lib.',
+      'Agentic Workflows lands each task on GitHub as a pull request squashed into one commit. For that commit to carry the task\'s title and id, GitHub must build it from the pull request\'s title and description. Work of several phases lands on your default branch in one merge commit, so GitHub must allow those too. Yes sets both on Lantern\'s repository and each one nested in it: ext, lib.',
       '**`y/yes`** → Set both on each of Lantern\'s 3 repositories',
     ]);
   });
@@ -166,7 +166,7 @@ describe('the yes writes both drivers\' settings (22.4.3, F7)', () => {
   });
 
   it('killed once a setting is written, the yes run again begins the build, its commit carrying both and nothing left uncommitted', () => {
-    killedAt({ method: 'renameSync', file: '.ledger/manifest.json', when: 'after' }, dir(), ['ready-to-build', 'yes', UNIT, '--position', 'auto'], { env: env() });
+    killedAt({ method: 'renameSync', file: '.agentic-workflows/manifest.json', when: 'after' }, dir(), ['ready-to-build', 'yes', UNIT, '--position', 'auto'], { env: env() });
     assert.deepStrictEqual([drivers(), readManifest(dir(), UNIT).build], [{ task: TASK.name }, undefined]);
 
     yes();

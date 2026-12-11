@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // The pipeline simulation's discussion: a topic's conversation in the order
-// its skill's prose runs it (ledger-discussion-process). A first session:
+// its skill's prose runs it (workflows-discussion-process). A first session:
 // what is open put on the map in the entry's one ask, a soft decision with
 // the answer discovery leaned to among it, earlier work searched, no scan
 // at a pause before the shape is agreed with nothing out; a perspective
@@ -71,8 +71,8 @@ const { leaningCall } = require('./ledger-world.cjs');
 const { undrawn } = require('./raise-world.cjs');
 const { labelAnswers } = require('./labels.cjs');
 const { DAY, history, lines } = require('./trust-world.cjs');
-const { TRUST_LOG } = require('../../skills/ledger-engine/scripts/domain/trust-log.cjs');
-const { newId } = require('../../skills/ledger-engine/scripts/domain/ledger-ids.cjs');
+const { TRUST_LOG } = require('../../skills/workflows-engine/scripts/domain/trust-log.cjs');
+const { newId } = require('../../skills/workflows-engine/scripts/domain/ledger-ids.cjs');
 
 const WU = 'notes';
 const TOPIC = 'note-window';
@@ -307,7 +307,7 @@ describe('pipeline simulation: a topic\'s discussion', () => {
     const { affected } = atABreak();
     assert.deepStrictEqual(affected.map(({ id }) => id), [takes], 'the break reads the decision resting on the one replaced');
     const { raised } = await affectedSettled(sim, WU, TOPIC, affected, 'one', { [/** @type {string} */ (takes)]: { call: { ...leaningCall('It leaves focus.', 'It follows the pointer.'), question: FOCUS } } });
-    const replaced = fs.readFileSync(path.join(sim.dir, '.ledger/.ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    const replaced = fs.readFileSync(path.join(sim.dir, '.agentic-workflows/.ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line))
       .find((event) => event.event === 'replaced' && event.replaces.startsWith(/** @type {string} */ (takes)));
     assert.ok(raised[/** @type {string} */ (takes)] !== undefined && replaced !== undefined, 'Claude\'s call is replaced');
     assert.deepStrictEqual([replaced.reason, replaced.cause.startsWith(main)], ['changed-mind', true], 'for a changed mind, its cause the replacement on the topic');
@@ -466,7 +466,7 @@ describe('pipeline simulation: a topic\'s discussion', () => {
     // Sharing needs decisions of its own: on the person's yes it is added
     // with its brief, and its question goes there with a message.
     sim.run(['topic', 'add', WU, 'sharing', '--summary', 'Who sees a shared note', '--brief', briefDraft(sim, WU, 'sharing')]);
-    const content = sim.write(`.ledger/.cache/${WU}/discussion/${TOPIC}/message-who-sees.md`, 'Who sees a shared note\n\nSharing needs decisions of its own.\n');
+    const content = sim.write(`.agentic-workflows/.cache/${WU}/discussion/${TOPIC}/message-who-sees.md`, 'Who sees a shared note\n\nSharing needs decisions of its own.\n');
     const sent = sim.run(['topic', 'send', WU, 'sharing', '--from', TOPIC, '--content', content, '--slug', 'who-sees']);
     ledger('move', ['--question', sharing, '--to', 'sharing'], PERSONS);
     sim.render(['send-report', `${WU}.sharing`, '--sent', sent.message_path], { expect: 'content' });

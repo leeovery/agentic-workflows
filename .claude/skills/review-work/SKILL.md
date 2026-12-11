@@ -118,7 +118,7 @@ as the diff touches code, state or tests. The soul finders' prompts carry
 the rulings from Step 1 whole, and the July's-shape finder the commit the
 rewrite started from.
 
-Never invoke `/ledger` or a `ledger-*` skill and never use the Workflow tool — this
+Never invoke `/workflows` or a `workflows-*` skill and never use the Workflow tool — this
 project authors the workflow system, it does not run it.
 
 → Proceed to **Step 4**.
@@ -224,7 +224,7 @@ discover their interactions a PR later.
 
 Then run the gates the change touches — `npm test`, `npm run test:cli`,
 `npm run test:migrations`, `npm run typecheck`, and for a change under
-`skills/ledger-gates*/`, `npm run test:mod` —
+`skills/workflows-gates*/`, `npm run test:mod` —
 and update the pipeline simulation if the change moved an engine verb, a
 prose call sequence, a phase ordering, or a manifest field. Where a finding
 describes a failure the tests would not have caught, add the case that

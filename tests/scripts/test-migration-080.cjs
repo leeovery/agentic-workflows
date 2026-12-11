@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The cut and the merges (080; ledger-migrate/scripts/migrations/
+// The cut and the merges (080; workflows-migrate/scripts/migrations/
 // 080-cut-and-merges.md and .check.cjs, the engine's `render
 // migration-leaving`, the corrections of `cut --migrating`, the mark of
 // `task close-plan`, the per-unit agent's briefs and `migrate review`'s
@@ -59,12 +59,12 @@ const { templateFolder, copyWorld } = require('./discovery-test-utils.cjs');
 const { SESSION, refusedUntouched } = require('./migration-world.cjs');
 const { DRIVER, SIDE, cutAndMergesProject } = require('./migrated-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { BRIEF_REFUSALS, briefPath } = require(path.join(SCRIPTS, 'domain/brief-names.cjs'));
 const { conversationDir } = require(path.join(SCRIPTS, 'domain/conversation.cjs'));
 const { systemConfigDir } = require(path.join(SCRIPTS, 'kernel/system-config.cjs'));
 const { NBSP } = require(path.join(SCRIPTS, 'domain/projections/surfaces.cjs'));
-const FINISH = require('../../skills/ledger-migrate/scripts/migrations/081-reshape-finish.cjs');
+const FINISH = require('../../skills/workflows-migrate/scripts/migrations/081-reshape-finish.cjs');
 const { cutOrder } = require(path.join(SCRIPTS, 'domain/cut-merges.cjs'));
 const { ENGINE_RUN } = require(path.join(SCRIPTS, 'kernel/call.cjs'));
 
@@ -242,7 +242,7 @@ describe('the pieces (21.7, 21.8)', () => {
     assert.deepStrictEqual(lacks('memo'), [`its plan memo, in the tracker under ${PLANS.memo.root}, is not closed yet`]);
     assert.strictEqual(run(['task', 'close-plan', 'memo', '--parent', PLANS.memo.root]).closed, 1);
     assert.deepStrictEqual([lacks('memo'), SIDE.planStanding(statePath(dir), 'memo')], [null, {
-      'Write a memo': ['done', null], 'Pin a memo': ['closed', 'closed by the migration — its unit was cancelled before Ledger, so nothing more of it is built'],
+      'Write a memo': ['done', null], 'Pin a memo': ['closed', 'closed by the migration — its unit was cancelled before Agentic Workflows, so nothing more of it is built'],
     }]);
   });
 });
@@ -367,7 +367,7 @@ describe('the mixed unit\'s question (21.8.9, 21.8.10)', () => {
 });
 
 describe('the directive\'s ways on', () => {
-  const TEXT = fs.readFileSync(path.join(__dirname, '../../skills/ledger-migrate/scripts/migrations/080-cut-and-merges.md'), 'utf8');
+  const TEXT = fs.readFileSync(path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations/080-cut-and-merges.md'), 'utf8');
   /** Each rule the directive does not state. @param {string[]} rules */
   const unstated = (rules) => rules.filter((rule) => !TEXT.includes(rule));
 
@@ -376,7 +376,7 @@ describe('the directive\'s ways on', () => {
   });
 
   it('a task\'s criteria carried whole, and an area no plan put in the tracker section by section: the composer composing a piece from the start walks the phase, an amend answering the findings in its place and keeping everything else, the verifier every task, criterion and section, its findings every gap, never a sample; neither reads a piece composed for another phase, the unit\'s legacy files among their sources', () => {
-    const template = (/** @type {string} */ role) => fs.readFileSync(path.join(__dirname, `../../skills/ledger-engine/content/briefs/${role}.md`), 'utf8');
+    const template = (/** @type {string} */ role) => fs.readFileSync(path.join(__dirname, `../../skills/workflows-engine/content/briefs/${role}.md`), 'utf8');
     const CONFINED = 'These are its sources, and no other: never a piece composed for another phase.';
     const SOURCES = 'the unit\'s joined spec, the phase\'s tasks, its old plan\'s files, the unit\'s files kept as legacy, the tracker and the code';
     const AREA = 'or, for an area no plan put in the tracker, each section of the area: each of its rules is carried by a scenario';
@@ -396,7 +396,7 @@ describe('the directive\'s ways on', () => {
   });
 
   it('the phase verifier counts built a phase whose every task the tracker holds ended, whatever the manifest counted, and a task the tracker holds done that the code lacks a note, never a finding (21.8.14)', () => {
-    const verifier = fs.readFileSync(path.join(__dirname, '../../skills/ledger-engine/content/briefs/migration-phase-verifier.md'), 'utf8');
+    const verifier = fs.readFileSync(path.join(__dirname, '../../skills/workflows-engine/content/briefs/migration-phase-verifier.md'), 'utf8');
     assert.ok(verifier.includes('- a phase found built is one whose every task the tracker holds done or closed once the piece\'s corrections are made, whatever the manifest counted, and each task the piece ends the code holds;\n- a task the tracker holds done that the code lacks stays done, with a note saying what is missing: the task is never a finding, and a piece without that note has one;'));
   });
 
@@ -526,7 +526,7 @@ describe('the per-phase agents and the join (21.10.5, E7)', () => {
       `### Where the manifest and the tracker disagree\n\n- ${REFUND_DISAGREES}`,
       `## Where your piece goes\n\n- The piece composed: ${statePath(dir, STAGING, 'phases/4.json')}\n- The verifier's findings on it: ${statePath(dir, STAGING, 'phases/4.findings.txt')}`,
     ]) assert.ok(brief.includes(part), `${part}\n\nin\n\n${brief}`);
-    const directive = fs.readFileSync(path.join(__dirname, '../../skills/ledger-migrate/scripts/migrations/080-cut-and-merges.md'), 'utf8');
+    const directive = fs.readFileSync(path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations/080-cut-and-merges.md'), 'utf8');
     const piece = directive.slice(directive.indexOf('### A Phase\'s Piece'), directive.indexOf('### Its Cut')).trimEnd().replace(/^#/, '');
     assert.ok(brief.endsWith(`# The directive\n\n${piece}\n`), brief);
     assert.ok(brief.includes(`check again until it names none:\n\n\`${ENGINE_RUN} migrate join shop --directive ${DIRECTIVE} --phase 4 --dry-run\`\n`), brief);
@@ -654,7 +654,7 @@ describe('the per-phase agents and the join (21.10.5, E7)', () => {
     compose(5, exported());
     const joined = run(['migrate', 'join', 'shop', '--directive', DIRECTIVE]);
 
-    assert.deepStrictEqual(joined, { ok: true, unit: 'shop', plan: '.ledger/.cache/migrate/cut-and-merges/shop/plan.json', phases: 5, built: 4, scenarios: 1, corrections: 1 });
+    assert.deepStrictEqual(joined, { ok: true, unit: 'shop', plan: '.agentic-workflows/.cache/migrate/cut-and-merges/shop/plan.json', phases: 5, built: 4, scenarios: 1, corrections: 1 });
     assert.deepStrictEqual(JSON.parse(readState(dir, `${STAGING}/plan.json`)), {
       phases: [
         { name: 'The cart', goal: 'Phase 1 of the cart plan, built before the migration.', sections: ['1'], built: true, tracker: PLANS.cart.phases[0] },
@@ -813,13 +813,13 @@ describe('the per-phase agents and the join (21.10.5, E7)', () => {
   it('13.S15: the brief the engine issued goes through the brief hook as issued; one written by hand is refused and recorded', () => {
     const { id } = run(['brief', 'migration-phase', 'shop', '--directive', DIRECTIVE, '--phase', '5']);
     const hook = (/** @type {string} */ prompt) => call(dir, ['brief', 'guard'], {
-      stdin: JSON.stringify({ session_id: SESSION_ID, cwd: dir, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { description: 'Compose the export', prompt, subagent_type: 'ledger-migration-topic' } }),
+      stdin: JSON.stringify({ session_id: SESSION_ID, cwd: dir, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { description: 'Compose the export', prompt, subagent_type: 'workflows-migration-topic' } }),
     });
 
     const issued = hook(`brief:${id}`);
     assert.deepStrictEqual([issued.code, JSON.parse(issued.stdout).hookSpecificOutput.updatedInput.prompt], [0, fs.readFileSync(briefPath(SESSION_ID, id), 'utf8')]);
     const written = hook('Compose the export\'s piece from its tasks.');
     assert.strictEqual(written.code, 2);
-    assert.deepStrictEqual(fs.readFileSync(REFUSALS, 'utf8').trim().split('\n').map((line) => JSON.parse(line)).map(({ agent, reason }) => [agent, reason]), [['ledger-migration-topic', 'no-brief']]);
+    assert.deepStrictEqual(fs.readFileSync(REFUSALS, 'utf8').trim().split('\n').map((line) => JSON.parse(line)).map(({ agent, reason }) => [agent, reason]), [['workflows-migration-topic', 'no-brief']]);
   });
 });

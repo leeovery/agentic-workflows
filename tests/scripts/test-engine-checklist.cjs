@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The checklists (ledger-engine/scripts/domain/checklist.cjs): `engine
+// The checklists (workflows-engine/scripts/domain/checklist.cjs): `engine
 // checklist show|done|skip|close` over the closing points of a unit's work
 // (6.4.6–6.4.10); a directive's checklist (6.4.11) is
 // test-migration-directives.cjs's.

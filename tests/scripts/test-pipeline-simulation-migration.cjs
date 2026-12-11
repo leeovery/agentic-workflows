@@ -13,7 +13,7 @@
 // of the system config folder the migration ran under, which starts empty,
 // learning no call of the decisions the records carried (`given:
 // carried`). Then the build of the migrated feature, its entry naming the
-// reference on decisions from before Ledger, finds its code built otherwise
+// reference on decisions from before Agentic Workflows, finds its code built otherwise
 // than two of its decisions, each marked the migration's (21.6.16), the
 // second the person's by its line: each a finding relying on its decision,
 // saying where the code shows it. Where
@@ -46,7 +46,7 @@ const { audit } = require('./migration-audit.cjs');
 const { git } = require('./engine-harness.cjs');
 const { leaningCall } = require('./ledger-world.cjs');
 const { labelling } = require('./labels.cjs');
-const { TRUST_LOG } = require('../../skills/ledger-engine/scripts/domain/trust-log.cjs');
+const { TRUST_LOG } = require('../../skills/workflows-engine/scripts/domain/trust-log.cjs');
 
 /** @type {ReturnType<typeof migratedProject>} */
 let made;
@@ -78,15 +78,15 @@ describe('pipeline simulation: the whole migration', () => {
     assert.deepStrictEqual(startMenu(sim).map(({ head }) => head).filter((head) => head.startsWith('Continue')), ['Continue feature: Memo', 'Continue epic: Gateway']);
   });
 
-  it('21.6.16: the build\'s entry names the reference on decisions from before Ledger, the unit holding two from before Ledger, the second the person\'s by its line; finding the code built otherwise than each, it records each as a finding relying on it, citing the code — on one the code plainly stands, and the decision\'s replacement, raised without the mark, goes through the ask rule and lands as Claude\'s call, the finding that caused it not affected; on the other either could stand, so it is raised under the mark that always asks, asking for the mark, the task that would change the code parked and Claude leaning to keep: the person keeps it, its row saying the build changes the code to match, and once it does the finding is replaced with what the code does then', async () => {
+  it('21.6.16: the build\'s entry names the reference on decisions from before Agentic Workflows, the unit holding two from before Agentic Workflows, the second the person\'s by its line; finding the code built otherwise than each, it records each as a finding relying on it, citing the code — on one the code plainly stands, and the decision\'s replacement, raised without the mark, goes through the ask rule and lands as Claude\'s call, the finding that caused it not affected; on the other either could stand, so it is raised under the mark that always asks, asking for the mark, the task that would change the code parked and Claude leaning to keep: the person keeps it, its row saying the build changes the code to match, and once it does the finding is replaced with what the code does then', async () => {
     sim.run(['boot']);
     sim.run(['enter', 'implementation', 'memo']);
-    assert.match(sim.sections, /^decisions from before: \S+\/ledger-shared\/references\/decisions-from-before\.md — /m, 'the build\'s entry names the reference');
+    assert.match(sim.sections, /^decisions from before: \S+\/workflows-shared\/references\/decisions-from-before\.md — /m, 'the build\'s entry names the reference');
     const record = () => JSON.parse(sim.read(['ledger', 'record', 'memo', 'memo'])).decisions;
     const decision = (/** @type {string} */ text) => record().find((/** @type {{text: string}} */ d) => d.text === text);
     assert.deepStrictEqual([decision('One line.').session, decision('By link.').session], ['migration', 'migration'], 'the record shows each decision the migration\'s');
     const [oneLine, byLink] = [decision('One line.').id, decision('By link.').id];
-    const lines = () => fs.readFileSync(path.join(sim.dir, '.ledger/.ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+    const lines = () => fs.readFileSync(path.join(sim.dir, '.agentic-workflows/.ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
     const found = (/** @type {string} */ id, /** @type {Record<string, string>} */ finding) => sim.run(['ledger', 'find', 'memo.implementation', '--relies-on', id], null, JSON.stringify({ ...finding, known: 'read', by: 'claude', who_moved_whom: 'none' })).id;
     const replacing = (/** @type {string} */ id, /** @type {string} */ cause) => ['raise', 'memo.implementation', '--replaces', id, '--reason', 'new-fact', '--cause', cause];
 
@@ -99,7 +99,7 @@ describe('pipeline simulation: the whole migration', () => {
     const byCode = found(byLink, shared);
     const sharing = { ...leaningCall('By code.', 'By email.'), question: 'How is a memo shared?', lean: 'keep' };
     const raised = await sim.runAsync([...replacing(byLink, byCode), '--always', 'built-otherwise', '--parks', '2.1'], null, JSON.stringify(sharing));
-    assert.deepStrictEqual([raised.decision, raised.reason, raised.task], ['ask', 'The code was built otherwise than a decision from before Ledger, so it always comes to you.', '2.1'], 'under the mark it asks, parking the task that would change the code');
+    assert.deepStrictEqual([raised.decision, raised.reason, raised.task], ['ask', 'The code was built otherwise than a decision from before Agentic Workflows, so it always comes to you.', '2.1'], 'under the mark it asks, parking the task that would change the code');
 
     const kept = sim.run(['raise', 'draw', 'memo', raised.parked]);
     assert.ok(sim.sections.includes('Keep it as decided: the build changes the code to match'), 'keeping the decision says the build changes the code');

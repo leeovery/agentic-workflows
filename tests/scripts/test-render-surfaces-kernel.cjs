@@ -25,7 +25,7 @@ const path = require('path');
 
 const harness = require('./engine-harness.cjs');
 const { announced, auditGate, auditMarkers } = require('./gate-audit.cjs');
-const { DOTS, section, timedInstruction, STOP_CLAUSE, CONTINUE_CLAUSE, menuFrame, menu, cmdOption, bareOption, promptOption, escapeMarkdown, callout, indentedBody, bulletRow, treeList } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
+const { DOTS, section, timedInstruction, STOP_CLAUSE, CONTINUE_CLAUSE, menuFrame, menu, cmdOption, bareOption, promptOption, escapeMarkdown, callout, indentedBody, bulletRow, treeList } = require('../../skills/workflows-engine/scripts/domain/projections/surfaces.cjs');
 const { renderSurface, NB, setup, teardown, writeManifest, writePayload } = require('./render-surfaces-world.cjs');
 
 /**
@@ -305,7 +305,7 @@ describe('catalogue dispatch', () => {
       catalogue = String(err.message).match(/surfaces: ([^)]+)\)/)[1].split(', ');
     }
     const engineSrc = fs.readFileSync(
-      path.join(__dirname, '..', '..', 'skills', 'ledger-engine', 'scripts', 'engine.cjs'), 'utf8');
+      path.join(__dirname, '..', '..', 'skills', 'workflows-engine', 'scripts', 'engine.cjs'), 'utf8');
     const banner = [...engineSrc.matchAll(/^ {2}render (\S+)/gm)].map((m) => m[1]);
     const missing = catalogue.filter((n) => !banner.includes(n));
     assert.deepStrictEqual(missing, [], `surfaces missing from the usage banner: ${missing.join(', ')}`);
@@ -318,7 +318,7 @@ describe('catalogue dispatch', () => {
 
 describe('single-source invariants', () => {
   it('the menu dot rule literal exists in exactly one module — surfaces.cjs', () => {
-    const scriptsRoot = path.join(__dirname, '..', '..', 'skills', 'ledger-engine', 'scripts');
+    const scriptsRoot = path.join(__dirname, '..', '..', 'skills', 'workflows-engine', 'scripts');
     const offenders = [];
     (function walk(dir) {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -334,7 +334,7 @@ describe('single-source invariants', () => {
   });
 
   it('the option-line grammar exists in exactly one module — surfaces.cjs', () => {
-    const scriptsRoot = path.join(__dirname, '..', '..', 'skills', 'ledger-engine', 'scripts');
+    const scriptsRoot = path.join(__dirname, '..', '..', 'skills', 'workflows-engine', 'scripts');
     const offenders = [];
     (function walk(dir) {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -350,8 +350,8 @@ describe('single-source invariants', () => {
   });
 
   it('the render forms, the menu\'s stop and the continuation exist in exactly one module — surfaces.cjs', () => {
-    const scriptsRoot = path.join(__dirname, '..', '..', 'skills', 'ledger-engine', 'scripts');
-    const { RENDER_FORMS } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
+    const scriptsRoot = path.join(__dirname, '..', '..', 'skills', 'workflows-engine', 'scripts');
+    const { RENDER_FORMS } = require('../../skills/workflows-engine/scripts/domain/projections/surfaces.cjs');
     const phrases = ['emit verbatim as', ...Object.values(RENDER_FORMS), "then STOP for the user's response", 'do not stop; continue as the skill instructs'];
     /** @type {Record<string, string[]>} */
     const homes = Object.fromEntries(phrases.map((phrase) => [phrase, []]));
@@ -377,7 +377,7 @@ describe('single-source invariants', () => {
   // delegates to surfaces.callout — and guarded by review.
 
   it('every drawn walkthrough diagram fits the pinned width — an untagged fence cannot re-flow (D8)', () => {
-    const contentRoot = path.join(__dirname, '..', '..', 'skills', 'ledger-engine', 'content', 'walkthrough');
+    const contentRoot = path.join(__dirname, '..', '..', 'skills', 'workflows-engine', 'content', 'walkthrough');
     const offenders = [];
     (function walk(dir) {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

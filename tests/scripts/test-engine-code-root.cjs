@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // The engine's own layouts as a call made from inside one meets them
-// (ledger-engine/scripts/kernel/code-root.cjs): a folder of a layout by a
+// (workflows-engine/scripts/kernel/code-root.cjs): a folder of a layout by a
 // name only the engine gives — a quick-fix's or a one-line task's, of a
 // unit the state holds, or a kind's and a dot — stands for the same folder
 // of the project's checkout, or, where the checkout lacks it or holds a
@@ -11,7 +11,7 @@
 // copy at the same place in the checkout (`checkoutPath`); and a worktree
 // of the person's own named like one — for no unit the state holds, and no
 // kind — is none of the engine's. A call handed by a layout's own copy of
-// the engine to the checkout's (ledger-engine/scripts/kernel/call.cjs,
+// the engine to the checkout's (workflows-engine/scripts/kernel/call.cjs,
 // `handedToCheckout`) says why where that copy cannot start, exiting 1, and
 // ends by the signal that ended it; a verb run there by the layout's own
 // copy is test-engine-quick-fix-worktree-engine.cjs's.
@@ -30,11 +30,11 @@ const fs = require('fs');
 const path = require('path');
 
 const { useTempFolder } = require('./discovery-test-utils.cjs');
-const { outsideLayouts, checkoutPath } = require('../../skills/ledger-engine/scripts/kernel/code-root.cjs');
+const { outsideLayouts, checkoutPath } = require('../../skills/workflows-engine/scripts/kernel/code-root.cjs');
 
 const checkout = useTempFolder('code-root-');
-const SCRIPTS = path.join('.claude', 'skills', 'ledger-engine', 'scripts');
-const KERNEL = path.join(__dirname, '../../skills/ledger-engine/scripts/kernel');
+const SCRIPTS = path.join('.claude', 'skills', 'workflows-engine', 'scripts');
+const KERNEL = path.join(__dirname, '../../skills/workflows-engine/scripts/kernel');
 
 /** A folder of the layout `name`, by its parts below it, made. @param {string} name @param {...string} parts */
 function layoutFolder(name, ...parts) {
@@ -44,38 +44,38 @@ function layoutFolder(name, ...parts) {
 }
 
 beforeEach(() => {
-  fs.mkdirSync(path.join(checkout(), '.ledger', 'typo'), { recursive: true });
-  fs.writeFileSync(path.join(checkout(), '.ledger', 'typo', 'manifest.json'), '{}');
+  fs.mkdirSync(path.join(checkout(), '.agentic-workflows', 'typo'), { recursive: true });
+  fs.writeFileSync(path.join(checkout(), '.agentic-workflows', 'typo', 'manifest.json'), '{}');
   fs.mkdirSync(path.join(checkout(), 'src'));
 });
 
 describe('a call made from inside one of the engine\'s own layouts', () => {
   it('from a folder of a layout the engine names — a quick-fix\'s and a one-line task\'s of a unit the state holds, a kind\'s — stands for the same folder of the checkout, and from the layout\'s top for the checkout\'s', () => {
-    const made = ['ledger-typo', 'ledger-typo-1.2', 'ledger-scratch.typo-tests', 'ledger-mutants.typo-phase-1'].map((name) => outsideLayouts(layoutFolder(name, 'src')));
+    const made = ['workflows-typo', 'workflows-typo-1.2', 'workflows-scratch.typo-tests', 'workflows-mutants.typo-phase-1'].map((name) => outsideLayouts(layoutFolder(name, 'src')));
 
-    assert.deepStrictEqual([...made, outsideLayouts(layoutFolder('ledger-typo'))], [...made.map(() => path.join(checkout(), 'src')), checkout()]);
+    assert.deepStrictEqual([...made, outsideLayouts(layoutFolder('workflows-typo'))], [...made.map(() => path.join(checkout(), 'src')), checkout()]);
   });
 
   it('from a folder the checkout lacks, or holds a file in the place of, stands for the nearest folder up it holds, the checkout\'s top at most', () => {
-    const deep = layoutFolder('ledger-typo', 'pkg', 'new');
+    const deep = layoutFolder('workflows-typo', 'pkg', 'new');
     const before = outsideLayouts(deep);
     fs.mkdirSync(path.join(checkout(), 'pkg'));
     fs.writeFileSync(path.join(checkout(), 'src', 'flags'), 'a file\n');
 
-    assert.deepStrictEqual([before, outsideLayouts(deep), outsideLayouts(layoutFolder('ledger-typo', 'src', 'flags'))], [checkout(), path.join(checkout(), 'pkg'), path.join(checkout(), 'src')]);
+    assert.deepStrictEqual([before, outsideLayouts(deep), outsideLayouts(layoutFolder('workflows-typo', 'src', 'flags'))], [checkout(), path.join(checkout(), 'pkg'), path.join(checkout(), 'src')]);
   });
 
   it('from a worktree of the person\'s own named like the engine\'s — for no unit the state holds, a one-line task\'s of none, no kind — stands for itself', () => {
-    const own = ['ledger-export', 'ledger-other-1.2', 'ledger-reports.q3'].map((name) => layoutFolder(name, 'src'));
+    const own = ['workflows-export', 'workflows-other-1.2', 'workflows-reports.q3'].map((name) => layoutFolder(name, 'src'));
 
     assert.deepStrictEqual(own.map(outsideLayouts), own);
   });
 
   it('a file of a layout the engine names has its copy at the same place in the checkout, there or not; one of no layout, or of the person\'s own, has none', () => {
-    const engine = path.join('.claude', 'skills', 'ledger-engine', 'scripts', 'engine.cjs');
+    const engine = path.join('.claude', 'skills', 'workflows-engine', 'scripts', 'engine.cjs');
 
     assert.deepStrictEqual([
-      checkoutPath(path.join(layoutFolder('ledger-typo'), engine)), checkoutPath(path.join(checkout(), engine)), checkoutPath(path.join(layoutFolder('ledger-export'), engine)),
+      checkoutPath(path.join(layoutFolder('workflows-typo'), engine)), checkoutPath(path.join(checkout(), engine)), checkoutPath(path.join(layoutFolder('workflows-export'), engine)),
     ], [path.join(checkout(), engine), null, null]);
   });
 });
@@ -88,10 +88,10 @@ describe('a call made from inside one of the engine\'s own layouts', () => {
  * @param {import('node:test').TestContext} t @param {Partial<ReturnType<typeof childProcess.spawnSync>>} ran
  */
 function handedAs(t, ran) {
-  fs.cpSync(KERNEL, path.join(layoutFolder('ledger-typo', SCRIPTS), 'kernel'), { recursive: true });
+  fs.cpSync(KERNEL, path.join(layoutFolder('workflows-typo', SCRIPTS), 'kernel'), { recursive: true });
   fs.mkdirSync(path.join(checkout(), SCRIPTS), { recursive: true });
   fs.writeFileSync(path.join(checkout(), SCRIPTS, 'engine.cjs'), '');
-  const { handedToCheckout } = require(path.join(checkout(), '.claude', 'worktrees', 'ledger-typo', SCRIPTS, 'kernel', 'call.cjs'));
+  const { handedToCheckout } = require(path.join(checkout(), '.claude', 'worktrees', 'workflows-typo', SCRIPTS, 'kernel', 'call.cjs'));
   /** @type {string[]} */
   const said = [];
   /** @type {(string|number|undefined)[]} */

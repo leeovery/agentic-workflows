@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# The world the tapes record in, built under /tmp/ledger-demo (DEMO_WORLD
-# moves it): acme-app, a small web app in a git repository, with Ledger
+# The world the tapes record in, built under /tmp/workflows-demo (DEMO_WORLD
+# moves it): acme-app, a small web app in a git repository, with Agentic Workflows
 # installed in it from this checkout and its state laid in from one of the
-# walkthrough's sample worlds, so `/ledger` opens straight on the screen a
-# tape shows. Beside it, Ledger's own config folder (LEDGER_CONFIG_DIR), a
+# walkthrough's sample worlds, so `/workflows` opens straight on the screen a
+# tape shows. Beside it, Agentic Workflows' own config folder (AGENTIC_WORKFLOWS_CONFIG_DIR), a
 # gitconfig of the world's own, and profile.sh, which a tape sources.
 #
 # Claude Code itself is the person's own: the tapes run the real `claude`
 # with the real home folder, so it signs in as they do. Nothing else of the
-# person's is read or written: Ledger's config is the world's, git's is the
+# person's is read or written: Agentic Workflows' config is the world's, git's is the
 # world's, and the session reads the project's settings alone
 # (`--setting-sources project`), so the person's own plugins, hooks and status
 # line stay out of the frame.
 #
-# The state is a sample world from skills/ledger-engine/content/walkthrough/
+# The state is a sample world from skills/workflows-engine/content/walkthrough/
 # fixtures/, the same files the walkthrough draws its screens from, laid into
-# the project's `.ledger/` (a worktree of its `ledger-state` branch) once
+# the project's `.agentic-workflows/` (a worktree of its `agentic-workflows-state` branch) once
 # boot has set it up, with every setup question answered: the walkthrough
 # skipped, the knowledge base keyword-only, the brownfield offer answered.
 #
@@ -37,11 +37,11 @@ epoch="2026-01-02T09:00:00Z"
 
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
-fixtures="$root/skills/ledger-engine/content/walkthrough/fixtures"
+fixtures="$root/skills/workflows-engine/content/walkthrough/fixtures"
 
 # marker is the file only a world holds, written as it is built: world.sh
 # empties a folder only where it holds one, or holds nothing at all.
-marker=".ledger-demo-world"
+marker=".workflows-demo-world"
 
 # refuse stops, saying why the world can't be built where DEMO_WORLD names.
 refuse() {
@@ -61,7 +61,7 @@ physical() {
 	echo "${parent%/}/$(basename "$1")"
 }
 
-named="${DEMO_WORLD:-/tmp/ledger-demo}"
+named="${DEMO_WORLD:-/tmp/workflows-demo}"
 world="$(physical "$named" 2>/dev/null)" || {
 	world="$named"
 	refuse "can't be read"
@@ -79,18 +79,18 @@ session_leaks="$(env | sed -nE 's/^(CLAUDE[A-Z_]*|AI_AGENT|TMUX[A-Z_]*|ZMX_[A-Z_
 unset $leaks $session_leaks
 export GIT_CONFIG_GLOBAL="$world/gitconfig"
 export GIT_CONFIG_NOSYSTEM=1
-export LEDGER_CONFIG_DIR="$config"
+export AGENTIC_WORKFLOWS_CONFIG_DIR="$config"
 # The engine's own calls to Claude, the one-decision check that boot
 # launches in the background for a sample's unchecked decisions among them,
 # go to a stand-in that cannot answer, so the decisions stay as the sample
 # has them and no boot of the world spends a call on your login. A check
 # that outlived its world would write into the next one built at the same
 # path.
-export LEDGER_CLAUDE=/usr/bin/false
+export AGENTIC_WORKFLOWS_CLAUDE=/usr/bin/false
 export TZ=UTC
 
 engine() {
-	node .claude/skills/ledger-engine/scripts/engine.cjs "$@"
+	node .claude/skills/workflows-engine/scripts/engine.cjs "$@"
 }
 
 gitconfig() {
@@ -109,14 +109,14 @@ gitconfig() {
 EOF
 }
 
-# What a tape sources, in the shell vhs opens: Ledger's config and git's the
+# What a tape sources, in the shell vhs opens: Agentic Workflows' config and git's the
 # world's, the engine's own calls to Claude stood in for, no session or
 # multiplexer of the person's, colour as Ghostty reports it, and a bare
 # prompt. HOME stays the person's, for Claude Code's sign-in.
 profile() {
 	cat >"$world/profile.sh" <<EOF
-export LEDGER_CONFIG_DIR="$config"
-export LEDGER_CLAUDE="$LEDGER_CLAUDE"
+export AGENTIC_WORKFLOWS_CONFIG_DIR="$config"
+export AGENTIC_WORKFLOWS_CLAUDE="$AGENTIC_WORKFLOWS_CLAUDE"
 export GIT_CONFIG_GLOBAL="$GIT_CONFIG_GLOBAL"
 export GIT_CONFIG_NOSYSTEM=1
 export TZ=UTC
@@ -269,15 +269,15 @@ EOF
 	commit "2025-12-08T10:05:00Z" "Take card payments; import rows from CSV"
 }
 
-# Ledger, installed as `npx agntc add` installs its pack: each skill folder
+# Agentic Workflows, installed as `npx agntc add` installs its pack: each skill folder
 # into .claude/skills/, the agents into .claude/agents/. The session runs in
 # Claude Code's ask-first mode, so auto mode's offer to learn the environment
 # never draws over the screen, and the project's own settings allow every
-# tool Ledger's turns use, any shell command among them, since Claude writes
+# tool Agentic Workflows' turns use, any shell command among them, since Claude writes
 # its own loops and pipes round the engine: a question about a permission
 # would stop the recording. This is a throwaway project in /tmp. Prompt
 # suggestions are off, so the prompt box stays empty under the menu.
-install_ledger() {
+install_workflows() {
 	mkdir -p .claude/skills .claude/agents
 	for skill in "$root"/skills/*/; do
 		cp -R "$skill" ".claude/skills/$(basename "$skill")"
@@ -302,10 +302,10 @@ install_ledger() {
   "promptSuggestionEnabled": false
 }
 EOF
-	commit "2026-01-02T09:00:00Z" "Add Ledger"
+	commit "2026-01-02T09:00:00Z" "Add Agentic Workflows"
 }
 
-# Ledger's state for the project: boot sets up `.ledger/`, every setup
+# Agentic Workflows' state for the project: boot sets up `.agentic-workflows/`, every setup
 # question is answered, then the sample world named by $1 is laid in and
 # committed to the state branch. The sample's project manifest is merged
 # into the one boot made, so what setup recorded stays.
@@ -316,15 +316,15 @@ seed_state() {
 	engine knowledge setup --keyword-only >/dev/null
 	engine walkthrough record skipped >/dev/null
 	engine brownfield record native >/dev/null
-	node - "$sample/manifest.json" .ledger/manifest.json <<'EOF'
+	node - "$sample/manifest.json" .agentic-workflows/manifest.json <<'EOF'
 const fs = require('fs');
 const [sample, live] = process.argv.slice(2);
 const merged = { ...JSON.parse(fs.readFileSync(live, 'utf8')), ...JSON.parse(fs.readFileSync(sample, 'utf8')) };
 fs.writeFileSync(live, JSON.stringify(merged, null, 2) + '\n');
 EOF
-	(cd "$sample" && find . -mindepth 1 -maxdepth 1 ! -name manifest.json -exec cp -R {} "$repo/.ledger/" \;)
+	(cd "$sample" && find . -mindepth 1 -maxdepth 1 ! -name manifest.json -exec cp -R {} "$repo/.agentic-workflows/" \;)
 	(
-		cd .ledger
+		cd .agentic-workflows
 		git add -A
 		GIT_AUTHOR_DATE="$epoch" GIT_COMMITTER_DATE="$epoch" git commit -qm "Seed the demo's state"
 	)
@@ -366,5 +366,5 @@ esac
 
 fresh
 build_project
-install_ledger
+install_workflows
 seed_state "$sample"

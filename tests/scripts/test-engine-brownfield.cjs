@@ -1,12 +1,12 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The brownfield offer (ledger-engine/scripts/domain/brownfield.cjs):
+// The brownfield offer (workflows-engine/scripts/domain/brownfield.cjs):
 // `brownfield record`, the offer's answer written and committed confined to
 // the project manifest — native, skipped or accepted once, while nothing is
 // recorded, and completed once an accepted offer's research has landed
 // (8.12.11, 8.12.13) — and the brownfield signal, the code history from before
-// Ledger arrived, read across the project's repos (8.12.10).
+// Agentic Workflows arrived, read across the project's repos (8.12.10).
 //
 // Layer: git. World: the project fixture for the verb; plain repositories
 // the test commits into, with dated commits and a state begun at a date, for
@@ -24,7 +24,7 @@ const { execFileSync } = require('child_process');
 
 const harness = require('./engine-harness.cjs');
 const { datedAt, createFile: writeFile, writeState, readState, statePath, layout } = require('./discovery-test-utils.cjs');
-const { createState } = require('../../skills/ledger-engine/scripts/domain/state-worktree.cjs');
+const { createState } = require('../../skills/workflows-engine/scripts/domain/state-worktree.cjs');
 
 const { git, stateGit, commitAll, refusedPristine } = harness;
 
@@ -53,7 +53,7 @@ describe('engine brownfield record', () => {
     assert.deepStrictEqual(res, { ok: true, answer: 'native', committed: res.committed });
     assert.match(res.committed, /^[0-9a-f]+$/);
     assert.deepStrictEqual(projectManifest(dir), { work_units: { pay: { work_type: 'feature' } }, brownfield_offer: 'native' });
-    assert.strictEqual(lastSubject(dir), 'brownfield: the project grew up on Ledger');
+    assert.strictEqual(lastSubject(dir), 'brownfield: the project grew up on Agentic Workflows');
     assert.deepStrictEqual(stateGit(dir, ['show', '--name-only', '--pretty=format:', 'HEAD']).split('\n').filter(Boolean), ['manifest.json']);
     assert.strictEqual(git(dir, ['log', '-1', '--pretty=%s']).trim(), 'ignore the state', 'the default branch takes no state commit');
     const status = stateGit(dir, ['status', '--porcelain']).split('\n').filter(Boolean).sort();
@@ -61,7 +61,7 @@ describe('engine brownfield record', () => {
   });
 
   it('skipped and accepted answer the offer too, each under its own message — the acceptance leading into the product\'s conversation, which opens on the research', () => {
-    const into = { kind: 'handoff', skill: 'ledger-discovery', args: ['none', 'none'] };
+    const into = { kind: 'handoff', skill: 'workflows-discovery', args: ['none', 'none'] };
     for (const [answer, subject, next] of [['skipped', 'brownfield: decline the research offer', undefined], ['accepted', 'brownfield: accept the research offer', into]]) {
       writeState(dir, layout.projectManifest, JSON.stringify({ work_units: {} }) + '\n');
       commitAll(dir, `reset for ${answer}`);
@@ -104,12 +104,12 @@ describe('engine brownfield record', () => {
 });
 
 /**
- * Ledger arriving in the repo at `dir` on `date`: its state begun by
+ * Agentic Workflows arriving in the repo at `dir` on `date`: its state begun by
  * the machinery, the state's first commit carrying that date.
  * @param {string} dir @param {string} date
  */
 function beginState(dir, date) {
-  datedAt(`${date}T12:00:00Z`, () => createState(path.join(dir, '.ledger')));
+  datedAt(`${date}T12:00:00Z`, () => createState(path.join(dir, '.agentic-workflows')));
 }
 
 /** A repo with no state yet, its code history the test's to write. @param {string} prefix */
@@ -118,12 +118,12 @@ function bareProject(prefix) {
 }
 
 describe('the brownfield signal across the project\'s repos', () => {
-  const { brownfieldSignal } = require('../../skills/ledger-engine/scripts/domain/brownfield.cjs');
+  const { brownfieldSignal } = require('../../skills/workflows-engine/scripts/domain/brownfield.cjs');
   let dir;
   let api;
   beforeEach(() => {
     dir = bareProject('engine-brownfield-repos-');
-    writeFile(dir, '.gitignore', 'api/\n.ledger/\n');
+    writeFile(dir, '.gitignore', 'api/\n.agentic-workflows/\n');
     writeFile(dir, 'README.md', '# Project\n');
     api = harness.initRepo(path.join(dir, 'api'));
   });
@@ -145,12 +145,12 @@ describe('the brownfield signal across the project\'s repos', () => {
     commitOn(api, 'api: billing', '2025-05-01');
     beginState(dir, '2025-09-01');
     writeFile(api, 'src/d.js', 'd\n');
-    commitOn(api, 'api: built on Ledger', '2025-10-01');
+    commitOn(api, 'api: built on Agentic Workflows', '2025-10-01');
     writeFile(dir, 'src/e.js', 'e\n');
-    commitOn(dir, 'built on Ledger', '2025-11-01');
+    commitOn(dir, 'built on Agentic Workflows', '2025-11-01');
 
     assert.deepStrictEqual(brownfieldSignal(dir), {
-      root_date: '2025-01-15', ledger_date: '2025-09-01', commits_total: 5, commits_before: 3,
+      root_date: '2025-01-15', workflows_date: '2025-09-01', commits_total: 5, commits_before: 3,
       history_before: ['2025-01-15  api: the first endpoints', '2025-03-01  initial', '2025-05-01  api: billing'],
       files_at_arrival: 5, tree_at_arrival: ['api/ (3)', '.gitignore', 'README.md'],
     });
@@ -169,7 +169,7 @@ describe('the brownfield signal across the project\'s repos', () => {
     beginState(dir, '2025-06-01');
 
     assert.deepStrictEqual(brownfieldSignal(dir), {
-      root_date: '2025-01-10', ledger_date: '2025-06-01', commits_total: 3, commits_before: 3,
+      root_date: '2025-01-10', workflows_date: '2025-06-01', commits_total: 3, commits_before: 3,
       history_before: ['2025-01-10  sdk: the client', '2025-02-01  api: the first endpoints', '2025-03-01  initial'],
       files_at_arrival: 5, tree_at_arrival: ['api/ (2)', '.gitignore', 'README.md', 'vendor/ (1)'],
     });
@@ -182,12 +182,12 @@ describe('the brownfield signal across the project\'s repos', () => {
     git(dir, ['add', '-A']);
     execFileSync('git', ['commit', '-q', '-m', 'add the old state'], { cwd: dir, env: { ...process.env, GIT_AUTHOR_DATE: arrived, GIT_COMMITTER_DATE: arrived } });
     writeFile(dir, 'src/a.js', 'a\n');
-    commitOn(dir, 'built before Ledger', '2025-03-01');
+    commitOn(dir, 'built before Agentic Workflows', '2025-03-01');
     beginState(dir, '2025-09-01');
     writeState(dir, layout.projectManifest, JSON.stringify({ arrived }));
 
     assert.deepStrictEqual(brownfieldSignal(dir), {
-      root_date: '2025-01-15', ledger_date: '2025-02-01', commits_total: 3, commits_before: 1,
+      root_date: '2025-01-15', workflows_date: '2025-02-01', commits_total: 3, commits_before: 1,
       history_before: ['2025-01-15  initial'],
       files_at_arrival: 2, tree_at_arrival: ['.gitignore', 'README.md'],
     });
@@ -206,7 +206,7 @@ describe('the brownfield signal across the project\'s repos', () => {
 
     try {
       assert.deepStrictEqual(brownfieldSignal(dir), {
-        root_date: '2025-03-01', ledger_date: '2025-06-01', commits_total: 1, commits_before: 1,
+        root_date: '2025-03-01', workflows_date: '2025-06-01', commits_total: 1, commits_before: 1,
         history_before: ['2025-03-01  initial'],
         files_at_arrival: 4, tree_at_arrival: ['api/ (2)', '.gitignore', 'README.md'],
       });
@@ -217,8 +217,8 @@ describe('the brownfield signal across the project\'s repos', () => {
 });
 
 describe('the brownfield signal\'s failures', () => {
-  const reposModule = require.resolve('../../skills/ledger-engine/scripts/kernel/repos.cjs');
-  const brownfieldModule = require.resolve('../../skills/ledger-engine/scripts/domain/brownfield.cjs');
+  const reposModule = require.resolve('../../skills/workflows-engine/scripts/kernel/repos.cjs');
+  const brownfieldModule = require.resolve('../../skills/workflows-engine/scripts/domain/brownfield.cjs');
 
   it('throws a failure that is no git read — only a failed git read nulls the signal', () => {
     const dir = harness.setupGitFixture('engine-brownfield-bug-');
@@ -239,11 +239,11 @@ describe('the brownfield signal\'s failures', () => {
 });
 
 describe('the brownfield signal of a project inside a larger repository', () => {
-  const { brownfieldSignal } = require('../../skills/ledger-engine/scripts/domain/brownfield.cjs');
+  const { brownfieldSignal } = require('../../skills/workflows-engine/scripts/domain/brownfield.cjs');
   let dir;
   beforeEach(() => {
     dir = bareProject('engine-brownfield-nested-');
-    writeFile(dir, '.gitignore', '.ledger/\n');
+    writeFile(dir, '.gitignore', '.agentic-workflows/\n');
   });
   afterEach(() => harness.cleanupFixture(dir));
 
@@ -265,10 +265,10 @@ describe('the brownfield signal of a project inside a larger repository', () => 
     writeFile(dir, 'tools/deploy.sh', 'deploy\n');
     commitOn('tools: deploy', '2025-05-01');
     writeFile(project, 'src/app.js', '2\n');
-    commitOn('web: built on Ledger', '2025-06-01');
+    commitOn('web: built on Agentic Workflows', '2025-06-01');
 
     assert.deepStrictEqual(brownfieldSignal(project), {
-      root_date: '2025-02-01', ledger_date: '2025-04-01', commits_total: 2, commits_before: 1,
+      root_date: '2025-02-01', workflows_date: '2025-04-01', commits_total: 2, commits_before: 1,
       history_before: ['2025-02-01  web: the app'],
       files_at_arrival: 1, tree_at_arrival: ['src/ (1)'],
     });

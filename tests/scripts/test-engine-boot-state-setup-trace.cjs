@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The setup's trace (ledger-engine/scripts/domain/code-trace.cjs): the
+// The setup's trace (workflows-engine/scripts/domain/code-trace.cjs): the
 // commit of the ignore line and the hooks, owed until it lands, and setup
 // while git is in the middle of a bisect or a rebase.
 //
@@ -50,18 +50,18 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
         'project settings commit failed, and the next boot tries again',
       ]);
       assert.strictEqual(tip(main, 'main'), head);
-      assert.strictEqual(git(main, ['diff', '--cached', '--name-only']), 'README.md\n', 'nothing of Ledger\'s left staged');
+      assert.strictEqual(git(main, ['diff', '--cached', '--name-only']), 'README.md\n', 'nothing of Agentic Workflows\' left staged');
       allow();
       git(main, ['commit', '-q', '-m', 'the person\'s own']);
 
       assert.deepStrictEqual(boot(main).warnings, []);
 
       assert.deepStrictEqual(git(main, ['log', '-2', '--format=%s']).trim().split('\n'),
-        ['chore: install Ledger session hooks', 'chore: ignore .ledger/, Ledger\'s state']);
+        ['chore: install Agentic Workflows session hooks', 'chore: ignore .agentic-workflows/, Agentic Workflows\' state']);
       assert.strictEqual(git(main, ['status', '--porcelain']), '');
     });
 
-    it('a settings file holding the person\'s own uncommitted edit beside the hooks is left as it is, with a warning — their edit is never committed under Ledger\'s name', () => {
+    it('a settings file holding the person\'s own uncommitted edit beside the hooks is left as it is, with a warning — their edit is never committed under Agentic Workflows\' name', () => {
       const main = projectInWorld();
       const allow = refusingCommits(main);
       boot(main);
@@ -73,12 +73,12 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
       const res = boot(main);
 
       assert.deepStrictEqual(res.warnings, [
-        '.claude/settings.json holds changes of yours not yet committed, so Ledger\'s own change to it was not committed either — ' +
+        '.claude/settings.json holds changes of yours not yet committed, so Agentic Workflows\' own change to it was not committed either — ' +
         'commit yours, and the next boot commits its own',
       ]);
       assert.strictEqual(readFile(main, '.claude/settings.json'), theirs);
       assert.strictEqual(git(main, ['ls-tree', '--name-only', 'HEAD', '--', '.claude']), '', 'nothing of the file committed');
-      assert.strictEqual(git(main, ['log', '-1', '--format=%s']).trim(), 'chore: ignore .ledger/, Ledger\'s state', 'the line, Ledger\'s alone, committed');
+      assert.strictEqual(git(main, ['log', '-1', '--format=%s']).trim(), 'chore: ignore .agentic-workflows/, Agentic Workflows\' state', 'the line, Agentic Workflows\' alone, committed');
     });
 
     it('a .gitignore of the person\'s never committed takes the line, and is left for them to commit, with a warning', () => {
@@ -88,12 +88,12 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
 
       const res = boot(main);
 
-      assert.strictEqual(readFile(main, '.gitignore'), 'node_modules\n.ledger/\n');
+      assert.strictEqual(readFile(main, '.gitignore'), 'node_modules\n.agentic-workflows/\n');
       assert.ok(res.warnings.includes(
-        '.gitignore holds changes of yours not yet committed, so Ledger\'s own change to it was not committed either — ' +
+        '.gitignore holds changes of yours not yet committed, so Agentic Workflows\' own change to it was not committed either — ' +
         'commit yours, and the next boot commits its own',
       ));
-      assert.strictEqual(git(main, ['log', '--format=%s', `${head}..main`]).trim(), 'chore: install Ledger session hooks');
+      assert.strictEqual(git(main, ['log', '--format=%s', `${head}..main`]).trim(), 'chore: install Agentic Workflows session hooks');
     });
 
     it('a settings file git ignores is owed nothing: the hooks stay on disk, uncommitted, with no warning — the line still commits', () => {
@@ -106,7 +106,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
       for (const res of [boot(main), boot(main)]) assert.deepStrictEqual([res.state, res.warnings], ['ready', []]);
 
       assert.ok(fs.existsSync(path.join(main, '.claude/settings.json')), 'the hooks are on disk');
-      assert.strictEqual(git(main, ['log', '--format=%s', `${head}..main`]).trim(), 'chore: ignore .ledger/, Ledger\'s state');
+      assert.strictEqual(git(main, ['log', '--format=%s', `${head}..main`]).trim(), 'chore: ignore .agentic-workflows/, Agentic Workflows\' state');
       assert.strictEqual(git(main, ['status', '--porcelain']), '');
     });
 
@@ -122,7 +122,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
 
       assert.deepStrictEqual(boot(main).warnings, []);
 
-      assert.strictEqual(git(main, ['show', 'HEAD~1:.gitignore']), 'node_modules\n.ledger/\n');
+      assert.strictEqual(git(main, ['show', 'HEAD~1:.gitignore']), 'node_modules\n.agentic-workflows/\n');
       assert.deepStrictEqual(boot(main).warnings, []);
     });
   });
@@ -150,7 +150,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
       git(main, ['bisect', 'reset']);
       assert.deepStrictEqual(boot(main).warnings, []);
       assert.deepStrictEqual(git(main, ['log', '-2', '--format=%s']).trim().split('\n'),
-        ['chore: install Ledger session hooks', 'chore: ignore .ledger/, Ledger\'s state']);
+        ['chore: install Agentic Workflows session hooks', 'chore: ignore .agentic-workflows/, Agentic Workflows\' state']);
     });
 
     it('a boot from a code worktree reads its own tree\'s bisect, not the main checkout\'s, and commits on its branch', () => {
@@ -163,7 +163,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
 
       assert.strictEqual(tip(main, 'HEAD'), testing);
       assert.deepStrictEqual(git(main, ['log', '-2', '--format=%s', 'feature']).trim().split('\n'),
-        ['chore: install Ledger session hooks', 'chore: ignore .ledger/, Ledger\'s state']);
+        ['chore: install Agentic Workflows session hooks', 'chore: ignore .agentic-workflows/, Agentic Workflows\' state']);
     });
   });
 
@@ -196,9 +196,9 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
       assert.strictEqual(git(main, ['status', '--porcelain']), '');
       git(main, ['rebase', '--abort']);
       assert.deepStrictEqual(boot(main).warnings, []);
-      assert.strictEqual(readFile(main, '.gitignore'), '.ledger/\n');
+      assert.strictEqual(readFile(main, '.gitignore'), '.agentic-workflows/\n');
       assert.deepStrictEqual(git(main, ['log', '-2', '--format=%s']).trim().split('\n'),
-        ['chore: install Ledger session hooks', 'chore: ignore .ledger/, Ledger\'s state']);
+        ['chore: install Agentic Workflows session hooks', 'chore: ignore .agentic-workflows/, Agentic Workflows\' state']);
       assert.strictEqual(git(main, ['status', '--porcelain']), '');
     });
 

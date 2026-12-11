@@ -51,7 +51,7 @@ describe('pipeline simulation: review by judgment in the build', () => {
   });
 
   /** Task `task`'s reviewers chosen, `count`, with why. @param {string} task @param {string} count @param {string} why */
-  const reviewedBy = (task, count, why) => sim.run(['task', 'review', WU, task, '--reviewers', count, '--file', sim.write(`.ledger/.cache/${WU}/build/review.md`, `${why}\n`)]);
+  const reviewedBy = (task, count, why) => sim.run(['task', 'review', WU, task, '--reviewers', count, '--file', sim.write(`.agentic-workflows/.cache/${WU}/build/review.md`, `${why}\n`)]);
 
   /** Task 1.1 read by one reviewer, its builder's brief issued and its work laid out: the brief and the worktree. */
   function readByOne() {
@@ -65,7 +65,7 @@ describe('pipeline simulation: review by judgment in the build', () => {
   const passedByOne = () => landed(placeIn(sim, loop.brief(['reviewer', WU, '1.1', '--letter', 'a']), 'Where your report goes'), PASSED_REPORT);
 
   it('13.3.4: a task read by one reviewer and a one-line task of the orchestrator\'s own, each landed and done, the phase\'s close reading every task passed', async () => {
-    sim.refuses(['task', 'review', WU, '1.2', '--reviewers', '0', '--file', sim.write(`.ledger/.cache/${WU}/build/review.md`, 'Small.\n')], /0 is no count of reviewers — 1 to 2/);
+    sim.refuses(['task', 'review', WU, '1.2', '--reviewers', '0', '--file', sim.write(`.agentic-workflows/.cache/${WU}/build/review.md`, 'Small.\n')], /0 is no count of reviewers — 1 to 2/);
     const { brief, tree } = readByOne();
     assert.match(briefOf(sim, brief), /\n# A failed review\n[\s\S]*\nWhere your reviewers disagree, or you reject a finding, decide against this brief and the design/);
     loop.committed(tree, '1.1', { ...VERIFY_FILES, 'src/show.js': 'export const show = 1;\n' });
@@ -78,16 +78,16 @@ describe('pipeline simulation: review by judgment in the build', () => {
     sim.run(['task', 'close', WU, '1.2', '--reason', 'Folded into 1.3.']);
 
     assert.strictEqual(sim.run(['task', 'create', WU, '1', '--title', 'Bold the entry\'s title', '--type', 'chore', '--why', 'one word, nothing for a reviewer to read']).task, '1.3');
-    sim.refuses(['task', 'review', WU, '1.3', '--reviewers', '1', '--file', sim.write(`.ledger/.cache/${WU}/build/review.md`, 'A word bolded.\n')], /a one-line task, reviewed by none by its shape/);
+    sim.refuses(['task', 'review', WU, '1.3', '--reviewers', '1', '--file', sim.write(`.agentic-workflows/.cache/${WU}/build/review.md`, 'A word bolded.\n')], /a one-line task, reviewed by none by its shape/);
     sim.run(['task', 'start', WU, '1.3']);
     sim.refuses(['brief', 'builder', WU, '1.3'], /task 1\.3 of ledgerly is a one-line task, the orchestrator's own work with no builder/);
     const [decision] = JSON.parse(sim.read(['ledger', 'record', WU, WU])).decisions;
     const proposal = JSON.stringify({ ...leaningCall('The title is bold.', 'The title is plain.'), question: 'Should the title be bold?' });
     await sim.refusesAsync(['raise', `${WU}.implementation`, '--replaces', decision.id, '--reason', 'was-wrong', '--parks', '1.3'], /--parks names task 1\.3 of ledgerly, a one-line task, your own work — raise it with no --parks, parking nothing/, null, proposal);
     const own = sim.run(['task', 'worktree', WU, '1.3']).worktree;
-    assert.strictEqual(own, fs.realpathSync(`${sim.dir}/.claude/worktrees/ledger-${WU}-1.3`));
+    assert.strictEqual(own, fs.realpathSync(`${sim.dir}/.claude/worktrees/workflows-${WU}-1.3`));
     loop.committed(own, '1.3', { 'src/show.css': '.title { font-weight: bold; }\n' }, `chore(${WU}): bold the entry's title`);
-    sim.run(['task', 'add', WU, '1.3', '--file', sim.write(`.ledger/.cache/${WU}/build/addition.md`, 'Bold it in red.\n'), '--by', 'person']);
+    sim.run(['task', 'add', WU, '1.3', '--file', sim.write(`.agentic-workflows/.cache/${WU}/build/addition.md`, 'Bold it in red.\n'), '--by', 'person']);
     sim.refuses(['land', 'open', WU, '1.3'], /task 1\.3 of ledgerly is not built — a one-line task goes on once its branch holds a commit of its own made through the door since anything added to it/);
     loop.committed(own, '1.3', { 'src/show.css': '.title { font-weight: bold; color: red; }\n' }, `chore(${WU}): bold the entry's title in red`);
     const summary = sim.render(['task-landed', WU, '1.3'], { expect: 'content' });

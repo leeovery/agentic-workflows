@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The mailboxes between topics (ledger-engine/scripts/domain/mail.cjs, the
+// The mailboxes between topics (workflows-engine/scripts/domain/mail.cjs, the
 // screens projections/mail.cjs): `topic send`, landing a message as the next
 // file of the target topic's one mailbox, its path naming no phase (10.S1),
 // the line under its title naming who sent it and when, as the waiting mail
@@ -56,9 +56,9 @@ const {
   fixtureFrom, cleanupFixture, holdLock, lockAttempts, withFrozenClock, FROZEN_AT,
 } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
-const { computeTopicLifecycle, buildDiscoveryMap } = require('../../skills/ledger-engine/scripts/domain/derivations.cjs');
-const { BRANCH_REF } = require('../../skills/ledger-engine/scripts/kernel/state-root.cjs');
-const { liveResolved } = require('../../skills/ledger-engine/scripts/domain/inbox.cjs');
+const { computeTopicLifecycle, buildDiscoveryMap } = require('../../skills/workflows-engine/scripts/domain/derivations.cjs');
+const { BRANCH_REF } = require('../../skills/workflows-engine/scripts/kernel/state-root.cjs');
+const { liveResolved } = require('../../skills/workflows-engine/scripts/domain/inbox.cjs');
 
 const EPIC = 'fumi';
 const SESSION = Object.freeze({ CLAUDE_CODE_SESSION_ID: 'mail-session' });

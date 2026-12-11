@@ -15,7 +15,7 @@
 
 Agentic Workflows lets Claude decide, the way you would. It learns your taste from your own answers, across all your projects, and hands Claude more of the calls as its judgement proves right.
 
-Start with `/ledger`, or ask Claude in your own words, and the work takes the shape it needs, from a one-line fix to an epic of many topics. You approve one spec, and the build runs on its own, each task proven by running the product, with every decision carried into the work that follows, through compactions and new sessions.
+Start with `/workflows`, or ask Claude in your own words, and the work takes the shape it needs, from a one-line fix to an epic of many topics. You approve one spec, and the build runs on its own, each task proven by running the product, with every decision carried into the work that follows, through compactions and new sessions.
 
 [![Release](https://img.shields.io/github/v/release/leeovery/agentic-workflows?label=release)](https://github.com/leeovery/agentic-workflows/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -72,7 +72,7 @@ Work comes in four shapes, each with a pipeline sized to it. An epic has many to
 - **Starting in an existing codebase.** Your first session offers to have a researcher read the code. What the code shows lands on the ledger as findings, and what it leaves open becomes the first questions you talk through. [Discovery](docs/discovery.md)
 - **The inbox and the roadmap.** An idea or a bug mentioned mid-conversation lands in the inbox, for you to triage later. Say "that's a v2 thing" anywhere and it's on the roadmap in one line. [Tracking](docs/tracking.md)
 - **Work that changes shape.** A feature that outgrows its scope pivots into an epic, and one that belongs inside an epic is absorbed as a topic. Cancelled work comes back. [Lifecycle](docs/lifecycle-operations.md)
-- **State on its own branch.** Records are kept on a branch of their own, `ledger-state`, beside your code and pushed after every commit. Pull requests never carry it, a second machine catches up on its own, and on GitHub setup offers a rule protecting it. [State and git](docs/state-and-git.md)
+- **State on its own branch.** Records are kept on a branch of their own, `agentic-workflows-state`, beside your code and pushed after every commit. Pull requests never carry it, a second machine catches up on its own, and on GitHub setup offers a rule protecting it. [State and git](docs/state-and-git.md)
 - **Many sessions, one checkout.** Talk through as many topics side by side as you like. Each commit holds what that session wrote, never another session's half-made change. A build and a review take turns with the code. [Reliability](docs/reliability.md)
 - **Your tracker and your code host.** Tasks are kept in a tracker and land in your repository, each through a driver. The tracker that ships is Tick. Code lands on GitHub as stacked pull requests, or as local branches where there's no remote or it's on another host. [The build](docs/the-build.md)
 - **Session labels.** Working inside tmux? Opt in, and your session's label shows where you are, such as `myproject · payments · discussion`. [Configuration](docs/configuration.md)
@@ -94,10 +94,10 @@ The build's tracker needs [Tick](https://github.com/leeovery/tick) 0.3.0+, a tas
 
 ```text
 # In Claude Code, in your project
-/ledger
+/workflows
 ```
 
-Your first session sets everything up in chat, then asks what you'd like to work on. You can also skip `/ledger` and ask Claude for a change in your own words.
+Your first session sets everything up in chat, then asks what you'd like to work on. You can also skip `/workflows` and ask Claude for a change in your own words.
 
 ## Documentation
 

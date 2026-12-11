@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The build's questions (ledger-engine/scripts/domain/raise.cjs, the
+// The build's questions (workflows-engine/scripts/domain/raise.cjs, the
 // projection domain/questions.cjs, the park's line domain/ledger-events.cjs,
 // landed through domain/ledger-write.cjs): a raise at a build place,
 // `--parks <phase>.<n>`, parking its task where it asks — one `parked` line,
@@ -50,7 +50,7 @@ const { UNIT, SESSION_ID, MADE, PHASES, ledgerHelpers } = require('./ledger-worl
 const { SESSION, WHY, raiseHelpers } = require('./raise-world.cjs');
 const { labelAnswers } = require('./labels.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { DISCUSSING } = require(path.join(SCRIPTS, 'domain/questions.cjs'));
 const { LEDGER_VERSION } = require(path.join(SCRIPTS, 'domain/ledger-events.cjs'));
 const { appendEntry } = require(path.join(SCRIPTS, 'domain/ledger.cjs'));
@@ -357,7 +357,7 @@ describe('a question parked in the build (12.13.2–12.13.4, 12.13.9, 12.S28, 12
       line: 'Task 2.3 parks on Q1, waiting for you: When you make a new note, where should its window open? The other tasks carry on.',
     }, '']);
     assert.deepStrictEqual(line, { ...parkedLine({ relies_on: [made.frameless] }), id: full(res.id) });
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `ledger(fumi): parked ${full(res.id)}`);
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--format=%s']).trim(), `workflows(fumi): parked ${full(res.id)}`);
     const after = treeSnapshot(dir);
     const changed = Object.keys(after).filter((file) => !file.startsWith('.knowledge/') && after[file] !== before[file]);
     assert.deepStrictEqual(changed, [layout.ledger], 'a park changed more than the ledger');
@@ -1017,7 +1017,7 @@ describe('raise aside (12.13.17)', () => {
 describe('the discussion queue the gate mod keeps (P16, 20.6.9)', () => {
   /** A string constant as the gate mod's source spells it: a mod cannot import the engine. @param {string} name */
   const modLiteral = (name) => {
-    const found = new RegExp(`const ${name} = '([^']*)'`).exec(fs.readFileSync(path.join(__dirname, '../../skills/ledger-gates/hooks/discuss.ts'), 'utf8'));
+    const found = new RegExp(`const ${name} = '([^']*)'`).exec(fs.readFileSync(path.join(__dirname, '../../skills/workflows-gates/hooks/discuss.ts'), 'utf8'));
     assert.ok(found, `discuss.ts names ${name}`);
     return found[1];
   };

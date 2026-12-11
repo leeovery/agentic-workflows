@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Departures and their verdicts (ledger-engine/scripts/domain/verdict.cjs,
+// Departures and their verdicts (workflows-engine/scripts/domain/verdict.cjs,
 // over the departure rule and the queue's projection in
 // domain/ledger-verdicts.cjs, and the evidence this machine logged in
 // domain/trust-evidence.cjs): `engine verdict queue`, every departure this
@@ -56,7 +56,7 @@ const { trustLogHelpers } = require('./trust-world.cjs');
 const { labelling } = require('./labels.cjs');
 const { auditGate } = require('./gate-audit.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { TRUST_LOG, record } = require(path.join(SCRIPTS, 'domain/trust-log.cjs'));
 const { evidenceOf } = require(path.join(SCRIPTS, 'domain/trust-evidence.cjs'));
 const { newId } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
@@ -103,12 +103,12 @@ beforeEach(() => {
   const { note, ...raisable } = questions;
   asked = new Map([[NOTE, note]]);
   open = Object.values(raisable);
-  pinned = process.env.LEDGER_CONFIG_DIR;
-  process.env.LEDGER_CONFIG_DIR = config();
+  pinned = process.env.AGENTIC_WORKFLOWS_CONFIG_DIR;
+  process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = config();
 });
 
 afterEach(() => {
-  process.env.LEDGER_CONFIG_DIR = pinned;
+  process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = pinned;
   cleanupFixture(dir);
 });
 
@@ -423,8 +423,8 @@ describe('the departures this machine logged (16.13.1, 16.13.5, 16.13.6)', () =>
     const judged = await answered('A sheet.');
     const unjudged = await answered('A frameless window.');
     give(judged, 'loss', 'decided');
-    const second = { LEDGER_CONFIG_DIR: path.join(config(), 'second-machine') };
-    const secondLog = path.join(second.LEDGER_CONFIG_DIR, TRUST_LOG);
+    const second = { AGENTIC_WORKFLOWS_CONFIG_DIR: path.join(config(), 'second-machine') };
+    const secondLog = path.join(second.AGENTIC_WORKFLOWS_CONFIG_DIR, TRUST_LOG);
 
     const { decisions } = ok(dir, ['ledger', 'record', UNIT, 'note-window'], { env: second });
     assert.deepStrictEqual(decisions.filter((/** @type {{who_moved_whom: string}} */ d) => d.who_moved_whom === 'person-moved-claude').map((/** @type {{id: string}} */ d) => d.id), [judged, unjudged]);
@@ -501,7 +501,7 @@ describe('the verdict page (16.10.6, 16.10.7, 16.10.12, 18.4.2)', () => {
       showing: null,
       hold: null,
     });
-    auditGate(output(dir, ['render', 'verdicts'], { env: { ...SESSION, LEDGER_GATE_SURFACE: '1' } }), 'render verdicts');
+    auditGate(output(dir, ['render', 'verdicts'], { env: { ...SESSION, AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } }), 'render verdicts');
   });
 
   it('each verdict given from it draws the next departure — one never asked shown by the day it was made, never with another\'s skip — and the last leads to the start menu, the page drawing nothing once none waits', async () => {
@@ -569,8 +569,8 @@ describe('the verdict page (16.10.6, 16.10.7, 16.10.12, 18.4.2)', () => {
 
   it('draws only this machine\'s departures in this project: a second machine draws nothing of the first\'s, nor an event under another project\'s id, until its own log holds the departure', async () => {
     const departed = await answered('A sheet.');
-    const second = { ...SESSION, LEDGER_CONFIG_DIR: path.join(config(), 'second-machine') };
-    const secondLog = path.join(second.LEDGER_CONFIG_DIR, TRUST_LOG);
+    const second = { ...SESSION, AGENTIC_WORKFLOWS_CONFIG_DIR: path.join(config(), 'second-machine') };
+    const secondLog = path.join(second.AGENTIC_WORKFLOWS_CONFIG_DIR, TRUST_LOG);
     const [raised] = logged('raise');
 
     fs.mkdirSync(path.dirname(secondLog), { recursive: true });

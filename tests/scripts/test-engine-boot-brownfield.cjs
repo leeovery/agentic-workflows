@@ -2,14 +2,14 @@
 
 // ---------------------------------------------------------------------------
 // What boot reads of the project for the start menu
-// (ledger-engine/scripts/domain/boot.cjs): the brownfield offer's answer —
+// (workflows-engine/scripts/domain/boot.cjs): the brownfield offer's answer —
 // the one the reshape's move (078) carried from a project's baseline among
 // them — the walkthrough's recorded answer, and the brownfield signal — the
-// code history from before Ledger arrived; and no worktree include
+// code history from before Agentic Workflows arrived; and no worktree include
 // written.
 //
 // Layer: verb. World: the project fixture (boot-world.cjs), a git repository
-// with its state worktree and Ledger's hooks, made once per run and
+// with its state worktree and Agentic Workflows' hooks, made once per run and
 // copied; boot runs from a copy of the engine beside a stand-in migration
 // runner whose behaviour the test picks through the environment. The move
 // runs in a scratch repository beside it, the user-level folders its own.
@@ -23,11 +23,11 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const harness = require('./engine-harness.cjs');
-const { git, statePath, layout, LEDGER_HOOKS, hooked } = harness;
+const { git, statePath, layout, WORKFLOWS_HOOKS, hooked } = harness;
 const REAL_SCRIPTS = path.dirname(harness.ENGINE);
 const { createState } = require(path.join(REAL_SCRIPTS, 'domain/state-worktree.cjs'));
 const { datedAt, createFile, withEnv } = require('./discovery-test-utils.cjs');
-const MOVE = require('../../skills/ledger-migrate/scripts/migrations/078-reshape-move.cjs');
+const MOVE = require('../../skills/workflows-migrate/scripts/migrations/078-reshape-move.cjs');
 
 const { stubbed, bootProject, runEngine } = require('./boot-world.cjs');
 
@@ -42,7 +42,7 @@ function movedWithBaselines(root, statuses) {
   const old = harness.initRepo(path.join(root, 'moved'));
   createFile(old, '.workflows/manifest.json', '{}\n');
   harness.commitAll(old, 'today\'s layout');
-  return withEnv({ WORKFLOWS_CONFIG_DIR: path.join(root, 'workflows'), LEDGER_CONFIG_DIR: path.join(root, 'ledger') }, () => statuses.map((status) => {
+  return withEnv({ WORKFLOWS_CONFIG_DIR: path.join(root, 'workflows'), AGENTIC_WORKFLOWS_CONFIG_DIR: path.join(root, 'agentic-workflows') }, () => statuses.map((status) => {
     fs.writeFileSync(path.join(old, '.workflows/manifest.json'), JSON.stringify({ work_units: {}, baseline: { status } }));
     MOVE.run({ projectDir: old, reportUpdate: () => {}, reportSkip: () => {} });
     return fs.readFileSync(statePath(old, layout.projectManifest), 'utf8');
@@ -102,7 +102,7 @@ describe('engine boot', () => {
   /**
    * A scratch repo beside the fixture, hermetic like it, with dated
    * commits and the state arriving on a date of the test's choosing. From
-   * the first commit on, its settings carry Ledger's own hooks, like
+   * the first commit on, its settings carry Agentic Workflows' own hooks, like
    * the fixture's; its `.gitignore` names the state, as boot keeps it, held
    * out of the history by its own exclude: the history under test is the
    * project's own.
@@ -110,8 +110,8 @@ describe('engine boot', () => {
   function scratchRepo(name) {
     const project = harness.initRepo(path.join(fix.root, name));
     fs.appendFileSync(path.join(project, '.git/info/exclude'), '.gitignore\n');
-    createFile(project, '.gitignore', '.ledger/\n');
-    createFile(project, '.claude/settings.json', hooked(LEDGER_HOOKS));
+    createFile(project, '.gitignore', '.agentic-workflows/\n');
+    createFile(project, '.claude/settings.json', hooked(WORKFLOWS_HOOKS));
     const at = (date) => (date.includes('T') ? date : `${date}T12:00:00Z`);
     const commit = (msg, date) => {
       execFileSync('git', ['add', '-A'], { cwd: project });
@@ -121,9 +121,9 @@ describe('engine boot', () => {
     return { project, commit, arrive };
   }
 
-  it('brownfield_signal: a codebase committed before `.ledger/` arrived reads as history that predates Ledger — as commits and a tree, not a count', () => {
+  it('brownfield_signal: a codebase committed before `.agentic-workflows/` arrived reads as history that predates Agentic Workflows — as commits and a tree, not a count', () => {
     // A brownfield repo: two commits of code (the skills install beside it,
-    // which never counts as project code), then Ledger lands.
+    // which never counts as project code), then Agentic Workflows lands.
     const { project, commit, arrive } = scratchRepo('brownfield');
     createFile(project, 'src/app.js', 'export default 1;\n');
     createFile(project, 'README.md', '# App\n');
@@ -131,11 +131,11 @@ describe('engine boot', () => {
     createFile(project, 'src/lib.js', 'export const x = 2;\n');
     commit('more code', '2025-06-15');
 
-    // No state yet — Ledger arriving now: the whole history predates
+    // No state yet — Agentic Workflows arriving now: the whole history predates
     // them, and the tree is HEAD's.
     const { brownfieldSignal } = require(path.join(REAL_SCRIPTS, 'domain/brownfield.cjs'));
     assert.deepStrictEqual(brownfieldSignal(project), {
-      root_date: '2025-03-01', ledger_date: null, commits_total: 2, commits_before: 2,
+      root_date: '2025-03-01', workflows_date: null, commits_total: 2, commits_before: 2,
       history_before: ['2025-03-01  initial', '2025-06-15  more code'],
       files_at_arrival: 3, tree_at_arrival: ['src/ (2)', 'README.md'],
     });
@@ -144,24 +144,24 @@ describe('engine boot', () => {
     // commit are the history, and the tree is the one it arrived into.
     arrive('2025-09-01');
     createFile(project, 'src/later.js', 'export const y = 3;\n');
-    commit('after Ledger', '2025-10-01');
+    commit('after Agentic Workflows', '2025-10-01');
     const res = runEngine(stubbed, project, ['boot']);
     assert.strictEqual(res.brownfield_offer, 'none');
     assert.deepStrictEqual(res.brownfield_signal, {
-      root_date: '2025-03-01', ledger_date: '2025-09-01', commits_total: 3, commits_before: 2,
+      root_date: '2025-03-01', workflows_date: '2025-09-01', commits_total: 3, commits_before: 2,
       history_before: ['2025-03-01  initial', '2025-06-15  more code'],
       files_at_arrival: 3, tree_at_arrival: ['src/ (2)', 'README.md'],
     });
   });
 
-  it('brownfield_signal: Ledger arriving with the codebase\'s first commit reports the tree it arrived into — a legacy codebase put under git at install is not a fresh start', () => {
+  it('brownfield_signal: Agentic Workflows arriving with the codebase\'s first commit reports the tree it arrived into — a legacy codebase put under git at install is not a fresh start', () => {
     const { project, commit, arrive } = scratchRepo('legacy');
     for (const f of ['app/models/user.rb', 'app/models/order.rb', 'app/controllers/orders.rb', 'config/routes.rb', 'Gemfile']) createFile(project, f, '# code\n');
     commit('import', '2025-01-01');
     arrive('2025-01-01T12:00:01Z');
     const res = runEngine(stubbed, project, ['boot']);
     assert.deepStrictEqual(res.brownfield_signal, {
-      root_date: '2025-01-01', ledger_date: '2025-01-01', commits_total: 1, commits_before: 1, history_before: ['2025-01-01  import'],
+      root_date: '2025-01-01', workflows_date: '2025-01-01', commits_total: 1, commits_before: 1, history_before: ['2025-01-01  import'],
       files_at_arrival: 5, tree_at_arrival: ['app/ (3)', 'config/ (1)', 'Gemfile'],
     });
   });
@@ -184,7 +184,7 @@ describe('engine boot', () => {
     execFileSync('git', ['merge', '-q', '--no-edit', 'side'], { cwd: project, env: { ...process.env, GIT_AUTHOR_DATE: '2025-05-01T12:00:00Z', GIT_COMMITTER_DATE: '2025-05-01T12:00:00Z' } });
     const res = runEngine(stubbed, project, ['boot']);
     assert.deepStrictEqual(res.brownfield_signal, {
-      root_date: '2025-01-01', ledger_date: '2025-04-01', commits_total: 4, commits_before: 2,
+      root_date: '2025-01-01', workflows_date: '2025-04-01', commits_total: 4, commits_before: 2,
       history_before: ['2025-01-01  root', '2025-02-01  main work'],
       files_at_arrival: 3, tree_at_arrival: ['src/ (3)'],
     });

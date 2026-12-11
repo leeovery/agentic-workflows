@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// A review round recorded (ledger-engine/scripts/domain/review-round.cjs,
+// A review round recorded (workflows-engine/scripts/domain/review-round.cjs,
 // its records review-phase.cjs, the change review-change.cjs): `engine
 // review round <unit> --file <round.json>`, and `engine inbox file <unit>
 // --file <item.json>` (inbox.cjs). The round's record — the reports it
@@ -35,8 +35,8 @@ const {
 
 const { ledgerHelpers } = require('./ledger-world.cjs');
 
-const { runsRel } = require(path.join(__dirname, '../../skills/ledger-engine/scripts/domain/runs.cjs'));
-const { appendEntry } = require(path.join(__dirname, '../../skills/ledger-engine/scripts/domain/ledger.cjs'));
+const { runsRel } = require(path.join(__dirname, '../../skills/workflows-engine/scripts/domain/runs.cjs'));
+const { appendEntry } = require(path.join(__dirname, '../../skills/workflows-engine/scripts/domain/ledger.cjs'));
 
 /** @type {string} */
 let dir;
@@ -161,7 +161,7 @@ describe('inbox file: a finding out of scope filed to the inbox (14.3.5, 6.1.15)
     const rel = '.inbox/quickfixes/2026-01-01--refund-receipts.md';
 
     assert.deepStrictEqual(res, { ok: true, filed: statePath(dir, rel), committed: res.committed });
-    assert.deepStrictEqual([stateText(rel), lastStateCommit()], ['# Refund receipts\n\nA refund sends no receipt.\n', { subject: `ledger(inbox): file refund-receipts from ${UNIT}'s review`, files: [rel] }]);
+    assert.deepStrictEqual([stateText(rel), lastStateCommit()], ['# Refund receipts\n\nA refund sends no receipt.\n', { subject: `workflows(inbox): file refund-receipts from ${UNIT}'s review`, files: [rel] }]);
   });
 
   it('a name only the archive holds today takes the next free -{n}', () => {

@@ -22,10 +22,10 @@ diff_exclude = [
 # file, which holds the version alone; mint mirrors the new version there at
 # release time. The banner pads it into place, so the file needs no padding and
 # the short pattern is unambiguous.
-version_file = "skills/ledger-engine/content/version.txt"
+version_file = "skills/workflows-engine/content/version.txt"
 version_pattern = "v{version}"
 
 # Release-notes AI needs longer than the 60s default on big releases — the
 # v0.6.0 re-platforming diff (75 squashes) timed out twice at 60s. Seconds.
 timeout = 300
-diff_exclude = ["CLAUDE.md", "CONVENTIONS.md", "docs/contributing.md", "demo/", "skills/ledger-gates/tests/", "skills/ledger-gates-rows/tests/", "skills/ledger-engine/content/walkthrough/fixtures/", "skills/ledger-gates/tsconfig.json", "skills/ledger-gates-rows/tsconfig.json", "tsconfig.json", ".gitignore", "design/"]
+diff_exclude = ["CLAUDE.md", "CONVENTIONS.md", "docs/contributing.md", "demo/", "skills/workflows-gates/tests/", "skills/workflows-gates-rows/tests/", "skills/workflows-engine/content/walkthrough/fixtures/", "skills/workflows-gates/tsconfig.json", "skills/workflows-gates-rows/tsconfig.json", "tsconfig.json", ".gitignore", "design/"]

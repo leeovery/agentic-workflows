@@ -18,9 +18,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { RENDER_FORMS: FORMS } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
-const { HANDOFF_TARGETS } = require('../../skills/ledger-engine/scripts/domain/handoff.cjs');
-const { STOPS } = require('../../skills/ledger-engine/scripts/domain/boot.cjs');
+const { RENDER_FORMS: FORMS } = require('../../skills/workflows-engine/scripts/domain/projections/surfaces.cjs');
+const { HANDOFF_TARGETS } = require('../../skills/workflows-engine/scripts/domain/handoff.cjs');
+const { STOPS } = require('../../skills/workflows-engine/scripts/domain/boot.cjs');
 const {
   readLines, parseFences, flowMarks, isBranch, lastContentLine, holdsAnEnd,
   HEADING, H4_BRANCH, BOLD_BRANCH, GLOSSED_BRANCH, checkEndings, checkRouteGraph,
@@ -332,16 +332,16 @@ function checkLinks(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 8 — H1 category rule (scoped to the `ledger` and `ledger-*` SKILL.md backbones).
-// Processing backbones (ledger-*-process, plus discovery — a phase that
+// Check 8 — H1 category rule (scoped to the `workflows` and `workflows-*` SKILL.md backbones).
+// Processing backbones (workflows-*-process, plus discovery — a phase that
 // talks — and the engine) open with a title H1; every other backbone of
-// Ledger's — the start skill and the menus of the epic and the roadmap —
+// Agentic Workflows' — the start skill and the menus of the epic and the roadmap —
 // carries none.
 // ---------------------------------------------------------------------------
 
-/** Whether a skill is one of Ledger's own — `ledger` or `ledger-*`. @param {string} name */
+/** Whether a skill is one of Agentic Workflows' own — `workflows` or `workflows-*`. @param {string} name */
 function isOurs(name) {
-  return name === 'ledger' || name.startsWith('ledger-');
+  return name === 'workflows' || name.startsWith('workflows-');
 }
 
 function skillNameOf(file) {
@@ -354,11 +354,11 @@ function skillNameOf(file) {
 
 function checkH1Category(files) {
   const out = [];
-  const H1_KNOWN = new Set(['ledger-discovery', 'ledger-engine']);
+  const H1_KNOWN = new Set(['workflows-discovery', 'workflows-engine']);
   for (const file of files) {
     const name = skillNameOf(file);
-    if (!name || !isOurs(name)) continue; // only Ledger's backbones
-    const mustHaveH1 = /^ledger-.+-process$/.test(name) || H1_KNOWN.has(name);
+    if (!name || !isOurs(name)) continue; // only Agentic Workflows' backbones
+    const mustHaveH1 = /^workflows-.+-process$/.test(name) || H1_KNOWN.has(name);
     const lines = readLines(file);
     const first = lines[firstContentIndex(lines)] || '';
     const isH1 = /^# /.test(first);
@@ -385,7 +385,7 @@ function posix(file) {
   return file.split(path.sep).join('/');
 }
 
-// In scope: reference files under a Ledger skill (skills/*/references/…).
+// In scope: reference files under an Agentic Workflows skill (skills/*/references/…).
 // Matched on path suffix (not repo-anchored) so the same logic drives corpus
 // and temp-fixture tests.
 function isReferenceFile(file) {
@@ -459,7 +459,7 @@ function checkNoTemplatedRenders(files) {
 // ---------------------------------------------------------------------------
 // Check 14 — No buried invocation imperatives. A skill invocation is an
 // imperative outside any fence (Loading, Invoking, and Handing Off); a line
-// inside a fence invoking `/ledger` or `/ledger-*` is payload text the model
+// inside a fence invoking `/workflows` or `/workflows-*` is payload text the model
 // prints instead of executing — the Portal stall class.
 // ---------------------------------------------------------------------------
 
@@ -470,7 +470,7 @@ function checkBuriedInvoke(files) {
     const { blocks } = parseFences(lines);
     for (const b of blocks) {
       for (const { n, text } of b.lines) {
-        if (/^\s*Invoke `\/ledger(?![a-z])/.test(text)) {
+        if (/^\s*Invoke `\/workflows(?![a-z])/.test(text)) {
           out.push({ file, line: n + 1, message: 'invocation imperative inside a fence — payload is never instruction; put the imperative outside the fence' });
         }
       }
@@ -594,13 +594,13 @@ function checkRenderForms(files) {
 // skill the conversation opens on (CONVENTIONS' The Framework Load): each of
 // the engine's HANDOFF_TARGETS — every skill a handoff lands on, the start skill,
 // the user's way in, among them — opens its `## Instructions` section on the
-// framework load. Every other backbone of Ledger's carries neither the section
+// framework load. Every other backbone of Agentic Workflows' carries neither the section
 // nor the load: a skill only ever opened in place runs in a conversation that
 // already holds the framework, and the keep skill runs in any conversation,
-// Ledger's or not.
+// Agentic Workflows' or not.
 // ---------------------------------------------------------------------------
 
-const FRAMEWORK_LOAD = 'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written';
+const FRAMEWORK_LOAD = 'Load **[framework.md](../workflows-shared/references/framework.md)** and follow its instructions as written';
 const INSTRUCTIONS = /^##\s+Instructions\s*$/;
 const HEAD_LOAD = /^(?:→\s+)?Load \*\*\[framework\.md\]\(/;
 
@@ -684,7 +684,7 @@ function checkBashGrantsCarryWildcard(files) {
 // framework's load alone.
 // ---------------------------------------------------------------------------
 
-const FRAMEWORK_FILE = /\/skills\/ledger-shared\/references\/framework\.md$/;
+const FRAMEWORK_FILE = /\/skills\/workflows-shared\/references\/framework\.md$/;
 
 function checkFrameworkLoadsOnce(files) {
   const framework = files.find((file) => FRAMEWORK_FILE.test(posix(file)));
@@ -705,7 +705,7 @@ function checkFrameworkLoadsOnce(files) {
 }
 
 // ---------------------------------------------------------------------------
-// Check 30 — no design tool is named in Ledger's prose (9.10.19). A
+// Check 30 — no design tool is named in Agentic Workflows' prose (9.10.19). A
 // design lives in the unit as a file and its live link, whatever drew it, so
 // the prose names the artifact and never the tool. The list is the tools a
 // spike is likeliest to come from, each a proper noun no plain word shares —
@@ -721,14 +721,14 @@ function checkNoDesignTools(files) {
   for (const file of files) {
     readLines(file).forEach((line, i) => {
       const hit = line.match(DESIGN_TOOL);
-      if (hit) out.push({ file, line: i + 1, message: `"${hit[1]}" names a design tool — Ledger names the design, its file and its live link, never the tool that drew it` });
+      if (hit) out.push({ file, line: i + 1, message: `"${hit[1]}" names a design tool — Agentic Workflows names the design, its file and its live link, never the tool that drew it` });
     });
   }
   return out;
 }
 
 // ---------------------------------------------------------------------------
-// Check 33 — nothing Ledger ships writes the project's CLAUDE.md but the
+// Check 33 — nothing Agentic Workflows ships writes the project's CLAUDE.md but the
 // keep, on the person's yes (8.9.5, 8.S27). It loads into every session and
 // subagent and is the person's: a line goes in only as theirs, agreed. No
 // prose sentence outside the keep speaks of writing, adding to, changing,
@@ -743,7 +743,7 @@ const WRITE_VERB = /\b(writ(e|es|ing|ten)|wrote|append(s|ed|ing)?|add(s|ed|ing)?
 /** Record and keep, which are nouns too — the product record, the keep — as verbs where a clause opens on one or "to" comes before it. */
 const BARE_VERB = /(?:^\s*|\bto\s+)(record|keep)\b/gi;
 const NEGATED = /\b(never|not|no|nothing|nor)\b|n't\b/i;
-const KEEP_SKILL = `${path.sep}skills${path.sep}ledger-keep${path.sep}`;
+const KEEP_SKILL = `${path.sep}skills${path.sep}workflows-keep${path.sep}`;
 const ON_THEIR_YES = /\bon the person's yes\b/i;
 
 /** What ends a clause within a sentence: a comma, a colon, a dash, a bracket, an arrow, or a word opening a clause of its own. */
@@ -789,7 +789,7 @@ function checkNoClaudeMdWrites(files, code = []) {
   }
   for (const file of code) {
     readLines(file).forEach((line, i) => {
-      if (/CLAUDE\.md/.test(uncommented(line))) out.push({ file, line: i + 1, message: 'names CLAUDE.md in code — Ledger never writes the project\'s CLAUDE.md' });
+      if (/CLAUDE\.md/.test(uncommented(line))) out.push({ file, line: i + 1, message: 'names CLAUDE.md in code — Agentic Workflows never writes the project\'s CLAUDE.md' });
     });
   }
   return out;
@@ -805,10 +805,10 @@ function checkNoClaudeMdWrites(files, code = []) {
 // The agents' templates are test-engine-brief-build.cjs's.
 // ---------------------------------------------------------------------------
 
-const BUILD_SKILL = 'ledger-implementation-process';
-const BUILD_AGENTS = ['ledger-builder', 'ledger-reviewer', 'ledger-task-writer', 'ledger-consolidation'];
+const BUILD_SKILL = 'workflows-implementation-process';
+const BUILD_AGENTS = ['workflows-builder', 'workflows-reviewer', 'workflows-task-writer', 'workflows-consolidation'];
 const BUILD_PROSE_RULES = [
-  [/~\/\.claude\b|\.claude\/skills\/(?!ledger)|Invoke `\/(?!ledger)/, 'names a personal skill — the build carries its shape in its own prose (12.1.7)'],
+  [/~\/\.claude\b|\.claude\/skills\/(?!workflows)|Invoke `\/(?!workflows)/, 'names a personal skill — the build carries its shape in its own prose (12.1.7)'],
   [/red[- ]green|\bTDD\b|\btests? first\b/i, 'prescribes a red-green loop — tests are written from the criteria in any order (12.8.1)'],
   [/break (?:it|the task|this task|tasks?) down|to-?do list|(?:check|verify) (?:your|its) (?:own )?work|\bstubs?\b/i, 'tells the builder to break a task down, keep a to-do list, check its own work or leave no stubs (12.3.8)'],
 ];
@@ -848,7 +848,7 @@ function checkBuildProse(files) {
 // and what follows it (`STOPS`), and one rule in the reference follows
 // whatever it names: it surfaces boot's warnings before it follows any
 // stop, runs every boot again with the person's words as the first, names
-// the boot call's description — so the tool's label reads `Start Ledger`,
+// the boot call's description — so the tool's label reads `Start Agentic Workflows`,
 // never the stdin it is given — says the marker where a stop names one,
 // fetches the screen boot names, carries a bullet for each kind of next a
 // stop has — none, or the next's kind — and a load for each reference a
@@ -860,12 +860,12 @@ function checkBuildProse(files) {
 // unit in progress (8.2.14).
 // ---------------------------------------------------------------------------
 
-const START_SKILL = 'ledger';
+const START_SKILL = 'workflows';
 const STOP_SCREEN = /engine\.cjs render \{surface\} \{args\}/;
 const STOP_MARKER = /\*\*`▪ \{marker\}`\*\*/;
 const BOOT_WARNINGS = /Surface the answer's `warnings` first/;
 const BOOT_AGAIN = /Every boot the start runs again is this one, words and all\./;
-const BOOT_DESCRIBED = /the call described as `Start Ledger`/;
+const BOOT_DESCRIBED = /the call described as `Start Agentic Workflows`/;
 const ARGUMENTS_REQUEST = /^- `\$ARGUMENTS` — .*the request itself, never the go-ahead that followed it/;
 const BANNER_BARE = /^On the bare command, with no words, fetch the banner first:$/;
 const BANNER_FETCH = /engine\.cjs render banner$/;
@@ -900,7 +900,7 @@ function checkBootRule(file, stops) {
   if (screen === -1) out.push({ file, line: 1, message: 'the boot reference fetches no stop\'s screen as boot names it — `render {surface} {args}`' });
   if (warned === -1 || (screen !== -1 && warned > screen)) out.push({ file, line: 1, message: 'the boot reference surfaces boot\'s `warnings` before it follows any stop' });
   if (!prose((line) => BOOT_AGAIN.test(line))) out.push({ file, line: 1, message: 'the boot reference never says a boot it runs again carries the words — "Every boot the start runs again is this one, words and all."' });
-  if (!prose((line) => BOOT_DESCRIBED.test(line))) out.push({ file, line: 1, message: 'the boot reference never names the boot call\'s description — "the call described as `Start Ledger`"' });
+  if (!prose((line) => BOOT_DESCRIBED.test(line))) out.push({ file, line: 1, message: 'the boot reference never names the boot call\'s description — "the call described as `Start Agentic Workflows`"' });
   const bare = lines.findIndex((line, i) => !inFence[i] && BANNER_BARE.test(line));
   const banners = lines.flatMap((line, i) => (inFence[i] && BANNER_FETCH.test(line) ? [i] : []));
   const boot = lines.findIndex((line, i) => inFence[i] && BOOT_CALL.test(line));
@@ -944,12 +944,12 @@ function checkBootStops(files, stops = STOPS) {
 // and talk that turns to the product itself at length, a remark in passing
 // the keep's (8.2.15, 8.2.17); every other
 // skill a handoff lands on (`HANDOFF_TARGETS`) says it is reached only
-// through a Ledger handoff, never invoked directly.
+// through an Agentic Workflows handoff, never invoked directly.
 // ---------------------------------------------------------------------------
 
 const TRIGGER = /^Use (?:for|when)\b/;
 const REACHED_FOR = [/\bany change to what this project's code does\b/, /\btalk that turns to the product itself at length\b/];
-const HANDOFF_ONLY = /Reached only through a Ledger handoff, never invoked directly\b/;
+const HANDOFF_ONLY = /Reached only through an Agentic Workflows handoff, never invoked directly\b/;
 
 /** The frontmatter's `description`, and its line; null where it has none. @param {string[]} lines */
 function descriptionOf(lines) {
@@ -970,7 +970,7 @@ function checkDescriptions(files, targets = HANDOFF_TARGETS) {
       if (!TRIGGER.test(description?.text ?? '')) out.push({ file, line, message: 'the start skill\'s description opens with its trigger — "Use for …"' });
       if (!REACHED_FOR.every((said) => said.test(description?.text ?? ''))) out.push({ file, line, message: 'the start skill\'s description names what it is reached for — "any change to what this project\'s code does" and "talk that turns to the product itself at length"' });
     } else if (!HANDOFF_ONLY.test(description?.text ?? '')) {
-      out.push({ file, line, message: 'a skill a handoff lands on says in its description it is reached only through a Ledger handoff, never invoked directly' });
+      out.push({ file, line, message: 'a skill a handoff lands on says in its description it is reached only through an Agentic Workflows handoff, never invoked directly' });
     }
   }
   return out;
@@ -1004,7 +1004,7 @@ function checkNoResumeSections(files) {
 // ---------------------------------------------------------------------------
 
 const BACK_TO_START_MENUS = ['epic-menu', 'roadmap', 'manage', 'closed'];
-const START_MENU_LOAD = /Load \*\*\[start-menu\.md\]\((?:\.\.\/)+ledger\/references\/start-menu\.md\)\*\*/;
+const START_MENU_LOAD = /Load \*\*\[start-menu\.md\]\((?:\.\.\/)+workflows\/references\/start-menu\.md\)\*\*/;
 
 /** The skill a file under `skills/` belongs to, by its folder. @param {string} file */
 function skillFolderOf(file) {
@@ -1224,39 +1224,39 @@ const { withTemp, write } = tempSkills('conv-lint-');
 // ---------------------------------------------------------------------------
 
 const NOT_YET_REWRITTEN = [
-  ['skills/ledger-discovery/references/a-message-to-a-topic.md', '20'],
-  ['skills/ledger-discovery/references/approving-the-map.md', '20'],
-  ['skills/ledger-discovery/references/changing-the-map.md', '20'],
-  ['skills/ledger-discovery/references/ending-the-session.md', '20'],
-  ['skills/ledger-discovery/references/researching-the-code.md', '20'],
-  ['skills/ledger-discovery/references/starting-this-work.md', '20'],
-  ['skills/ledger-discovery/references/writing-a-brief.md', '20'],
-  ['skills/ledger-experiment-process/references/design-template.md', '20'],
-  ['skills/ledger-experiment-process/references/report-template.md', '20'],
-  ['skills/ledger-experiment-process/references/splitting.md', '20'],
-  ['skills/ledger-implementation-process/references/outside-the-plan.md', '20'],
-  ['skills/ledger-implementation-process/references/phase-close.md', '20'],
-  ['skills/ledger-implementation-process/references/phase-start.md', '20'],
-  ['skills/ledger-implementation-process/references/questions-waiting.md', '20'],
-  ['skills/ledger-implementation-process/references/the-task-loop.md', '20'],
-  ['skills/ledger-implementation-process/references/waiting-on-the-person.md', '20'],
-  ['skills/ledger-shared/references/answering-how-it-works.md', '20'],
-  ['skills/ledger-shared/references/environment-setup.md', '20'],
-  ['skills/ledger-shared/references/glossary.md', '20'],
-  ['skills/ledger-shared/references/handing-off.md', '20'],
-  ['skills/ledger-specification-process/references/phase-cut.md', '20'],
-  ['skills/ledger-specification-process/references/ready-to-build.md', '20'],
-  ['skills/ledger-specification-process/references/review-page.md', '20'],
-  ['skills/ledger-specification-process/references/the-sweep.md', '20'],
-  ['skills/ledger/references/absorb-into-epic.md', '20'],
-  ['skills/ledger/references/boot.md', '20'],
-  ['skills/ledger/references/brownfield-offer.md', '20'],
-  ['skills/ledger/references/knowledge-gate.md', '20'],
-  ['skills/ledger/references/manage-work-unit.md', '20'],
-  ['skills/ledger/references/session-label-prompt.md', '20'],
-  ['skills/ledger/references/start-menu.md', '20'],
-  ['skills/ledger/references/triage.md', '20'],
-  ['skills/ledger/references/walk.md', '20'],
+  ['skills/workflows-discovery/references/a-message-to-a-topic.md', '20'],
+  ['skills/workflows-discovery/references/approving-the-map.md', '20'],
+  ['skills/workflows-discovery/references/changing-the-map.md', '20'],
+  ['skills/workflows-discovery/references/ending-the-session.md', '20'],
+  ['skills/workflows-discovery/references/researching-the-code.md', '20'],
+  ['skills/workflows-discovery/references/starting-this-work.md', '20'],
+  ['skills/workflows-discovery/references/writing-a-brief.md', '20'],
+  ['skills/workflows-experiment-process/references/design-template.md', '20'],
+  ['skills/workflows-experiment-process/references/report-template.md', '20'],
+  ['skills/workflows-experiment-process/references/splitting.md', '20'],
+  ['skills/workflows-implementation-process/references/outside-the-plan.md', '20'],
+  ['skills/workflows-implementation-process/references/phase-close.md', '20'],
+  ['skills/workflows-implementation-process/references/phase-start.md', '20'],
+  ['skills/workflows-implementation-process/references/questions-waiting.md', '20'],
+  ['skills/workflows-implementation-process/references/the-task-loop.md', '20'],
+  ['skills/workflows-implementation-process/references/waiting-on-the-person.md', '20'],
+  ['skills/workflows-shared/references/answering-how-it-works.md', '20'],
+  ['skills/workflows-shared/references/environment-setup.md', '20'],
+  ['skills/workflows-shared/references/glossary.md', '20'],
+  ['skills/workflows-shared/references/handing-off.md', '20'],
+  ['skills/workflows-specification-process/references/phase-cut.md', '20'],
+  ['skills/workflows-specification-process/references/ready-to-build.md', '20'],
+  ['skills/workflows-specification-process/references/review-page.md', '20'],
+  ['skills/workflows-specification-process/references/the-sweep.md', '20'],
+  ['skills/workflows/references/absorb-into-epic.md', '20'],
+  ['skills/workflows/references/boot.md', '20'],
+  ['skills/workflows/references/brownfield-offer.md', '20'],
+  ['skills/workflows/references/knowledge-gate.md', '20'],
+  ['skills/workflows/references/manage-work-unit.md', '20'],
+  ['skills/workflows/references/session-label-prompt.md', '20'],
+  ['skills/workflows/references/start-menu.md', '20'],
+  ['skills/workflows/references/triage.md', '20'],
+  ['skills/workflows/references/walk.md', '20'],
 ];
 
 const CORPUS = corpusFiles();
@@ -1442,23 +1442,23 @@ test('check 7 (links) — catches broken links, skips fenced/external/placeholde
 
 test('check 8 (H1 category) — enforces the processing/backbone split', () => {
   withTemp((dir) => {
-    const procNoH1 = write(dir, 'skills/ledger-foo-process/SKILL.md', 'One-liner purpose.\n\n## Step 0\n');
+    const procNoH1 = write(dir, 'skills/workflows-foo-process/SKILL.md', 'One-liner purpose.\n\n## Step 0\n');
     assert.strictEqual(checkH1Category([procNoH1]).length, 1, 'processing backbone without H1 must be caught');
 
-    const startWithH1 = write(dir, 'skills/ledger/SKILL.md', '# Ledger Start\n\nOne-liner.\n');
+    const startWithH1 = write(dir, 'skills/workflows/SKILL.md', '# Agentic Workflows Start\n\nOne-liner.\n');
     assert.strictEqual(checkH1Category([startWithH1]).length, 1, 'start backbone with H1 must be caught');
 
-    const navWithH1 = write(dir, 'skills/ledger-continue-foo/SKILL.md', '# Continue Foo\n\nOne-liner.\n');
+    const navWithH1 = write(dir, 'skills/workflows-continue-foo/SKILL.md', '# Continue Foo\n\nOne-liner.\n');
     assert.strictEqual(checkH1Category([navWithH1]).length, 1, 'navigation backbone with H1 must be caught');
 
-    const procGood = write(dir, 'skills/ledger-bar-process/SKILL.md', '# Bar Process\n\nOne-liner.\n');
-    const menuGood = write(dir, 'skills/ledger-continue-epic/SKILL.md', 'One-liner purpose.\n\n## Step 0\n');
-    const roadmapGood = write(dir, 'skills/ledger-roadmap/SKILL.md', 'One-liner purpose.\n\n## The Menu\n');
-    const engineGood = write(dir, 'skills/ledger-engine/SKILL.md', '# Ledger Engine\n\nOne-liner.\n');
-    const discoveryGood = write(dir, 'skills/ledger-discovery/SKILL.md', '---\nname: ledger-discovery\n---\n\n# Discovery\n\nOne-liner.\n');
+    const procGood = write(dir, 'skills/workflows-bar-process/SKILL.md', '# Bar Process\n\nOne-liner.\n');
+    const menuGood = write(dir, 'skills/workflows-continue-epic/SKILL.md', 'One-liner purpose.\n\n## Step 0\n');
+    const roadmapGood = write(dir, 'skills/workflows-roadmap/SKILL.md', 'One-liner purpose.\n\n## The Menu\n');
+    const engineGood = write(dir, 'skills/workflows-engine/SKILL.md', '# Agentic Workflows Engine\n\nOne-liner.\n');
+    const discoveryGood = write(dir, 'skills/workflows-discovery/SKILL.md', '---\nname: workflows-discovery\n---\n\n# Discovery\n\nOne-liner.\n');
     assert.strictEqual(checkH1Category([procGood, menuGood, roadmapGood, engineGood, discoveryGood]).length, 0, 'correctly-categorised backbones must pass');
 
-    const discoveryNoH1 = write(dir, 'skills/ledger-discovery/SKILL.md', 'One-liner purpose.\n\n## Entering\n');
+    const discoveryNoH1 = write(dir, 'skills/workflows-discovery/SKILL.md', 'One-liner purpose.\n\n## Entering\n');
     assert.strictEqual(checkH1Category([discoveryNoH1]).length, 1, 'discovery is a phase that talks: without an H1 it must be caught');
   });
 });
@@ -1472,7 +1472,7 @@ test('check 10 (attribution) — catches missing/wrong attribution', () => {
     assert.strictEqual(checkAttribution([wrong]).length, 1, 'non-sanctioned attribution must be caught');
 
     const refForm = write(dir, 'skills/x/references/c.md', '# C\n\n*Reference for **[skill-name](../SKILL.md)***\n\n---\n');
-    const sharedForm = write(dir, 'skills/x/references/d.md', '# D\n\n*Shared reference for all Ledger skills.*\n');
+    const sharedForm = write(dir, 'skills/x/references/d.md', '# D\n\n*Shared reference for all Agentic Workflows skills.*\n');
     assert.strictEqual(checkAttribution([refForm, sharedForm]).length, 0, 'sanctioned forms must pass');
   });
 });
@@ -1525,12 +1525,12 @@ test('check 13 (nothing rendered from prose varies) — catches a templated fenc
 
 test('check 14 (buried invoke) — catches an in-fence imperative, permits one outside a fence', () => {
   withTemp((dir) => {
-    const bad = write(dir, 'skills/x/a.md', '```\nInvoke `/ledger-continue-epic pay`.\n```\n');
+    const bad = write(dir, 'skills/x/a.md', '```\nInvoke `/workflows-continue-epic pay`.\n```\n');
     const v = checkBuriedInvoke([bad]);
     assert.strictEqual(v.length, 1, 'in-fence imperative must be caught');
-    const start = write(dir, 'skills/x/c.md', '```\nInvoke `/ledger`.\n```\n');
-    assert.strictEqual(checkBuriedInvoke([start]).length, 1, 'the way in, `/ledger`, is caught as a skill invocation too');
-    const good = write(dir, 'skills/x/b.md', 'Invoke `/ledger-continue-epic pay`.\n');
+    const start = write(dir, 'skills/x/c.md', '```\nInvoke `/workflows`.\n```\n');
+    assert.strictEqual(checkBuriedInvoke([start]).length, 1, 'the way in, `/workflows`, is caught as a skill invocation too');
+    const good = write(dir, 'skills/x/b.md', 'Invoke `/workflows-continue-epic pay`.\n');
     assert.strictEqual(checkBuriedInvoke([good]).length, 0, 'the imperative outside a fence is the invocation form');
   });
 });
@@ -1728,40 +1728,40 @@ test('check 24 (render forms) — catches a bare code block, a legacy or reworde
   });
 });
 
-test('check 27 (framework load) — catches a skill a conversation opens on whose Instructions section is missing or opens on anything else, and an Instructions section or framework load on a skill only ever opened in place; permits the opening load with a trailing clause, a recovery protocol\'s re-load, fenced content, the keep skill, and a skill outside Ledger', () => {
+test('check 27 (framework load) — catches a skill a conversation opens on whose Instructions section is missing or opens on anything else, and an Instructions section or framework load on a skill only ever opened in place; permits the opening load with a trailing clause, a recovery protocol\'s re-load, fenced content, the keep skill, and a skill outside Agentic Workflows', () => {
   withTemp((dir) => {
-    const LOAD = 'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.';
-    const start = write(dir, 'skills/ledger/SKILL.md', [
-      '---', 'name: ledger', '---', '', 'Entry.', '', '## Instructions', '',
-      'Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written — after the banner.',
+    const LOAD = 'Load **[framework.md](../workflows-shared/references/framework.md)** and follow its instructions as written.';
+    const start = write(dir, 'skills/workflows/SKILL.md', [
+      '---', 'name: workflows', '---', '', 'Entry.', '', '## Instructions', '',
+      'Load **[framework.md](../workflows-shared/references/framework.md)** and follow its instructions as written — after the banner.',
       '', '---', '', '## Step 0: Boot', '', 'Boot.', '',
     ].join('\n'));
-    const RELOAD = '1. **Re-read this skill file completely, then re-load [framework.md](../ledger-shared/references/framework.md).**';
-    const phase = write(dir, 'skills/ledger-review-process/SKILL.md', [
+    const RELOAD = '1. **Re-read this skill file completely, then re-load [framework.md](../workflows-shared/references/framework.md).**';
+    const phase = write(dir, 'skills/workflows-review-process/SKILL.md', [
       '# Review', '', '## Instructions', '', LOAD, '', '---', '', '## Resuming After Context Refresh', '', RELOAD, '',
     ].join('\n'));
-    const recovering = write(dir, 'skills/ledger-in-place/SKILL.md', ['Work in the conversation already open.', '', '## Step 1: Work', '', RELOAD, ''].join('\n'));
-    const keep = write(dir, 'skills/ledger-keep/SKILL.md', 'Keep it where it goes.\n');
-    const fenced = write(dir, 'skills/ledger-help/SKILL.md', ['# Help', '', '```markdown', '## Instructions', '', LOAD, '```', ''].join('\n'));
+    const recovering = write(dir, 'skills/workflows-in-place/SKILL.md', ['Work in the conversation already open.', '', '## Step 1: Work', '', RELOAD, ''].join('\n'));
+    const keep = write(dir, 'skills/workflows-keep/SKILL.md', 'Keep it where it goes.\n');
+    const fenced = write(dir, 'skills/workflows-help/SKILL.md', ['# Help', '', '```markdown', '## Instructions', '', LOAD, '```', ''].join('\n'));
     const tooling = write(dir, '.claude/skills/review-work/SKILL.md', `## Instructions\n\n${LOAD}\n`);
     const ok = checkFrameworkLoad([start, phase, recovering, keep, fenced, tooling]);
     assert.strictEqual(ok.length, 0, `the opening loads, the recovery re-load, fenced content and the tooling skill are clean, got ${report(ok)}`);
 
-    const missing = write(dir, 'skills/ledger-discovery/SKILL.md', ['---', 'name: ledger-discovery', '---', '', 'Discover.', '', '## Step 0: Boot', ''].join('\n'));
-    const late = write(dir, 'skills/ledger-roadmap/SKILL.md', ['The roadmap.', '', '## Instructions', '', 'Read the map first.', '', LOAD, ''].join('\n'));
-    const inPlace = write(dir, 'skills/ledger-continue-linear/SKILL.md', ['Continue.', '', '## Instructions', '', LOAD, '', '---', '', '## Step 1: Menu', '', `→ ${LOAD}`, ''].join('\n'));
-    const keeping = write(dir, 'skills/ledger-keep/SKILL.md', ['Keep it where it goes.', '', LOAD, ''].join('\n'));
+    const missing = write(dir, 'skills/workflows-discovery/SKILL.md', ['---', 'name: workflows-discovery', '---', '', 'Discover.', '', '## Step 0: Boot', ''].join('\n'));
+    const late = write(dir, 'skills/workflows-roadmap/SKILL.md', ['The roadmap.', '', '## Instructions', '', 'Read the map first.', '', LOAD, ''].join('\n'));
+    const inPlace = write(dir, 'skills/workflows-continue-linear/SKILL.md', ['Continue.', '', '## Instructions', '', LOAD, '', '---', '', '## Step 1: Menu', '', `→ ${LOAD}`, ''].join('\n'));
+    const keeping = write(dir, 'skills/workflows-keep/SKILL.md', ['Keep it where it goes.', '', LOAD, ''].join('\n'));
     const v = checkFrameworkLoad([missing, late, inPlace, keeping]);
     assert.deepStrictEqual(v.map((x) => [skillNameOf(x.file), x.line]), [
-      ['ledger-discovery', 5],
-      ['ledger-roadmap', 3],
-      ['ledger-continue-linear', 3],
-      ['ledger-continue-linear', 5],
-      ['ledger-continue-linear', 11],
-      ['ledger-keep', 3],
+      ['workflows-discovery', 5],
+      ['workflows-roadmap', 3],
+      ['workflows-continue-linear', 3],
+      ['workflows-continue-linear', 5],
+      ['workflows-continue-linear', 11],
+      ['workflows-keep', 3],
     ], `each miss is caught once, at its line, got ${report(v)}`);
-    assert.match(v[0].message, /^ledger-discovery is a skill a conversation opens on — its `## Instructions` section opens with the framework load$/);
-    assert.match(v[2].message, /^ledger-continue-linear is not a skill a conversation opens on — it carries no framework load and no `## Instructions` section$/);
+    assert.match(v[0].message, /^workflows-discovery is a skill a conversation opens on — its `## Instructions` section opens with the framework load$/);
+    assert.match(v[2].message, /^workflows-continue-linear is not a skill a conversation opens on — it carries no framework load and no `## Instructions` section$/);
   });
 });
 
@@ -1769,7 +1769,7 @@ test('check 30 (no design tool) — 9.S53: catches each listed tool named in a s
   withTemp((dir) => {
     const named = DESIGN_TOOLS.map((name, i) => write(dir, `skills/x/references/r${i}.md`, `# R\n\nThe board is in ${name}, exported.\n`));
     assert.deepStrictEqual(checkNoDesignTools(named).map((v) => v.message.split('"')[1]), DESIGN_TOOLS);
-    const fenced = write(dir, 'agents/ledger-x.md', '```text\nopen it in Figma\n```\n');
+    const fenced = write(dir, 'agents/workflows-x.md', '```text\nopen it in Figma\n```\n');
     assert.strictEqual(checkNoDesignTools([fenced]).length, 1, 'a fenced name is still named');
     const lower = write(dir, 'skills/x/references/lower.md', '# L\n\nthe figma file, the miro board\n');
     assert.deepStrictEqual(checkNoDesignTools([lower]).map((v) => v.message.split('"')[1]), ['figma'], 'a name in lower case is still named, the first on the line');
@@ -1801,7 +1801,7 @@ test('check 33 (no CLAUDE.md writes but the keep\'s, on the person\'s yes) — 8
       '',
     ].join('\n'));
     assert.deepStrictEqual(checkNoClaudeMdWrites([writes]).map((v) => v.line), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18], 'outside the keep, neither the person as writer nor their yes clears a write, nor a negation in another clause, and a sentence telling of the write is one');
-    const keep = write(dir, 'skills/ledger-keep/SKILL.md', [
+    const keep = write(dir, 'skills/workflows-keep/SKILL.md', [
       '# K', '',
       '- **An instruction for working in this project**, on the person\'s yes → a line in its `CLAUDE.md`; commit the person\'s line on its own, `git commit -- CLAUDE.md`.',
       '- **An instruction for working in this project** → a line in its `CLAUDE.md`; commit it on its own, `git commit -- CLAUDE.md`.',
@@ -1811,11 +1811,11 @@ test('check 33 (no CLAUDE.md writes but the keep\'s, on the person\'s yes) — 8
       '',
     ].join('\n'));
     assert.deepStrictEqual(checkNoClaudeMdWrites([keep]).map((v) => v.line), [4, 5, 6, 7], 'the keep writes it only on an entry that waits for the person\'s yes, a negation in another clause clearing nothing');
-    const reads = write(dir, 'agents/ledger-y.md', [
+    const reads = write(dir, 'agents/workflows-y.md', [
       'Read `CLAUDE.md` and the project skills before running anything.',
       '4. **Project conventions**: the `CLAUDE.md` path, the project skill paths.',
       'Do NOT modify commands based on other project documentation (CLAUDE.md, etc.).',
-      'Ledger never writes CLAUDE.md.',
+      'Agentic Workflows never writes CLAUDE.md.',
       'The product record is not CLAUDE.md, which is the person\'s to write.',
       'Read CLAUDE.md before writing any code.',
       'The product record names CLAUDE.md as the person\'s.',
@@ -1824,7 +1824,7 @@ test('check 33 (no CLAUDE.md writes but the keep\'s, on the person\'s yes) — 8
       'The project\'s `CLAUDE.md` when one exists at the project root, and its address.',
     ].join('\n'));
     assert.strictEqual(checkNoClaudeMdWrites([reads]).length, 0, `reading it and naming it are clean, got ${report(checkNoClaudeMdWrites([reads]))}`);
-    const code = write(dir, 'skills/ledger-engine/scripts/domain/z.cjs', [
+    const code = write(dir, 'skills/workflows-engine/scripts/domain/z.cjs', [
       '// The record\'s file is for a CLAUDE.md line to point at.',
       ' * CLAUDE.md reaches the agent without the brief.',
       'const target = path.join(root, \'CLAUDE.md\');',
@@ -1840,20 +1840,20 @@ test('check 34 (the build\'s prose) — 12.S46: catches a personal skill, a red-
     const skill = write(dir, `skills/${BUILD_SKILL}/SKILL.md`, '# The Build\n\nLoad **[loop.md](references/loop.md)** and follow its instructions as written.\n\nInvoke `/my-review` first.\n');
     const loop = write(dir, `skills/${BUILD_SKILL}/references/loop.md`, '# Loop\n\nSee **[deeper.md](deeper.md)**.\n\nWrite the tests first, red-green.\n');
     const deeper = write(dir, `skills/${BUILD_SKILL}/references/deeper.md`, '# Deeper\n\nTell the builder to keep a to-do list.\n');
-    const builder = write(dir, 'agents/ledger-builder.md', '# Builder\n\nCheck your own work, and leave no stubs.\nRead ~/.claude/skills/house/SKILL.md.\n');
+    const builder = write(dir, 'agents/workflows-builder.md', '# Builder\n\nCheck your own work, and leave no stubs.\nRead ~/.claude/skills/house/SKILL.md.\n');
     const unloaded = write(dir, `skills/${BUILD_SKILL}/references/tdd.md`, '# TDD\n\nRed-green, tests first.\n');
-    const other = write(dir, 'skills/ledger-experiment-process/SKILL.md', '# Experiment\n\nBreak the task down; TDD.\n');
-    const agent = write(dir, 'agents/ledger-plain-search.md', '# Search\n\nKeep a to-do list.\n');
+    const other = write(dir, 'skills/workflows-experiment-process/SKILL.md', '# Experiment\n\nBreak the task down; TDD.\n');
+    const agent = write(dir, 'agents/workflows-plain-search.md', '# Search\n\nKeep a to-do list.\n');
     const v = checkBuildProse([skill, loop, deeper, builder, unloaded, other, agent]);
     assert.deepStrictEqual(v.map((x) => [posix(path.relative(dir, x.file)), x.line, x.message.split(' — ')[0]]), [
       [`skills/${BUILD_SKILL}/SKILL.md`, 5, 'names a personal skill'],
       [`skills/${BUILD_SKILL}/references/loop.md`, 5, 'prescribes a red-green loop'],
       [`skills/${BUILD_SKILL}/references/deeper.md`, 3, 'tells the builder to break a task down, keep a to-do list, check its own work or leave no stubs (12.3.8)'],
-      ['agents/ledger-builder.md', 3, 'tells the builder to break a task down, keep a to-do list, check its own work or leave no stubs (12.3.8)'],
-      ['agents/ledger-builder.md', 4, 'names a personal skill'],
+      ['agents/workflows-builder.md', 3, 'tells the builder to break a task down, keep a to-do list, check its own work or leave no stubs (12.3.8)'],
+      ['agents/workflows-builder.md', 4, 'names a personal skill'],
     ], `each line is caught once, at its line, got ${report(v)}`);
-    const clean = write(dir, `skills/${BUILD_SKILL}/references/loop.md`, '# Loop\n\nThe checklist holds it; Invoke `/ledger-review-process epic x`; run `.claude/skills/ledger-engine/scripts/engine.cjs`.\n');
-    assert.strictEqual(checkBuildProse([skill, clean]).filter((x) => x.file === clean).length, 0, 'Ledger\'s own skills and checklists are no personal skill and no instruction');
+    const clean = write(dir, `skills/${BUILD_SKILL}/references/loop.md`, '# Loop\n\nThe checklist holds it; Invoke `/workflows-review-process epic x`; run `.claude/skills/workflows-engine/scripts/engine.cjs`.\n');
+    assert.strictEqual(checkBuildProse([skill, clean]).filter((x) => x.file === clean).length, 0, 'Agentic Workflows\' own skills and checklists are no personal skill and no instruction');
   });
 });
 
@@ -1863,24 +1863,24 @@ test('check 35 (boot\'s stops as data) — catches a start skill that never load
       git: { next: null }, lost: { next: { kind: 'gate' } },
       checks: { marker: 'Migration', next: { kind: 'load', reference: 'migration-checks' } }, finish: { next: { kind: 'load', reference: 'migration-review' } },
     };
-    const BOOT_FILE = 'skills/ledger/references/boot.md';
-    const SKILL_FILE = 'skills/ledger/SKILL.md';
-    const FETCH = ['```bash', 'node .claude/skills/ledger-engine/scripts/engine.cjs render {surface} {args}', '```'];
-    const BANNER = ['On the bare command, with no words, fetch the banner first:', '', '```bash', 'node .claude/skills/ledger-engine/scripts/engine.cjs render banner', '```', ''];
-    const BOOT = ['```bash', 'node .claude/skills/ledger-engine/scripts/engine.cjs boot <<\'WORDS\'', '{words}', 'WORDS', '```', ''];
+    const BOOT_FILE = 'skills/workflows/references/boot.md';
+    const SKILL_FILE = 'skills/workflows/SKILL.md';
+    const FETCH = ['```bash', 'node .claude/skills/workflows-engine/scripts/engine.cjs render {surface} {args}', '```'];
+    const BANNER = ['On the bare command, with no words, fetch the banner first:', '', '```bash', 'node .claude/skills/workflows-engine/scripts/engine.cjs render banner', '```', ''];
+    const BOOT = ['```bash', 'node .claude/skills/workflows-engine/scripts/engine.cjs boot <<\'WORDS\'', '{words}', 'WORDS', '```', ''];
     const ARGUMENTS = '- `$ARGUMENTS` — **words**: what they asked for — the request itself, never the go-ahead that followed it.';
     const LOAD = 'Load **[boot.md](references/boot.md)** and follow its instructions as written.';
     const skill = write(dir, SKILL_FILE, ['## Arguments', '', ARGUMENTS, '', '## Boot', '', LOAD, ''].join('\n'));
     const clean = write(dir, BOOT_FILE, [
-      '# Boot', '', ...BANNER, ...BOOT, 'Run it, the call described as `Start Ledger`.', 'Every boot the start runs again is this one, words and all.', '', 'Surface the answer\'s `warnings` first, whatever else it says.', '', '## Boot\'s Stops', '',
+      '# Boot', '', ...BANNER, ...BOOT, 'Run it, the call described as `Start Agentic Workflows`.', 'Every boot the start runs again is this one, words and all.', '', 'Surface the answer\'s `warnings` first, whatever else it says.', '', '## Boot\'s Stops', '',
       'Boot names the stop it made in `stop`. Where it names a `marker`, say it on a line of its own, **`▪ {marker}`**.', '', ...FETCH, '',
       '- **None** — the start ends there.', '- **`gate`** — the screen asks the person.', '- **`load`** — load the reference it names:',
       '  - `migration-checks`: Load **[migration-checks.md](migration-checks.md)** and follow its instructions as written.',
       '  - `migration-review`: Load **[migration-review.md](migration-review.md)** and follow its instructions as written.', '',
     ].join('\n'));
     const cleanText = fs.readFileSync(clean, 'utf8');
-    const reference = write(dir, 'skills/ledger/references/migration-review.md', '#### If `finish` answers\n');
-    const other = write(dir, 'skills/ledger-roadmap/SKILL.md', '#### If `state` is `lost`\n');
+    const reference = write(dir, 'skills/workflows/references/migration-review.md', '#### If `finish` answers\n');
+    const other = write(dir, 'skills/workflows-roadmap/SKILL.md', '#### If `state` is `lost`\n');
     assert.deepStrictEqual(checkBootStops([skill, clean, reference, other], stops), [], `the load, the rule, its bullets and loads, and headings outside the start skill and its boot are clean, got ${report(checkBootStops([skill, clean, reference, other], stops))}`);
     const late = write(dir, BOOT_FILE, cleanText.replace('Surface the answer\'s `warnings` first, whatever else it says.\n', '') + '\nSurface the answer\'s `warnings` first.\n');
     assert.deepStrictEqual(checkBootStops([late], stops).map((x) => x.message), ['the boot reference surfaces boot\'s `warnings` before it follows any stop'], 'warnings surfaced only after the stops are followed');
@@ -1898,11 +1898,11 @@ test('check 35 (boot\'s stops as data) — catches a start skill that never load
     assert.deepStrictEqual(checkBootStops([goAhead], stops).map((x) => x.message), ['the start skill\'s `$ARGUMENTS` never says they are the request itself — "the request itself, never the go-ahead that followed it"'], 'the arguments\' line saying nothing of the go-ahead');
     const renamed = write(dir, SKILL_FILE, skillText.replace(LOAD, 'Load **[booting.md](references/booting.md)** and follow its instructions as written.'));
     assert.deepStrictEqual(checkBootStops([renamed], stops).map((x) => x.message), ['the start skill never loads its boot reference by its name — Load **[boot.md](references/boot.md)**'], 'the boot reference loaded by another name');
-    const gateOnly = write(dir, BOOT_FILE, [...BANNER, ...BOOT, '## Boot', '', 'Run it, the call described as `Start Ledger`.', 'Every boot the start runs again is this one, words and all.', 'Surface the answer\'s `warnings` first.', '', ...FETCH, '', '- **`gate`** — the screen asks the person.', ''].join('\n'));
+    const gateOnly = write(dir, BOOT_FILE, [...BANNER, ...BOOT, '## Boot', '', 'Run it, the call described as `Start Agentic Workflows`.', 'Every boot the start runs again is this one, words and all.', 'Surface the answer\'s `warnings` first.', '', ...FETCH, '', '- **`gate`** — the screen asks the person.', ''].join('\n'));
     assert.deepStrictEqual(checkBootStops([gateOnly], { lost: stops.lost }), [], 'the kinds of next come from the stops: with no marker, no load and no ending among them, neither the marker\'s line nor their bullets is asked for');
 
     const branched = write(dir, BOOT_FILE, [
-      '# Boot', '', '#### If `state` is `lost`', '', '```bash', 'node .claude/skills/ledger-engine/scripts/engine.cjs render state-lost-gate', '```', '',
+      '# Boot', '', '#### If `state` is `lost`', '', '```bash', 'node .claude/skills/workflows-engine/scripts/engine.cjs render state-lost-gate', '```', '',
       '### At `finish`', '', 'Load **[migration-review.md](migration-review.md)** and follow its instructions as written.', '',
       '```markdown', '#### If `state` is `checks`', '- **None** — the start ends there.', '**`▪ {marker}`**', '```', '', '**`gate`** — the screen asks the person.', '',
     ].join('\n'));
@@ -1911,7 +1911,7 @@ test('check 35 (boot\'s stops as data) — catches a start skill that never load
       ['boot.md', 1, 'the boot reference fetches no stop\'s screen as boot names it — `render {surface} {args}`'],
       ['boot.md', 1, 'the boot reference surfaces boot\'s `warnings` before it follows any stop'],
       ['boot.md', 1, 'the boot reference never says a boot it runs again carries the words — "Every boot the start runs again is this one, words and all."'],
-      ['boot.md', 1, 'the boot reference never names the boot call\'s description — "the call described as `Start Ledger`"'],
+      ['boot.md', 1, 'the boot reference never names the boot call\'s description — "the call described as `Start Agentic Workflows`"'],
       ['boot.md', 1, 'the boot reference fetches the banner once, ahead of boot, on the bare command alone — "On the bare command, with no words, fetch the banner first:", then `render banner`'],
       ['boot.md', 1, 'a stop names a marker, and the boot reference never says it — **`▪ {marker}`**'],
       ['boot.md', 1, 'a stop\'s next is None, and the boot reference has no bullet following it — `- **None** —`'],
@@ -1928,20 +1928,20 @@ test('check 35 (boot\'s stops as data) — catches a start skill that never load
 test('check 37 (descriptions) — 18.S73: catches a start skill whose description opens on anything but its trigger or that has none, or leaves out a change to the code or talk of the product, and a skill a handoff lands on whose description does not say it is reached only through one; passes every other skill by', () => {
   withTemp((dir) => {
     const skill = (name, description) => write(dir, `skills/${name}/SKILL.md`, ['---', `name: ${name}`, ...(description === null ? [] : [`description: ${description}`]), 'user-invocable: false', '---', '', 'Body.', ''].join('\n'));
-    const HANDED = 'Ledger\'s review phase. Reached only through a Ledger handoff, never invoked directly; work comes into Ledger through /ledger.';
+    const HANDED = 'Agentic Workflows\' review phase. Reached only through an Agentic Workflows handoff, never invoked directly; work comes into Agentic Workflows through /workflows.';
     const BOTH = 'any change to what this project\'s code does, and for talk that turns to the product itself at length.';
-    const targets = ['ledger', 'ledger-review-process', 'ledger-roadmap'];
-    const clean = [skill('ledger', `Use for ${BOTH}`), skill('ledger-review-process', HANDED), skill('ledger-roadmap', HANDED), skill('ledger-keep', 'Use whenever something of substance comes up.')];
+    const targets = ['workflows', 'workflows-review-process', 'workflows-roadmap'];
+    const clean = [skill('workflows', `Use for ${BOTH}`), skill('workflows-review-process', HANDED), skill('workflows-roadmap', HANDED), skill('workflows-keep', 'Use whenever something of substance comes up.')];
     assert.deepStrictEqual(checkDescriptions(clean, targets), [], `got ${report(checkDescriptions(clean, targets))}`);
 
-    const broken = [skill('ledger', `Ledger's entry. Use for ${BOTH}`), skill('ledger-review-process', 'Ledger\'s review phase.'), skill('ledger-roadmap', null)];
+    const broken = [skill('workflows', `Agentic Workflows' entry. Use for ${BOTH}`), skill('workflows-review-process', 'Agentic Workflows\' review phase.'), skill('workflows-roadmap', null)];
     assert.deepStrictEqual(checkDescriptions(broken, targets).map((x) => [skillNameOf(x.file), x.line]), [
-      ['ledger', 3],
-      ['ledger-review-process', 3],
-      ['ledger-roadmap', 1],
+      ['workflows', 3],
+      ['workflows-review-process', 3],
+      ['workflows-roadmap', 1],
     ], `got ${report(checkDescriptions(broken, targets))}`);
 
-    const reachedFor = (description) => checkDescriptions([skill('ledger', description)], targets).map((x) => x.message);
+    const reachedFor = (description) => checkDescriptions([skill('workflows', description)], targets).map((x) => x.message);
     const unnamed = ['the start skill\'s description names what it is reached for — "any change to what this project\'s code does" and "talk that turns to the product itself at length"'];
     assert.deepStrictEqual(reachedFor('Use for any change to what this project\'s code does, however small.'), unnamed, 'talk of the product left out');
     assert.deepStrictEqual(reachedFor('Use for talk that turns to the product itself at length.'), unnamed, 'a change to the code left out');
@@ -1951,51 +1951,51 @@ test('check 37 (descriptions) — 18.S73: catches a start skill whose descriptio
 
 test('check 38 (no resume section) — 24.S14: catches a heading on resuming after a refresh or a compaction in a skill or a reference, at any level; passes a fenced example, a heading on resuming something else and prose that names resuming', () => {
   withTemp((dir) => {
-    const skill = write(dir, 'skills/ledger-x/SKILL.md', ['# X', '', '## Resuming After Context Refresh', '', 'Re-read.', '', '### After a Compaction', '', '```markdown', '## Resuming after a refresh', '```', '', '## Resuming an Experiment', '', 'A topic resumes where it was.', ''].join('\n'));
-    const reference = write(dir, 'skills/ledger-x/references/work.md', '#### If the session refreshed\n');
+    const skill = write(dir, 'skills/workflows-x/SKILL.md', ['# X', '', '## Resuming After Context Refresh', '', 'Re-read.', '', '### After a Compaction', '', '```markdown', '## Resuming after a refresh', '```', '', '## Resuming an Experiment', '', 'A topic resumes where it was.', ''].join('\n'));
+    const reference = write(dir, 'skills/workflows-x/references/work.md', '#### If the session refreshed\n');
     assert.deepStrictEqual(checkNoResumeSections([skill, reference]).map((x) => [posix(path.relative(dir, x.file)), x.line]), [
-      ['skills/ledger-x/SKILL.md', 3],
-      ['skills/ledger-x/SKILL.md', 7],
-      ['skills/ledger-x/references/work.md', 1],
+      ['skills/workflows-x/SKILL.md', 3],
+      ['skills/workflows-x/SKILL.md', 7],
+      ['skills/workflows-x/references/work.md', 1],
     ], `got ${report(checkNoResumeSections([skill, reference]))}`);
   });
 });
 
 test('check 36 (the start menu\'s load) — catches a skill drawing a menu whose back is the start menu with no load of start-menu.md in any of its files; passes a skill that loads it from a reference, the start skill, and a menu whose back is another', () => {
   withTemp((dir) => {
-    const fetch = (menu) => `\`\`\`bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs render ${menu} {work_unit}\n\`\`\`\n`;
-    const bare = write(dir, 'skills/ledger-continue-epic/SKILL.md', `## The Menu\n\n${fetch('epic-menu')}`);
+    const fetch = (menu) => `\`\`\`bash\nnode .claude/skills/workflows-engine/scripts/engine.cjs render ${menu} {work_unit}\n\`\`\`\n`;
+    const bare = write(dir, 'skills/workflows-continue-epic/SKILL.md', `## The Menu\n\n${fetch('epic-menu')}`);
     const v = checkBackToStartLoads([bare]);
     assert.deepStrictEqual(v.map((x) => [posix(path.relative(dir, x.file)), x.line, x.message]), [
-      ['skills/ledger-continue-epic/SKILL.md', 4, 'ledger-continue-epic draws the epic-menu, whose back draws the start menu, and loads no start-menu.md'],
+      ['skills/workflows-continue-epic/SKILL.md', 4, 'workflows-continue-epic draws the epic-menu, whose back draws the start menu, and loads no start-menu.md'],
     ], `got ${report(v)}`);
-    const loaded = write(dir, 'skills/ledger-continue-epic/references/back.md', 'Load **[start-menu.md](../../ledger/references/start-menu.md)** and follow its instructions as written.\n');
-    const own = write(dir, 'skills/ledger/references/manage-work-unit.md', fetch('manage'));
-    const other = write(dir, 'skills/ledger-x/SKILL.md', fetch('manage-unit'));
+    const loaded = write(dir, 'skills/workflows-continue-epic/references/back.md', 'Load **[start-menu.md](../../workflows/references/start-menu.md)** and follow its instructions as written.\n');
+    const own = write(dir, 'skills/workflows/references/manage-work-unit.md', fetch('manage'));
+    const other = write(dir, 'skills/workflows-x/SKILL.md', fetch('manage-unit'));
     assert.deepStrictEqual(checkBackToStartLoads([bare, loaded, own, other]), [], 'a reference\'s load serves its skill, and the start skill owns the reference');
   });
 });
 
 test('check 29 (the framework loads once) — catches a file the framework loads twice and a framework file loaded from anywhere else; permits the framework load itself, another shared reference, fenced content, and a corpus without the framework', () => {
   withTemp((dir) => {
-    const shared = 'skills/ledger-shared/references';
+    const shared = 'skills/workflows-shared/references';
     const framework = write(dir, `${shared}/framework.md`, [
       '# Framework', '', 'Load **[voice.md](voice.md)** and follow its instructions as written.', '',
       'Load **[altitude.md](altitude.md)** and follow its instructions as written.', '',
     ].join('\n'));
-    const opening = write(dir, 'skills/ledger-x/SKILL.md', '## Instructions\n\nLoad **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.\n');
-    const other = write(dir, 'skills/ledger-x/references/a.md', 'Load **[devils-advocate.md](../../ledger-shared/references/devils-advocate.md)** and follow its instructions as written.\n');
-    const fenced = write(dir, 'skills/ledger-y/SKILL.md', '```markdown\nLoad **[voice.md](../ledger-shared/references/voice.md)** and follow its instructions as written.\n```\n');
+    const opening = write(dir, 'skills/workflows-x/SKILL.md', '## Instructions\n\nLoad **[framework.md](../workflows-shared/references/framework.md)** and follow its instructions as written.\n');
+    const other = write(dir, 'skills/workflows-x/references/a.md', 'Load **[devils-advocate.md](../../workflows-shared/references/devils-advocate.md)** and follow its instructions as written.\n');
+    const fenced = write(dir, 'skills/workflows-y/SKILL.md', '```markdown\nLoad **[voice.md](../workflows-shared/references/voice.md)** and follow its instructions as written.\n```\n');
     const ok = checkFrameworkLoadsOnce([framework, opening, other, fenced]);
     assert.strictEqual(ok.length, 0, `the framework's own loads, another reference and fenced content are clean, got ${report(ok)}`);
     assert.strictEqual(checkFrameworkLoadsOnce([opening, other]).length, 0, 'a corpus without the framework has nothing to hold');
 
     fs.appendFileSync(framework, 'Load **[voice.md](voice.md)** and follow its instructions as written.\n');
-    const phase = write(dir, 'skills/ledger-z/SKILL.md', '# Z\n\nThen load **[altitude.md](../ledger-shared/references/altitude.md)** and follow its instructions as written.\n');
+    const phase = write(dir, 'skills/workflows-z/SKILL.md', '# Z\n\nThen load **[altitude.md](../workflows-shared/references/altitude.md)** and follow its instructions as written.\n');
     const v = checkFrameworkLoadsOnce([framework, opening, phase]);
     assert.deepStrictEqual(v.map((x) => [posix(path.relative(dir, x.file)), x.line]), [
       [`${shared}/framework.md`, 6],
-      ['skills/ledger-z/SKILL.md', 3],
+      ['skills/workflows-z/SKILL.md', 3],
     ], `each miss is caught once, at its line, got ${report(v)}`);
     assert.match(v[0].message, /^voice\.md is loaded twice — the framework loads each file it composes once$/);
     assert.match(v[1].message, /^altitude\.md is the framework's — it loads once per conversation, from framework\.md alone$/);
@@ -2004,36 +2004,36 @@ test('check 29 (the framework loads once) — catches a file the framework loads
 
 test('check 28 (Bash grants carry a wildcard) — catches a bare grant inline or listed and a script grant whose `*` is not a trailing ` *`, permits a script grant ending in ` *`, a wildcard mid-path on another command, other tools, and a grant outside the frontmatter', () => {
   withTemp((dir) => {
-    const ENGINE = 'node .claude/skills/ledger-engine/scripts/engine.cjs';
-    const starred = write(dir, 'skills/ledger-a-process/SKILL.md', [
-      '---', 'name: ledger-a-process',
-      `allowed-tools: Bash(${ENGINE} *), Bash(${ENGINE} render *), Bash(${ENGINE} manifest:*), Bash(mkdir -p .ledger/*/.state), Read`,
+    const ENGINE = 'node .claude/skills/workflows-engine/scripts/engine.cjs';
+    const starred = write(dir, 'skills/workflows-a-process/SKILL.md', [
+      '---', 'name: workflows-a-process',
+      `allowed-tools: Bash(${ENGINE} *), Bash(${ENGINE} render *), Bash(${ENGINE} manifest:*), Bash(mkdir -p .agentic-workflows/*/.state), Read`,
       '---', '', `Run \`Bash(${ENGINE})\` from the body.`, '',
     ].join('\n'));
-    const agent = write(dir, 'agents/ledger-b.md', '---\nname: ledger-b\ntools: Read, Bash\n---\n\nBody.\n');
+    const agent = write(dir, 'agents/workflows-b.md', '---\nname: workflows-b\ntools: Read, Bash\n---\n\nBody.\n');
     const ok = checkBashGrantsCarryWildcard([starred, agent]);
     assert.strictEqual(ok.length, 0, `wildcarded grants, other tools and body text are clean, got ${report(ok)}`);
 
-    const inline = write(dir, 'skills/ledger-c-process/SKILL.md', [
-      '---', 'name: ledger-c-process', `allowed-tools: Bash(${ENGINE}), Bash(${ENGINE} *), Bash(git log)`, '---', '',
+    const inline = write(dir, 'skills/workflows-c-process/SKILL.md', [
+      '---', 'name: workflows-c-process', `allowed-tools: Bash(${ENGINE}), Bash(${ENGINE} *), Bash(git log)`, '---', '',
     ].join('\n'));
-    const listed = write(dir, 'skills/ledger-d-process/SKILL.md', [
-      '---', 'name: ledger-d-process', 'allowed-tools:', `  - Bash(${ENGINE} manifest)`, '  - Read', 'user-invocable: false', '---', '',
+    const listed = write(dir, 'skills/workflows-d-process/SKILL.md', [
+      '---', 'name: workflows-d-process', 'allowed-tools:', `  - Bash(${ENGINE} manifest)`, '  - Read', 'user-invocable: false', '---', '',
     ].join('\n'));
-    const misplaced = write(dir, 'skills/ledger-e-process/SKILL.md', [
-      '---', 'name: ledger-e-process',
+    const misplaced = write(dir, 'skills/workflows-e-process/SKILL.md', [
+      '---', 'name: workflows-e-process',
       `allowed-tools: Bash(node .claude/skills/*/scripts/engine.cjs), Bash(${ENGINE}*), Bash(node --no-warnings tools/run.mjs*)`, '---', '',
     ].join('\n'));
     const v = checkBashGrantsCarryWildcard([inline, listed, misplaced]);
     assert.deepStrictEqual(v.map((x) => [skillNameOf(x.file), x.line]), [
-      ['ledger-c-process', 3],
-      ['ledger-c-process', 3],
-      ['ledger-d-process', 4],
-      ['ledger-e-process', 3],
-      ['ledger-e-process', 3],
-      ['ledger-e-process', 3],
+      ['workflows-c-process', 3],
+      ['workflows-c-process', 3],
+      ['workflows-d-process', 4],
+      ['workflows-e-process', 3],
+      ['workflows-e-process', 3],
+      ['workflows-e-process', 3],
     ], `each bare grant, and each script grant whose \`*\` is not a trailing \` *\` or \`:*\`, is caught at its line, got ${report(v)}`);
-    assert.match(v[0].message, /^Bash\(node \.claude\/skills\/ledger-engine\/scripts\/engine\.cjs\) is a script grant that does not end in ` \*`/);
+    assert.match(v[0].message, /^Bash\(node \.claude\/skills\/workflows-engine\/scripts\/engine\.cjs\) is a script grant that does not end in ` \*`/);
     assert.match(v[1].message, /^Bash\(git log\) has no `\*`/);
     assert.match(v[3].message, /^Bash\(node \.claude\/skills\/\*\/scripts\/engine\.cjs\) is a script grant/);
     assert.match(v[4].message, /engine\.cjs\*\) is a script grant/);
@@ -2042,12 +2042,12 @@ test('check 28 (Bash grants carry a wildcard) — catches a bare grant inline or
 
 test('check 41 (stop markers) — catches a stop marker in any other wording, or with text after it on its line; permits the two forms, fenced content and a skill\'s scripts', () => {
   withTemp((dir) => {
-    const skill = write(dir, 'skills/ledger-x/SKILL.md', [
+    const skill = write(dir, 'skills/workflows-x/SKILL.md', [
       '# X', '', "**STOP.** Wait for the person's answer.", '', '**STOP.** Do not proceed — terminal condition.', '',
       '**STOP.** Wait for user response.', '', "Ask, and **STOP.** Wait for the person's answer. Then record it.", '',
       '```markdown', '**STOP.** Anything.', '```', '',
     ].join('\n'));
-    const directive = write(dir, 'skills/ledger-migrate/scripts/migrations/080-x.md', '**STOP.** Wait for user response.\n');
+    const directive = write(dir, 'skills/workflows-migrate/scripts/migrations/080-x.md', '**STOP.** Wait for user response.\n');
     const v = checkStopMarkers([skill, directive]);
     assert.deepStrictEqual(v.map((x) => x.line), [7, 9], `each stray form is caught at its line, got ${report(v)}`);
   });
@@ -2055,9 +2055,9 @@ test('check 41 (stop markers) — catches a stop marker in any other wording, or
 
 test('check 42 (ordered sections) — catches a step out of order, a decimal step and a lettered section out of order; permits steps from 1 and letters from A in order, named sections and fenced content', () => {
   withTemp((dir) => {
-    const skill = write(dir, 'skills/ledger-x/SKILL.md', ['# X', '', '## Step 1: Enter', '', '## Step 2: Work', '', '## At Any Point', '', '```markdown', '## Step 9: Example', '```', '', '## Step 4: Close', ''].join('\n'));
-    const decimal = write(dir, 'skills/ledger-x/references/old.md', ['# Old', '', '## Step 1: A', '', '## Step 1.1: B', ''].join('\n'));
-    const letters = write(dir, 'skills/ledger-x/references/work.md', ['# Work', '', '## A. First', '', '## B. Second', '', '## A Case', '', '## D. Fourth', ''].join('\n'));
+    const skill = write(dir, 'skills/workflows-x/SKILL.md', ['# X', '', '## Step 1: Enter', '', '## Step 2: Work', '', '## At Any Point', '', '```markdown', '## Step 9: Example', '```', '', '## Step 4: Close', ''].join('\n'));
+    const decimal = write(dir, 'skills/workflows-x/references/old.md', ['# Old', '', '## Step 1: A', '', '## Step 1.1: B', ''].join('\n'));
+    const letters = write(dir, 'skills/workflows-x/references/work.md', ['# Work', '', '## A. First', '', '## B. Second', '', '## A Case', '', '## D. Fourth', ''].join('\n'));
     const v = checkOrderedSections([skill, decimal, letters]);
     assert.deepStrictEqual(v.map((x) => [path.basename(x.file), x.line]), [['SKILL.md', 13], ['old.md', 5], ['work.md', 9]], `each out-of-order heading is caught at its line, got ${report(v)}`);
   });
@@ -2065,7 +2065,7 @@ test('check 42 (ordered sections) — catches a step out of order, a decimal ste
 
 test('check 43 (conditional headings) — catches an H4 that is no conditional, an H5 or H6, an else-if as a heading or a bold line, a bold conditional glossed outside its bold, and a capital after If; permits `#### If`, `#### Otherwise`, a bold `**Otherwise:**`, a name after If, a bold label and fenced content', () => {
   withTemp((dir) => {
-    const file = write(dir, 'skills/ledger-x/references/work.md', [
+    const file = write(dir, 'skills/workflows-x/references/work.md', [
       '# Work', '', '## A. First', '',
       '#### If the call was refused', '', '#### If DATA reads `handoff: mod`', '', '#### If Claude made the call', '', '#### Otherwise', '',
       '**Otherwise:**', '', '**Else nothing changes.** A bold label.', '',
@@ -2087,8 +2087,8 @@ test('check 43 (conditional headings) — catches an H4 that is no conditional, 
 
 test('check 44 (bold conditional placement) — catches a top-level bold conditional in a step or section, glossed or not, and one nested in a bold branch that has met no end; permits one nested in an H4, in the prelude, a run right after a stop, and a sibling after a bold branch ending on a stop', () => {
   withTemp((dir) => {
-    const file = write(dir, 'skills/ledger-x/references/work.md', [
-      '# Work', '', '*Reference for **[ledger-x](../SKILL.md)***', '', '---', '',
+    const file = write(dir, 'skills/workflows-x/references/work.md', [
+      '# Work', '', '*Reference for **[workflows-x](../SKILL.md)***', '', '---', '',
       '**If the prelude branches:**', '', '→ Proceed to **A. First**.', '',
       '## A. First', '',
       '#### If the words name a horizon', '', '**If `roadmap`:**', '', '→ Proceed to **B. Second**.', '', '**Otherwise:**', '', '→ Proceed to **B. Second**.', '',

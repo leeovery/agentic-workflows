@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// What waits on a topic, in one read (ledger-engine/scripts/domain/
+// What waits on a topic, in one read (workflows-engine/scripts/domain/
 // topic-waiting.cjs, `topic waiting`): its mailbox, its entries an answer
 // replaced since holds against, its experiments reported and not taken in
 // or abandoned since its last entry, each by its title, and Claude's calls

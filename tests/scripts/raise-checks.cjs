@@ -25,17 +25,17 @@ const { loadsOf } = require('./load-checks.cjs');
 
 // The phases that raise a call, as CONVENTIONS' The Framework Load names them.
 const RAISING_SKILLS = new Set([
-  'ledger-discussion-process',
-  'ledger-investigation-process',
-  'ledger-specification-process',
-  'ledger-implementation-process',
-  'ledger-quick-fix-process',
-  'ledger-review-process',
+  'workflows-discussion-process',
+  'workflows-investigation-process',
+  'workflows-specification-process',
+  'workflows-implementation-process',
+  'workflows-quick-fix-process',
+  'workflows-review-process',
 ]);
-const SHARED_SKILL = 'ledger-shared';
+const SHARED_SKILL = 'workflows-shared';
 
-const RAISING_A_CALL = /\/skills\/ledger-shared\/references\/raising-a-call\.md$/;
-const MIGRATION_DIRECTIVE = /\/skills\/ledger\/references\/migration-directive\.md$/;
+const RAISING_A_CALL = /\/skills\/workflows-shared\/references\/raising-a-call\.md$/;
+const MIGRATION_DIRECTIVE = /\/skills\/workflows\/references\/migration-directive\.md$/;
 const INSTRUCTIONS = /^##\s+Instructions\s*$/;
 // A raise named in a code span or an engine call, but the queue's own verbs.
 const QUEUE = '(?!(?:waiting|draw|aside)\\b)';

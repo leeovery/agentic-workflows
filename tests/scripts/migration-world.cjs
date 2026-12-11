@@ -9,7 +9,7 @@
 // once per process and copied (`midMigration`) — its `.workflows/`
 // committed on its code branch as today's layout leaves it, beside the
 // settings boot syncs while the migration runs, and its state worktree at
-// `.ledger/`, locked, on a `ledger-state` with no commit yet, holding what
+// `.agentic-workflows/`, locked, on an `agentic-workflows-state` with no commit yet, holding what
 // the move writes: the state's `.gitignore`, the project's manifest and
 // id, the unit's manifest with its three topics, and the migrations
 // record, which holds the fixture migrations the boot suites never reach
@@ -22,7 +22,7 @@
 // interview stages. The project waiting on the migration's commit
 // (`finishedMigration`), made once and copied: the project the migration
 // is under way in with every fixture migration recorded, the tracker's
-// store on its code branch where a project from before Ledger kept it and
+// store on its code branch where a project from before Agentic Workflows kept it and
 // a file its tool keeps local beside it, the state's ignore line in its
 // `.gitignore`, unstaged, as the move writes it, a decision held in the
 // ledger, and the reshape's finish (081) run over it — its drops
@@ -38,7 +38,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 const harness = require('./engine-harness.cjs');
-const { git, initRepo, createFile, statePath, layout, treeSnapshot, hooked, LEDGER_HOOKS } = harness;
+const { git, initRepo, createFile, statePath, layout, treeSnapshot, hooked, WORKFLOWS_HOOKS } = harness;
 const { templateFolder, copyWorld, filesUnder, STATE_DIR_NAME } = require('./discovery-test-utils.cjs');
 
 const SCRIPTS = path.dirname(harness.ENGINE);
@@ -47,8 +47,8 @@ const { jsonText } = require(path.join(SCRIPTS, 'kernel/manifest-io.cjs'));
 const { newId } = require(path.join(SCRIPTS, 'domain/ledger-ids.cjs'));
 
 const FIXTURES = path.join(__dirname, '../fixtures/directives');
-const RUNNER = path.join(SCRIPTS, '../../ledger-migrate/scripts/migrate.cjs');
-const GUARD = require(path.join(SCRIPTS, '../../ledger-migrate/scripts/migrations/074-reshape-guard.cjs'));
+const RUNNER = path.join(SCRIPTS, '../../workflows-migrate/scripts/migrate.cjs');
+const GUARD = require(path.join(SCRIPTS, '../../workflows-migrate/scripts/migrations/074-reshape-guard.cjs'));
 const FINISH = require(path.join(path.dirname(RUNNER), 'migrations/081-reshape-finish.cjs'));
 const { preLedgerStores } = require(path.join(path.dirname(RUNNER), 'migrations/reshape/shared.cjs'));
 
@@ -119,11 +119,11 @@ let engine = null;
 function directiveEngine() {
   if (engine !== null) return engine;
   const skills = templateFolder('directive-engine-');
-  fs.cpSync(path.dirname(SCRIPTS), path.join(skills, 'ledger-engine'), { recursive: true });
-  const migrations = path.join(skills, 'ledger-migrate/scripts/migrations');
+  fs.cpSync(path.dirname(SCRIPTS), path.join(skills, 'workflows-engine'), { recursive: true });
+  const migrations = path.join(skills, 'workflows-migrate/scripts/migrations');
   fs.cpSync(FIXTURES, migrations, { recursive: true });
-  for (const script of ['migrate.cjs', 'migration-ids.cjs', 'old-layout.cjs', 'record-files.cjs']) fs.copyFileSync(path.join(path.dirname(RUNNER), script), path.join(skills, 'ledger-migrate/scripts', script));
-  const at = path.join(skills, 'ledger-engine/scripts/engine.cjs');
+  for (const script of ['migrate.cjs', 'migration-ids.cjs', 'old-layout.cjs', 'record-files.cjs']) fs.copyFileSync(path.join(path.dirname(RUNNER), script), path.join(skills, 'workflows-migrate/scripts', script));
+  const at = path.join(skills, 'workflows-engine/scripts/engine.cjs');
   engine = { ...harness.harness(at), path: at, migrations };
   return engine;
 }
@@ -133,7 +133,7 @@ function directiveEngine() {
  * committed as today's layout leaves them, and in the project's folder,
  * `project` from `dir`, the settings boot syncs while the migration runs —
  * committed, so no boot of the world changes them — and whose state
- * worktree at `.ledger/`, locked, is on a `ledger-state` with no commit
+ * worktree at `.agentic-workflows/`, locked, is on an `agentic-workflows-state` with no commit
  * yet, holding the state's `.gitignore`, the project's manifest and id, and
  * `moved`, its files by path, as the move writes them.
  * @param {string} dir @param {Record<string, string>} old @param {Record<string, string>} moved @param {string} [project]
@@ -141,7 +141,7 @@ function directiveEngine() {
 function buildUnborn(dir, old, moved, project = '') {
   initRepo(dir);
   for (const [rel, text] of Object.entries(old)) createFile(dir, rel, text);
-  createFile(dir, path.join(project, '.claude/settings.json'), hooked(LEDGER_HOOKS));
+  createFile(dir, path.join(project, '.claude/settings.json'), hooked(WORKFLOWS_HOOKS));
   git(dir, ['add', '-A']);
   git(dir, ['commit', '-q', '-m', 'the old layout']);
   fs.appendFileSync(path.join(dir, '.git/info/exclude'), `/${STATE_DIR_NAME}/\n`);
@@ -462,13 +462,13 @@ function buildSplitProject(folder) {
 const splitProject = harness.folderFrom('split-project-', buildSplitProject);
 
 // The migrations a project the reshape's guard passed has recorded.
-const GUARDED = [...new Set(fs.readdirSync(path.join(SCRIPTS, '../../ledger-migrate/scripts/migrations'))
+const GUARDED = [...new Set(fs.readdirSync(path.join(SCRIPTS, '../../workflows-migrate/scripts/migrations'))
   .filter((name) => /^[0-9]+-/.test(name) && !name.endsWith('.check.cjs'))
   .map((name) => name.slice(0, name.indexOf('-'))))].filter((id) => Number(id) <= 74).sort();
 
 /**
  * Codeintel as the reshape's guard (074) leaves it, the chain before the
- * split run: its state worktree in place on an unborn `ledger-state`,
+ * split run: its state worktree in place on an unborn `agentic-workflows-state`,
  * holding the state's `.gitignore` and the record through the guard. The
  * folder it is copied into; its repository `{dir}/codeintel`.
  */
@@ -491,7 +491,7 @@ function projectTree(dir) {
     .map((rel) => [rel, fs.readFileSync(path.join(dir, rel), 'utf8')]));
 }
 
-// Where a project from before Ledger kept the tracker's store, as the task
+// Where a project from before Agentic Workflows kept the tracker's store, as the task
 // driver that declares it says, read as the finish reads it: its file, and
 // a file its tool keeps local, named from the first pattern.
 const [PRE_LEDGER] = preLedgerStores().stores;
@@ -507,7 +507,7 @@ function buildFinished(dir) {
   git(dir, ['add', '--', OLD_STORE]);
   git(dir, ['commit', '-q', '-m', 'the tracker\'s store']);
   createFile(dir, OLD_LOCAL, 'local\n');
-  createFile(dir, '.gitignore', '.ledger/\n');
+  createFile(dir, '.gitignore', '.agentic-workflows/\n');
   createFile(statePath(dir), layout.migrations, ALL_RECORDED.map((id) => `${id}\n`).join(''));
   enter(dir, 'licensing', 'trial-length');
   FINISH.run({ projectDir: dir, reportUpdate: () => {}, reportSkip: () => {} });
@@ -544,7 +544,7 @@ function nestedFinished(dir) {
     [layout.migrations]: ALL_RECORDED.map((id) => `${id}\n`).join(''),
   }, 'app');
   const app = path.join(dir, 'app');
-  createFile(app, '.gitignore', '.ledger/\n');
+  createFile(app, '.gitignore', '.agentic-workflows/\n');
   FINISH.run({ projectDir: app, reportUpdate: () => {}, reportSkip: () => {} });
   return app;
 }
@@ -735,7 +735,7 @@ function settledState(dir, made = []) {
   return Object.fromEntries(kept.map(([rel, text]) => [rel, read(rel, text)]));
 }
 
-/** Whether the project's `ledger-state` has no commit yet. @param {string} dir */
+/** Whether the project's `agentic-workflows-state` has no commit yet. @param {string} dir */
 function stateUnborn(dir) {
   return git(dir, ['for-each-ref', BRANCH_REF]).trim() === '';
 }

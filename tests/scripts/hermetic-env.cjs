@@ -20,7 +20,7 @@
 // entries into it. `test-hermetic-env.cjs` guards both.
 //
 // A suite that fakes `$HOME` to reach a system config takes the pinned
-// LEDGER_CONFIG_DIR, or WORKFLOWS_CONFIG_DIR for a released migration, back
+// AGENTIC_WORKFLOWS_CONFIG_DIR, or WORKFLOWS_CONFIG_DIR for a released migration, back
 // off the environment it passes down, since each answers ahead of `$HOME`.
 // The shell tiers pin their own subset in their npm scripts; `test:mod`
 // stands outside the pin altogether — `claude plugin test` runs the mod
@@ -73,7 +73,7 @@ const GH_LOGIN = Object.freeze(['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN
 const MULTIPLEXER = Object.freeze(['TMUX', 'TMUX_PANE', 'ZMX_SESSION', 'ZMX_DIR']);
 
 const HERMETIC_ENV = Object.freeze({
-  LEDGER_CONFIG_DIR: pinnedDir('LEDGER_CONFIG_DIR', isEmptyConfigDir, 'wf-config-'),
+  AGENTIC_WORKFLOWS_CONFIG_DIR: pinnedDir('AGENTIC_WORKFLOWS_CONFIG_DIR', isEmptyConfigDir, 'wf-config-'),
   // The released migrations' name for the user-level folder.
   WORKFLOWS_CONFIG_DIR: pinnedDir('WORKFLOWS_CONFIG_DIR', isEmptyDir, 'wf-legacy-config-'),
   CLAUDE_CONFIG_DIR: pinnedDir('CLAUDE_CONFIG_DIR', isEmptyDir, 'wf-claude-config-'),
@@ -83,10 +83,10 @@ const HERMETIC_ENV = Object.freeze({
   // Width is detected from the reader's terminal, and CLAUDE_PID reaches
   // every test env — without a pin, a suite would render against whatever
   // pane happened to be open.
-  LEDGER_DISPLAY_WIDTH: '65',
+  AGENTIC_WORKFLOWS_DISPLAY_WIDTH: '65',
   // The separate Claude call runs the binary this names: the stub, which
   // has no login unless a test arms it with answers.
-  LEDGER_CLAUDE: path.join(__dirname, 'claude-stub.sh'),
+  AGENTIC_WORKFLOWS_CLAUDE: path.join(__dirname, 'claude-stub.sh'),
 });
 
 Object.assign(process.env, HERMETIC_ENV);
@@ -96,8 +96,8 @@ delete process.env.OPENAI_API_KEY;
 // A session whose gate surface is loaded announces it to every command it
 // runs, the suite included — and every golden pins the unannounced bytes.
 // The gate mod announces the handoff the same way.
-delete process.env.LEDGER_GATE_SURFACE;
-delete process.env.LEDGER_HANDOFF;
+delete process.env.AGENTIC_WORKFLOWS_GATE_SURFACE;
+delete process.env.AGENTIC_WORKFLOWS_HANDOFF;
 // Claude Code hands every command it runs its conversation's id, and every
 // engine call marks that conversation's folder.
 delete process.env.CLAUDE_CODE_SESSION_ID;

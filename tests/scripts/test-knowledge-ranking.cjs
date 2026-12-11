@@ -11,8 +11,8 @@ require('./hermetic-env.cjs');
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 
-const store = require('../../skills/ledger-engine/scripts/kernel/knowledge/store.cjs');
-const { searchFramings, mergeFramings, rerank, explanation } = require('../../skills/ledger-engine/scripts/kernel/knowledge/ranking.cjs');
+const store = require('../../skills/workflows-engine/scripts/kernel/knowledge/store.cjs');
+const { searchFramings, mergeFramings, rerank, explanation } = require('../../skills/workflows-engine/scripts/kernel/knowledge/ranking.cjs');
 
 /** A feature's discussion chunk, `n` its ordinal, embedded as `embedding`. */
 function doc(n, content, embedding) {
@@ -25,7 +25,7 @@ function doc(n, content, embedding) {
     phase: 'discussion',
     topic: 'unit',
     confidence: 'medium',
-    source_file: '.ledger/.knowledge/records/unit/unit.md',
+    source_file: '.agentic-workflows/.knowledge/records/unit/unit.md',
     timestamp: new Date(2026, 0, 2).getTime(),
     embedding,
   };

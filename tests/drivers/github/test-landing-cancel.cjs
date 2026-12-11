@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// GitHub's landing driver and a unit's cancel (18.3.9; ledger-engine/
+// GitHub's landing driver and a unit's cancel (18.3.9; workflows-engine/
 // scripts/domain/landing.cjs, `cancelClose`, over drivers/landing/github/,
 // the record domain/cancel-closed.cjs), past what every driver does
 // (test-engine-landing-conformance-cancel.cjs): the pull requests it
@@ -31,7 +31,7 @@ const assert = require('node:assert');
 const { readManifest, output, okSections, sectionOf, git, statePath } = require('../../scripts/engine-harness.cjs');
 const { createManifest } = require('../../scripts/discovery-test-utils.cjs');
 const { UNIT, TASKS, TRACKER, openArgs, own, mergeBack, useLandingWorld, phaseReviewed, setLandingDriver } = require('../../scripts/landing-world.cjs');
-const { parseShownTask } = require('../../../skills/ledger-engine/scripts/domain/task-id.cjs');
+const { parseShownTask } = require('../../../skills/workflows-engine/scripts/domain/task-id.cjs');
 const side = require('./landing.cjs');
 const { GH_ENV, calls, github, onGithub, ok, refused } = require('./world.cjs');
 
@@ -56,7 +56,7 @@ const pulls = (dir) => github(dir).pulls.map(({ number, state, head }) => `${num
 
 /**
  * Each of `tasks` ended in the tracker as `end` ends it, the state committed.
- * @param {string} dir @param {{shown: string}[]} tasks @param {(root: string, ref: import('../../../skills/ledger-engine/scripts/domain/task-id.cjs').TaskRef) => void} [end]
+ * @param {string} dir @param {{shown: string}[]} tasks @param {(root: string, ref: import('../../../skills/workflows-engine/scripts/domain/task-id.cjs').TaskRef) => void} [end]
  */
 function ended(dir, tasks, end = (root, ref) => TRACKER.done(root, ref)) {
   for (const { shown } of tasks) {
@@ -116,7 +116,7 @@ describe('GitHub\'s landing driver and a unit\'s cancel (18.3.9)', () => {
     const opened = [total, card].map((task) => ok(dir, openArgs(task)).already === true);
 
     assert.match(refusal, /^cancel: .* — cancel again once the network is back$/);
-    assert.deepStrictEqual(left, { status: 'in-progress', record: [{ '.': ['2'] }], commit: `ledger(${UNIT}): record the pull requests its cancel closed`, uncommitted: '' });
+    assert.deepStrictEqual(left, { status: 'in-progress', record: [{ '.': ['2'] }], commit: `workflows(${UNIT}): record the pull requests its cancel closed`, uncommitted: '' });
     assert.deepStrictEqual([carried, record, opened], [false, [{ '.': ['1', '2', '3'] }], [false, false]]);
   });
 

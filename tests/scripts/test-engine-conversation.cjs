@@ -2,11 +2,11 @@
 
 //
 // Tests for the conversation folder, `{config}/conversations/{session-id}/`
-// beside the system config — `LEDGER_CONFIG_DIR`, else
-// `~/.config/ledger` — and found by the session id alone from wherever a
+// beside the system config — `AGENTIC_WORKFLOWS_CONFIG_DIR`, else
+// `~/.config/agentic-workflows` — and found by the session id alone from wherever a
 // command runs: the mark every engine call leaves where Claude Code
 // handed it a session id — once, never without an id, never outside a
-// Ledger project, never from the commands Claude Code's own hooks run —
+// Agentic Workflows project, never from the commands Claude Code's own hooks run —
 // `conversation end`, the SessionEnd hook's record of the transcript path as
 // the hook hands it, written only where the folder exists, and the tidy any
 // project's boot runs over every folder, looking for the transcript by its
@@ -34,25 +34,25 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const harness = require('./engine-harness.cjs');
-const { tidyConversations, callerModel, readPosition, tasksInFlight, positionPath } = require('../../skills/ledger-engine/scripts/domain/conversation.cjs');
+const { tidyConversations, callerModel, readPosition, tasksInFlight, positionPath } = require('../../skills/workflows-engine/scripts/domain/conversation.cjs');
 
-let dir; // a Ledger project
+let dir; // an Agentic Workflows project
 let config; // this test's system config directory
 let pinned; // the suite's own, put back after
 
 function setup() {
   dir = harness.setupGitFixture('engine-conversation-');
   config = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-conversation-config-'));
-  pinned = process.env.LEDGER_CONFIG_DIR;
-  process.env.LEDGER_CONFIG_DIR = config;
+  pinned = process.env.AGENTIC_WORKFLOWS_CONFIG_DIR;
+  process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = config;
 }
 
 function teardown() {
-  process.env.LEDGER_CONFIG_DIR = pinned;
+  process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = pinned;
   for (const d of [dir, config]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }
 
-/** Another Ledger project, removed after `fn`. @param {(other: string) => void} fn */
+/** Another Agentic Workflows project, removed after `fn`. @param {(other: string) => void} fn */
 function inOtherProject(fn) {
   const other = harness.setupGitFixture('engine-conversation-other-');
   try {
@@ -120,23 +120,23 @@ describe('the mark', () => {
     assert.ok(clean(), 'nothing lands in the project or its state');
   });
 
-  it('a call from a code worktree marks its conversation — it runs Ledger as the main checkout does', () => {
+  it('a call from a code worktree marks its conversation — it runs Agentic Workflows as the main checkout does', () => {
     const worktree = path.join(path.dirname(dir), `${path.basename(dir)}-code`);
     harness.git(dir, ['worktree', 'add', '-q', '-b', 'feature', worktree]);
     try {
       harness.ok(worktree, ['session', 'repair'], { env: session('sess-1') });
       assert.ok(fs.existsSync(marker('sess-1')));
-      assert.ok(!fs.existsSync(path.join(worktree, '.ledger')), 'no state folder conjured in the code worktree');
+      assert.ok(!fs.existsSync(path.join(worktree, '.agentic-workflows')), 'no state folder conjured in the code worktree');
     } finally {
       fs.rmSync(worktree, { recursive: true, force: true });
     }
   });
 
-  it('with no LEDGER_CONFIG_DIR — unset or empty — the folder sits in the home directory\'s `.config/ledger`', () => {
+  it('with no AGENTIC_WORKFLOWS_CONFIG_DIR — unset or empty — the folder sits in the home directory\'s `.config/agentic-workflows`', () => {
     inScratch((home) => {
-      harness.ok(dir, ['session', 'repair'], { env: { ...session('sess-1'), HOME: home, LEDGER_CONFIG_DIR: undefined } });
-      harness.ok(dir, ['session', 'repair'], { env: { ...session('sess-2'), HOME: home, LEDGER_CONFIG_DIR: '' } });
-      assert.deepStrictEqual(fs.readdirSync(path.join(home, '.config', 'ledger', 'conversations')).sort(), ['sess-1', 'sess-2']);
+      harness.ok(dir, ['session', 'repair'], { env: { ...session('sess-1'), HOME: home, AGENTIC_WORKFLOWS_CONFIG_DIR: undefined } });
+      harness.ok(dir, ['session', 'repair'], { env: { ...session('sess-2'), HOME: home, AGENTIC_WORKFLOWS_CONFIG_DIR: '' } });
+      assert.deepStrictEqual(fs.readdirSync(path.join(home, '.config', 'agentic-workflows', 'conversations')).sort(), ['sess-1', 'sess-2']);
     });
     assert.ok(!fs.existsSync(conversationsRoot()));
   });
@@ -179,7 +179,7 @@ describe('the mark', () => {
     assert.ok(!fs.existsSync(conversationsRoot()));
   });
 
-  it('marks only inside a Ledger project — an engine call where no `.ledger/` exists makes none', () => {
+  it('marks only inside an Agentic Workflows project — an engine call where no `.agentic-workflows/` exists makes none', () => {
     inScratch((bare) => {
       harness.call(bare, ['session', 'repair'], { env: session('sess-1') });
       assert.deepStrictEqual(fs.readdirSync(bare), []);
@@ -218,7 +218,7 @@ describe('one folder, found by the id from anywhere', () => {
     assert.deepStrictEqual(fs.readdirSync(conversationsRoot()), ['sess-1']);
   });
 
-  it('a call from another Ledger project marks nothing new — the conversation\'s folder is already there', () => {
+  it('a call from another Agentic Workflows project marks nothing new — the conversation\'s folder is already there', () => {
     harness.ok(dir, ['session', 'repair'], { env: session('sess-1') });
     const past = new Date(Date.now() - 60_000);
     fs.utimesSync(marker('sess-1'), past, past);
@@ -256,7 +256,7 @@ describe('engine conversation end', () => {
     assert.strictEqual(transcriptOf('sess-2'), 'projects/p/sess-2.jsonl');
   });
 
-  it('a conversation that never ran Ledger gets nothing — no folder is made for it', () => {
+  it('a conversation that never ran Agentic Workflows gets nothing — no folder is made for it', () => {
     const res = harness.ok(dir, ['conversation', 'end'], { stdin: endInput({ session_id: 'sess-1', transcript_path: '/t/sess-1.jsonl' }) });
     assert.deepStrictEqual(res, { ok: true, recorded: false });
     assert.ok(!fs.existsSync(conversationsRoot()));
@@ -309,11 +309,11 @@ describe('the position, read in one place (4.11.14, 24.2.4)', () => {
   let pinnedConfig;
   beforeEach(() => {
     config = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-conversation-config-'));
-    pinnedConfig = process.env.LEDGER_CONFIG_DIR;
-    process.env.LEDGER_CONFIG_DIR = config;
+    pinnedConfig = process.env.AGENTIC_WORKFLOWS_CONFIG_DIR;
+    process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = config;
   });
   afterEach(() => {
-    process.env.LEDGER_CONFIG_DIR = pinnedConfig;
+    process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = pinnedConfig;
     fs.rmSync(config, { recursive: true, force: true });
   });
 

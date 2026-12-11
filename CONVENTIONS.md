@@ -8,11 +8,11 @@ A skill not yet rewritten to this file keeps its shape until its rewrite.
 
 A skill defines the session first: what the work is, how Claude takes part, the steps its arc follows and the moments that call for each tool; then the tools, each at its moment. A loaded skill becomes Claude's definition of the job, so what it spends its words on is what Claude reaches for: conduct is written as concretely as the tools, with named moves and examples, and loads before them.
 
-Explain clearly, in plain words, and unambiguously: an ambiguity costs Claude thinking on every turn that meets it, so it is removed, never left for Claude to resolve. The house style (The Skeleton, Headings, Routes, Conditional Routing) puts Claude in a frame it follows dependably, and keeps a skill easy to tune. Ledger is used when a project deserves care, and its opinions skew toward care. A line is judged by whether it serves the work, never by its length.
+Explain clearly, in plain words, and unambiguously: an ambiguity costs Claude thinking on every turn that meets it, so it is removed, never left for Claude to resolve. The house style (The Skeleton, Headings, Routes, Conditional Routing) puts Claude in a frame it follows dependably, and keeps a skill easy to tune. Agentic Workflows is used when a project deserves care, and its opinions skew toward care. A line is judged by whether it serves the work, never by its length.
 
 ## Who Holds What
 
-Ledger is mostly field, with a few corridors (Fields and Corridors). The engine holds the structure, the same every time: the state, the verbs that are the only way to change it, their refusals, and the screens and gates the person sees. The person holds the product and the calls put to them. Claude works everything else: a corridor's moves as prescribed, and the field by the paths its skill describes, followed by default, and by its own judgment where the work calls for leaving them.
+Agentic Workflows is mostly field, with a few corridors (Fields and Corridors). The engine holds the structure, the same every time: the state, the verbs that are the only way to change it, their refusals, and the screens and gates the person sees. The person holds the product and the calls put to them. Claude works everything else: a corridor's moves as prescribed, and the field by the paths its skill describes, followed by default, and by its own judgment where the work calls for leaving them.
 
 Where the work goes on a status, a position or a gate's answer is the engine's. A skill never branches on a status it read or on the person's answer at a gate: it does what the engine's verbs return. Its routes order its own steps and sections, nothing more.
 
@@ -32,13 +32,13 @@ Ask of each rule, in this order:
 3. Anything else is how-to: conduct and method. It is kept where it is taste, at the step or reference where it applies, and cut where it compensates for an older model.
 
 These sit outside the table:
-- **What a thing is for** — the phase and where it sits, a record and who reads it, a tool, a door. It is explanation, not a rule, and stays wherever it informs Claude's judgment. What Ledger is, the framework says once for every skill (The Framework Load); a phase skill says what its own phase is and where it sits.
+- **What a thing is for** — the phase and where it sits, a record and who reads it, a tool, a door. It is explanation, not a rule, and stays wherever it informs Claude's judgment. What Agentic Workflows is, the framework says once for every skill (The Framework Load); a phase skill says what its own phase is and where it sits.
 - **A corridor's moves** — what works, prescribed precisely, in a corridor alone (Fields and Corridors).
 - **A contract the spec names no verb for, or a procedure with no checklist item.** Bring it to the person. It is never held in prose as a "must" until a verb or an item exists. A verb the spec names that is not built yet is built by its phase, never brought to the person.
 - **A rule that holds in every conversation** — the voice Claude speaks in, how a reply at a gate is taken. It belongs to the framework (The Framework Load), never to a skill.
 - **A hard edge no door can refuse** — a question for the person asked in plain prose in the build, an extra review round, a place use showed the obvious move is the wrong one. It stays a line of prose.
 
-A behaviour Ledger gets wrong is fixed by deleting the prose that causes it, never by a counter-rule. A contract that keeps slipping gets a verb or a check, never more prose.
+A behaviour Agentic Workflows gets wrong is fixed by deleting the prose that causes it, never by a counter-rule. A contract that keeps slipping gets a verb or a check, never more prose.
 
 ## The Phase Skill
 
@@ -74,7 +74,7 @@ In the build, nothing Claude does in the field leaves it except through a verb o
 
 A **corridor** is where what works is prescribed, in enough detail to be followed the same way every time: answering a gate or a menu, the cut of the spec into phases, writing a phase's tasks and plan, marking work off, the build's orchestration of its agents, the final review. A corridor's prose is precise — the order of its moves, each a dispatch, a verb or a checklist mark — and that precision belongs there and nowhere else. It opens on one line saying its moves run in order, none skipped, with no check-ins mid-way. It says nothing about how an artifact is made: that is the named agent's (Agents and Briefs). Whether the agent runs the corridor's verb, or the skill runs it on the agent's output, is as the spec says, or as the corridor's rewrite decides where the spec is silent.
 
-Ledger knows when to get out of the way and when to hold to process: corridors where the outcome must be the same every time, the field everywhere else.
+Agentic Workflows knows when to get out of the way and when to hold to process: corridors where the outcome must be the same every time, the field everywhere else.
 
 ### Requests at Any Point
 
@@ -85,9 +85,9 @@ Some requests can come wherever the phase is: put an idea or a bug aside, postpo
 ````markdown
 ---
 name: {skill}
-description: Ledger's {phase} phase. Reached only through a Ledger handoff, never invoked directly; work comes into Ledger through /ledger.
+description: Agentic Workflows' {phase} phase. Reached only through an Agentic Workflows handoff, never invoked directly; work comes into Agentic Workflows through /workflows.
 user-invocable: false
-allowed-tools: Bash(node .claude/skills/ledger-engine/scripts/engine.cjs *)
+allowed-tools: Bash(node .claude/skills/workflows-engine/scripts/engine.cjs *)
 ---
 
 # {Phase}
@@ -102,7 +102,7 @@ allowed-tools: Bash(node .claude/skills/ledger-engine/scripts/engine.cjs *)
 
 ## Instructions
 
-Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
+Load **[framework.md](../workflows-shared/references/framework.md)** and follow its instructions as written.
 
 ## Done When
 
@@ -150,13 +150,13 @@ SKILL.md is the session's backbone, always loaded, and reads like a table of con
 - **Stays inline:** frontmatter, the sections that frame the skill, a line or two a whole step needs, and simple routing conditionals of a few lines.
 - **Gets extracted:** user interaction sequences, a tool's use, the parsing of an entry's DATA, analysis logic, and routing logic with significant conditional content.
 
-A request taken in a line or two needs no reference: its section holds it whole. A section the phase has nothing for is left out. `## Instructions` is there only in a skill a conversation opens on (The Framework Load). `ledger-discussion-process` is the worked example of this shape.
+A request taken in a line or two needs no reference: its section holds it whole. A section the phase has nothing for is left out. `## Instructions` is there only in a skill a conversation opens on (The Framework Load). `workflows-discussion-process` is the worked example of this shape.
 
 ## What the Engine Owns
 
 The prose names the verb and stops. It never:
 - **Draws a menu, a gate or a row.** The engine draws every one and prints it as text; the gate mod shows its rows as buttons where it runs. Lint check 3 refuses a menu drawn in prose.
-- **Writes state.** State changes only through verbs. The prose names verbs, never manifest fields, and reads a manifest value only where no verb's response carries it. The layout hook refuses a write under `.ledger/` to a path the layout has no place for, and any write to a manifest, the ledger or `spec-review.json`. Scratch goes in `.ledger/.cache/`.
+- **Writes state.** State changes only through verbs. The prose names verbs, never manifest fields, and reads a manifest value only where no verb's response carries it. The layout hook refuses a write under `.agentic-workflows/` to a path the layout has no place for, and any write to a manifest, the ledger or `spec-review.json`. Scratch goes in `.agentic-workflows/.cache/`.
 - **Commits.** Every verb commits its own state writes, with any log changed since. A phase whose content no verb commits — the spec, a review report, a task's account, a summary, an asset, a spike — adds the route to the engine in the same phase. A code commit goes through `commit`, naming the task in flight, and the door runs the project's checks first. A raw `git commit` in a code worktree during a build is refused.
 - **Lists a checklist's items.** The engine holds them, works out the ones it can check, and shows the rest with their text. The prose names the checklist.
 - **Writes a brief.** `brief` fills the role's template from the records (Agents and Briefs).
@@ -171,7 +171,7 @@ Where each kind of record lands:
 
 ## Writing for the Model Pass
 
-When Ledger moves to a new model, the model pass is a session entering each phase by hand on it, at the efforts Ledger dispatches, and cutting what the model no longer needs:
+When Agentic Workflows moves to a new model, the model pass is a session entering each phase by hand on it, at the efforts Agentic Workflows dispatches, and cutting what the model no longer needs:
 - **A hard edge in prose** the new model no longer needs is cut.
 - **What the hard layers hold is there for the person, whatever the model.** A new engine piece is proposed with the failure it prevents and how often that failure happened; one with no failure behind it is brought to the person as a cut.
 - **A hard-layer part held for today's model** — a checklist item, a brief template's words, a hook's entry, the model or effort of a call the engine makes itself — **needs its line in the model pass's list** (`docs/contributing.md`, Moving to a new model), which every pass re-weighs. An agent's model and effort need none: they sit in its definition, which the pass edits in place.
@@ -209,9 +209,9 @@ Every prescribed artifact — the spec, the phase cut, the tasks, the reviews, d
 - every skill reference or engine script it names, written as installed, from the project root (`.claude/skills/…`); a brief template that names one does the same;
 - its model and effort, fixed in its frontmatter: Opus at medium until a measurement says otherwise, and investigation's root-cause validator at extra-high. Never chosen at dispatch, and never raised by a task's size.
 
-**A brief** holds only the records its role draws on, filled by `brief` from the role's template in the engine's content folder (`skills/ledger-engine/content/briefs/{role}.md`). The template's own words are what every dispatch of that role is told; each `{{record}}` slot is a record the engine fills. What one role's dispatch needs goes in its template; what a task needs goes in the records the brief draws on — onto the task, or into the ledger — never into the dispatch. The project's skills and CLAUDE.md reach the agent without the brief.
+**A brief** holds only the records its role draws on, filled by `brief` from the role's template in the engine's content folder (`skills/workflows-engine/content/briefs/{role}.md`). The template's own words are what every dispatch of that role is told; each `{{record}}` slot is a record the engine fills. What one role's dispatch needs goes in its template; what a task needs goes in the records the brief draws on — onto the task, or into the ledger — never into the dispatch. The project's skills and CLAUDE.md reach the agent without the brief.
 
-**The dispatch.** `brief {role} …` issues the brief and answers with its agent and its pointer. The Agent call's `subagent_type` is that agent, and its prompt the pointer, `brief:{id}`, alone (a fix round's is the SendMessage message). The hook before Agent and SendMessage keys on the agent, and refuses anything else for one of Ledger's agents. A phase whose skill dispatches an agent `brief` has no role for adds the role, its template and its records to the engine in the same phase. A fix round's brief is the reviewers' reports, verbatim, and nothing else. A skill names no dispatch mode.
+**The dispatch.** `brief {role} …` issues the brief and answers with its agent and its pointer. The Agent call's `subagent_type` is that agent, and its prompt the pointer, `brief:{id}`, alone (a fix round's is the SendMessage message). The hook before Agent and SendMessage keys on the agent, and refuses anything else for one of Agentic Workflows' agents. A phase whose skill dispatches an agent `brief` has no role for adds the role, its template and its records to the engine in the same phase. A fix round's brief is the reviewers' reports, verbatim, and nothing else. A skill names no dispatch mode.
 
 **A refusal.** When a door refuses what an agent made, the skill dispatches the agent again, with a fresh brief carrying the refusal; Claude never edits the agent's work itself. Where the role's template has no slot for a refusal, the phase that builds the corridor adds one.
 
@@ -263,14 +263,14 @@ Every screen the engine draws keeps to the existing design system; a new screen 
 
 ## Files
 
-The keep skill (`ledger-keep`) keeps what is said, in any conversation, through the doors its map names. It runs no flow, and stays structureless: no gates or references of its own, and no framework load. A migration owed runs through the start skill's boot reference and its review, which the keep loads.
+The keep skill (`workflows-keep`) keeps what is said, in any conversation, through the doors its map names. It runs no flow, and stays structureless: no gates or references of its own, and no framework load. A migration owed runs through the start skill's boot reference and its review, which the keep loads.
 
 ### Frontmatter
 
 - `user-invocable: false` on every skill the person does not type themselves.
-- A `description` is all Claude sees of a skill until it is invoked. The start skill's opens with its trigger, short: what Claude reaches for Ledger on, and what goes straight through. Every other skill a handoff lands on (`HANDOFF_TARGETS`) says it is reached only through a Ledger handoff, never invoked directly (lint check 37). Each stays invocable: without the gate mod, a handoff invokes the next skill in the same conversation.
+- A `description` is all Claude sees of a skill until it is invoked. The start skill's opens with its trigger, short: what Claude reaches for Agentic Workflows on, and what goes straight through. Every other skill a handoff lands on (`HANDOFF_TARGETS`) says it is reached only through an Agentic Workflows handoff, never invoked directly (lint check 37). Each stays invocable: without the gate mod, a handoff invokes the next skill in the same conversation.
 - No `effort:` and no `model:`: the conversation runs at the person's own effort. An agent's definition fixes its own.
-- Every `allowed-tools` Bash grant carries a `*`; a grant for Ledger's own script ends in ` *` (lint check 28).
+- Every `allowed-tools` Bash grant carries a `*`; a grant for Agentic Workflows' own script ends in ` *` (lint check 28).
 
 ### Headings
 
@@ -389,7 +389,7 @@ Rules:
 The framework loads once per conversation, at the head of the skill the conversation opens on — the person's way in, or a skill a handoff lands on (`HANDOFF_TARGETS` in `domain/handoff.cjs`). Each of those opens its `## Instructions` section with this line:
 
 ```markdown
-Load **[framework.md](../ledger-shared/references/framework.md)** and follow its instructions as written.
+Load **[framework.md](../workflows-shared/references/framework.md)** and follow its instructions as written.
 ```
 
 The section holds nothing else.
@@ -399,7 +399,7 @@ The framework holds, once, the rule for a file loaded again: where Claude can st
 A raise is a function call. The phases that raise a call — discussion, investigation, specification, the build, a quick-fix's and the review phase — load `raising-a-call.md` at each point a call comes up, used as a function (References): it takes its parameters from the load, as the file names them, and leaves `result` for its caller, which branches on it where it acts on it. The load is the raise. It carries its parameters every time, and no skill's prose names a raw `raise` beside it or anywhere else, but the build's queue verbs (`raise waiting`, `raise draw`, `raise aside`) and the start skill's migration directive, which answers the old system's raises by their ids (`raise show`, `raise answer … --didnt-follow`) and raises no call of its own. No skill but those phases, and no shared reference but one that raises a call itself, loads it (lint check 40):
 
 ```markdown
-Load **[raising-a-call.md](../../ledger-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--answers {id}`, put = `talk`, and follow its instructions as written.
+Load **[raising-a-call.md](../../workflows-shared/references/raising-a-call.md)** with place = `{work_unit}.discussion.{topic}`, flags = `--answers {id}`, put = `talk`, and follow its instructions as written.
 
 #### If `result` is `open`
 
@@ -416,7 +416,7 @@ The person is talking it through: the conversation takes their answer when it co
 
 An opening skill met later in a conversation — without the mod, a handoff invokes the next skill in the same one — carries on from the load already made. A skill only ever opened in place carries neither the section nor the load (lint check 27).
 
-The framework holds what is true in every conversation, conduct first: what Ledger is and who the person reading it is, with no phase's detail; the voice Claude speaks in; and the altitude it talks at. Then the engine's corridor: what Claude needs to work the engine's structure, such as how its output is emitted, how a gate is answered and the one line on taking a refusal, where the engine's own output does not already say it. A part bound to a moment is a reference the framework loads at that moment, and a rule only some places use is held where it is used. `framework.md` composes the shared references that hold it, each loaded from there alone (lint check 29). A skill never restates a framework rule: a second copy is a second source of truth.
+The framework holds what is true in every conversation, conduct first: what Agentic Workflows is and who the person reading it is, with no phase's detail; the voice Claude speaks in; and the altitude it talks at. Then the engine's corridor: what Claude needs to work the engine's structure, such as how its output is emitted, how a gate is answered and the one line on taking a refusal, where the engine's own output does not already say it. A part bound to a moment is a reference the framework loads at that moment, and a rule only some places use is held where it is used. `framework.md` composes the shared references that hold it, each loaded from there alone (lint check 29). A skill never restates a framework rule: a second copy is a second source of truth.
 
 ### References
 
@@ -438,7 +438,7 @@ A reference is:
   ---
   ```
 
-  The title matches the step concept, not the filename. A shared reference, under `skills/ledger-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for.
+  The title matches the step concept, not the filename. A shared reference, under `skills/workflows-shared/references/`, says `*Shared reference. Loaded by {callers}.*`. Below the rule, a line or two says what the reference is for.
 - **Loaded** by one line of its own, never mid-sentence and never after a sentence on its line, the link bold and resolving (lint checks 7, 7b), in one of three forms. A load that needs no moment named stands alone: `Load **[name.md](references/name.md)** and follow its instructions as written.` A load at a moment opens on the moment, one clause, and a colon: `{moment}: load **[name.md](references/name.md)** and follow its instructions as written.` A load that enters a file part-way names its section: `… load **[name.md](references/name.md)** from **{section}**, and follow its instructions as written.` Within a reference, a load that routes to another reference takes `→` before it: in that context it is a routing instruction. What it needs from the caller is named in the load line, `with` followed by named assignments — ``… with topic = `{topic}`, kind = `idea`, and follow its instructions as written.`` — and is already in context. String literals and variable values are both backtick-wrapped; variables use curly-brace placeholders. One load names one file: where cases call for different files, each case is a load line of its own, such as a list item each, never one load naming several files or a list of bare links.
 - **Used like a function** where it takes values or gives them back. Below its purpose line it names what its callers pass, which arrives as the load's `with` assignments, and what it leaves for them to act on, each value with what it holds; in a set of cases each entered alone, a case that takes or leaves values names them beneath its own heading:
 
@@ -469,6 +469,6 @@ A reference is:
 
   → Proceed to **C. Carry On**.
   ```
-- **Nested where needed.** A reference may load another at the point it is needed, at any depth. Its link is written from where it sits: `name.md` for one beside it, `../../ledger-shared/references/name.md` for a shared reference from a skill's reference, and `name.md` again from one shared reference to another.
+- **Nested where needed.** A reference may load another at the point it is needed, at any depth. Its link is written from where it sits: `name.md` for one beside it, `../../workflows-shared/references/name.md` for a shared reference from a skill's reference, and `name.md` again from one shared reference to another.
 - **Named by the engine** where its instructions apply only where state says so: it has no load line, the engine names it in the entry's DATA, with what it covers and when it applies, and its header reads `*Shared reference. Loaded where an entry's DATA names it.*`
 - **Deferring to the owner.** A single call of another skill's mechanic is a door line, written inline. A part that needs more of it invokes that skill or loads its reference at the point it is needed, carrying only what the caller knows. What is never restated is the owner's procedure, paths, naming and format. Where two files say the same thing, delete one rather than keep them aligned.

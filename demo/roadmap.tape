@@ -1,7 +1,7 @@
 # art: still
 # art: from-last #373737 +2
-# The roadmap: `/ledger`, then `roadmap` typed at the start menu, which
-# hands off into a fresh conversation where Ledger draws the product's
+# The roadmap: `/workflows`, then `roadmap` typed at the start menu, which
+# hands off into a fresh conversation where Agentic Workflows draws the product's
 # roadmap, each item under its horizon, and its menu as buttons above the
 # prompt. The still starts two rows under the handoff's continuation, the
 # last prompt sent, at Claude invoking the roadmap's skill.
@@ -19,7 +19,7 @@ Source "demo/look.tape"
 Set Height 1766
 
 Hide
-Type 'demo/world.sh roadmap && source "${DEMO_WORLD:-/tmp/ledger-demo}/profile.sh"' Enter
+Type 'demo/world.sh roadmap && source "${DEMO_WORLD:-/tmp/workflows-demo}/profile.sh"' Enter
 Wait@60s
 Type 'claude --setting-sources project --permission-mode manual --model opus' Enter
 # The trust question, where it is asked: Down and Enter say yes.
@@ -30,7 +30,7 @@ Sleep 500ms
 Enter
 Wait+Screen@60s /for shortcuts|shift\+tab to cycle/
 Sleep 3s
-Type "/ledger"
+Type "/workflows"
 Sleep 1s
 Enter
 Wait+Screen@300s /What would you like to do/

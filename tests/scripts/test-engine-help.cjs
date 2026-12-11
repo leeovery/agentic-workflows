@@ -18,7 +18,7 @@ require('./hermetic-env.cjs');
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
 const { call, refusedPristine, setupGitFixture, cleanupFixture } = require('./engine-harness.cjs');
-const { COMMANDS } = require('../../skills/ledger-engine/scripts/engine.cjs');
+const { COMMANDS } = require('../../skills/workflows-engine/scripts/engine.cjs');
 
 /** @type {string} */ let dir;
 before(() => { dir = setupGitFixture('engine-help-'); });
@@ -74,6 +74,6 @@ describe('help before boot', () => {
     const opts = { env: { CLAUDE_CODE_SESSION_ID: 'never-booted' }, unbooted: true };
 
     assert.deepStrictEqual(help(['brownfield'], opts), { stdout: 'engine brownfield record <native|skipped|accepted|completed>\n', stderr: '', code: 0 });
-    assert.match(call(dir, ['brownfield', 'record', 'native'], opts).stderr, /has not booted Ledger/);
+    assert.match(call(dir, ['brownfield', 'record', 'native'], opts).stderr, /has not booted Agentic Workflows/);
   });
 });

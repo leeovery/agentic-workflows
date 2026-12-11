@@ -67,8 +67,8 @@ describe('pipeline simulation: epic-topics', () => {
     const latency = askedOn(sim, wu, 'auth', 'What latency does auth hold to?');
     experimentHanded(sim, wu, 'auth', latency, 'latency');
     answerGate(sim, 'experiment spawn gate', '--pick', 'l');
-    sim.write('.ledger/.cache/scratch/message-scratch.md', 'Token lifetime\n\nHow long?\n');
-    sim.run(['topic', 'send', wu, 'auth', '--from', 'billing', '--content', '.ledger/.cache/scratch/message-scratch.md', '--slug', 'token-lifetime']);
+    sim.write('.agentic-workflows/.cache/scratch/message-scratch.md', 'Token lifetime\n\nHow long?\n');
+    sim.run(['topic', 'send', wu, 'auth', '--from', 'billing', '--content', '.agentic-workflows/.cache/scratch/message-scratch.md', '--slug', 'token-lifetime']);
     assert.match(sim.render(['cancel-gate', `${wu}.discovery.auth`], { expect: 'content' }).replace(/\n\u00a0+/g, ' '),
       /Cancelling \*\*Auth\*\* marks its discussion \[in-progress\] cancelled — it can be reactivated later\. 1 open experiment \(E1\) ends abandoned on the register\./);
     const taken = sim.run(['topic', 'cancel', wu, 'discovery', 'auth']);
@@ -100,7 +100,7 @@ describe('pipeline simulation: epic-topics', () => {
     // A cancelled map row takes no message — the backstop for a peer closing
     // the target under a landing.
     sim.run(['topic', 'cancel', wu, 'discovery', 'export']);
-    assert.match(sim.run(sendArgv(sim, wu, 'export', 'auth')).inbox_path, /\/\.ledger\/\.inbox\/ideas\/\d{4}-\d{2}-\d{2}--a-message\.md$/,
+    assert.match(sim.run(sendArgv(sim, wu, 'export', 'auth')).inbox_path, /\/\.agentic-workflows\/\.inbox\/ideas\/\d{4}-\d{2}-\d{2}--a-message\.md$/,
       'a cancelled topic\'s message goes to the inbox as an idea');
     sim.run(['topic', 'reactivate', wu, 'discovery', 'export']);
 

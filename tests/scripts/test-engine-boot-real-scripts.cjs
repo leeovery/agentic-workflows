@@ -1,14 +1,14 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Boot through the repo's real scripts (ledger-engine/scripts/domain/boot.cjs
-// with ledger-migrate/scripts/migrate.cjs and the knowledge base): the
+// Boot through the repo's real scripts (workflows-engine/scripts/domain/boot.cjs
+// with workflows-migrate/scripts/migrate.cjs and the knowledge base): the
 // real migrations and index against an isolated project, a migration's
 // checks handed back, and its notices told once. A project with a legacy
 // `.workflows/` meets the reshape's directives: boot stops at each, bare,
 // until the session records it, and the boot that completes the run hands
 // back everything the migrations before them journaled. A real project on
-// the layout before Ledger's, with no `.ledger/`, meets the reshape: the
+// the layout before Agentic Workflows', with no `.agentic-workflows/`, meets the reshape: the
 // guard refusing over uncommitted changes and over a live session, boot
 // stopping with nothing written (21.S5, 21.S6), and a project at 070 running
 // the guard, then the chain from its old record, then the move, a run killed
@@ -29,14 +29,14 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const harness = require('./engine-harness.cjs');
-const { git, stateGit, commitAll, statePath, layout, writeState, LEDGER_HOOKS, OWN_HOOKS, hooked } = harness;
+const { git, stateGit, commitAll, statePath, layout, writeState, WORKFLOWS_HOOKS, OWN_HOOKS, hooked } = harness;
 const REAL_SCRIPTS = path.dirname(harness.ENGINE);
 const REAL_ENGINE_SKILL = path.dirname(REAL_SCRIPTS);
 const store = require(path.join(REAL_SCRIPTS, 'kernel/knowledge/store.cjs'));
 const { briefPath } = require(path.join(REAL_SCRIPTS, 'domain/brief-names.cjs'));
 
 const { createFile } = require('./discovery-test-utils.cjs');
-const { LAST_CODE_TREE_MIGRATION } = require(path.join(REAL_ENGINE_SKILL, '..', 'ledger-migrate/scripts/migrate.cjs'));
+const { LAST_CODE_TREE_MIGRATION } = require(path.join(REAL_ENGINE_SKILL, '..', 'workflows-migrate/scripts/migrate.cjs'));
 const { FLAG, LABELS_ON, MIGRATED_TO_070, legacyLayout, setupProject, legacyProject, real, runEngine, runEngineFails } = require('./boot-world.cjs');
 
 /** A process's start time as the old skills recorded it: `ps`, in UTC and the C locale. @param {number} pid */
@@ -91,7 +91,7 @@ describe('engine boot (real scripts)', () => {
     // recorded without running, none creates the folder, and the settings stay as found;
     // the migrations past it run and find nothing to do, its directives
     // recorded by their IDs alone beside it.
-    const names = fs.readdirSync(path.join(REAL_ENGINE_SKILL, '..', 'ledger-migrate/scripts/migrations'))
+    const names = fs.readdirSync(path.join(REAL_ENGINE_SKILL, '..', 'workflows-migrate/scripts/migrations'))
       .filter((f) => /^[0-9]+-/.test(f) && !f.endsWith('.check.cjs'));
     const idOf = (/** @type {string} */ f) => f.slice(0, f.indexOf('-'));
     const fleet = names.map(idOf).sort();
@@ -103,7 +103,7 @@ describe('engine boot (real scripts)', () => {
     // The migrations record, the only dirt, committed on the state branch — the code
     // branch takes none of it.
     assert.strictEqual(first.migrations_committed, stateGit(project, ['rev-parse', '--short', 'HEAD']).trim());
-    assert.strictEqual(stateGit(project, ['log', '-1', '--pretty=%s']).trim(), "chore: record Ledger's migrations");
+    assert.strictEqual(stateGit(project, ['log', '-1', '--pretty=%s']).trim(), "chore: record Agentic Workflows' migrations");
     assert.strictEqual(git(project, ['rev-parse', 'HEAD']).trim(), codeHead);
     // No knowledge store in the fixture — the hard stop: nothing is created.
     assert.strictEqual(first.knowledge, 'not-ready');
@@ -154,7 +154,7 @@ describe('engine boot (real scripts)', () => {
     assert.ok(!('env' in JSON.parse(migrated)), 'the flag out, and env with it');
     assert.deepStrictEqual(JSON.parse(migrated).hooks, JSON.parse(LABELS_ON).hooks, 'the label hooks in');
 
-    runEngine(real, project, ['commit', '--migrations', '-m', "chore: apply Ledger's migrations"]);
+    runEngine(real, project, ['commit', '--migrations', '-m', "chore: apply Agentic Workflows' migrations"]);
 
     assert.strictEqual(git(project, ['show', 'HEAD:.claude/settings.json']), migrated);
     assert.strictEqual(git(project, ['status', '--porcelain', '--', '.claude']).trim(), '');
@@ -212,7 +212,7 @@ describe('engine boot runs the reshape (real scripts)', () => {
     assert.match(real.output(project, ['render', live.stop.surface, ...live.stop.args]), /^> Another session is working in this project: Payments, in its discussion, last active 3m ago\./m);
     assert.deepStrictEqual(projectAsItStands(), before);
     assert.ok(!fs.existsSync(statePath(project)), 'no state folder: no record, no lock, no journal');
-    assert.strictEqual(fs.readFileSync(path.join(project, '.git/info/exclude'), 'utf8').split('\n').filter((line) => line === '/.ledger/').length, 1);
+    assert.strictEqual(fs.readFileSync(path.join(project, '.git/info/exclude'), 'utf8').split('\n').filter((line) => line === '/.agentic-workflows/').length, 1);
   });
 
   it('21.3.4: the guard\'s stop draws its two screens from boot\'s facts — the live session by its unit, phase and topic, the topic left out where it is the unit, and how long ago, or each path changed — refusing facts that are not a refusal\'s', () => {
@@ -225,7 +225,7 @@ describe('engine boot runs the reshape (real scripts)', () => {
       '=== DISPLAY: migration guard account (emit verbatim as markdown (not a code block)) ===',
       '> Another session is working in this project: Fumi, in the discussion of Licensing And Trial Integrity, last active 3m ago. A major upgrade never runs under a live session, so nothing has been changed.',
       '>',
-      '> End that session, then run `/ledger` here again.',
+      '> End that session, then run `/workflows` here again.',
       '',
     ].join('\n'));
     assert.strictEqual(screen(['--cause', 'dirty', '--path', '.workflows/fumi/manifest.json', '--path', '.workflows/fumi/notes_one.md']), [
@@ -240,7 +240,7 @@ describe('engine boot runs the reshape (real scripts)', () => {
       '> - .workflows/fumi/manifest.json',
       '> - .workflows/fumi/notes\\_one.md',
       '>',
-      '> Commit or discard them, then run `/ledger` here again.',
+      '> Commit or discard them, then run `/workflows` here again.',
       '',
     ].join('\n'));
     assert.deepStrictEqual([
@@ -274,7 +274,7 @@ describe('engine boot runs the reshape (real scripts)', () => {
     assert.deepStrictEqual([stopped.state, stopped.id], ['directive', '079-records']);
     assert.deepStrictEqual(recordOf(project), [...MIGRATED_TO_070, '074', '071', '072', '073', '075', '076', '077', '078']);
     assert.strictEqual(JSON.parse(fs.readFileSync(statePath(project, layout.projectManifest), 'utf8')).roadmap.items['dark-mode'].kind, 'idea');
-    assert.strictEqual(git(project, ['for-each-ref', 'refs/heads/ledger-state']), '', 'nothing committed before the migration\'s commit');
+    assert.strictEqual(git(project, ['for-each-ref', 'refs/heads/agentic-workflows-state']), '', 'nothing committed before the migration\'s commit');
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(project, '.claude/settings.json'), 'utf8')), JSON.parse(LABELS_ON));
     assert.deepStrictEqual([git(project, ['rev-parse', 'HEAD']).trim(), git(project, ['status', '--porcelain', '--', '.claude']).trim()], [code, 'M .claude/settings.json']);
 
@@ -339,7 +339,7 @@ describe('engine boot migration notices (real scripts)', () => {
 
   it('tells the person of a plan-mode setting the project had committed, once', () => {
     legacyLayout(project);
-    createFile(project, '.claude/settings.json', hooked(LEDGER_HOOKS, { showClearContextOnPlanAccept: true }));
+    createFile(project, '.claude/settings.json', hooked(WORKFLOWS_HOOKS, { showClearContextOnPlanAccept: true }));
     git(project, ['commit', '-q', '-am', 'plan mode on']);
 
     const res = bootThroughDirectives(project);
