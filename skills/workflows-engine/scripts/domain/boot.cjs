@@ -66,6 +66,18 @@
 // what the main checkout's HEAD holds (the migrate skill's old-layout.cjs,
 // `unmoved`).
 //
+// Where the project still owes the move off Ledger's names (the migrate
+// skill's old-layout.cjs, `owesRename`), boot runs the migrations before
+// anything reads the state's root, and the move (082) runs first of them:
+// where work under those names is in flight, it refuses and boot stops
+// there — the `rename` stop, what is in flight the screen's facts — with
+// nothing written but the exclude line boot keeps. The run holds the boot
+// lock, and the writer lock with it where the state worktree is there
+// already, a move cut short; it runs in the project's folder in the main
+// checkout. Once the move is made, the run ends as any run of the
+// migrations does: the record committed where no review follows, else the
+// review's gate, whose yes commits the state and the project's own files.
+//
 // While the migration is under way — its state worktree checked out on a
 // `agentic-workflows-state` with no commit yet — nothing is committed before the
 // migration's commit (21.9.3): no ledger tail, no catch-up, no ignore line
@@ -114,7 +126,7 @@
 // Boot stamps the calling conversation as booted for the project (22.1.7,
 // boot-stamp.cjs) where it reaches the work — ready, or restarted — and at a
 // directive's stop, whose steps call verbs; never at the git, repo, lost,
-// guard, checks, taken or merge stops, where nothing may touch the work,
+// guard, rename, checks, taken or merge stops, where nothing may touch the work,
 // and never at finish, where a stamp a directive's stop wrote earlier
 // stands. The verbs those stops run go through without it (engine.cjs,
 // `BOOT_EXEMPT`).
@@ -150,6 +162,7 @@
 // warning.
 // ---------------------------------------------------------------------------
 
+const fs = require('fs');
 const { spawnSync } = require('../kernel/spawn.cjs');
 const { withProjectLock } = require('../kernel/manifest.cjs');
 const { stateRoot, statePath, outsideRepository } = require('../kernel/state-root.cjs');
@@ -214,10 +227,12 @@ const DIRECTIVE_MARKER = /^---DIRECTIVE: (\S+)---$/m;
 // move, for the checks the chain before it handed back.
 const CHECKS_MARKER = '---CHECKS---';
 
-// The line migrate.cjs ends a run on where the reshape's guard (074) refused
-// to run, before the one-line JSON of the refusal's facts; the run recorded
-// nothing.
+// The lines migrate.cjs ends a run on where a migration it runs ahead of
+// the rest refused, before the one-line JSON of the refusal's facts — the
+// reshape's guard (074), and the move off Ledger's names (082); the run
+// recorded nothing.
 const GUARD_REFUSED = '---REFUSED: 074---';
+const RENAME_REFUSED = '---REFUSED: 082---';
 
 /**
  * @typedef {object} SystemConfigReport
@@ -265,7 +280,9 @@ const loading = (reference) => Object.freeze({ kind: 'load', reference });
  * else runs; `repo`, the folder in no git repository, read next; `lost`,
  * the state branch gone here and on the remote in a project holding
  * Agentic Workflows' trace, its yes `boot --start-again`; `guard`, the reshape's
- * guard refusing the migration (`GuardStop`); `checks`, the migration
+ * guard refusing the migration (`GuardStop`); `rename`, the move off
+ * Ledger's names refusing while work under them is in flight
+ * (`RenameStop`); `checks`, the migration
  * stopped before its move for the checks the chain before it handed back
  * (`ChecksStop`); `merge`, the catch-up stopped by a field both clones
  * changed, each row's answer its `state-merge pick`; `taken`, the migration
@@ -281,6 +298,7 @@ const STOPS = Object.freeze({
   repo: Object.freeze({ surface: 'repo-stop', next: null }),
   lost: Object.freeze({ surface: 'state-lost-gate', next: AT_THE_GATE }),
   guard: Object.freeze({ marker: MIGRATION, surface: 'migration-guard-stop', next: null }),
+  rename: Object.freeze({ marker: MIGRATION, surface: 'migration-rename-stop', next: null }),
   checks: Object.freeze({ surface: 'migration-checks-stop', next: loading('migration-checks') }),
   merge: Object.freeze({ surface: 'state-merge-gate', next: AT_THE_GATE }),
   taken: Object.freeze({ surface: 'migration-taken-stop', next: null }),
@@ -326,6 +344,25 @@ function stopAt(state, { args, given } = {}) {
  * the code.
  * @typedef {{state: 'guard', stop: Stop, warnings: string[]} & Refusal} GuardStop
  */
+
+/**
+ * What is in flight under Ledger's names, which the move off them refuses
+ * over: each unit whose build, review or fixes are under way; what is
+ * stopped part-way — `reshape`, the reshape under those names; `merge`, a
+ * merge of the state; `remedy`, a merge into a unit's own branch held for
+ * its conflicts; each ref under `refs/ledger/`, a nested repository's after
+ * its folder; and each layout at `.claude/worktrees/ledger-*`.
+ * @typedef {{units: string[], stopped: string[], refs: string[], layouts: string[]}} InFlight
+ */
+
+/**
+ * Boot stopped at the move off Ledger's names, with nothing written to the
+ * state or the code.
+ * @typedef {{state: 'rename', stop: Stop, warnings: string[]} & InFlight} RenameStop
+ */
+
+/** The flag each fact of what is in flight takes on the rename stop's screen. */
+const IN_FLIGHT_FLAGS = Object.freeze({ units: 'unit', stopped: 'stopped', refs: 'ref', layouts: 'layout' });
 
 /**
  * Boot stopped at a directive of the migration the record does not hold
@@ -477,7 +514,7 @@ function trimReport(stdout) {
  * command.
  * @param {string} cwd project root
  * @param {{startAgain?: boolean, words?: string}} [opts]
- * @returns {BootResult|BootStop|GuardStop|DirectiveStop|TakenStop|ChecksStop|FinishStop}
+ * @returns {BootResult|BootStop|GuardStop|RenameStop|DirectiveStop|TakenStop|ChecksStop|FinishStop}
  */
 function boot(cwd, { startAgain = false, words = '' } = {}) {
   if (gitShortfall() !== null) return { state: 'git', stop: stopAt('git'), warnings: [] };
@@ -488,9 +525,9 @@ function boot(cwd, { startAgain = false, words = '' } = {}) {
   const warnings = [];
   appendWaiting(cwd, warnings);
   const root = stateRoot(cwd);
-  const { placed, migrated: reshaping } = placeAndReshape(cwd, root, startAgain, warnings);
+  const { placed, reshaped, renamed } = placeAndMigrate(cwd, root, startAgain, warnings);
   if ('stop' in placed) return { state: placed.stop, stop: stopAt(placed.stop), warnings };
-  const migrated = reshaping ?? withStateLock(root, () => {
+  const migrated = reshaped ?? renamed ?? withStateLock(root, () => {
     commitLedgerTail(root, warnings);
     const caught = catchUpState(root, { listing: placed.listing });
     warnings.push(...caught.warnings);
@@ -504,7 +541,8 @@ function boot(cwd, { startAgain = false, words = '' } = {}) {
   });
   if (migrated === null) return { state: 'merge', stop: stopAt('merge'), warnings };
   if ('refused' in migrated) return guardStop(migrated.refused, warnings);
-  if (reshaping !== undefined) syncMigrationHooks(cwd, warnings);
+  if ('inFlight' in migrated) return renameStop(migrated.inFlight, warnings);
+  if (reshaped !== undefined) syncMigrationHooks(cwd, warnings);
   if ('taken' in migrated) {
     const { at, active } = migrated.taken;
     return { state: 'taken', at, active, stop: stopAt('taken', { args: ['--at', at, '--active', String(active)] }), warnings };
@@ -559,6 +597,17 @@ function guardStop(refused, warnings) {
 }
 
 /**
+ * Boot stopped at the move off Ledger's names (`RenameStop`), its screen
+ * drawn from what is in flight, each fact a flag of its own.
+ * @param {InFlight} inFlight @param {string[]} warnings @returns {RenameStop}
+ */
+function renameStop({ units, stopped, refs, layouts }, warnings) {
+  const facts = { units, stopped, refs, layouts };
+  const args = Object.entries(IN_FLIGHT_FLAGS).flatMap(([fact, flag]) => facts[/** @type {keyof InFlight} */ (fact)].flatMap((value) => [`--${flag}`, value]));
+  return { state: 'rename', ...facts, stop: stopAt('rename', { args }), warnings };
+}
+
+/**
  * Boot's answer, the calling conversation stamped first as booted for the
  * project, where Claude Code handed the call a session id (boot-stamp.cjs).
  * @template {BootResult|DirectiveStop} T
@@ -572,27 +621,32 @@ function stamped(cwd, answer) {
 
 /**
  * The state's checks, under the boot lock, and where they leave the state
- * to the migration, the migrations run in the project's folder in the main
- * checkout before the lock is let go — under the writer lock too once the
- * state worktree is there to hold it; a run with nothing left to run leaves
- * the migration waiting on its commit. Where the reshape's commit is part
- * made, the state branch born, it waits on the rest, and nothing runs; where
- * only the drops were left, they go, and boot goes on.
+ * to a migration, the migrations run in the project's folder in the main
+ * checkout before the lock is let go, under the writer lock too where the
+ * state worktree is there to hold it. The reshape's run with nothing left
+ * to run leaves the migration waiting on its commit (`reshaped`); the move
+ * off Ledger's names, made, ends as any run does, its record committed
+ * where no review follows (`renamed`). Where the reshape's commit is part
+ * made, the state branch born, it waits on the rest, and nothing runs;
+ * where only the drops were left, they go, and boot goes on.
  * @param {string} cwd @param {string} root @param {boolean} startAgain @param {string[]} warnings
- * @returns {{placed: import('./state-checks.cjs').Placed, migrated: Migrated|undefined}}
+ * @returns {{placed: import('./state-checks.cjs').Placed, reshaped?: Migrated, renamed?: Migrated}}
  */
-function placeAndReshape(cwd, root, startAgain, warnings) {
+function placeAndMigrate(cwd, root, startAgain, warnings) {
   return withBootLock(root, () => {
     const placed = placeState(cwd, { startAgain });
     warnings.push(...placed.warnings);
-    if ('stop' in placed) return { placed, migrated: undefined };
-    if (!placed.migrating) return { placed, migrated: finishOwed(cwd) === null ? undefined : { finish: true, migrations: nothingRan() } };
-    const here = codeRoot(cwd);
+    if ('stop' in placed) return { placed };
+    if (placed.migrating === false) return finishOwed(cwd) === null ? { placed } : { placed, reshaped: { finish: true, migrations: nothingRan() } };
     const from = projectInMain(cwd);
-    warnUnmoved(here, from, warnings);
     const run = () => runMigrations(cwd, from, warnings);
+    if (placed.migrating === 'rename') {
+      const ran = fs.existsSync(root) ? withStateLock(root, run) : run();
+      return { placed, renamed: 'migrations' in ran ? { ...ran, migrationsCommitted: commitRecord(cwd, ran.migrations, warnings) } : ran };
+    }
+    warnUnmoved(codeRoot(cwd), from, warnings);
     const ran = migrationRuns(root) ? withStateLock(root, run) : run();
-    return { placed, migrated: 'migrations' in ran ? { finish: true, migrations: ran.migrations } : ran };
+    return { placed, reshaped: 'migrations' in ran ? { finish: true, migrations: ran.migrations } : ran };
   });
 }
 
@@ -638,8 +692,9 @@ function commitLedgerTail(root, warnings) {
 /**
  * What a run of the migrations left: the run; the directive it stopped at,
  * or the checks it stopped for before the reshape's move, this session
- * carrying the migration on, or another; or the refusal it stopped on.
- * @typedef {{migrations: BootResult['migrations']}|{directive: string}|{taken: Taken}|{checks: VerifyAddendum[]}|{refused: Refusal}} Ran
+ * carrying the migration on, or another; or the refusal it stopped on, the
+ * reshape's guard's or the move off Ledger's names'.
+ * @typedef {{migrations: BootResult['migrations']}|{directive: string}|{taken: Taken}|{checks: VerifyAddendum[]}|{refused: Refusal}|{inFlight: InFlight}} Ran
  */
 
 /**
@@ -648,21 +703,24 @@ function commitLedgerTail(root, warnings) {
  * the run that finished it; the directive a run stopped at, or the checks it
  * stopped for before the reshape's move, this session carrying the
  * migration on, or another; or the refusal it stopped on.
- * @typedef {{migrations: BootResult['migrations'], migrationsCommitted: string|null}|{finish: true, migrations: BootResult['migrations']}|{directive: string}|{taken: Taken}|{checks: VerifyAddendum[]}|{refused: Refusal}} Migrated
+ * @typedef {{migrations: BootResult['migrations'], migrationsCommitted: string|null}|{finish: true, migrations: BootResult['migrations']}|{directive: string}|{taken: Taken}|{checks: VerifyAddendum[]}|{refused: Refusal}|{inFlight: InFlight}} Migrated
  */
 
 /** The report of no run at all. @returns {BootResult['migrations']} */
 const nothingRan = () => ({ changed: false, ran: 0, output: '', verify: [], notices: [] });
 
 /**
- * The guard's refusal a run printed, or undefined where it printed none.
+ * The refusal a run printed — the reshape's guard's, or the move off
+ * Ledger's names' — or undefined where it printed none.
  * @param {string} stdout
- * @returns {Refusal|undefined}
+ * @returns {{refused: Refusal}|{inFlight: InFlight}|undefined}
  */
 function refusalIn(stdout) {
   const lines = stdout.split('\n');
-  const at = lines.indexOf(GUARD_REFUSED);
-  return at === -1 ? undefined : JSON.parse(lines[at + 1]);
+  const guard = lines.indexOf(GUARD_REFUSED);
+  if (guard !== -1) return { refused: JSON.parse(lines[guard + 1]) };
+  const rename = lines.indexOf(RENAME_REFUSED);
+  return rename === -1 ? undefined : { inFlight: JSON.parse(lines[rename + 1]) };
 }
 
 /**
@@ -685,7 +743,7 @@ function handbacksOf(lines, warnings) {
 /**
  * Run the migrations from the folder `from` into the state's migrations
  * record: the run, or the directive it stopped at, or the checks it stopped
- * for, or the refusal it stopped on. Its callers hold boot's lock or the
+ * for, or a refusal it stopped on. Its callers hold boot's lock or the
  * writer lock, so of two boots meeting a directive at once, one takes it.
  * @param {string} cwd @param {string} from @param {string[]} warnings
  * @returns {Ran}
@@ -699,7 +757,7 @@ function runMigrations(cwd, from, warnings) {
     throw new Error(`migrate.cjs failed — migrations must never half-run silently (${detail})`);
   }
   const refused = refusalIn(mig.stdout || '');
-  if (refused !== undefined) return { refused };
+  if (refused !== undefined) return refused;
   const stopped = DIRECTIVE_MARKER.exec(mig.stdout || '');
   if (stopped !== null) return carriedOn(cwd, { directive: stopped[1] }, stopped[1]);
 

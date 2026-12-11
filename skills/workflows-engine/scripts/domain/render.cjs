@@ -37,7 +37,7 @@ const {
   ORIGINS: WALKTHROUGH_ORIGINS, loadScreen, loadCard, walkthroughOffer, walkthroughScreen, walkthroughTopic,
 } = require('./projections/walkthrough.cjs');
 const { helpTopicsSurface } = require('./projections/help-topics.cjs');
-const { RESHAPE_PARTS, migrationsApplied, migrationGate, stateLostGate, repoStop, migrationGuardStop, migrationChecksStop, githubRuleGate, labelGate, brownfieldOfferGate, banner, workPick, knowledgeGate, knowledgeAsk, knowledgeReady, knowledgeNotDone, KEY_PROVIDERS } = require('./projections/boot.cjs');
+const { RESHAPE_PARTS, STOPPED_PART_WAY, migrationsApplied, migrationGate, stateLostGate, repoStop, migrationGuardStop, migrationRenameStop, migrationChecksStop, githubRuleGate, labelGate, brownfieldOfferGate, banner, workPick, knowledgeGate, knowledgeAsk, knowledgeReady, knowledgeNotDone, KEY_PROVIDERS } = require('./projections/boot.cjs');
 const { readiness } = require('./knowledge/status.cjs');
 const { knowledgeFiles } = require('../kernel/knowledge/files.cjs');
 const { readMetadata } = require('../kernel/knowledge/store.cjs');
@@ -741,6 +741,25 @@ function migrationGuardStopSurface(_cwd, args, lists) {
   return migrationGuardStop({ cause, unit, phase, topic, active: Number(active) });
 }
 
+/** The flags boot's `rename` stop names what is in flight by, each taken once for each. */
+const IN_FLIGHT_FLAGS = Object.freeze(['unit', 'stopped', 'ref', 'layout']);
+
+/**
+ * Boot's `rename` stop, from the facts its response carries: a `--unit`,
+ * `--stopped`, `--ref` or `--layout` for each thing in flight, one at least,
+ * each `--stopped` naming what its screen words.
+ * @param {string} _cwd @param {Record<string, string|undefined>} _args @param {Record<string, string[]>} lists
+ * @returns {string}
+ */
+function migrationRenameStopSurface(_cwd, _args, lists) {
+  const [units, stopped, refs, layouts] = IN_FLIGHT_FLAGS.map((flag) => lists[flag] ?? []);
+  if (units.length + stopped.length + refs.length + layouts.length === 0) throw new Error('render migration-rename-stop: names what is in flight, each by a --unit, --stopped, --ref or --layout of its own');
+  const unread = stopped.find((what) => !Object.hasOwn(STOPPED_PART_WAY, what));
+  if (unread !== undefined) throw new Error(`render migration-rename-stop: --stopped is ${Object.keys(STOPPED_PART_WAY).join(', ')}, as boot's rename stop answers it, got "${unread}"`);
+  if (![...units, ...refs, ...layouts].every(isFilled)) throw new Error('render migration-rename-stop: each --unit, --ref and --layout names what is in flight');
+  return migrationRenameStop({ units, stopped: /** @type {(keyof typeof STOPPED_PART_WAY)[]} */ (stopped), refs, layouts });
+}
+
 // ---------------------------------------------------------------------------
 // The start's own screens (boot-route.cjs): the banner the bare command
 // opens on, its version the one the release writes into the engine, and
@@ -917,6 +936,7 @@ const SURFACES = {
   'directive-carry-on': directiveCarryOnSurface,
   'directive-arrival': directiveArrivalSurface,
   'migration-guard-stop': migrationGuardStopSurface,
+  'migration-rename-stop': migrationRenameStopSurface,
   'migration-checks-stop': () => migrationChecksStop(),
   'migration-taken-stop': takenStopSurface,
   'migration-leaving': leavingSurface,

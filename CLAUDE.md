@@ -140,6 +140,8 @@ Migrations keep existing projects' `.agentic-workflows/` in step with the curren
 
 The reshape, the migration from the old layout, runs from a project's `.workflows/` at 072: the guard (074) first, then what the chain still owes (073), the split (075–077, its directive 076), the move (078), the records (directive 079), the cut and the merges (directive 080), and the finish (081). Boot stops at each directive for the session to carry it out, then at the finish for the review, whose yes makes the migration's commit. `tests/scripts/migration-audit.cjs` checks a migrated project migrated cleanly.
 
+A project still on the names 0.9.x shipped under — `.ledger/` on `ledger-state` — is moved across by 082, which runs ahead of every other migration while it is owed, refusing while work under those names is in flight; its run ends at the review as any run does.
+
 - **Upgrades live in migrations, never in code.** Converting, renaming, deleting or tolerating a shape an older version left behind is a migration. Runtime code may keep the current version's own requirements in place, but never recognises what an earlier version did — runtime code handling old leftovers can never be deleted.
 - **A released migration is repaired by a new one, improved in place** — a repair of projects that already ran it is a new migration; a change only for projects yet to run it, those that ran it left sound, may edit it in place with its suite, keeping whole a project part-way through it when the upgrade lands. Never deleted.
 - **A migration may stage in git and never commits** — the migration commit, on the user's yes at the migration gate, records it.

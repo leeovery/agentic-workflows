@@ -6,7 +6,8 @@
 // offer, the migration confirm, the label opt-in, the brownfield offer, and
 // the pick between the pieces of work the person's words name — the
 // stops on a git below the engine's floor, in a folder in no git repository,
-// at the reshape's guard, at the checks before its move, this session
+// at the reshape's guard, at the move off the old names while work under
+// them is in flight, at the checks before its move, this session
 // carrying the migration on or another, and at a directive another session
 // carries on; the migration at work at a directive, or part-way through one,
 // this session carrying it on; the question where a building unit's leaving
@@ -344,6 +345,41 @@ function migrationGuardStop(refused) {
   ].join('\n');
 }
 
+/** What a rename stop names stopped part-way, by its fact, in the screen's words. */
+const STOPPED_PART_WAY = Object.freeze({
+  reshape: 'the move onto the state branch, stopped part-way',
+  merge: 'a merge of the state with the remote\'s, stopped for a pick',
+  remedy: 'a merge into a unit\'s own branch, held for its conflicts',
+});
+
+/**
+ * Boot's stop where the move off the old names refused: what is in flight
+ * under them — each unit part-way through its build or review, what is
+ * stopped part-way, each ref and each layout of theirs — nothing changed,
+ * and the way on, that work finished on version 0.9.8, which still has
+ * those names, before the update.
+ * @param {{units: string[], stopped: (keyof typeof STOPPED_PART_WAY)[], refs: string[], layouts: string[]}} inFlight
+ * @returns {string}
+ */
+function migrationRenameStop({ units, stopped, refs, layouts }) {
+  const found = [
+    ...units.map((unit) => escapeMarkdown(`${titlecase(unit)}, part-way through its build or review`)),
+    ...stopped.map((what) => escapeMarkdown(STOPPED_PART_WAY[what])),
+    ...refs.map((ref) => `the ref \`${ref}\``),
+    ...layouts.map((at) => `the worktree \`${at}\``),
+  ];
+  return [
+    section('DISPLAY: migration rename stop', emitAs('properties'), "⚑ The migration can't run while work under the old names is in flight"),
+    section('DISPLAY: migration rename account', emitAs('markdown'), [
+      '> This version keeps the state in `.agentic-workflows/` on `agentic-workflows-state`, and the migration moves it there from `.ledger/` on `ledger-state`. Work part-way through can\'t be moved, so nothing has been changed. In flight:',
+      '>',
+      ...found.map((line) => `> - ${line}`),
+      '>',
+      '> Finish that work on version 0.9.8, which still has the old names, then update and run `/workflows` here again.',
+    ].join('\n')),
+  ].join('\n');
+}
+
 /**
  * Setup's offer of the rule on GitHub against deleting or force-pushing the
  * state branch (4.4.7), acted on only on yes; each answer leads to the
@@ -644,4 +680,4 @@ function knowledgeNotDone() {
   return section('DISPLAY: knowledge not done', ABOVE_MENU_INSTRUCTION, 'The wizard did not complete — the knowledge base is not set up in this checkout yet.');
 }
 
-module.exports = { RESHAPE_PARTS, migrationsApplied, migrationGate, stateLostGate, gitFloorStop, repoStop, migrationGuardStop, migrationChecksStop, directiveStop, directiveArrival, directiveCarryOn, leavingQuestion, githubRuleGate, githubSquashGate, labelGate, brownfieldOfferGate, banner, workPick, knowledgeGate, knowledgeAsk, knowledgeReady, knowledgeNotDone, KEY_PROVIDERS };
+module.exports = { RESHAPE_PARTS, STOPPED_PART_WAY, migrationsApplied, migrationGate, stateLostGate, gitFloorStop, repoStop, migrationGuardStop, migrationRenameStop, migrationChecksStop, directiveStop, directiveArrival, directiveCarryOn, leavingQuestion, githubRuleGate, githubSquashGate, labelGate, brownfieldOfferGate, banner, workPick, knowledgeGate, knowledgeAsk, knowledgeReady, knowledgeNotDone, KEY_PROVIDERS };

@@ -91,4 +91,4 @@ function withSetupNote(project, text) {
   return { ...project, environment: { ...environment, prepare: [...prepare, step] } };
 }
 
-module.exports = { OLD_PLAN_PHASES, oldSystemFile, ENVIRONMENT_SETUP, setupNote, withSetupNote };
+module.exports = { OLD_PLAN_PHASES, oldSystemFile, ENVIRONMENT_SETUP, STEP_NAME, setupNote, withSetupNote };

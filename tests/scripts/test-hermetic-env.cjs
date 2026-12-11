@@ -97,6 +97,14 @@ describe('hermetic environment — the pins', () => {
     assert.deepStrictEqual(fs.readdirSync(dir), []);
   });
 
+  it('the name 0.9.x gave the user-level folder is set to a directory of its own, which exists and holds nothing — the move off those names never reaches the developer\'s ~/.config/ledger', () => {
+    const dir = process.env.LEDGER_CONFIG_DIR;
+    assert.ok(dir, 'LEDGER_CONFIG_DIR is set');
+    assert.ok(![process.env.AGENTIC_WORKFLOWS_CONFIG_DIR, process.env.WORKFLOWS_CONFIG_DIR].includes(dir));
+    assert.ok(fs.existsSync(dir), `${dir} exists`);
+    assert.deepStrictEqual(fs.readdirSync(dir), []);
+  });
+
   it('Claude Code\'s config directory is set, exists, and holds nothing — no test reaches the developer\'s own', () => {
     const dir = process.env.CLAUDE_CONFIG_DIR;
     assert.ok(dir, 'CLAUDE_CONFIG_DIR is set');
@@ -200,6 +208,7 @@ describe('hermetic environment — the pins', () => {
     assert.deepStrictEqual(hermeticEnv, {
       AGENTIC_WORKFLOWS_CONFIG_DIR: process.env.AGENTIC_WORKFLOWS_CONFIG_DIR,
       WORKFLOWS_CONFIG_DIR: process.env.WORKFLOWS_CONFIG_DIR,
+      LEDGER_CONFIG_DIR: process.env.LEDGER_CONFIG_DIR,
       CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
       GH_CONFIG_DIR: process.env.GH_CONFIG_DIR,
       GIT_CONFIG_GLOBAL: '/dev/null',

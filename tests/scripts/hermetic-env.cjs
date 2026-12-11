@@ -20,8 +20,9 @@
 // entries into it. `test-hermetic-env.cjs` guards both.
 //
 // A suite that fakes `$HOME` to reach a system config takes the pinned
-// AGENTIC_WORKFLOWS_CONFIG_DIR, or WORKFLOWS_CONFIG_DIR for a released migration, back
-// off the environment it passes down, since each answers ahead of `$HOME`.
+// AGENTIC_WORKFLOWS_CONFIG_DIR, or WORKFLOWS_CONFIG_DIR or LEDGER_CONFIG_DIR
+// for a released migration, back off the environment it passes down, since
+// each answers ahead of `$HOME`.
 // The shell tiers pin their own subset in their npm scripts; `test:mod`
 // stands outside the pin altogether — `claude plugin test` runs the mod
 // suites against its own stand-in environment and files.
@@ -76,6 +77,8 @@ const HERMETIC_ENV = Object.freeze({
   AGENTIC_WORKFLOWS_CONFIG_DIR: pinnedDir('AGENTIC_WORKFLOWS_CONFIG_DIR', isEmptyConfigDir, 'wf-config-'),
   // The released migrations' name for the user-level folder.
   WORKFLOWS_CONFIG_DIR: pinnedDir('WORKFLOWS_CONFIG_DIR', isEmptyDir, 'wf-legacy-config-'),
+  // The name 0.9.x gave it, which the move off those names reads.
+  LEDGER_CONFIG_DIR: pinnedDir('LEDGER_CONFIG_DIR', isEmptyDir, 'wf-ledger-config-'),
   CLAUDE_CONFIG_DIR: pinnedDir('CLAUDE_CONFIG_DIR', isEmptyDir, 'wf-claude-config-'),
   GH_CONFIG_DIR: pinnedDir('GH_CONFIG_DIR', isEmptyDir, 'wf-gh-config-'),
   GIT_CONFIG_GLOBAL: '/dev/null',

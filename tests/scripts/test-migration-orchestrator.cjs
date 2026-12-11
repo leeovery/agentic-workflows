@@ -17,7 +17,8 @@
 //     a directive stopping the run, there too past the reshape's sequence;
 //     and a run with nothing pending reading the migrations folder once
 //     (21.10.4; the engine's side is test-migration-directives.cjs's); a
-//     refusal from any migration but the reshape's guard failing the run.
+//     refusal from any migration but the reshape's guard and the move off
+//     Ledger's names failing the run.
 //   - The reshape's contract, over the synthetic fleet: the handbacks kept
 //     while the reshape is owed; the guard run first while it is owed, its
 //     refusal writing nothing, and the record
@@ -29,6 +30,11 @@
 //     code tree holds no state, or for a handback after the guard; its
 //     released steps and the runtime's old-layout.cjs never loading each
 //     other; and no migration's requires reaching the engine.
+//   - The move off Ledger's names, over the synthetic fleet: run first while
+//     the project owes it, before the record is read, so the record it
+//     brings in is the one the run reads, and recorded there; in its place
+//     where it is not owed; its refusal writing nothing (the real move is
+//     test-migration-082.cjs's).
 //
 // Layer: process.
 //
@@ -683,7 +689,7 @@ describe('migrate.cjs — synthetic fleet', () => {
     assert.ok(res.stdout.includes('---STOP_GATE: FILES_UPDATED---'));
   });
 
-  it('a refusal from any migration but the reshape\'s guard fails the run like any throw: no marker printed, nothing recorded for it and nothing after it run', () => {
+  it('a refusal from any migration but the reshape\'s guard and the move off Ledger\'s names fails the run like any throw: no marker printed, nothing recorded for it and nothing after it run', () => {
     const { migrate } = synthFleet({ '001-a.cjs': cjsMig('001'), '002-b.cjs': refusing('002', { cause: 'busy' }), '003-c.cjs': cjsMig('003') });
     const project = freshProject();
 
@@ -693,6 +699,54 @@ describe('migrate.cjs — synthetic fleet', () => {
     assert.match(res.stderr, /^migration run failed: Error: refused/);
     assert.strictEqual(fs.readFileSync(path.join(project, 'order.log'), 'utf8'), '001\n');
     assert.strictEqual(trackingLog(project), '001\n');
+  });
+});
+
+/** A project on Ledger's names, as the runner reads it: a repository holding a local `ledger-state`, its code tree holding the state the fleet up to 072 was written for. */
+function ledgerNamedProject() {
+  const project = freshProject();
+  const sh = (/** @type {string[]} */ args) => spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd: project, encoding: 'utf8' });
+  sh(['init', '-q', '-b', 'main']);
+  sh(['commit', '-q', '--allow-empty', '-m', 'code']);
+  sh(['branch', 'ledger-state']);
+  return project;
+}
+
+// A .cjs migration standing in for the move off Ledger's names: it brings
+// the record in, holding `held`, as the state's move brings it.
+const movingMig = (/** @type {string} */ held) =>
+  `'use strict';\nconst fs = require('fs');\nconst path = require('path');\n` +
+  `module.exports = { id: '082', description: 'moving 082', run({ projectDir, reportUpdate }) {\n` +
+  `  fs.appendFileSync(path.join(projectDir, 'order.log'), '082\\n');\n` +
+  `  const record = path.join(projectDir, ${JSON.stringify(RECORD)});\n` +
+  `  fs.mkdirSync(path.dirname(record), { recursive: true });\n` +
+  `  fs.writeFileSync(record, ${JSON.stringify(held)});\n` +
+  `  reportUpdate();\n} };\n`;
+
+describe('migrate.cjs — the move off Ledger\'s names', () => {
+  it('runs the move first while the project owes it, before the record is read or seeded — the record it brings in is the one the run reads — recording it there; where it is not owed, in its place', () => {
+    const owing = ledgerNamedProject();
+    const settled = freshProject();
+
+    assert.strictEqual(run(synthFleet({ '001-a.cjs': cjsMig('001'), '002-b.sh': shMig('002'), '082-rename.cjs': movingMig('001\n') }).migrate, owing, { AGENTIC_WORKFLOWS_MIGRATE_BASH: SYSTEM_BASH }).status, 0);
+    assert.strictEqual(run(synthFleet({ '001-a.cjs': cjsMig('001'), '002-b.sh': shMig('002'), '082-rename.cjs': cjsMig('082', 'reportSkip') }).migrate, settled, { AGENTIC_WORKFLOWS_MIGRATE_BASH: SYSTEM_BASH }).status, 0);
+
+    assert.deepStrictEqual([fs.readFileSync(path.join(owing, 'order.log'), 'utf8'), trackingLog(owing)], ['082\n002\n', '001\n082\n002\n']);
+    assert.deepStrictEqual([fs.readFileSync(path.join(settled, 'order.log'), 'utf8'), trackingLog(settled)], ['001\n002\n082\n', '001\n002\n082\n']);
+  });
+
+  it('a refusal of the move writes nothing at all — no record, no seed, no journal — and runs nothing else', () => {
+    const facts = { units: ['payments'], stopped: ['merge'], refs: [], layouts: [] };
+    const { migrate } = synthFleet({ '001-a.cjs': cjsMig('001'), '082-rename.cjs': refusing('082', facts) });
+    const project = ledgerNamedProject();
+    fs.mkdirSync(path.join(project, OLD_RECORD, '..'), { recursive: true });
+    fs.writeFileSync(path.join(project, OLD_RECORD), '001\n');
+
+    const res = run(migrate, project, { AGENTIC_WORKFLOWS_MIGRATE_BASH: SYSTEM_BASH });
+
+    assert.deepStrictEqual([res.status, res.stdout], [0, `---REFUSED: 082---\n${JSON.stringify(facts)}\n`]);
+    assert.ok(!fs.existsSync(path.join(project, '.agentic-workflows')), 'nothing written for the state');
+    assert.ok(!fs.existsSync(path.join(project, 'order.log')));
   });
 });
 

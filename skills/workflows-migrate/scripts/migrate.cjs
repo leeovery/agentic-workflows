@@ -103,11 +103,12 @@
 //     today's shape among them — and before it writes anything: the record,
 //     its seed and the journals are written only once it passes, inside the
 //     state worktree it put in place, so a refusal leaves nothing behind.
-//   - The guard alone may refuse to run, run there: it throws an error
-//     carrying `refused`, the facts its refusal states. The runner prints
+//   - The guard may refuse to run, run there: it throws an error carrying
+//     `refused`, the facts its refusal states. The runner prints
 //     `---REFUSED: 074---` and the facts on one JSON line, and ends, nothing
-//     recorded and nothing else run. Any other migration's throw, carrying
-//     `refused` or not, fails the run.
+//     recorded and nothing else run. Of the rest, only the move off Ledger's
+//     names, run ahead too, may refuse (below); any other migration's throw,
+//     carrying `refused` or not, fails the run.
 //   - Where it runs. While the reshape is owed or under way, boot runs the
 //     runner in the project's folder in the main checkout, wherever boot was
 //     called from: the copy the move reads, which the migration's commit
@@ -138,6 +139,18 @@
 //     (081) journals there too, `finish.json`, what goes from the code side
 //     once the commit lands.
 //
+// The move off Ledger's names (082), whose runtime knowledge of those names
+// is old-layout.cjs's too:
+//   - It runs first. While the project owes it (`owesRename`), the runner
+//     runs it before any other migration, and before it reads or writes the
+//     record, its seed or the journals: the state moves, record and all, to
+//     the folder the record the caller names is in. The runner then records
+//     it there, and carries on as any run does.
+//   - It may refuse, as the reshape's guard may, while work under those
+//     names is still in flight: the runner prints `---REFUSED: 082---` and
+//     the refusal's facts on one JSON line, and ends, nothing recorded and
+//     nothing else run.
+//
 // The bash binary used for `*.sh` migrations is `bash` on PATH, overridable via
 // AGENTIC_WORKFLOWS_MIGRATE_BASH (a test seam for pinning stock /bin/bash 3.2).
 //
@@ -145,7 +158,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { OLD_STATE, CHECKS_DONE, owed, reshaping } = require('./old-layout.cjs');
+const { OLD_STATE, CHECKS_DONE, owed, reshaping, owesRename } = require('./old-layout.cjs');
 const { MIGRATIONS_DIR, migrationId, isMigration } = require('./migration-ids.cjs');
 
 const SCRIPT_DIR = __dirname;
@@ -201,6 +214,10 @@ const LAST_CODE_TREE_DIRECTIVE = 81;
 // The reshape's guard, which runs ahead of every other migration while the
 // reshape is owed.
 const RESHAPE_GUARD = '074';
+
+// The move off Ledger's names, which runs ahead of every other migration
+// while the project owes it.
+const RENAME = '082';
 
 // The line a run ends on where it stops for the checks the chain before the
 // guard handed back.
@@ -333,6 +350,18 @@ function guardAhead(scripts, record, cwd) {
 }
 
 /**
+ * The move off Ledger's names where it runs ahead of every other migration:
+ * the project at `cwd` owes it. The record is not read: until the move, it
+ * is where those names keep it.
+ * @param {string[]} scripts @param {string} cwd
+ * @returns {string|undefined}
+ */
+function renameAhead(scripts, cwd) {
+  const rename = scripts.find((script) => migrationId(script) === RENAME);
+  return rename !== undefined && owesRename(cwd) ? rename : undefined;
+}
+
+/**
  * Whether the directive's check answers no piece at all, leaving the
  * session nothing to do. A check that cannot answer leaves the directive
  * to the session, whose `migrate check` names why.
@@ -347,12 +376,15 @@ function nothingToDo(cwd, directive) {
 }
 
 /**
- * Run the reshape's guard ahead of every other migration: what it did, or
- * the facts of its refusal. Any other throw propagates, as any migration's.
- * @param {string} script
- * @returns {ReturnType<typeof runCjsMigration>|{refused: object}}
+ * Run a migration that may refuse ahead of every other — the reshape's
+ * guard, or the move off Ledger's names — or none where `script` is not
+ * given: what it did, or the facts of its refusal. Any other throw
+ * propagates, as any migration's.
+ * @param {string|undefined} script
+ * @returns {ReturnType<typeof runCjsMigration>|{refused: object}|null}
  */
-function runGuard(script) {
+function runAhead(script) {
+  if (script === undefined) return null;
   try {
     return runCjsMigration(script);
   } catch (err) {
@@ -362,9 +394,9 @@ function runGuard(script) {
   }
 }
 
-/** End the run at the guard's refusal, printing its facts. @param {object} refused */
-function refuse(refused) {
-  process.stdout.write(`---REFUSED: ${RESHAPE_GUARD}---\n${JSON.stringify(refused)}\n`);
+/** End the run at the refusal of the migration `id`, printing its facts. @param {string} id @param {object} refused */
+function refuse(id, refused) {
+  process.stdout.write(`---REFUSED: ${id}---\n${JSON.stringify(refused)}\n`);
 }
 
 /** Where a migration's numeric ID stands against the guard's: below zero for the chain before the reshape. @param {unknown} id */
@@ -492,10 +524,14 @@ function main() {
     return;
   }
 
-  const guard = guardAhead(scripts, record, cwd);
-  const guarded = guard === undefined ? null : runGuard(guard);
+  const renamed = runAhead(renameAhead(scripts, cwd));
+  if (renamed !== null && 'refused' in renamed) {
+    refuse(RENAME, renamed.refused);
+    return;
+  }
+  const guarded = runAhead(guardAhead(scripts, record, cwd));
   if (guarded !== null && 'refused' in guarded) {
-    refuse(guarded.refused);
+    refuse(RESHAPE_GUARD, guarded.refused);
     return;
   }
   seedRecord(record, path.join(cwd, OLD_RECORD), journals);
@@ -535,6 +571,7 @@ function main() {
     }
   };
 
+  if (renamed !== null) settle(RENAME, renamed);
   if (guarded !== null) settle(RESHAPE_GUARD, guarded);
 
   let pastTheGuard = false;

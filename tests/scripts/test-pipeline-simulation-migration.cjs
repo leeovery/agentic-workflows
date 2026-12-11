@@ -23,11 +23,15 @@
 // that always asks for the mark, never for being the person's, the task
 // that would change the code parked and Claude leaning to keep, and the
 // person keeps it, its row saying the build changes the code to match, the
-// finding replaced once the code matches.
+// finding replaced once the code matches. And a project on the names 0.9.x
+// shipped under boots into the move off them, run first, the migrations'
+// review its stop, whose yes commits it, and the next boot reaches the start
+// menu, its work carried whole.
 //
 // Layer: simulation. World: the project migrated whole (migration-sequence-
 // world.cjs), made ready for a sim once per process and copied for each
-// scenario; the oracle (pipeline-oracle.cjs) audits the whole state after
+// scenario, and a project on the 0.9.x names (ledger-names-world.cjs),
+// installed for a sim once per run and copied; the oracle (pipeline-oracle.cjs) audits the whole state after
 // every mutation.
 // ---------------------------------------------------------------------------
 
@@ -40,10 +44,11 @@ const os = require('os');
 const path = require('path');
 const { templateFolder, copyWorld } = require('./discovery-test-utils.cjs');
 const { migratedProject } = require('./migration-sequence-world.cjs');
-const { Sim, readyForSim, startMenu } = require('./pipeline-world.cjs');
+const { Sim, readyForSim, installedForSim, startMenu } = require('./pipeline-world.cjs');
 const { auditState, auditTrust } = require('./pipeline-oracle.cjs');
 const { audit } = require('./migration-audit.cjs');
-const { git } = require('./engine-harness.cjs');
+const { git, folderFrom, cleanupFixture } = require('./engine-harness.cjs');
+const { ledgerProject } = require('./ledger-names-world.cjs');
 const { leaningCall } = require('./ledger-world.cjs');
 const { labelling } = require('./labels.cjs');
 const { TRUST_LOG } = require('../../skills/workflows-engine/scripts/domain/trust-log.cjs');
@@ -118,5 +123,31 @@ describe('pipeline simulation: the whole migration', () => {
     assert.deepStrictEqual(record().map((/** @type {{text: string}} */ d) => d.text).sort(), ['By link.', 'Up to three lines.'], 'the code\'s way taken on one, the other kept');
     assert.strictEqual(decision('Up to three lines.').by, 'claude', 'the code\'s way taken as Claude\'s call');
     assert.deepStrictEqual(JSON.parse(sim.read(['ledger', 'affected', 'memo'])).affected, [], 'the finding the replacement was made for is not affected by it');
+  });
+});
+
+/** A project on the 0.9.x names, installed for a sim, its main checkout at `project/` beside its remote. */
+const ledgerNamed = folderFrom('pipeline-ledger-names-', (folder) => installedForSim(ledgerProject(folder).main), { by: [ledgerProject] });
+
+describe('pipeline simulation: the move off the 0.9.x names', () => {
+  /** @type {Sim} */
+  let sim;
+  beforeEach(() => {
+    sim = new Sim(() => path.join(ledgerNamed(fs.mkdtempSync(path.join(os.tmpdir(), 'pipeline-ledger-names-'))), 'project'));
+    sim.env = { ...sim.env, LEDGER_CONFIG_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'pipeline-ledger-config-')) };
+  });
+  afterEach(() => {
+    cleanupFixture(path.dirname(sim.dir));
+    cleanupFixture(/** @type {string} */ (sim.env.LEDGER_CONFIG_DIR));
+  });
+
+  it('the project boots into the move, run first — its review the stop, whose yes commits it — and the next boot reaches the start menu, its work carried whole, the state passing the oracle\'s at every step', () => {
+    const moved = sim.run(['boot']);
+    assert.deepStrictEqual([moved.state, moved.migrations.ran, moved.gates.includes('migration-review')], ['ready', 1, true]);
+
+    sim.run(['commit', '--migrations', '-m', "chore: apply Agentic Workflows' migrations"]);
+
+    assert.strictEqual(sim.run(['boot']).go, 'menu');
+    assert.deepStrictEqual(startMenu(sim).map(({ head }) => head).filter((head) => head.startsWith('Continue')), ['Continue feature: Payments']);
   });
 });
