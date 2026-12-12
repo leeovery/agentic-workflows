@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.9] - 2026-12-12
+
+Ledger is now Agentic Workflows, with existing projects migrated automatically on first boot.
+
+💥 Breaking
+- Ledger is renamed Agentic Workflows — the command is now `/workflows` (was `/ledger`), skills and agents are `workflows-*`, and the state moves to `.agentic-workflows/` on the `agentic-workflows-state` branch; boot migrates projects automatically, but update scripts, setup commands and CI that use the old names.
+- `LEDGER_*` environment variables, including `LEDGER_CONFIG_DIR`, are now `AGENTIC_WORKFLOWS_*` — scripts reading the old variables must switch.
+- Config moves from `~/.config/ledger/` to `~/.config/agentic-workflows/` — it is copied over automatically and the old folder is left in place.
+- Code commits now carry `Workflows-Task:` and `Workflows-Additions:` trailers in place of `Ledger-Task:` and `Ledger-Additions:` — tools reading the old trailers need updating.
+- Hooks and permission rules in `.claude/settings.json` that name `ledger-engine` or `.ledger/` are rewritten to the new names — other tooling that reads them must follow.
+- Install with `npx agntc add leeovery/agentic-workflows` — the old `leeovery/ledger` package is replaced.
+
+✨ Added
+- Automatic migration off the old Ledger names on first boot — moves the state, renames branches, refs, worktrees and settings, and copies your config, with a review before anything is committed.
+- A stop screen when the move can't safely carry work in flight, such as a unit in progress with tasks committed under the old names — it tells you what to finish first.
+
+🔧 Changed
+- The start banner, board pane tab, screens, help, messages and walkthrough all say Agentic Workflows instead of Ledger.
+
 ## [0.9.8] - 2026-12-01
 
 Discussions now run as a conversation between two engineers, with the record kept quietly beside the talk.
