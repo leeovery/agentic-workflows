@@ -429,8 +429,8 @@ describe('everything kept dropped at every lock taken, its last holder\'s writes
     ];
 
     assert.deepStrictEqual(seen, [
-      [['agentic-workflows-state', 'main'], ['filed', 'agentic-workflows-state', 'main']],
-      [['filed', 'agentic-workflows-state', 'main'], ['claimed', 'filed', 'agentic-workflows-state', 'main']],
+      [['agentic-workflows-state', 'main'], ['agentic-workflows-state', 'filed', 'main']],
+      [['agentic-workflows-state', 'filed', 'main'], ['agentic-workflows-state', 'claimed', 'filed', 'main']],
     ]);
   });
 });
