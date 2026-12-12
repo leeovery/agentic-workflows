@@ -476,6 +476,7 @@ ${SCRATCH_USAGE.replace(/^/gm, '  ')}
   render directive-carry-on --directive <id>
   render directive-arrival --directive <id>
   render migration-guard-stop --cause live|dirty [--unit <unit> --phase <phase> --topic <topic> --active <seconds>] [--path <path> …]
+  render migration-rename-stop [--unit <unit> …] [--stopped reshape|diverged …]
   render migration-checks-stop
   render migration-taken-stop --at <directive id|checks> --active <seconds>
   render migration-leaving <work-unit> --directive <id>
@@ -2581,7 +2582,7 @@ const RENDER_FLAGS = ['warn', 'from-system', 'content-only', 'calls', 'sweep', '
 // The flags a surface takes more than once, each value its own, by surface:
 // every other surface takes each flag once.
 /** @type {Record<string, string[]>} */
-const RENDER_LISTS = { 'migration-guard-stop': ['path'] };
+const RENDER_LISTS = { 'migration-guard-stop': ['path'], 'migration-rename-stop': ['unit', 'stopped'] };
 
 /** The render family's refusal of a surface it does not draw, naming every one it does, its three dev aids among them. */
 const RENDER_USAGE = `Usage: engine render <${[...Object.keys(SURFACES), 'signpost', 'tree', 'wrap'].join('|')}> … — its forms: engine help render`;

@@ -76,7 +76,7 @@ Work comes in four shapes, each with a pipeline sized to it. An epic has many to
 - **Many sessions, one checkout.** Talk through as many topics side by side as you like. Each commit holds what that session wrote, never another session's half-made change. A build and a review take turns with the code. [Reliability](docs/reliability.md)
 - **Your tracker and your code host.** Tasks are kept in a tracker and land in your repository, each through a driver. The tracker that ships is Tick. Code lands on GitHub as stacked pull requests, or as local branches where there's no remote or it's on another host. [The build](docs/the-build.md)
 - **Session labels.** Working inside tmux? Opt in, and your session's label shows where you are, such as `myproject · payments · discussion`. [Configuration](docs/configuration.md)
-- **Upgrades that migrate themselves.** An update moves existing projects to the new version in place, on the next run. A project still on the older `.workflows/` layout is moved across too. [State and git](docs/state-and-git.md)
+- **Upgrades that migrate themselves.** An update moves existing projects to the new version in place, on the next run. A project still on the older `.workflows/` layout, or on version 0.9.x's `.ledger/`, is moved across too. [State and git](docs/state-and-git.md#moving-a-project-across)
 
 ## Install
 

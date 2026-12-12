@@ -89,13 +89,27 @@ verification addendum and notice.
   `skills/workflows-migrate/scripts/migrations/NNN-description.cjs`, the
   next number after the highest. The `*.sh` files are the frozen fleet:
   nothing new is written in bash.
-- Three migrations write outside the project. 061 moves each tmux
+- Four migrations write outside the project. 061 moves each tmux
   label's resume position into its conversation's folder at user level.
   066 edits the user's own Claude Code settings, and its verification
   addendum names the change, since the review diff cannot show it. 078
   copies the user-level settings and credentials, `config.json` and
   `credentials.json`, into `~/.config/agentic-workflows/` where it lacks them, never
-  overwriting what is there, and leaves the old folder as it was.
+  overwriting what is there, and leaves the old folder as it was. 082
+  copies each file of `~/.config/ledger/` that `~/.config/agentic-workflows/`
+  lacks into it, at any depth, and appends to each log the finished lines
+  it lacks, as the engine writes that log — the trust log under its lock,
+  and of a conversation's waiting trust events only this project's, by
+  the project id each event carries: one kept ahead of its entry in the
+  ledger at the old root waits on the new root, any other is taken as it
+  is, and none the new trust log already holds is taken again. It
+  never changes the old folder, which a project still on 0.9.x reads; its
+  notice says the old folder is kept, and names `LEDGER_CONFIG_DIR` where
+  that variable named it.
+- Two migrations run ahead of every other while they are owed, and may
+  refuse, writing nothing: the reshape's guard (074) and the move off the
+  0.9.x names (082), which runs before the record is read, since the
+  record moves with the state. The runner's header states their contract.
 - Its suite is `tests/scripts/test-migration-NNN.cjs`, registered in
   `package.json`'s `test` script. Like its siblings it drives `run()`
   against a temp `projectDir` with counting `reportUpdate`/`reportSkip`

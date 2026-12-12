@@ -12,6 +12,15 @@
 //   exclude file, which no branch carries, so no branch takes it in, whatever
 //   its `.gitignore` holds (4.1.2, 4.1.3). It is never the state or the code,
 //   so a stop that writes nothing to either keeps it too.
+// - Ledger's names: next, a project that still owes the move off them —
+//   which the migrate skill answers (workflows-migrate/scripts/old-layout.cjs,
+//   `owesRename`) — goes on to the migrations before anything reads the
+//   state's root or asks the remote, its state where those names keep it
+//   until the move, which the migrations make; never to the lost stop, and
+//   never to a state set up afresh. A clone whose remote-tracking branches
+//   were last fetched before the old state's branch was pushed is seen to
+//   owe it once boot fetches the remote's branches, before the trace is
+//   read.
 // - The branch: one this clone lacks is made from the remote's — a fresh
 //   clone, or a local branch lost — and one the remote lacks is pushed back
 //   to it (4.4.4, 4.4.12, 4.5.1). A local branch lost under a folder still
@@ -25,7 +34,7 @@
 //   was copied, the copy's state becoming its own and the original's left
 //   alone.
 // - No branch here or on the remote: a project that owes the reshape — which
-//   the migrate skill answers (workflows-migrate/scripts/old-layout.cjs, `owed`)
+//   the migrate skill answers (old-layout.cjs, `owed`)
 //   — goes on to the migration, which puts its state in place, whatever
 //   folder a migration cut short left there; a project being set up gets
 //   the orphan branch; one whose repository holds Agentic Workflows' trace — on
@@ -63,21 +72,26 @@ const {
   createStateBranchAt, folderCommit, standsAtCodeCommit, lockStateWorktree, askStateRemote, fetchStateTip, fetchRemoteBranches, refuseCodeHistory, pushState, withBootLock,
 } = require('./state-worktree.cjs');
 const { holdsTrace, keepStateExcluded } = require('./code-trace.cjs');
-const { owed } = require('../../../workflows-migrate/scripts/old-layout.cjs');
+const { owed, owesRename } = require('../../../workflows-migrate/scripts/old-layout.cjs');
 
 /** @typedef {import('./state-worktree.cjs').RemoteAnswer} RemoteAnswer */
 /** @typedef {import('./state-worktree.cjs').StateInspection} StateInspection */
 
 /**
+ * Which migration a boot's checks leave the state to: the reshape, to put
+ * in place or under way; or the move off Ledger's names.
+ * @typedef {'reshape'|'rename'} Migrating
+ */
+
+/**
  * What boot's checks left: a stop, with nothing written to the state or the
  * code — the state `lost`; or the state in place — made by this boot where
- * `made` says so — or the migration's to put in place or under way, where
- * `migrating`, with the remote's answer the catch-up starts from, none
- * where a push this boot made left it behind, or the migration has nothing
- * to catch up. Either way, what went wrong on the way that boot carries on
- * past.
+ * `made` says so — or the migration's that `migrating` names, with the
+ * remote's answer the catch-up starts from, none where a push this boot
+ * made left it behind, or the migration has nothing to catch up. Either
+ * way, what went wrong on the way that boot carries on past.
  * @typedef {{stop: 'lost', warnings: string[]}
- *   | {made: 'created'|'restarted'|null, migrating: boolean, listing: RemoteAnswer|undefined, warnings: string[]}} Placed
+ *   | {made: 'created'|'restarted'|null, migrating: Migrating|false, listing: RemoteAnswer|undefined, warnings: string[]}} Placed
  */
 
 const BOOT_REFUSES = 'so boot neither checks it out nor pushes it, and wrote nothing. Rename that branch, and boot sets the state up afresh';
@@ -146,13 +160,14 @@ function restoreBranch(root, seen, answer) {
  * — on a project being set up, or on the person's yes where it was lost —
  * or stop. Which of the two it is, the trace says, read across the
  * repository once the remote's branches are fetched: a fetch that fails
- * stops boot rather than read as a project being set up. The orphan branch
- * comes first, and the trace after it.
+ * stops boot rather than read as a project being set up, and a project the
+ * fetch shows owing the move off Ledger's names goes on to the migrations.
+ * The orphan branch comes first, and the trace after it.
  * @param {string} cwd @param {string} root @param {RemoteAnswer} answer @param {boolean} startAgain @param {string[]} warnings
  * @returns {Placed}
  */
 function startState(cwd, root, answer, startAgain, warnings) {
-  if (owed(codeRoot(cwd))) return { made: null, migrating: true, listing: undefined, warnings };
+  if (owed(codeRoot(cwd))) return { made: null, migrating: 'reshape', listing: undefined, warnings };
   if (fs.existsSync(root)) {
     throw new Error(
       `the state folder ${root} is still there, but ${STATE_BRANCH} is gone — from this clone, and from ${answer.remote ?? 'any remote'} — ` +
@@ -169,6 +184,7 @@ function startState(cwd, root, answer, startAgain, warnings) {
         `and wrote nothing — start again once ${answer.remote} can be reached: ${failed}`,
       );
     }
+    if (owesRename(codeRoot(cwd))) return { made: null, migrating: 'rename', listing: undefined, warnings };
   }
   const lost = holdsTrace(cwd);
   if (lost && !startAgain) return { stop: 'lost', warnings };
@@ -267,10 +283,12 @@ function pushBack(root, answer, warnings) {
 
 /**
  * Boot's checks: the state folder kept out of every branch, then the state
- * branch and its worktree put in place, set up on a project being set up,
- * and started again on a lost one where the person said yes (`startAgain`),
- * or the migration's, under way, locked, or left to it where the project
- * owes the reshape; or the stop where it is lost. Held one boot at a time.
+ * left to the move off Ledger's names where the project owes it; else the
+ * state branch and its worktree put in place, set up on a project being set
+ * up, and started again on a lost one where the person said yes
+ * (`startAgain`), or the migration's, under way, locked, or left to it where
+ * the project owes the reshape; or the stop where it is lost. Held one boot
+ * at a time.
  * Refuses, with nothing written to the state or the code, where the remote
  * is out of reach and this clone holds no state, where the remote's
  * branches cannot be fetched to read the trace from, where a
@@ -284,11 +302,12 @@ function placeState(cwd, { startAgain = false } = {}) {
   const root = stateRoot(cwd);
   return withBootLock(root, () => {
     const warnings = keepStateExcluded(cwd);
+    if (owesRename(codeRoot(cwd))) return { made: null, migrating: 'rename', listing: undefined, warnings };
     const answer = askStateRemote(root);
     const seen = inspectRelinked(root, warnings);
     if (migrationUnderWay(root, seen)) {
       if (!seen.worktree?.locked) lockStateWorktree(root);
-      return { made: null, migrating: true, listing: undefined, warnings };
+      return { made: null, migrating: 'reshape', listing: undefined, warnings };
     }
     if (!seen.branch && !restoreBranch(root, seen, answer)) return startState(cwd, root, answer, startAgain, warnings);
     warnings.push(...placeWorktree(root, seen.branch ? seen : inspectState(root)));

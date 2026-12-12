@@ -67,13 +67,21 @@ const RECEIPTED = Object.freeze({
 const REVEAL = '=== DISPLAY: blind question revealed ';
 
 // What a sim needs of a project beyond its state, made in `dir`: the
-// checkout's knowledge setup, the skills installed, and an ignored clone.
+// checkout's knowledge setup, and what the project holds besides
+// (`installedForSim`).
 /** @param {string} dir */
 function readyForSim(dir) {
   // This checkout's knowledge setup: keyword-only, pinned as setup records
   // it, so the transactions' indexing builds a store as a set-up project's does.
   fs.mkdirSync(statePath(dir, KNOWLEDGE_DIR), { recursive: true });
   fs.writeFileSync(statePath(dir, KNOWLEDGE_DIR, 'config.json'), '{ "knowledge": { "provider": null } }\n');
+  installedForSim(dir);
+}
+
+// What a sim needs of a project beyond its state and its knowledge setup,
+// made in `dir`: the skills installed, and an ignored clone.
+/** @param {string} dir */
+function installedForSim(dir) {
   // The skills a conversation carries on in after a compaction, installed
   // as a project installs them — kept out of git's sight, so no commit or
   // dirt check ever meets them.
@@ -2592,7 +2600,7 @@ function finished(sim, wu, { closed = false } = {}) {
 }
 
 module.exports = {
-  Sim, worldFrom, worlds, readyForSim, shownRows, SPEC_TO_BUILD_UNIT, CUT_CLOSED_UNIT, sessionLog, handoffEntry, enterEntry, labEntry, specEntry, handoff, answerGate, typeAtGate, gatesAnswered, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, startUnit, mapTopics, roadmapMenu, pullFromRoadmap, decideTopic, discussed, askedOn,
+  Sim, worldFrom, worlds, readyForSim, installedForSim, shownRows, SPEC_TO_BUILD_UNIT, CUT_CLOSED_UNIT, sessionLog, handoffEntry, enterEntry, labEntry, specEntry, handoff, answerGate, typeAtGate, gatesAnswered, shapedInTheProduct, briefDraft, startThisWork, approveTheMap, startUnit, mapTopics, roadmapMenu, pullFromRoadmap, decideTopic, discussed, askedOn,
   investigationCache, rootCaused, reported, validated, fixDirected, concluded, investigated, startMenu, startPick, continueUnit, continueInto, startRow, backToStart, startNew, startBare, startWith, arrive, send, mappedEpic, continueEpic, menuEntry, epicMenuAt, arriveAtEpicMenu, epicMenuLooked, epicRow, epicSetAside, epicPick, epicBuildPick, epicKey, literal, sendArgv, presenceRow, carryOn, triagePick, workTheSet, pickRoute, buildEntry, startPhase, writePhaseTasks, writeTasks, specReviewed, passTakenIn, passSurfaced, cutTheSpec, readyToBuild, specToBuild, intoTheBuild, briefOf, scratchCalls, deadReader, laidBeside, placeIn, landed, handoffBy, follow,
   DECIDED_ITEMS, closingPass, payloadWritten, topicEntered, aBreak, askedToClose, notified, halfBack, earlierWork, callsShown, paused, perspectivesSent, experimentHanded, resultTakenIn, backlogged, postponedInTalk, leansTo, raisedInTalk, settledEach, affectedSettled, logged, PERSONS, CLAUDES, specWritten, specLanded, specBuilt, readyClosed, builders, taskBuilt, fixTree, fixBuilt, builtAside, firstPhaseBuilt, cutClosed, areaRead, testsRead, failedHashRound, raisedAtReview, answeredAtStop, reviewNext, reviewCall, strayRound, finishClosed, finished, PASSED_REPORT, VERIFY_FILES, VERIFY_SETUP, buildLoop, twoPhaseEpic, wentAheadBlind, pickedRow,
 };

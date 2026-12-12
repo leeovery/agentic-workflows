@@ -6,7 +6,8 @@
 // offer, the migration confirm, the label opt-in, the brownfield offer, and
 // the pick between the pieces of work the person's words name — the
 // stops on a git below the engine's floor, in a folder in no git repository,
-// at the reshape's guard, at the checks before its move, this session
+// at the reshape's guard, at the move off the old names while work under
+// them is in flight, at the checks before its move, this session
 // carrying the migration on or another, and at a directive another session
 // carries on; the migration at work at a directive, or part-way through one,
 // this session carrying it on; the question where a building unit's leaving
@@ -345,6 +346,46 @@ function migrationGuardStop(refused) {
 }
 
 /**
+ * The last version under the old names: its number, its state folder and
+ * branch, its command, and the line that installs it.
+ * @typedef {{version: string, state: string, branch: string, command: string, install: string}} OldNames
+ */
+
+/** The line that installs this version: going back pins the old one, which an update never moves. */
+const INSTALL = 'npx agntc add leeovery/agentic-workflows';
+
+/** What a rename stop names stopped part-way, by its fact, in the screen's words: what it is, and what puts it right on the old version. */
+const STOPPED_PART_WAY = Object.freeze({
+  reshape: (/** @type {OldNames} */ old) => `The move onto \`${old.branch}\` stopped part-way: run \`${old.command}\` there to finish it.`,
+  diverged: (/** @type {OldNames} */ old) => `\`${old.branch}\` has moved on here and on the remote both: run \`${old.command}\` there to bring them together.`,
+});
+
+/**
+ * Boot's stop where the move off the old names refused: what it cannot
+ * carry — each unit in progress with tasks committed under them, and what
+ * is stopped part-way — each with what puts it right on the last version
+ * under those names, nothing changed, and the way back to that version.
+ * @param {{units: string[], stopped: (keyof typeof STOPPED_PART_WAY)[]}} inFlight @param {OldNames} old
+ * @returns {string}
+ */
+function migrationRenameStop({ units, stopped }, old) {
+  const found = [
+    ...units.map((unit) => `${escapeMarkdown(titlecase(unit))} has tasks committed under the old names and isn't finished: finish it, or cancel it, there.`),
+    ...stopped.map((what) => STOPPED_PART_WAY[what](old)),
+  ];
+  return [
+    section('DISPLAY: migration rename stop', emitAs('properties'), "⚑ The migration can't move this project onto the new names yet"),
+    section('DISPLAY: migration rename account', emitAs('markdown'), [
+      `> This version keeps the state in \`.agentic-workflows/\` on \`agentic-workflows-state\`, and the migration moves it there from \`${old.state}/\` on \`${old.branch}\`. It can't carry what's below, so nothing has been changed. Each is put right on version ${old.version}, the last under the old names:`,
+      '>',
+      ...found.map((line) => `> - ${line}`),
+      '>',
+      `> To go back to version ${old.version}, run \`${old.install}\`; its command is \`${old.command}\`. Once each is put right, run \`${INSTALL}\` again, then \`/workflows\` here.`,
+    ].join('\n')),
+  ].join('\n');
+}
+
+/**
  * Setup's offer of the rule on GitHub against deleting or force-pushing the
  * state branch (4.4.7), acted on only on yes; each answer leads to the
  * `github-rule` verb that records it.
@@ -644,4 +685,4 @@ function knowledgeNotDone() {
   return section('DISPLAY: knowledge not done', ABOVE_MENU_INSTRUCTION, 'The wizard did not complete — the knowledge base is not set up in this checkout yet.');
 }
 
-module.exports = { RESHAPE_PARTS, migrationsApplied, migrationGate, stateLostGate, gitFloorStop, repoStop, migrationGuardStop, migrationChecksStop, directiveStop, directiveArrival, directiveCarryOn, leavingQuestion, githubRuleGate, githubSquashGate, labelGate, brownfieldOfferGate, banner, workPick, knowledgeGate, knowledgeAsk, knowledgeReady, knowledgeNotDone, KEY_PROVIDERS };
+module.exports = { RESHAPE_PARTS, STOPPED_PART_WAY, migrationsApplied, migrationGate, stateLostGate, gitFloorStop, repoStop, migrationGuardStop, migrationRenameStop, migrationChecksStop, directiveStop, directiveArrival, directiveCarryOn, leavingQuestion, githubRuleGate, githubSquashGate, labelGate, brownfieldOfferGate, banner, workPick, knowledgeGate, knowledgeAsk, knowledgeReady, knowledgeNotDone, KEY_PROVIDERS };

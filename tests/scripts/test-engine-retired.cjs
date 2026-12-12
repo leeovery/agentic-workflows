@@ -125,9 +125,10 @@ describe('2.S10: no runtime code handles the old shape (2.8.3)', () => {
   /** The modules that reach the old layout's module, each for the migration: what each takes it for. */
   const OLD_LAYOUT_READERS = {
     'domain/boot.cjs': 'the guard, which stops a start on a project the move has not taken',
-    'domain/state-checks.cjs': 'the old chain\'s checks a migration still owes',
+    'domain/state-checks.cjs': 'the old chain\'s checks a migration still owes, and whether the project owes the move off Ledger\'s names',
+    'domain/state-worktree.cjs': 'the state\'s branch under Ledger\'s name, which a remote keeps after the move, read as the state\'s own line, never as code',
     'domain/directives.cjs': 'the mark of those checks done',
-    'domain/render.cjs': 'the guard\'s stop, naming the old folder',
+    'domain/render.cjs': 'the guard\'s stop, naming the old folder, and the rename stop, naming the last version under Ledger\'s names',
     'domain/brief-records.cjs': 'the records directive\'s briefs, citing the old plans',
     'domain/cut-migrating.cjs': 'the migration\'s cut, reading the old plan and dropping its items',
   };
