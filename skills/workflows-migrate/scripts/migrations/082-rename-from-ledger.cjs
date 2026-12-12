@@ -59,8 +59,9 @@
 // project's own files on the person's yes. Its notice says what is left for
 // the person: the remote's `ledger-state`, and the GitHub rule protecting
 // it where the manifest recorded one, to remove once every clone has moved;
-// each cancelled unit with tasks committed under the old names; and the old
-// config folder kept. Its check names each settings file that does not
+// each cancelled unit with tasks committed under the old names; the old
+// config folder kept; and that branches made before the update still carry
+// 0.9.x's install, whose skill can start there on its own. Its check names each settings file that does not
 // parse, and each of the project's scripts reading a `LEDGER_` variable.
 //
 
@@ -75,6 +76,7 @@ const { repositoriesOf, gitDirsOf, renameRefs, carryLayouts, carryRemedies, rena
 const { copyConfig } = require('./rename/config.cjs');
 
 const CODE_IN_MAIN = ['.cache', 'migrate', 'code-in-main.json'];
+const BRANCHES_NOTICE = 'Branches made before this update still carry version 0.9.x, so take the update there before working on them.';
 
 /** The journal saying the code side's commit lands in the main checkout's project folder (the header's). @param {string} main */
 const codeInMain = (main) => path.join(main, NEW_DIR, ...CODE_IN_MAIN);
@@ -136,7 +138,7 @@ function move(projectDir, reportUpdate, reportSkip) {
       ...config.changed,
     ];
     journalCodeInMain(main);
-    const notice = joined([oldBranchNotice(main), cancelledNotice(units, committed), config.notice]);
+    const notice = joined([oldBranchNotice(main), cancelledNotice(units, committed), config.notice, BRANCHES_NOTICE]);
     const verify = joined([...settings.map((changed) => (typeof changed === 'string' ? changed : null)), scriptsCheck(scriptsReadingOld(project, manifestAt(root)))]);
     renameBranch(main);
     for (const update of updated) if (update) reportUpdate();

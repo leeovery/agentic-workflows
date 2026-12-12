@@ -19,7 +19,8 @@
 // left with a check; the git directories' exclude lines named today's,
 // setup markers renamed, transient files and locks whose holder is gone
 // cleared; the notices, a remote's old branch named only where it holds
-// nothing the new one lacks; a clone holding the remote's branch alone
+// nothing the new one lacks, and the branches made before the update
+// always; a clone holding the remote's branch alone
 // carried; a broken link relinked; a run cut short finished by the next,
 // and one cut short past the branch's rename reporting the review it is
 // owed, by its mark or by the branch checked out; and a project with
@@ -239,12 +240,16 @@ const renameScreen = (found) => [
   '>',
   ...found.map((line) => `> - ${line}`),
   '>',
-  '> To go back to version 0.9.8, run `npx agntc add leeovery/agentic-workflows@v0.9.8`; its command is `/ledger`. Once that\'s done, update and run `/workflows` here again.',
+  '> To go back to version 0.9.8, run `npx agntc add leeovery/agentic-workflows@v0.9.8`; its command is `/ledger`. Once each is put right, run `npx agntc add leeovery/agentic-workflows` again, then `/workflows` here.',
   '',
 ].join('\n');
 
 /** The notice of the remote's old branch, and the GitHub rule protecting it. */
 const REMOTE_NOTICE = "origin still holds ledger-state, the state's branch under its old name, and the GitHub rule protecting it: remove both once every clone of this project has moved across.";
+/** The notice of the branches made before the update, which still carry 0.9.x's install. */
+const BRANCHES_NOTICE = 'Branches made before this update still carry version 0.9.x, so take the update there before working on them.';
+/** A move's notice: `sentences`, then the branches made before the update. @param {string[]} sentences */
+const noticeOf = (...sentences) => [...sentences, BRANCHES_NOTICE].join(' ');
 
 describe('migration 082 — the move', () => {
   it('moves the state whole, what git ignores in it with it, to .agentic-workflows/ on agentic-workflows-state — its upstream dropped, locked with today\'s reason, the record carried as it stood', () => {
@@ -362,18 +367,18 @@ describe('migration 082 — the move', () => {
     for (const dir of [main, api]) assert.ok(!/ledger/.test(read(dir, '.git/info/exclude')), `${dir}'s exclude names nothing of the old names`);
   });
 
-  it('hands back a notice of each remote\'s old branch holding nothing the new one lacks, and the GitHub rule protecting it — none where no remote holds one', () => {
+  it('hands back a notice of each remote\'s old branch holding nothing the new one lacks, and the GitHub rule protecting it — none where no remote holds one — and, every time, that branches made before the update still carry 0.9.x', () => {
     const tip = git(main, ['rev-parse', 'ledger-state']).trim();
     const theirs = git(main, ['commit-tree', '-p', tip, '-m', 'theirs', `${tip}^{tree}`]).trim();
     git(main, ['remote', 'add', 'up', bare]);
     git(main, ['update-ref', 'refs/remotes/up/ledger-state', theirs]);
 
-    assert.strictEqual(ran(move(main)).handed.notice, REMOTE_NOTICE);
+    assert.strictEqual(ran(move(main)).handed.notice, noticeOf(REMOTE_NOTICE));
 
     const unpushed = ledgerProject(path.join(world, 'unpushed'));
     git(unpushed.bare, ['update-ref', '-d', 'refs/heads/ledger-state']);
     git(unpushed.main, ['update-ref', '-d', 'refs/remotes/origin/ledger-state']);
-    assert.deepStrictEqual(ran(move(unpushed.main)).handed, {});
+    assert.deepStrictEqual(ran(move(unpushed.main)).handed, { notice: BRANCHES_NOTICE });
   });
 
   it('carries a clone holding only the remote\'s ledger-state: its branch made from origin\'s, checked out at .agentic-workflows/, with no upstream', () => {
@@ -415,7 +420,7 @@ describe('migration 082 — the move', () => {
       assert.strictEqual(readJson(dir, `${STATE}/manifest.json`).github_rule, undefined);
       assert.deepStrictEqual(readJson(dir, '.claude/settings.json'), TODAYS_SETTINGS);
     }
-    assert.strictEqual(finished[1].handed.notice, REMOTE_NOTICE, 'the rule still named, read from the branch');
+    assert.strictEqual(finished[1].handed.notice, noticeOf(REMOTE_NOTICE), 'the rule still named, read from the branch');
   });
 
   it('a run cut short past the branch\'s rename, before the record took it, reports the move its review is owed, marking the code side\'s commit for the main checkout — and once the review\'s commit takes it, nothing', () => {
@@ -942,7 +947,7 @@ describe('migration 082 — this Mac\'s config', () => {
     assert.deepStrictEqual([read(to, 'conversations/shared/booted.json'), read(to, 'conversations/shared/briefs/b1.md')], ['{"new":true}\n', 'brief\n']);
     assert.deepStrictEqual(['copied', 'elsewhere'].map((id) => awaited(to, id)), [path.join(main, STATE), path.join(world, 'elsewhere/.agentic-workflows')]);
     assert.ok(!fs.existsSync(path.join(to, 'conversations/theirs')), 'another project\'s waiting events left to the old engine');
-    assert.strictEqual(res.handed.notice, `${REMOTE_NOTICE} ${kept(from, to)} This version reads AGENTIC_WORKFLOWS_CONFIG_DIR, never LEDGER_CONFIG_DIR: set it to keep this version's config somewhere else.`);
+    assert.strictEqual(res.handed.notice, noticeOf(REMOTE_NOTICE, kept(from, to), 'This version reads AGENTIC_WORKFLOWS_CONFIG_DIR, never LEDGER_CONFIG_DIR: set it to keep this version\'s config somewhere else.'));
     assert.deepStrictEqual(fs.readdirSync(/** @type {string} */ (process.env.WORKFLOWS_CONFIG_DIR)), []);
   });
 
@@ -1107,7 +1112,7 @@ describe('migration 082 — this Mac\'s config', () => {
 
     assert.deepStrictEqual(Object.keys(filesOf(from)), ['person.md', 'trust.jsonl']);
     assert.deepStrictEqual([read(to, 'person.md'), read(to, 'trust.jsonl')], [own, '{"n":1}\n']);
-    assert.strictEqual(res.handed.notice, `${REMOTE_NOTICE} ${kept(from, to)}`);
+    assert.strictEqual(res.handed.notice, noticeOf(REMOTE_NOTICE, kept(from, to)));
   });
 });
 
@@ -1147,7 +1152,7 @@ describe('migration 082 — work in flight', () => {
 
     const res = ran(move(main));
 
-    assert.strictEqual(res.handed.notice, `${REMOTE_NOTICE} typo was cancelled with tasks committed under the old names: reactivated, it would not find those tasks.`);
+    assert.strictEqual(res.handed.notice, noticeOf(REMOTE_NOTICE, 'typo was cancelled with tasks committed under the old names: reactivated, it would not find those tasks.'));
     assert.deepStrictEqual(['billing', 'payments', 'search', 'typo'].map((unit) => readJson(main, `${STATE}/${unit}/manifest.json`).status), ['in-progress', 'in-progress', 'completed', 'cancelled']);
   });
 

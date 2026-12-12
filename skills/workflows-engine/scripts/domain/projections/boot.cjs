@@ -351,6 +351,9 @@ function migrationGuardStop(refused) {
  * @typedef {{version: string, state: string, branch: string, command: string, install: string}} OldNames
  */
 
+/** The line that installs this version: going back pins the old one, which an update never moves. */
+const INSTALL = 'npx agntc add leeovery/agentic-workflows';
+
 /** What a rename stop names stopped part-way, by its fact, in the screen's words: what it is, and what puts it right on the old version. */
 const STOPPED_PART_WAY = Object.freeze({
   reshape: (/** @type {OldNames} */ old) => `The move onto \`${old.branch}\` stopped part-way: run \`${old.command}\` there to finish it.`,
@@ -377,7 +380,7 @@ function migrationRenameStop({ units, stopped }, old) {
       '>',
       ...found.map((line) => `> - ${line}`),
       '>',
-      `> To go back to version ${old.version}, run \`${old.install}\`; its command is \`${old.command}\`. Once that's done, update and run \`/workflows\` here again.`,
+      `> To go back to version ${old.version}, run \`${old.install}\`; its command is \`${old.command}\`. Once each is put right, run \`${INSTALL}\` again, then \`/workflows\` here.`,
     ].join('\n')),
   ].join('\n');
 }
