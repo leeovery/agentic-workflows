@@ -14,7 +14,7 @@ Guidance for Claude Code working in this repo.
 
 ## Project Overview
 
-Ledger: agentic workflows for Claude Code. Installed via `npx agntc add leeovery/ledger`.
+Ledger: agentic workflows for Claude Code. Installed via `npx agntc add leeovery/agentic-workflows`.
 
 **This project authors Ledger — it does not use it.** Never invoke Ledger's skills (`/ledger`, `/ledger-continue-*`, etc.) for work on this project. Edit skill files, references, and scripts directly. This CLAUDE.md is development documentation that does not ship with the product — installed projects get their own. Skills and agents must be self-contained — never rely on this file for runtime behaviour.
 
