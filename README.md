@@ -7,8 +7,6 @@
 
 <div align="center">
 
-<img src="art/logo.webp" alt="The logo: a four-by-four grid of squares, those on and below the diagonal filled, the rest open, in white on black" width="128">
-
 # Agentic Workflows
 
 **A complete engineering process for Claude Code, from first idea to reviewed code.**
