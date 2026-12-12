@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The ask rule (ledger-engine/scripts/domain/ask-rule.cjs), its settings
+// The ask rule (workflows-engine/scripts/domain/ask-rule.cjs), its settings
 // (domain/trust-settings.cjs), and the decision point's `decide`
 // (domain/decision-point.cjs), which decides by it: the order
 // it decides in — what always asks with no label to tell it, no label,
@@ -33,7 +33,7 @@ const { FROZEN_MS, statePath } = require('./engine-harness.cjs');
 const { idOf, PROJECT_ID, DRAWN, NARROW, UNDRAWN, MODEL, lines, useTrustWorld, history } = require('./trust-world.cjs');
 const { labelled } = require('./labels.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { rule, alwaysReason } = require(path.join(SCRIPTS, 'domain/ask-rule.cjs'));
 const { DEFAULTS, trustSettings } = require(path.join(SCRIPTS, 'domain/trust-settings.cjs'));
 const { decide } = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
@@ -42,7 +42,7 @@ const { MODEL_LINES, countsFrom } = require(path.join(SCRIPTS, 'domain/trust-cou
 const { kindOf } = require(path.join(SCRIPTS, 'domain/labeller.cjs'));
 const { KINDS } = require(path.join(SCRIPTS, 'domain/event-fields.cjs'));
 
-/** @typedef {import('../../skills/ledger-engine/scripts/domain/ask-rule.cjs').Context} Context */
+/** @typedef {import('../../skills/workflows-engine/scripts/domain/ask-rule.cjs').Context} Context */
 /** @typedef {ReturnType<typeof history>} History */
 
 const ELSEWHERE = idOf('Aircon');
@@ -198,7 +198,7 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
     assert.deepStrictEqual(KINDS.map((kind) => ruling(quietKinds, { label: labelled(kind), replaced_by: 'person' })), KINDS.map(() => yours));
   });
 
-  it('a mark Claude gives a question asks, however quiet its kind and sorted one or several: a design problem (19.4.22), testing against a live server (19.4.20), code built otherwise than a decision from before Ledger (21.6.16); and so does a question that is a point of the record the person brought from before, or a soft decision, discovery\'s lean the person\'s to confirm, under no mark', () => {
+  it('a mark Claude gives a question asks, however quiet its kind and sorted one or several: a design problem (19.4.22), testing against a live server (19.4.20), code built otherwise than a decision from before the reshape (21.6.16); and so does a question that is a point of the record the person brought from before, or a soft decision, discovery\'s lean the person\'s to confirm, under no mark', () => {
     assert.deepStrictEqual([
       ruling(QUIET, { always: 'design-problem' }), ruling(QUIET, { always: 'live-server' }, 'one'),
       ruling(QUIET, { always: 'built-otherwise', replaced_by: 'carried' }), ruling(QUIET, { always: 'built-otherwise', replaced_by: 'claude' }, 'one'),
@@ -206,7 +206,7 @@ describe('the order the rule decides in (16.5, 16.19.8, 16.3.1, 16.4.10)', () =>
     ], [
       { decision: 'ask', reason: 'The root cause is a design problem, so it always comes to you.', by: 'rule' },
       { decision: 'ask', reason: 'It means testing against a live server, so it always comes to you.', by: 'rule' },
-      ...Array(2).fill({ decision: 'ask', reason: 'The code was built otherwise than a decision from before Ledger, so it always comes to you.', by: 'rule' }),
+      ...Array(2).fill({ decision: 'ask', reason: 'The code was built otherwise than a decision from before the reshape, so it always comes to you.', by: 'rule' }),
       { decision: 'ask', reason: 'It was where you had got to before, so it comes to you once.', by: 'rule' },
       { decision: 'ask', reason: SOFT, by: 'rule' },
     ]);

@@ -1,8 +1,8 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Where the state lives (ledger-engine/scripts/kernel/state-root.cjs): the
-// one `.ledger/` in the main checkout, found from any folder of the
+// Where the state lives (workflows-engine/scripts/kernel/state-root.cjs): the
+// one `.agentic-workflows/` in the main checkout, found from any folder of the
 // repository or any of its worktrees, symbolic links resolved and memoised
 // per folder; a root pinned for a world no repository holds; the nullable
 // find; and the two path forms — absolute for a
@@ -25,7 +25,7 @@ const path = require('path');
 const { git, initRepo, setupGitFixture, cleanupFixture } = require('./engine-harness.cjs');
 const {
   STATE_DIR_NAME, stateRoot, pinStateRoot, findStateRoot, statePath, stateSpec, stateRelative, insideState, ignoresCase,
-} = require('../../skills/ledger-engine/scripts/kernel/state-root.cjs');
+} = require('../../skills/workflows-engine/scripts/kernel/state-root.cjs');
 
 /** @type {string} */
 let dir;
@@ -48,7 +48,7 @@ function codeWorktree() {
 }
 
 describe('stateRoot', () => {
-  it('is `.ledger/` in the main checkout, from its root and from any folder below it', () => {
+  it('is `.agentic-workflows/` in the main checkout, from its root and from any folder below it', () => {
     assert.strictEqual(stateRoot(dir), root);
     fs.mkdirSync(path.join(dir, 'src/deep'), { recursive: true });
     assert.strictEqual(stateRoot(path.join(dir, 'src/deep')), root);
@@ -79,7 +79,7 @@ describe('stateRoot', () => {
   it('throws outside any git repository, naming the folder', () => {
     const outside = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'state-root-outside-')));
     try {
-      assert.throws(() => stateRoot(outside), new RegExp(`^Error: no Ledger state for ${outside}: `));
+      assert.throws(() => stateRoot(outside), new RegExp(`^Error: no Agentic Workflows state for ${outside}: `));
     } finally {
       fs.rmSync(outside, { recursive: true, force: true });
     }
@@ -104,7 +104,7 @@ describe('pinStateRoot', () => {
       assert.strictEqual(stateRoot(world), pinned);
       assert.strictEqual(statePath(world, 'pay', 'manifest.json'), path.join(pinned, 'pay/manifest.json'));
       fs.mkdirSync(path.join(world, 'below'));
-      assert.throws(() => stateRoot(path.join(world, 'below')), /^Error: no Ledger state for /, 'a folder below it is not pinned');
+      assert.throws(() => stateRoot(path.join(world, 'below')), /^Error: no Agentic Workflows state for /, 'a folder below it is not pinned');
     } finally {
       fs.rmSync(world, { recursive: true, force: true });
     }
@@ -151,7 +151,7 @@ describe('stateRelative', () => {
   });
 
   it('reads a relative path from the folder it is given in', () => {
-    assert.strictEqual(stateRelative(dir, '.ledger/pay/investigation/pay.md'), 'pay/investigation/pay.md');
+    assert.strictEqual(stateRelative(dir, '.agentic-workflows/pay/investigation/pay.md'), 'pay/investigation/pay.md');
     assert.strictEqual(stateRelative(root, 'pay/investigation/pay.md'), 'pay/investigation/pay.md');
   });
 
@@ -184,7 +184,7 @@ describe('stateRelative', () => {
   it('names the part that exists as the disk spells it, where the filesystem ignores case', () => {
     if (!ignoresCase(root)) return;
     fs.mkdirSync(path.join(root, 'pay'));
-    assert.strictEqual(stateRelative(dir, path.join(dir, '.LEDGER', 'PAY', 'New.md')), 'pay/New.md');
+    assert.strictEqual(stateRelative(dir, path.join(dir, '.AGENTIC-WORKFLOWS', 'PAY', 'New.md')), 'pay/New.md');
   });
 
   it('tells whether the filesystem ignores case from a folder named with no letters too, asking the folder above', () => {

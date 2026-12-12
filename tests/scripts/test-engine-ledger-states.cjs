@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // Where a topic's open questions stand in the talk (9.5.6)
-// (ledger-engine/scripts/domain/ledger-states.cjs, `engine ledger state`,
+// (workflows-engine/scripts/domain/ledger-states.cjs, `engine ledger state`,
 // with domain/ledger-fold.cjs's map): several questions stated at once, one
 // `stated` line each, appended and committed together; the map reading the
 // latest live line stating a question on the topic it stands on since it

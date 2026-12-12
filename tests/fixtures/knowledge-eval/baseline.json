@@ -7,11 +7,11 @@
       "recall@10": 1,
       "file_hit@5": 1,
       "excerpt_hit@5": 1,
-      "bytes": 5031.0455,
+      "bytes": 5082.0455,
       "negative_results": 4.5556,
-      "negative_bytes": 5067.5556,
+      "negative_bytes": 5117.6667,
       "near_miss_results": 4.8333,
-      "near_miss_bytes": 5206.5833
+      "near_miss_bytes": 5259.75
     },
     "portal": {
       "hit@5": null,
@@ -20,11 +20,11 @@
       "recall@10": null,
       "file_hit@5": null,
       "excerpt_hit@5": null,
-      "bytes": 11233.2857,
+      "bytes": 11343.2857,
       "negative_results": 10,
-      "negative_bytes": 11423,
+      "negative_bytes": 11533,
       "near_miss_results": 10,
-      "near_miss_bytes": 11091
+      "near_miss_bytes": 11201
     },
     "tick": {
       "hit@5": 1,
@@ -33,11 +33,11 @@
       "recall@10": 1,
       "file_hit@5": 1,
       "excerpt_hit@5": 1,
-      "bytes": 2349.125,
+      "bytes": 2373.875,
       "negative_results": 1.6667,
-      "negative_bytes": 1875,
+      "negative_bytes": 1893.3333,
       "near_miss_results": 2.5,
-      "near_miss_bytes": 2643
+      "near_miss_bytes": 2670.5
     },
     "fumi": {
       "hit@5": null,
@@ -46,35 +46,35 @@
       "recall@10": null,
       "file_hit@5": null,
       "excerpt_hit@5": null,
-      "bytes": 1893.8571,
+      "bytes": 1915.8571,
       "negative_results": 2,
-      "negative_bytes": 1904.6667,
+      "negative_bytes": 1926.6667,
       "near_miss_results": 2,
-      "near_miss_bytes": 1885.75
+      "near_miss_bytes": 1907.75
     }
   },
   "cases": {
-    "portal-neg-fumi-preset-binding": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":11694},
-    "portal-neg-fumi-icloud-first-run": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":10541},
-    "portal-neg-tick-same-second-sequence": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":12034},
-    "portal-near-miss-mouse-picker": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":10349},
-    "portal-near-miss-clipboard-copy": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":10761},
-    "portal-near-miss-idle-session-expiry": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":11698},
-    "portal-near-miss-lock-session": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":11556},
-    "tick-same-second-ordering-context": {"first":1,"first_primary":1,"first_excerpt":1,"primary_found":1,"primary_total":1,"results":3,"bytes":2596},
-    "tick-neg-fumi-glass-controls": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2498},
-    "tick-neg-fumi-launch-at-login": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":3,"bytes":3042},
+    "portal-neg-fumi-preset-binding": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":11804},
+    "portal-neg-fumi-icloud-first-run": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":10651},
+    "portal-neg-tick-same-second-sequence": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":12144},
+    "portal-near-miss-mouse-picker": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":10459},
+    "portal-near-miss-clipboard-copy": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":10871},
+    "portal-near-miss-idle-session-expiry": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":11808},
+    "portal-near-miss-lock-session": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":10,"bytes":11666},
+    "tick-same-second-ordering-context": {"first":1,"first_primary":1,"first_excerpt":1,"primary_found":1,"primary_total":1,"results":3,"bytes":2629},
+    "tick-neg-fumi-glass-controls": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2520},
+    "tick-neg-fumi-launch-at-login": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":3,"bytes":3075},
     "tick-neg-portal-palette-contrast": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":0,"bytes":85},
-    "tick-near-miss-due-dates": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":3,"bytes":3042},
-    "tick-near-miss-text-search": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":3,"bytes":2753},
-    "tick-near-miss-effort-estimates": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2498},
-    "tick-near-miss-secrets-in-tasks": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2279},
-    "fumi-neg-portal-go-file-organisation": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2056},
-    "fumi-neg-portal-tmux-resume-hooks": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1829},
-    "fumi-neg-tick-same-second-ordering": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1829},
-    "fumi-near-miss-spell-check": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1829},
-    "fumi-near-miss-note-templates": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1829},
-    "fumi-near-miss-timed-reminders": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1829},
-    "fumi-near-miss-localisation": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2056}
+    "tick-near-miss-due-dates": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":3,"bytes":3075},
+    "tick-near-miss-text-search": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":3,"bytes":2786},
+    "tick-near-miss-effort-estimates": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2520},
+    "tick-near-miss-secrets-in-tasks": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2301},
+    "fumi-neg-portal-go-file-organisation": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2078},
+    "fumi-neg-portal-tmux-resume-hooks": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1851},
+    "fumi-neg-tick-same-second-ordering": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1851},
+    "fumi-near-miss-spell-check": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1851},
+    "fumi-near-miss-note-templates": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1851},
+    "fumi-near-miss-timed-reminders": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":1851},
+    "fumi-near-miss-localisation": {"first":null,"first_primary":null,"first_excerpt":null,"primary_found":0,"primary_total":0,"results":2,"bytes":2078}
   }
 }

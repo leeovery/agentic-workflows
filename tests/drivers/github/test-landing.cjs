@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// GitHub's landing driver (ledger-engine/scripts/drivers/landing/github/)
+// GitHub's landing driver (workflows-engine/scripts/drivers/landing/github/)
 // on its own ground, past what every driver does (the landing conformance
 // suite's): the calls it makes on gh and the stack extension for a stack of
 // three tasks — each branch pushed as its pull request opens, each pull
@@ -31,7 +31,7 @@ const assert = require('node:assert');
 
 const harness = require('../../scripts/engine-harness.cjs');
 const { TASKS, openArgs, own, cutTask, mergeBack, landedOn, useLandingWorld, finishReady } = require('../../scripts/landing-world.cjs');
-const { loadDriver } = require('../../../skills/ledger-engine/scripts/domain/drivers.cjs');
+const { loadDriver } = require('../../../skills/workflows-engine/scripts/domain/drivers.cjs');
 const side = require('./landing.cjs');
 const { GITHUB_SQUASH } = require('./gh-stub.cjs');
 const { REPOSITORY, github, onGithub, bareOf, calls, closeByHand, defaultOnGithub, lagOnGithub, tipOnGithub, pulls, ok, refused, stackOfTwo } = require('./world.cjs');
@@ -120,7 +120,7 @@ describe('the squash default (7.2.18)', () => {
     assert.deepStrictEqual(landedOn(bareOf(dir), 'main'), [{ subject: 'fix(pay): Round totals (#4)', task: 'pay-2-1', paths: ['round.txt'] }]);
 
     const refusal = 'land: acme/portal does not squash a pull request into its title and description, so phase 1\'s stack would land under other subjects than its tasks\' — '
-      + 'on each repository the project lands in on GitHub, make "Pull request title and description" squash merging\'s default commit message and tick "Allow merge commits" — by hand under Settings → General → Pull Requests, or through Ledger, as `engine github-squash yes` does, and land again';
+      + 'on each repository the project lands in on GitHub, make "Pull request title and description" squash merging\'s default commit message and tick "Allow merge commits" — by hand under Settings → General → Pull Requests, or through Agentic Workflows, as `engine github-squash yes` does, and land again';
     for (const squash of [GITHUB_SQUASH, { squash_merge_commit_title: 'PR_TITLE', squash_merge_commit_message: 'COMMIT_MESSAGES' }, { squash_merge_commit_title: 'COMMIT_OR_PR_TITLE', squash_merge_commit_message: 'PR_BODY' }]) {
       onGithub(dir, (state) => {
         state.squash = { ...squash };

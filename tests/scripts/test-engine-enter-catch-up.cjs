@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The entry's catch-up (ledger-engine/scripts/domain/catch-up.cjs): each
+// The entry's catch-up (workflows-engine/scripts/domain/catch-up.cjs): each
 // place keeps the conversations that entered it, `conversations.json`, and
 // an entry names in its DATA's `catch up` lines, oldest first, each one not
 // yet named, but its own and any still holding the place live, by its
@@ -54,7 +54,7 @@ let config; // the system config: the conversations' folders
 let claude; // Claude Code's config: the transcripts
 
 /** The engine as the conversation `session` runs it, in the process `pid`. @param {string} session @param {string} [pid] */
-const env = (session, pid = String(process.pid)) => ({ LEDGER_CONFIG_DIR: config, CLAUDE_CONFIG_DIR: claude, CLAUDE_CODE_SESSION_ID: session, CLAUDE_PID: pid, TMUX: undefined, TMUX_PANE: undefined });
+const env = (session, pid = String(process.pid)) => ({ AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CONFIG_DIR: claude, CLAUDE_CODE_SESSION_ID: session, CLAUDE_PID: pid, TMUX: undefined, TMUX_PANE: undefined });
 
 /** A conversation's transcript, where Claude Code keeps it. @param {string} session */
 function transcript(session) {

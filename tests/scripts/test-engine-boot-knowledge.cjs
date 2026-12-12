@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Boot's knowledge base (ledger-engine/scripts/domain/boot.cjs with
+// Boot's knowledge base (workflows-engine/scripts/domain/boot.cjs with
 // kernel/knowledge/): a ready store brought in line and compacted, never
 // committed; a set-up checkout with no store built by the keyword side; a
 // store not ready left to the person's choice; a mistake in the knowledge
@@ -10,7 +10,7 @@
 // waited on.
 //
 // Layer: verb. World: the project fixture (boot-world.cjs), a git repository
-// with its state worktree and Ledger's hooks, made once per run and
+// with its state worktree and Agentic Workflows' hooks, made once per run and
 // copied; boot runs from a copy of the engine beside a stand-in migration
 // runner whose behaviour the test picks through the environment.
 // ---------------------------------------------------------------------------
@@ -63,9 +63,9 @@ describe('engine boot', () => {
       github_rule_offer: false,
       // The fixture's first code commit, its `.gitignore` naming the state,
       // is the setup's own, in the second the state arrived: no history
-      // came before Ledger.
+      // came before Agentic Workflows.
       brownfield_signal: {
-        root_date: '2026-01-01', ledger_date: '2026-01-01', commits_total: 2, commits_before: 0,
+        root_date: '2026-01-01', workflows_date: '2026-01-01', commits_total: 2, commits_before: 0,
         history_before: [], files_at_arrival: 0, tree_at_arrival: [],
       },
     });
@@ -231,7 +231,7 @@ describe('engine boot: a set-up checkout with no store', () => {
 
   const bootWith = (systemConfig, extra = {}) => {
     if (systemConfig !== null) createFile(sysDir, 'config.json', JSON.stringify(systemConfig));
-    return runEngine(stubbed, fix.project, ['boot'], { LEDGER_CONFIG_DIR: sysDir, ...extra });
+    return runEngine(stubbed, fix.project, ['boot'], { AGENTIC_WORKFLOWS_CONFIG_DIR: sysDir, ...extra });
   };
   const CONFIG = STORE_FILES[2];
   const storePath = () => statePath(fix.project, STORE_FILES[0]);

@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The environment setup's screen (ledger-engine/scripts/domain/projections/
+// The environment setup's screen (workflows-engine/scripts/domain/projections/
 // environment-setup.cjs; 22.5.7, 22.5.8, 22.5.9): drawn at the project's
 // first ready to build from what Claude found — how to run the product, the
 // steps that prepare the environment, what cannot run at once so far and the
@@ -20,10 +20,10 @@ const assert = require('node:assert');
 const path = require('path');
 const { screenOf } = require('./engine-harness.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { environmentSetupScreen } = require(path.join(SCRIPTS, 'domain/projections/environment-setup.cjs'));
 
-/** @typedef {import('../../skills/ledger-engine/scripts/domain/environment.cjs').Setup} Setup */
+/** @typedef {import('../../skills/workflows-engine/scripts/domain/environment.cjs').Setup} Setup */
 
 /** What Claude found in a Go project, the setup not yet asked. @type {Setup} */
 const FOUND = Object.freeze({
@@ -113,10 +113,10 @@ describe('the environment setup\'s screen (22.5.7, 22.5.8)', () => {
       '',
       'Then open the workspace.',
     ].join('\n');
-    const { display } = drawn({ prepare: [{ name: 'From before Ledger', when: 'first', note }] }, true);
+    const { display } = drawn({ prepare: [{ name: 'From before the reshape', when: 'first', note }] }, true);
     const at = display.indexOf('TO PREPARE THE ENVIRONMENT');
     assert.deepStrictEqual(display.slice(at + 1, display.indexOf('WHAT CAN\'T RUN AT ONCE, SO FAR') - 1), [
-      '  · From before Ledger — a note, never run',
+      '  · From before the reshape — a note, never run',
       '    ## Prerequisites',
       '',
       '    - Xcode 16 or later, its command line tools installed and',

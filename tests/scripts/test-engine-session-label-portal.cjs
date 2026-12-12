@@ -93,8 +93,8 @@ describe('engine session label inside Portal', () => {
 
   it('a stash that cannot be written leaves the label alone — stash-error', () => {
     optIn();
-    fs.mkdirSync(path.join(world.dir, '.ledger', '.cache', '.session-labels'), { recursive: true });
-    fs.writeFileSync(path.join(world.dir, '.ledger', '.cache', '.session-labels', 'portal'), ''); // a file where the store's folder must go
+    fs.mkdirSync(path.join(world.dir, '.agentic-workflows', '.cache', '.session-labels'), { recursive: true });
+    fs.writeFileSync(path.join(world.dir, '.agentic-workflows', '.cache', '.session-labels', 'portal'), ''); // a file where the store's folder must go
     assert.deepStrictEqual(label(), { ok: true, labelled: false, reason: 'stash-error' });
     assert.strictEqual(portalLabel(), ZMX_NAME);
   });
@@ -106,7 +106,7 @@ describe('engine session label inside Portal', () => {
     assert.strictEqual(portalStash(), null);
   });
 
-  it('a re-label Portal refuses puts the earlier record back, so Ledger\'s own label is never taken for the person\'s', () => {
+  it('a re-label Portal refuses puts the earlier record back, so Agentic Workflows\' own label is never taken for the person\'s', () => {
     optIn();
     label();
     const before = portalStash();

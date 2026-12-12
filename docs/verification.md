@@ -1,6 +1,6 @@
 # Verification
 
-Trust in Claude's calls and trust in Claude's work are separate ladders. [Trust](trust.md) is the first: whether a call reaches you. This page is the second: how the work proves itself, so you can stop reading it line by line. The rule underneath is simple. Ledger runs the product. A builder proves a task by driving the product the way a user would, a script checks what happened, and the engine records the verdict. Claude's account of what happened never counts as proof.
+Trust in Claude's calls and trust in Claude's work are separate ladders. [Trust](trust.md) is the first: whether a call reaches you. This page is the second: how the work proves itself, so you can stop reading it line by line. The rule underneath is simple. Agentic Workflows runs the product. A builder proves a task by driving the product the way a user would, a script checks what happened, and the engine records the verdict. Claude's account of what happened never counts as proof.
 
 ## Proven and not proven
 
@@ -37,11 +37,11 @@ Every acceptance criterion has a test, and the tests are checked by machine rath
 
 A rule held only in prose holds only for whoever read it. So a spec invariant names the check that enforces it where one can — an architecture test, a lint, an import-graph rule — and the task that adds the check goes in the phase that introduces the invariant. The project's checks run through the commit door before every code commit: its tests, then each of its linters, as the [environment setup](configuration.md#the-environment-setup) records them.
 
-Your own coding rules stay where you keep them, in the project's skills and your `CLAUDE.md`, and reach the builders and reviewers without being configured: they are subagents, they find and invoke the project's skills themselves, and Claude Code loads `CLAUDE.md` into every one. Ledger writes your `CLAUDE.md` only with a line you agreed to, on your yes.
+Your own coding rules stay where you keep them, in the project's skills and your `CLAUDE.md`, and reach the builders and reviewers without being configured: they are subagents, they find and invoke the project's skills themselves, and Claude Code loads `CLAUDE.md` into every one. Agentic Workflows writes your `CLAUDE.md` only with a line you agreed to, on your yes.
 
 ## Bugs found after review
 
-Where the project has a verify setup, a bugfix's investigation records which area of the feature map the bug sits in, and which piece of work built the code it fixes. Ledger's measures count the bugs found after review by area, for Claude to read when you ask how the work is holding up. No flag is raised on any screen because of it.
+Where the project has a verify setup, a bugfix's investigation records which area of the feature map the bug sits in, and which piece of work built the code it fixes. Agentic Workflows' measures count the bugs found after review by area, for Claude to read when you ask how the work is holding up. No flag is raised on any screen because of it.
 
 ## Verification never quiets the questions
 

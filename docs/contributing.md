@@ -1,13 +1,13 @@
 # Contributing
 
-This page is for working **on** Ledger rather than with it. Most of
+This page is for working **on** Agentic Workflows rather than with it. Most of
 the documentation describes the product; this describes the repository
 that produces it.
 
 Start by reading `CLAUDE.md` at the repository root — the standing rules
 for working on this repository that are easy to violate by accident, a
-short map of Ledger, and the documents that own each part. How
-Ledger behaves lives in the skills themselves, the engine's command
+short map of Agentic Workflows, and the documents that own each part. How
+Agentic Workflows behaves lives in the skills themselves, the engine's command
 reference ([`docs/engine/commands.md`](engine/commands.md): each verb's
 contract for its caller, its signatures the engine's usage, held to it
 by `test-engine-commands-reference.cjs`), the module header comments
@@ -44,7 +44,7 @@ is to run them before every commit rather than at the end of a branch.
 | `npm run test:cli` | The shell contract suite of the manifest field surface | shell, closing into verb |
 | `npm run test:migrations` | Every `tests/scripts/test-migration-*.sh` | migration (the frozen fleet) |
 | `npm run typecheck` | JSDoc type contracts (`tsc -p tsconfig.json`) | — |
-| `npm run test:mod` | Both gate mods' suites (`ledger-gates` and `ledger-gates-rows`) under `claude plugin test` — owed for any change under `skills/ledger-gates*/` | the mods' own |
+| `npm run test:mod` | Both gate mods' suites (`workflows-gates` and `workflows-gates-rows`) under `claude plugin test` — owed for any change under `skills/workflows-gates*/` | the mods' own |
 
 What each layer holds, and how a test in it is written, is `tests/README.md`.
 
@@ -57,15 +57,15 @@ check `$?` instead. This has produced a falsely-green report before.
 ## After changing the knowledge base
 
 The knowledge base is engine code — its mechanism in
-`skills/ledger-engine/scripts/kernel/knowledge/`, its domain side in
-`skills/ledger-engine/scripts/domain/knowledge/`. The kernel holds the
+`skills/workflows-engine/scripts/kernel/knowledge/`, its domain side in
+`skills/workflows-engine/scripts/domain/knowledge/`. The kernel holds the
 store's file format, the tokenizer and stemmer, ranking, chunking,
 excerpts and outlines, the embedding providers and the config; the domain
 side holds what is indexed and each artifact's identity, indexing, the
 vector fill, query and the passages it prints, status, decay, setup, and
 `commands.cjs`, the `engine knowledge` door; the chunking configs, one for
 the records and one for a quick-fix's short record, sit in
-`skills/ledger-engine/content/knowledge/chunking/`. Each
+`skills/workflows-engine/content/knowledge/chunking/`. Each
 module's header states its contract. The modules take no dependencies:
 Node's built-ins alone, none newer than Node 18.
 
@@ -79,14 +79,14 @@ node tests/scripts/knowledge-eval.cjs --pin
 ## Writing a migration
 
 Migrations bring an existing project's state forward to the current
-design; `engine boot` runs them at `/ledger`. The rules
+design; `engine boot` runs them at `/workflows`. The rules
 every migration keeps are CLAUDE.md's (Migrations). The orchestrator's
-header (`skills/ledger-migrate/scripts/migrate.cjs`) states the module
+header (`skills/workflows-migrate/scripts/migrate.cjs`) states the module
 contract — `id`, `description`, `run`, the report callbacks, the optional
 verification addendum and notice.
 
 - A new migration is
-  `skills/ledger-migrate/scripts/migrations/NNN-description.cjs`, the
+  `skills/workflows-migrate/scripts/migrations/NNN-description.cjs`, the
   next number after the highest. The `*.sh` files are the frozen fleet:
   nothing new is written in bash.
 - Three migrations write outside the project. 061 moves each tmux
@@ -94,7 +94,7 @@ verification addendum and notice.
   066 edits the user's own Claude Code settings, and its verification
   addendum names the change, since the review diff cannot show it. 078
   copies the user-level settings and credentials, `config.json` and
-  `credentials.json`, into `~/.config/ledger/` where it lacks them, never
+  `credentials.json`, into `~/.config/agentic-workflows/` where it lacks them, never
   overwriting what is there, and leaves the old folder as it was.
 - Its suite is `tests/scripts/test-migration-NNN.cjs`, registered in
   `package.json`'s `test` script. Like its siblings it drives `run()`
@@ -137,13 +137,13 @@ format and its check's contract.
   suite drives its check over a project the migration is under way in
   (`tests/scripts/migration-world.cjs`).
 
-The **reshape** — the migration from a project's `.workflows/`, from
-before Ledger, to `.ledger/` — keeps a contract of its own in the runner, stated
+The **reshape** — the migration from a project's old layout, `.workflows/`,
+to `.agentic-workflows/` — keeps a contract of its own in the runner, stated
 in the same header:
 
-- Whether a project owes it is `skills/ledger-migrate/scripts/old-layout.cjs`'s
+- Whether a project owes it is `skills/workflows-migrate/scripts/old-layout.cjs`'s
   to answer (`owed`): its `.workflows/` on the main checkout's code
-  branch, and no commit on `ledger-state`. The engine and the runner ask
+  branch, and no commit on `agentic-workflows-state`. The engine and the runner ask
   it there, so no engine module names the old layout.
 - Where the run's record holds no line, the old record,
   `.workflows/.state/migrations`, seeds it, written whole, so a project
@@ -178,8 +178,8 @@ in the same header:
   and the review at the migration's end lists them among what was done.
   The chain's notices never stop it: they wait for that review.
 - No migration loads the engine: each task driver's folder declares where
-  a project from before Ledger kept its tracker's store as data,
-  `pre-ledger-store.json`, which the reshape's steps read with fs alone,
+  a project from before the reshape kept its tracker's store as data,
+  `pre-reshape-store.json`, which the reshape's steps read with fs alone,
   and a folder whose declaration is missing or does not read is named in
   their notice.
 - The engine's verbs only the migration's directives call — `ledger
@@ -190,7 +190,7 @@ in the same header:
   (`state-worktree.cjs`, `migrationRuns`).
 - The reshape's finish (081) journals the code side's drops —
   `.workflows/` and each declared store — in the state's cache,
-  `.ledger/.cache/migrate/finish.json`, `{drops}`, staging nothing, so
+  `.agentic-workflows/.cache/migrate/finish.json`, `{drops}`, staging nothing, so
   the engine names neither and a commit of the person's own takes none of
   them. Boot then answers `finish`, committing nothing, and the
   migration's commit, `engine commit --migrations` on the person's yes,
@@ -215,7 +215,7 @@ in the same header:
 
 `docs/` is the book, and `README.md` its pitch. The book is written from the
 shipped skills and engine, which are the source of truth: a change to what
-Ledger does describes itself in the chapter that covers it. Four suites
+Agentic Workflows does describes itself in the chapter that covers it. Four suites
 hold what can be checked:
 
 - `tests/scripts/test-docs.cjs` — the chapters the book is made of, with no
@@ -223,12 +223,12 @@ hold what can be checked:
   session's recommended minimum effort, medium, stated; the README's pipeline
   table naming no retired phase; every link going to its file and heading;
   none of the author's own products and projects named, only described; the
-  product called Ledger in the docs, the README, help and the glossary,
-  never by the name it had while it was built, which only `history.md` and
-  the glossary's avoid line may say; and the skills, the agents, the book,
+  product called Agentic Workflows in the docs, the README, help and the
+  glossary, never by a name it went by, which only `history.md` and the
+  glossary's avoid line may say; and the skills, the agents, the book,
   the README and the tests never calling it workflows, in any of the
   forms the suite lists, but in the glossary's avoid line, `history.md`, a
-  migration released before the product was named Ledger and its suite,
+  migration released before the reshape and its suite,
   the tests' fixtures, any `.cache` folder, and the suite itself.
 - `tests/scripts/test-tool-names.cjs` — a tool a driver wraps named only
   where CLAUDE.md's Tool Names allows: the docs and `README.md` may name
@@ -236,7 +236,7 @@ hold what can be checked:
 - `tests/scripts/test-glossary.cjs` — the glossary's terms, the vocabulary
   the docs share with the screens.
 - `tests/scripts/test-git-floor.cjs` — the git the README, the
-  configuration chapter and this page say Ledger needs, held to the
+  configuration chapter and this page say Agentic Workflows needs, held to the
   engine's own floor.
 
 ## Conventions
@@ -249,13 +249,13 @@ silently non-compliant skills more than once.
 
 ## Moving to a new model
 
-When Ledger moves to a new model, the model pass is a session entering
-each phase by hand on it, at the efforts Ledger dispatches; what it finds
+When Agentic Workflows moves to a new model, the model pass is a session entering
+each phase by hand on it, at the efforts Agentic Workflows dispatches; what it finds
 the model no longer needs is cut. Beyond the prose, the pass re-weighs
 each item below, each held as it is for today's model:
 
 - the brief templates in the engine's content folder
-  (`skills/ledger-engine/content/briefs/`);
+  (`skills/workflows-engine/content/briefs/`);
 - the checklist items held for the model: a topic's close's "the
   record read against the conversation and the log, both ways", its
   compliance read (a call made without a raise, a file written by hand
@@ -269,7 +269,7 @@ each item below, each held as it is for today's model:
 - the raw calls' models and efforts: the one-decision check, the
   labeller, and the typed-answer reader;
 - the one-decision check's hit rate, read from its log,
-  `~/.config/ledger/decision-checks.jsonl`: a line per run, across every
+  `~/.config/agentic-workflows/decision-checks.jsonl`: a line per run, across every
   project, with its outcome (`one`, `several`, or `unchecked` where the
   call could not judge) and how many rules it found;
 - the knowledge eval's hybrid mode (`--hybrid`), the embedding index
@@ -281,5 +281,5 @@ Open an issue before anything substantial, so the shape can be agreed
 before the work. Each idea ships as its own pull request rather than
 bundled with others, and any change to engine scripts (the knowledge
 base's among them), adapters, migrations or the gate mods lands with its
-test alongside it. A change to what Ledger does describes itself in
+test alongside it. A change to what Agentic Workflows does describes itself in
 its pull request and in this book.

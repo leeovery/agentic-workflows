@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// A raise on a replacement (ledger-engine/scripts/domain/raise.cjs, landed
+// A raise on a replacement (workflows-engine/scripts/domain/raise.cjs, landed
 // through domain/ledger-write.cjs; the keep's line domain/ledger-events.cjs,
 // read by domain/ledger-fold.cjs, ledger-read.cjs, ledger-affected.cjs,
 // ledger-verdicts.cjs, ledger-copies.cjs, ledger-late-check.cjs and the
@@ -54,7 +54,7 @@ const { SESSION, WHY, raiseHelpers, undrawn } = require('./raise-world.cjs');
 const { auditGate, statementOf } = require('./gate-audit.cjs');
 const { labelAnswers } = require('./labels.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { TRUST_LOG } = require(path.join(SCRIPTS, 'domain/trust-log.cjs'));
 const { LEDGER_VERSION } = require(path.join(SCRIPTS, 'domain/ledger-events.cjs'));
 const { RAISE_SHOWN, PRESSED } = require(path.join(SCRIPTS, 'domain/gate.cjs'));
@@ -129,7 +129,7 @@ const KEEP_LEAN = Object.freeze({ ...CALL, question: 'Should a new note open whe
 const ONE_ANSWER = Object.freeze({ ...CALL, question: 'Does a new note take focus?' });
 
 /** The decision carried over, answering where a new note opens: its short id. */
-const carried = () => ledgerHelpers(() => dir).carriedOver(NOTE, ledgerHelpers(() => dir).write('ask', NOTE, [], { ...MADE, text: 'Where did a note open before Ledger?' }).id, CARRIED);
+const carried = () => ledgerHelpers(() => dir).carriedOver(NOTE, ledgerHelpers(() => dir).write('ask', NOTE, [], { ...MADE, text: 'Where did a note open before the reshape?' }).id, CARRIED);
 
 /** The flags raising the replacement of `decision` for the code built otherwise, the finding the cause. @param {string} decision */
 const builtOtherwise = (decision) => ['--replaces', decision, '--reason', 'new-fact', '--cause', made.screens, '--always', 'built-otherwise'];
@@ -189,7 +189,7 @@ function keepOf(id) {
 }
 
 /** A second machine: a config folder of its own, the trust log in it. */
-const secondMachine = () => ({ LEDGER_CONFIG_DIR: path.join(config(), 'second-machine') });
+const secondMachine = () => ({ AGENTIC_WORKFLOWS_CONFIG_DIR: path.join(config(), 'second-machine') });
 
 /**
  * The verdict queue read through the trust log of the machine `env` names —
@@ -211,7 +211,7 @@ const affected = () => ok(dir, ['ledger', 'affected', UNIT]).affected.map((/** @
 
 describe('the draw (16.5.7, 29.19.2)', () => {
   it('draws Claude\'s proposals, the lean recommended, then keep — the decision\'s answer as it stands, numbered after them — and seals the replacement\'s target, reason and cause beside the call, so the answer needs nothing more', async () => {
-    const { res, sections } = await drawn(replacing('new-fact', ['--cause', made.screens, '--relies-on', made.screens], SPEC), { env: { LEDGER_GATE_SURFACE: '1' } });
+    const { res, sections } = await drawn(replacing('new-fact', ['--cause', made.screens, '--relies-on', made.screens], SPEC), { env: { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } });
 
     const sealed = /** @type {Record<string, any>} */ (seals())[res.raise];
     assert.deepStrictEqual(sealed, {
@@ -230,11 +230,11 @@ describe('the draw (16.5.7, 29.19.2)', () => {
   });
 
   it('under --always built-otherwise (21.6.16), asks for the mark whatever the counts, its keep row saying keeping the decision has the build change the code to match', async () => {
-    const { res, sections } = await drawn([SPEC, ...builtOtherwise(carried())], { env: { LEDGER_GATE_SURFACE: '1' } });
+    const { res, sections } = await drawn([SPEC, ...builtOtherwise(carried())], { env: { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } });
 
     const sealed = /** @type {Record<string, any>} */ (seals())[res.raise];
     assert.deepStrictEqual([res.decision, sealed.reason, sealed.always, sealed.replaces.keep], [
-      'ask', 'The code was built otherwise than a decision from before Ledger, so it always comes to you.', 'built-otherwise',
+      'ask', 'The code was built otherwise than a decision from before the reshape, so it always comes to you.', 'built-otherwise',
       { key: 'keep', name: 'Keep it as decided', text: CARRIED, notice: 'the build changes the code to match' },
     ]);
     auditGate(sections, 'raise --always built-otherwise');
@@ -242,7 +242,7 @@ describe('the draw (16.5.7, 29.19.2)', () => {
   });
 
   it('under --always built-otherwise, Claude may lean to keep: the keep row recommended and stated as the lean', async () => {
-    const { res, sections } = await drawn([SPEC, ...builtOtherwise(carried())], { call: KEEP_LEAN, env: { LEDGER_GATE_SURFACE: '1' } });
+    const { res, sections } = await drawn([SPEC, ...builtOtherwise(carried())], { call: KEEP_LEAN, env: { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } });
 
     const gate = /** @type {Record<string, any>} */ (auditGate(sections, 'raise leaning keep'));
     assert.deepStrictEqual(gate.options.map((/** @type {Record<string, any>} */ o) => [o.word ?? o.key, o.recommended]).slice(0, 3), [['1', false], ['2', false], ['3', true]]);
@@ -304,12 +304,12 @@ describe('the draw\'s refusals, drawing and sealing nothing', () => {
     assert.match(await refusedDraw(replacing()), new RegExp(`^raise --replaces names ${made.opens}, which ${since} replaced — the current one is ${since}$`));
   });
 
-  it('--always built-otherwise anywhere but on the replacement of a decision the migration brought across: on a question\'s answer, and on a decision made in Ledger', async () => {
+  it('--always built-otherwise anywhere but on the replacement of a decision the migration brought across: on a question\'s answer, and on a decision the migration did not bring across', async () => {
     const answering = await refusedDraw([NOTE, '--answers', made.focus, '--always', 'built-otherwise']);
     const ours = await refusedDraw(replacing('new-fact', ['--cause', made.screens, '--always', 'built-otherwise']));
 
-    assert.match(answering, /^raise: --always built-otherwise marks the replacement of a decision from before Ledger, and a raise answering a question replaces none — Usage: /);
-    assert.match(ours, /^raise: --always built-otherwise marks code built otherwise than a decision the migration brought across, and \S+ was decided in Ledger, its session not the migration's$/);
+    assert.match(answering, /^raise: --always built-otherwise marks the replacement of a decision from before the reshape, and a raise answering a question replaces none — Usage: /);
+    assert.match(ours, /^raise: --always built-otherwise marks code built otherwise than a decision the migration brought across, and \S+ was not brought across, its session not the migration's$/);
   });
 
   it('an entry replaced that is no decision: a raise\'s rows answer a decision\'s question', async () => {
@@ -465,7 +465,7 @@ describe('each answer, its line, its raise event, who moved whom and the queue (
     const id = await draw();
     fs.writeFileSync(inFolder(PRESSED), JSON.stringify({ gate: `raise — ${id}`, answer: '3', at: new Date(Date.now() + 1000).toISOString() }));
 
-    const res = answer(id, ['--pick', 'keep'], { why: WHY }, { LEDGER_GATE_SURFACE: '1' });
+    const res = answer(id, ['--pick', 'keep'], { why: WHY }, { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' });
 
     assert.strictEqual(full(res.id), id);
     assert.deepStrictEqual(lastEntry(), keepOf(id));
@@ -505,7 +505,7 @@ describe('a keep changes nothing current (5.6.10)', () => {
     assert.deepStrictEqual([decision?.kept.map((/** @type {{id: string}} */ k) => full(k.id)), queue(elsewhere)], [[kept], []]);
     const refused = refusedPristine(dir, ['verdict', 'give', kept, 'loss', '--at', 'queue'], { env: elsewhere });
     assert.match(refused.error, /^verdict give: \w+ is no departure this machine logged — a departure's verdict is given on the machine where it was made/);
-    assert.ok(!fs.existsSync(path.join(/** @type {string} */ (elsewhere.LEDGER_CONFIG_DIR), TRUST_LOG)), 'the second machine logged a verdict it refused');
+    assert.ok(!fs.existsSync(path.join(/** @type {string} */ (elsewhere.AGENTIC_WORKFLOWS_CONFIG_DIR), TRUST_LOG)), 'the second machine logged a verdict it refused');
     const given = ok(dir, ['verdict', 'give', kept, 'nothing', '--at', 'queue'], { env: conversation() });
     assert.deepStrictEqual([full(given.entry), given.verdict, queue()], [kept, 'nothing', []]);
     assert.deepStrictEqual(affected(), []);

@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The laboratory's entry (ledger-engine/scripts/domain/experiment-entry.cjs,
+// The laboratory's entry (workflows-engine/scripts/domain/experiment-entry.cjs,
 // its row of enter.cjs): `engine enter experiment <unit> [<topic>]
 // [--record <id>]`. What it refuses, each refusal naming its way on and
 // writing nothing — a topic with no experiment, one whose every experiment
@@ -37,7 +37,7 @@ const { writeManifest, readManifest, setup, problemScratch, SESSION, MADE } = re
 
 const UNIT = 'lab';
 const TOPIC = 'timing';
-const ENGINE = 'node .claude/skills/ledger-engine/scripts/engine.cjs';
+const ENGINE = 'node .claude/skills/workflows-engine/scripts/engine.cjs';
 const USAGE = 'Usage: engine enter <discussion|discovery|specification|implementation|review|investigation|experiment> <work-unit|product> [<topic>] [--take] [--move] [--type-call] [--seeds <seeds>] [--record <record>]';
 const PEER = String(process.ppid);
 
@@ -59,7 +59,7 @@ let dir; // the project
 let config; // the system config: the conversation's folder
 
 /** The engine as this test's conversation runs it. */
-const env = () => ({ ...SESSION, LEDGER_CONFIG_DIR: config, CLAUDE_PID: String(process.pid), TMUX: undefined, TMUX_PANE: undefined });
+const env = () => ({ ...SESSION, AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_PID: String(process.pid), TMUX: undefined, TMUX_PANE: undefined });
 
 /** An entry that must succeed: its response and its sections. @param {string[]} args */
 const enter = (args) => okSections(dir, ['enter', ...args], { env: env() });
@@ -161,7 +161,7 @@ describe('several live: the pick, asked first and writing nothing (6.1.21)', () 
         '**`b/back`** → Leave without picking one',
         '',
       ].join('\n'),
-      [{ kind: 'engine', argv: ['enter', 'experiment', UNIT, TOPIC, '--record', 'E2'] }, { kind: 'handoff', skill: 'ledger-continue-epic', args: [UNIT] }],
+      [{ kind: 'engine', argv: ['enter', 'experiment', UNIT, TOPIC, '--record', 'E2'] }, { kind: 'handoff', skill: 'workflows-continue-epic', args: [UNIT] }],
     ]);
     const cache = statePath(dir, layout.cache(UNIT, 'experiment', TOPIC));
     assert.deepStrictEqual([position(), fs.existsSync(path.join(cache, 'presence')), fs.existsSync(path.join(cache, 'entered.json')), stateGit(dir, ['rev-parse', 'HEAD']).trim()], [null, false, false, head]);
@@ -184,7 +184,7 @@ describe('several live: the pick, asked first and writing nothing (6.1.21)', () 
   });
 
   it('held by another session, the held question comes before the pick; its yes takes the laboratory, and the pick then carries the take on each row (18.4.21)', () => {
-    ok(dir, ['presence', 'beat', UNIT, 'experiment', TOPIC], { env: { LEDGER_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'peer', CLAUDE_PID: PEER } });
+    ok(dir, ['presence', 'beat', UNIT, 'experiment', TOPIC], { env: { AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'peer', CLAUDE_PID: PEER } });
     const held = enter(['experiment', UNIT, TOPIC]);
     const take = answered('held topic gate', 'y');
     const picked = enter(take.argv.slice(1));

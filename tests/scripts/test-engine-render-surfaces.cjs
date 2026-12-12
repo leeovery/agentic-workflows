@@ -19,10 +19,10 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { DOTS, gateShown } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
-const { topicReceiptOf } = require('../../skills/ledger-engine/scripts/domain/receipts.cjs');
-const { systemConfigPath } = require('../../skills/ledger-engine/scripts/kernel/knowledge/config.cjs');
-const { titlecase } = require('../../skills/ledger-engine/scripts/domain/conventions.cjs');
+const { DOTS, gateShown } = require('../../skills/workflows-engine/scripts/domain/projections/surfaces.cjs');
+const { topicReceiptOf } = require('../../skills/workflows-engine/scripts/domain/receipts.cjs');
+const { systemConfigPath } = require('../../skills/workflows-engine/scripts/kernel/knowledge/config.cjs');
+const { titlecase } = require('../../skills/workflows-engine/scripts/domain/conventions.cjs');
 const { renderSurface, NB, unwrap, setup, teardown, writeManifest, writePayload } = require('./render-surfaces-world.cjs');
 const { output, withEnv } = require('./engine-harness.cjs');
 const { installPortalStub, portalStubEnv } = require('./portal-stub.cjs');
@@ -121,8 +121,8 @@ describe('postpone-gate', () => {
 
   /** @param {object|null} roadmap */
   function writeProject(roadmap) {
-    fs.mkdirSync(path.join(dir, '.ledger'), { recursive: true });
-    fs.writeFileSync(path.join(dir, '.ledger', 'manifest.json'),
+    fs.mkdirSync(path.join(dir, '.agentic-workflows'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.agentic-workflows', 'manifest.json'),
       JSON.stringify(roadmap === null ? { work_units: {} } : { work_units: {}, roadmap }, null, 2));
   }
 
@@ -225,8 +225,8 @@ describe('the topic receipts the lifecycle verbs draw', () => {
   const WARNED = { warnings: ['knowledge remove failed: the store'] };
 
   it('a postpone names the horizon the topic waits under, the removal advisory above it where the postpone warned', () => {
-    fs.mkdirSync(path.join(dir, '.ledger'), { recursive: true });
-    fs.writeFileSync(path.join(dir, '.ledger', 'manifest.json'), JSON.stringify({
+    fs.mkdirSync(path.join(dir, '.agentic-workflows'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.agentic-workflows', 'manifest.json'), JSON.stringify({
       work_units: {},
       roadmap: { horizons: ['next'], items: {
         ordering: { horizon: 'next', summary: 's', origin: 'postpone:pay', postponed_from: { work_unit: 'pay', topic: 'auth' } },
@@ -434,7 +434,7 @@ describe('roadmap surfaces', () => {
 
   /** @param {object} roadmap @param {Record<string, object>} [workUnits] */
   function writeRoadmap(roadmap, workUnits = {}) {
-    const wf = path.join(dir, '.ledger');
+    const wf = path.join(dir, '.agentic-workflows');
     fs.mkdirSync(wf, { recursive: true });
     fs.writeFileSync(path.join(wf, 'manifest.json'), JSON.stringify({ work_units: {}, roadmap }, null, 2));
     for (const [name, manifest] of Object.entries(workUnits)) {
@@ -510,7 +510,7 @@ describe('the boot and knowledge gate surfaces', () => {
   const rowsLeadTo = () => /** @type {any} */ (gateShown()).options.map((/** @type {any} */ { key, next }) => [key, next.argv]);
 
   it('migrations-applied: the session\'s summary above the run\'s counts, the counts left out where no file was updated', () => {
-    const counted = writePayload(dir, '.ledger/.cache/migrations-applied.json', {
+    const counted = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', {
       summary: 'Recovered a message the converter missed.', migrations: 2, files: 3,
     });
     assert.strictEqual(renderSurface(dir, 'migrations-applied', { file: counted }), [
@@ -522,13 +522,13 @@ describe('the boot and knowledge gate surfaces', () => {
       '2 migration(s), 3 file(s) updated.',
       '',
     ].join('\n'));
-    const fixesOnly = writePayload(dir, '.ledger/.cache/migrations-applied.json', { summary: 'Recovered a message.' });
+    const fixesOnly = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', { summary: 'Recovered a message.' });
     assert.ok(renderSurface(dir, 'migrations-applied', { file: fixesOnly }).endsWith('**Migrations Applied**\n\nRecovered a message.\n'));
   });
 
   it('migrations-applied: each notice the run handed back stands beneath the summary, above the counts', () => {
-    const told = writePayload(dir, '.ledger/.cache/migrations-applied.json', {
-      summary: 'Removed a setting Ledger no longer uses.',
+    const told = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', {
+      summary: 'Removed a setting Agentic Workflows no longer uses.',
       notices: ['Removed `showClearContextOnPlanAccept` — add it back if you want it. ', 'A second thing to know.'],
       migrations: 1,
       files: 1,
@@ -536,7 +536,7 @@ describe('the boot and knowledge gate surfaces', () => {
     assert.ok(renderSurface(dir, 'migrations-applied', { file: told }).endsWith([
       '**Migrations Applied**',
       '',
-      'Removed a setting Ledger no longer uses.',
+      'Removed a setting Agentic Workflows no longer uses.',
       '',
       'Removed `showClearContextOnPlanAccept` — add it back if you want it.',
       '',
@@ -549,16 +549,16 @@ describe('the boot and knowledge gate surfaces', () => {
 
   it('migrations-applied: refuses a payload it cannot render truthfully', () => {
     assert.throws(() => renderSurface(dir, 'migrations-applied', {}), /--file <payload\.json> is required/);
-    const blank = writePayload(dir, '.ledger/.cache/migrations-applied.json', { summary: ' ' });
+    const blank = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', { summary: ' ' });
     assert.throws(() => renderSurface(dir, 'migrations-applied', { file: blank }), /"summary" must be a non-empty string/);
-    const parted = writePayload(dir, '.ledger/.cache/migrations-applied.json', { parts: { moved: 'x' } });
-    assert.throws(() => renderSurface(dir, 'migrations-applied', { file: parted }), /"parts" is the summary of the migration into Ledger, which is not finishing/);
-    const half = writePayload(dir, '.ledger/.cache/migrations-applied.json', { summary: 'x', migrations: 1 });
+    const parted = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', { parts: { moved: 'x' } });
+    assert.throws(() => renderSurface(dir, 'migrations-applied', { file: parted }), /"parts" is the summary of the reshape, which is not finishing/);
+    const half = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', { summary: 'x', migrations: 1 });
     assert.throws(() => renderSurface(dir, 'migrations-applied', { file: half }), /come together/);
-    const zero = writePayload(dir, '.ledger/.cache/migrations-applied.json', { summary: 'x', migrations: 1, files: 0 });
+    const zero = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', { summary: 'x', migrations: 1, files: 0 });
     assert.throws(() => renderSurface(dir, 'migrations-applied', { file: zero }), /"files" must be a positive integer/);
     for (const notices of ['one notice', [''], [3]]) {
-      const bad = writePayload(dir, '.ledger/.cache/migrations-applied.json', { summary: 'x', notices });
+      const bad = writePayload(dir, '.agentic-workflows/.cache/migrations-applied.json', { summary: 'x', notices });
       assert.throws(() => renderSurface(dir, 'migrations-applied', { file: bad }), /"notices" must be a list of non-empty strings/);
     }
   });
@@ -569,10 +569,10 @@ describe('the boot and knowledge gate surfaces', () => {
     assert.match(migration, /\*\*`◆ Ready to continue\?`\*\*/);
     assert.match(migration, /\*\*`y\/yes`\*\*\s+→ Proceed/);
     assert.match(unwrap(migration), /\*\*Ask\*\*\s+→ Ask questions about the changes/);
-    assert.deepStrictEqual(rowsLeadTo(), [['y', ['commit', '--migrations', '-m', "chore: apply Ledger's migrations"]]]);
+    assert.deepStrictEqual(rowsLeadTo(), [['y', ['commit', '--migrations', '-m', "chore: apply Agentic Workflows' migrations"]]]);
     const label = withEnv({ TMUX: '/fake/sock,123,7' }, () => renderSurface(dir, 'label-gate', {}));
     assert.match(label, /=== MENU: label gate/);
-    assert.ok(unwrap(label).includes("You're running inside tmux. Ledger can label your session to show where you're working"), label);
+    assert.ok(unwrap(label).includes("You're running inside tmux. Agentic Workflows can label your session to show where you're working"), label);
     assert.match(label, /\*\*`◆ Label your tmux session as you work\?`\*\*/);
     assert.match(label, /\*\*`y\/yes`\*\* → Turn session labels on/);
     assert.match(unwrap(label), /\*\*`n\/no`\*\*\s+→ Leave your session alone/);
@@ -585,8 +585,8 @@ describe('the boot and knowledge gate surfaces', () => {
       const inside = (/** @type {Record<string, string|undefined>} */ env) => unwrap(withEnv(env, () => renderSurface(dir, 'label-gate', {})));
       const portal = portalStubEnv(stub, 'proj-x1');
       const tmux = { TMUX: '/fake/sock,123,7' };
-      assert.match(inside(tmux), /You're running inside tmux\. Ledger can label your session[\s\S]*Label your tmux session as you work\?/);
-      assert.match(inside({ ...portal, ...tmux }), /You're running inside Portal\. Ledger can label your session[\s\S]*Label your Portal session as you work\?/);
+      assert.match(inside(tmux), /You're running inside tmux\. Agentic Workflows can label your session[\s\S]*Label your tmux session as you work\?/);
+      assert.match(inside({ ...portal, ...tmux }), /You're running inside Portal\. Agentic Workflows can label your session[\s\S]*Label your Portal session as you work\?/);
       assert.match(inside({ ...portal, ...tmux, PORTAL_STUB_FAIL: '1' }), /Label your tmux session/, 'a Portal that does not answer is not where the session runs');
       assert.throws(() => inside({ ...portal, PORTAL_STUB_FAIL: '1' }), /render label-gate: the session runs inside neither tmux nor Portal/);
       assert.throws(() => inside({}), /render label-gate: the session runs inside neither tmux nor Portal/);
@@ -598,31 +598,32 @@ describe('the boot and knowledge gate surfaces', () => {
   it('the brownfield offer: a yes/no gate drawn only while nothing is recorded, each row recording its answer — any answer refuses it (8.12.11)', () => {
     const offer = renderSurface(dir, 'brownfield-offer-gate', {});
     assert.match(offer, /=== MENU: brownfield offer/);
-    assert.ok(unwrap(offer).includes('This project has code Ledger knows nothing about. Yes has the product researcher read it first.'), offer);
+    assert.ok(unwrap(offer).includes('This project has code Agentic Workflows knows nothing about. Yes has the product researcher read it first.'), offer);
     assert.match(offer, /\*\*`◆ Have the existing code read first\?`\*\*/);
     assert.match(offer, /\*\*`y\/yes`\*\* → Read it now, then talk the product through/);
     assert.match(unwrap(offer), /\*\*`n\/no`\*\*\s+→ Skip — it is not offered again/);
     assert.deepStrictEqual(rowsLeadTo(), [['y', ['brownfield', 'record', 'accepted']], ['n', ['brownfield', 'record', 'skipped']]]);
     for (const answer of ['native', 'skipped', 'accepted', 'completed']) {
-      fs.writeFileSync(path.join(dir, '.ledger', 'manifest.json'), JSON.stringify({ work_units: {}, brownfield_offer: answer }));
+      fs.writeFileSync(path.join(dir, '.agentic-workflows', 'manifest.json'), JSON.stringify({ work_units: {}, brownfield_offer: answer }));
       assert.throws(() => renderSurface(dir, 'brownfield-offer-gate', {}), new RegExp(`the offer's answer is "${answer}" — the offer is made once, while nothing is recorded`));
     }
   });
 
-  it('18.2.15: the banner the bare command opens on — LEDGER\'s art in a properties fence, beside it a bar with the tagline and the version the release writes into the engine, the plain space after each art row the break between its two colours, then the title', () => {
+  it('18.2.15: the banner the bare command opens on — the product\'s name in art in a properties fence, the version the release writes into the engine right-aligned beneath it, then the title', () => {
     const root = path.join(__dirname, '..', '..');
     const versionFile = /^version_file = "(.*)"$/m.exec(fs.readFileSync(path.join(root, '.mint.toml'), 'utf8'))?.[1];
-    assert.strictEqual(versionFile, 'skills/ledger-engine/content/version.txt', 'the release writes the version where the banner reads it');
+    assert.strictEqual(versionFile, 'skills/workflows-engine/content/version.txt', 'the release writes the version where the banner reads it');
     const version = fs.readFileSync(path.join(root, versionFile), 'utf8').trim();
 
     assert.strictEqual(renderSurface(dir, 'banner', {}), [
       '=== DISPLAY: banner (emit verbatim as a properties code block (```properties fence)) ===',
-      '█░░░█▀▀░█▀▄░█▀▀░█▀▀░█▀▄ │ A G E N T I C',
-      '█░░░█▀▀░█░█░█░█░█▀▀░█▀▄ │ W O R K F L O W S',
-      `▀▀▀░▀▀▀░▀▀░░▀▀▀░▀▀▀░▀░▀ │ ${version}`,
+      '█▀█░█▀▀░█▀▀░█▀█░▀█▀░▀█▀░█▀▀ █░█░█▀█░█▀▄░█░█░█▀▀░█░░░█▀█░█░█░█▀▀',
+      '█▀█░█░█░█▀▀░█░█░░█░░░█░░█░░ █▄█░█░█░█▀▄░█▀▄░█▀▀░█░░░█░█░█▄█░▀▀█',
+      '▀░▀░▀▀▀░▀▀▀░▀░▀░░▀░░▀▀▀░▀▀▀ ▀░▀░▀▀▀░▀░▀░▀░▀░▀░░░▀▀▀░▀▀▀░▀░▀░▀▀▀',
+      version.padStart(63),
       '',
       '=== TITLE (emit verbatim as markdown (not a code block) — the view\'s chrome heading) ===',
-      '# **`■ Ledger`**',
+      '# **`■ Agentic Workflows`**',
       '',
     ].join('\n'));
   });
@@ -630,8 +631,8 @@ describe('the boot and knowledge gate surfaces', () => {
   it('the state lost stop and the rule\'s offer on GitHub are yes/no gates naming the project by its main checkout\'s folder', () => {
     const name = titlecase(path.basename(dir));
     const lost = renderSurface(dir, 'state-lost-gate', {});
-    assert.match(lost, /=== DISPLAY: state lost stop[^\n]*\n⚑ Boot stopped: Ledger's state branch is gone\n/);
-    assert.ok(lost.includes(`\n> ${name} keeps its Ledger state on a branch of its own, \`ledger-state\`.`), lost);
+    assert.match(lost, /=== DISPLAY: state lost stop[^\n]*\n⚑ Boot stopped: Agentic Workflows' state branch is gone\n/);
+    assert.ok(lost.includes(`\n> ${name} keeps its Agentic Workflows state on a branch of its own, \`agentic-workflows-state\`.`), lost);
     assert.match(lost, /=== MENU: state lost gate[^\n]*\n[^\n]*\n\*\*`◆ Start again with a fresh state\?`\*\*\n\n\*\*`y\/yes`\*\* → Start again — /);
     const rule = renderSurface(dir, 'github-rule-gate', {});
     assert.ok(unwrap(rule).includes(`Yes adds the rule to ${name}'s repository.`), rule);
@@ -640,7 +641,7 @@ describe('the boot and knowledge gate surfaces', () => {
   });
 
   it('the stop the gate mod\'s band tests draw carrying ⚑ (18.S43) is the engine\'s answer under the gate surface, its project named Fumi', async () => {
-    const out = output(dir, ['render', 'state-lost-gate'], { env: { LEDGER_GATE_SURFACE: '1' } }).replaceAll(titlecase(path.basename(dir)), 'Fumi');
+    const out = output(dir, ['render', 'state-lost-gate'], { env: { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } }).replaceAll(titlecase(path.basename(dir)), 'Fumi');
 
     assert.strictEqual(out, await fixture('menu-state-lost.mjs'));
   });
@@ -650,7 +651,7 @@ describe('the boot and knowledge gate surfaces', () => {
     assert.strictEqual(renderSurface(dir, 'knowledge-gate', {}), [
       "=== MENU: knowledge reuse gate (emit verbatim as markdown (not a code block), then STOP for the user's response) ===",
       DOTS,
-      'The knowledge base lets later work recall earlier work. Ledger runs nothing until it is set up. This machine already has a configuration this project can reuse.',
+      'The knowledge base lets later work recall earlier work. Agentic Workflows runs nothing until it is set up. This machine already has a configuration this project can reuse.',
       '',
       '**`◆ Use the existing configuration for this project?`**',
       '',
@@ -702,9 +703,9 @@ describe('the boot and knowledge gate surfaces', () => {
       'No OpenAI API key was found. Store one without it touching this',
       'chat — run ONE of these in your terminal, then come back:',
       '',
-      '  node .claude/skills/ledger-engine/scripts/engine.cjs knowledge setup --key-only',
+      '  node .claude/skills/workflows-engine/scripts/engine.cjs knowledge setup --key-only',
       '      Private prompt, input hidden. Stored at',
-      '      ~/.config/ledger/credentials.json (mode 0600).',
+      '      ~/.config/agentic-workflows/credentials.json (mode 0600).',
       '',
       '  export OPENAI_API_KEY=<your key>   # note: inline export lands in shell history — --key-only avoids that',
       '      Shell environment — takes precedence over the stored key.',
@@ -733,9 +734,9 @@ describe('the boot and knowledge gate surfaces', () => {
       'The endpoint requires an API key. Store one without it touching',
       'this chat — run this in your terminal, then come back:',
       '',
-      '  node .claude/skills/ledger-engine/scripts/engine.cjs knowledge setup --key-only --provider openai-compatible',
+      '  node .claude/skills/workflows-engine/scripts/engine.cjs knowledge setup --key-only --provider openai-compatible',
       '      Private prompt, input hidden. Stored at',
-      '      ~/.config/ledger/credentials.json (mode 0600).',
+      '      ~/.config/agentic-workflows/credentials.json (mode 0600).',
       '',
       "=== MENU: knowledge retry gate (emit verbatim as markdown (not a code block), then STOP for the user's response) ===",
     ].join('\n')), out);
@@ -752,7 +753,7 @@ describe('the boot and knowledge gate surfaces', () => {
       '=== DISPLAY: knowledge wizard (emit verbatim as a text code block (```text fence), directly above the menu) ===',
       'Run the wizard in your terminal:',
       '',
-      '  node .claude/skills/ledger-engine/scripts/engine.cjs knowledge setup',
+      '  node .claude/skills/workflows-engine/scripts/engine.cjs knowledge setup',
       '',
       'It configures system defaults, initialises the project store, and',
       'runs the initial indexing pass.',
@@ -783,7 +784,7 @@ describe('the boot and knowledge gate surfaces', () => {
   it('a provider\'s questions are asked in words, the DATA naming the setup the reply runs', () => {
     assert.strictEqual(renderSurface(dir, 'knowledge-ask', { provider: 'openai' }), [
       '=== DATA (reason from this — never display or parse the sections below) ===',
-      'the reply: node .claude/skills/ledger-engine/scripts/engine.cjs knowledge setup --provider openai --model <the model named, text-embedding-3-small for "default">',
+      'the reply: node .claude/skills/workflows-engine/scripts/engine.cjs knowledge setup --provider openai --model <the model named, text-embedding-3-small for "default">',
       '',
       "=== DISPLAY: knowledge openai questions (emit verbatim as a text code block (```text fence), then STOP for the user's response) ===",
       'Which OpenAI embedding model?',

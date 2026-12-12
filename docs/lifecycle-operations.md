@@ -1,6 +1,6 @@
 # Lifecycle operations
 
-Work does not always run cleanly from start to finish in the shape it began. A feature outgrows itself; another turns out to belong inside a larger effort; something is shelved and later revived; a topic proves not worth doing. Ledger treats all of this as normal and gives you a small set of deliberate moves for it. Each is something you ask for, never something done behind your back, and each says what it will do before it does anything that cannot be undone.
+Work does not always run cleanly from start to finish in the shape it began. A feature outgrows itself; another turns out to belong inside a larger effort; something is shelved and later revived; a topic proves not worth doing. Agentic Workflows treats all of this as normal and gives you a small set of deliberate moves for it. Each is something you ask for, never something done behind your back, and each says what it will do before it does anything that cannot be undone.
 
 You reach them in two places. **Manage**, the start menu's `m/manage`, opens any piece of work with what can be done to it as it stands. An epic's topics are changed through its **discovery** row, `d/discovery` on the epic's menu, or in your own words in any of the epic's conversations. Each menu's `h/help` says what its rows do.
 
@@ -30,7 +30,7 @@ Pivot and absorb are open only while the feature is before its specification, an
 - every pull request open on its branches is closed, in every repository it touched, and every branch is kept under its own name;
 - for a quick-fix, the work its fix in hand had not committed is set aside, and its worktree is taken apart.
 
-Nothing is lost. The branches and the work set aside wait for you, and the receipt says how to see each, bring it back or drop it. Cancelled from inside the work, no menu follows: but for a quick-fix, which carries on as its close does, a line says what waits on you, with the menu one `/ledger` away. A cancel that stops part way, with the code host out of reach, keeps a record of what it did: say yes to it again once the host answers.
+Nothing is lost. The branches and the work set aside wait for you, and the receipt says how to see each, bring it back or drop it. Cancelled from inside the work, no menu follows: but for a quick-fix, which carries on as its close does, a line says what waits on you, with the menu one `/workflows` away. A cancel that stops part way, with the code host out of reach, keeps a record of what it did: say yes to it again once the host answers.
 
 **Reactivate** brings cancelled work back from manage, in progress again where it stood. Its decisions return to the knowledge base, and each roadmap item its cancel put back is taken again where it still waits; the receipt says where one stays. An experiment the cancel ended stays abandoned. The pull requests it closed stay closed: the next landing opens again what it needs, and a quick-fix's next fix lays its worktree out again and brings back the work its cancel set aside.
 
@@ -66,4 +66,4 @@ A decision is never edited. A changed mind, a new fact, another topic's decision
 
 ## The legacy files
 
-A project moved across from before Ledger can hold files the move found no place for: notes left beside the work, references, images, research. They are kept as **legacy files**, in the `assets/legacy/` folder of their piece of work, or of the product. Claude is told the folder is there whenever it works in that piece of work, or in the product's conversation, and looks in it when the work needs what it holds.
+A project moved across from before the reshape can hold files the move found no place for: notes left beside the work, references, images, research. They are kept as **legacy files**, in the `assets/legacy/` folder of their piece of work, or of the product. Claude is told the folder is there whenever it works in that piece of work, or in the product's conversation, and looks in it when the work needs what it holds.

@@ -13,7 +13,7 @@
 // in the conversation outliving a /clear and holding the close until it is
 // answered again, and the close landing the one pull request, recording no
 // environment setup for the project (22.S28), then carrying on in the
-// conversation, the start menu a /ledger away. Its merge by
+// conversation, the start menu a /workflows away. Its merge by
 // hand is test-pipeline-simulation-quick-fix-by-hand.cjs's, its review
 // test-pipeline-simulation-quick-fix-review.cjs's, its moves
 // test-pipeline-simulation-quick-fix-move.cjs's.
@@ -44,9 +44,9 @@ describe('pipeline simulation: quick-fix', () => {
   it('quick-fix: three items picked in triage and worked as one go through discovery\'s type call into one quick-fix, on the start menu until it closes (19.S25); the opener carries on into its skill in the same conversation; each fix built in its worktree, the person\'s checkout never moving, and passed by its pair; a builder\'s question parks its fix while the next goes on, then it is built; Claude\'s own question outlives a /clear, named by the entry and holding the close\'s checklist until it is answered again; and the close landing the one pull request and taking the worktree apart, no handoff from the opener to the close (24.S8), then on in the conversation, its place left, and the start menu asked for in a cleared conversation, This session All work with the quick-fix under COMPLETE (20.S24)', async () => {
     const wu = 'typo';
     const place = `${wu}.implementation`;
-    const items = ['flag', 'help', 'docs'].map((what) => sim.write(`.ledger/.inbox/quickfixes/2026-01-01--${what}-says-color.md`, `# The ${what} says --color\n`));
+    const items = ['flag', 'help', 'docs'].map((what) => sim.write(`.agentic-workflows/.inbox/quickfixes/2026-01-01--${what}-says-color.md`, `# The ${what} says --color\n`));
     sim.run(['commit', '--inbox', '-m', 'inbox: capture']);
-    const route = workTheSet(sim, items).text.match(/^Invoke `\/ledger-discovery start none "(.*)"`\.$/);
+    const route = workTheSet(sim, items).text.match(/^Invoke `\/workflows-discovery start none "(.*)"`\.$/);
     const seeds = route?.[1].split(',') ?? [];
     assert.deepStrictEqual([...seeds].sort(), items.map((rel) => path.join(sim.dir, rel)).sort(), 'all three go to discovery as one piece of work');
     sim.handOver();
@@ -54,7 +54,7 @@ describe('pipeline simulation: quick-fix', () => {
     const started = startThisWork(sim, {
       type: 'quick-fix', name: wu, description: 'The --color flag is spelt --colour', reason: 'Three one-line fixes, each its own.', seeds,
     });
-    assert.deepStrictEqual(started.next, { kind: 'invoke', skill: 'ledger-quick-fix-process', args: ['quick-fix', wu] });
+    assert.deepStrictEqual(started.next, { kind: 'invoke', skill: 'workflows-quick-fix-process', args: ['quick-fix', wu] });
     const conversation = sim.env.CLAUDE_CODE_SESSION_ID;
     const handedOff = sim.handoffs.length;
 
@@ -63,7 +63,7 @@ describe('pipeline simulation: quick-fix', () => {
     assert.strictEqual(sim.run(['enter', 'implementation', wu]).entered, true);
     const here = carryOn(sim);
     assert.deepStrictEqual([here.position, here.skill], [
-      { name: wu, phase: 'implementation', topic: wu }, path.join(sim.dir, '.claude/skills/ledger-quick-fix-process/SKILL.md'),
+      { name: wu, phase: 'implementation', topic: wu }, path.join(sim.dir, '.claude/skills/workflows-quick-fix-process/SKILL.md'),
     ]);
 
     /** Fix `n` written as task 1.`n` and started: the task. @param {number} n @param {string} title */
@@ -95,7 +95,7 @@ describe('pipeline simulation: quick-fix', () => {
     sim.handOver();
     sim.run(['enter', 'implementation', wu]);
     const named = sim.read(['enter', 'implementation', wu]);
-    sim.write(`.ledger/${wu}/build/log.md`, '# The fixes\n');
+    sim.write(`.agentic-workflows/${wu}/build/log.md`, '# The fixes\n');
     sim.refuses(['checklist', 'close', 'finish', wu], /finish has items open: questions-answered/);
     const waiting = sim.run(['board', sim.env.CLAUDE_CODE_SESSION_ID]).view.waiting;
     const again = await sim.runAsync(['raise', place, '--answers', own], null, JSON.stringify({ ...leaningCall('Yes.', 'No.'), question: 'Does the changelog name the rename?' }));

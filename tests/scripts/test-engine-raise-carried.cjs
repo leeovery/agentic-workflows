@@ -1,14 +1,14 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// A raise on the replacement of a decision from before Ledger
-// (ledger-engine/scripts/domain/raise.cjs, `whoseReplaced`, over
+// A raise on the replacement of a decision from before the reshape
+// (workflows-engine/scripts/domain/raise.cjs, `whoseReplaced`, over
 // domain/ask-rule.cjs): its line the migration's, no keep of the person's on
 // it since, it is given `carried`, whoever its line says made it — the
 // person among them — so the ask rule decides its
 // replacement as any call's, a one-answer call going ahead as Claude's;
 // under `--always built-otherwise` it asks for the mark (21.6.16); once the
-// person keeps it, and for a decision of theirs made in Ledger, it always
+// person keeps it, and for a decision of theirs made since the reshape, it always
 // asks as theirs (16.5.7); and Claude's own `ledger replace` of it stays
 // refused, naming the raise. Asked without the mark, its keep row says the
 // build changes the code to match where the raise's cause is a finding
@@ -17,9 +17,9 @@
 // test-engine-raise-replace.cjs's.
 //
 // Layer: verb. World, built once and copied: the ledger suites' unit with,
-// on the note window, a finding, the person's decision made in Ledger, the
-// person's decision from before Ledger with a finding relying on it, and
-// Claude's from before Ledger. Each test keeps its conversation and the
+// on the note window, a finding, the person's decision made since the reshape, the
+// person's decision from before the reshape with a finding relying on it, and
+// Claude's from before the reshape. Each test keeps its conversation and the
 // trust log, empty, in a config folder of its own; the stand-in labels each
 // call behaviour.
 // ---------------------------------------------------------------------------
@@ -34,7 +34,7 @@ const { createManifest, useTempFolder } = require('./discovery-test-utils.cjs');
 const { UNIT, MADE, NOTE, PHASES, ledgerHelpers } = require('./ledger-world.cjs');
 const { raiseHelpers } = require('./raise-world.cjs');
 
-// The person's decision from before Ledger, which the code was built otherwise than.
+// The person's decision from before the reshape, which the code was built otherwise than.
 const CARRIED = 'On the screen it was last opened on';
 const MAIN = Object.freeze({ key: 'a', name: 'Main', text: 'On the main screen', notice: 'every note opens on the same screen' });
 const LAST = Object.freeze({ key: 'b', name: 'Last', text: 'Where the last note was', notice: 'notes gather on one screen until you move one' });
@@ -60,7 +60,7 @@ const FOCUS_CALL = Object.freeze({
   rows: [{ ...MAIN, text: 'The focus stays where it was' }, { ...LAST, text: 'The focus follows the pointer' }],
 });
 
-// Claude's decision from before Ledger, its documents showing no one making it.
+// Claude's decision from before the reshape, its documents showing no one making it.
 const SIZED = 'Half the screen';
 
 /** @type {Record<'screens'|'theirs'|'carried'|'drift'|'sized', string>} */
@@ -111,8 +111,8 @@ const sealedWhose = (raise) => /** @type {Record<string, any>} */ (seals())[rais
 
 const THEIRS = 'You decided this yourself, so changing it always comes to you.';
 
-describe('a decision from before Ledger, the person\'s by its line (21.6.16)', () => {
-  it('is replaced through the ask rule as any call is, never asking for being theirs: a one-answer call goes ahead, landing as Claude\'s replacement; the same call on their decision made in Ledger always asks', async () => {
+describe('a decision from before the reshape, the person\'s by its line (21.6.16)', () => {
+  it('is replaced through the ask rule as any call is, never asking for being theirs: a one-answer call goes ahead, landing as Claude\'s replacement; the same call on their decision made since the reshape always asks', async () => {
     const goes = await raising(made.carried, CALL);
     const landed = lastEntry();
     const asks = await raising(made.theirs, FOCUS_CALL);
@@ -127,7 +127,7 @@ describe('a decision from before Ledger, the person\'s by its line (21.6.16)', (
     answer(marked.raise, ['--pick', 'keep']);
     const after = await raising(made.carried, CALL);
 
-    assert.deepStrictEqual([marked.decision, marked.reason, whose], ['ask', 'The code was built otherwise than a decision from before Ledger, so it always comes to you.', 'carried']);
+    assert.deepStrictEqual([marked.decision, marked.reason, whose], ['ask', 'The code was built otherwise than a decision from before the reshape, so it always comes to you.', 'carried']);
     assert.deepStrictEqual([after.decision, after.reason, sealedWhose(after.raise)], ['ask', THEIRS, 'person']);
   });
 

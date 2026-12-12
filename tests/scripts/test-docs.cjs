@@ -11,8 +11,8 @@
 // in the docs or the README (23.S12, 23.4.6), but Portal, on the lines of
 // the configuration chapter's section that presents the multiplexers a
 // session is labelled in. The docs, the README, help
-// and the glossary call the product Ledger, never the name it was built
-// under, but where history tells of it or the glossary's avoid line names
+// and the glossary call the product Agentic Workflows, never a name it
+// went by, but where history tells of it or the glossary's avoid line names
 // it (23.S19, 23.1.4). The skills, the briefs, the agents, the engine, the
 // migrations not yet released, the tests, the book and the README never
 // call it the workflows either, in any of the forms `WORKFLOWS_NAMED`
@@ -22,7 +22,8 @@
 // Workflow" — even split across a line, but in history, a released
 // migration and its suite, the tests' fixtures, what a run writes, this
 // guard's own sentences and the glossary's avoid line; each form is held
-// to sentences of its own, and none to an ordinary word. Every link of the
+// to sentences of its own, and none to an ordinary word or to the
+// product's own name, Agentic Workflows, split or not. Every link of the
 // docs' and the README's resolves, to its file and the heading it names.
 // "The docs" is every markdown file under `docs/`, the engine's command
 // reference among them; the book is its top level alone.
@@ -36,11 +37,11 @@ const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const { VALID_WORK_TYPES, WORK_TYPE_PIPELINES } = require('../../skills/ledger-engine/scripts/kernel/manifest-schema.cjs');
+const { VALID_WORK_TYPES, WORK_TYPE_PIPELINES } = require('../../skills/workflows-engine/scripts/kernel/manifest-schema.cjs');
 const { helpFiles, REPO } = require('./tool-names.cjs');
 
 const DOCS = path.join(REPO, 'docs');
-const GLOSSARY = path.join('skills', 'ledger-shared', 'references', 'glossary.md');
+const GLOSSARY = path.join('skills', 'workflows-shared', 'references', 'glossary.md');
 
 /** Each chapter 23.4.2 lists, by its file; the index is the book's README. */
 const CHAPTERS = {
@@ -81,7 +82,7 @@ const OWN_NAMES = [
 ];
 /**
  * Where an own name may stand: the configuration chapter's section on
- * session labels, which presents the multiplexers Ledger labels a session in,
+ * session labels, which presents the multiplexers Agentic Workflows labels a session in,
  * Portal among them — that name alone, and only on a line between the
  * section's heading and the next.
  */
@@ -93,16 +94,18 @@ const presentsAMultiplexer = (text) => (/** @type {string} */ rel, /** @type {st
   return at > start && at < end && !OWN_NAMES.some((names) => names.test(line.replace(LABEL_WAYS.name, '')));
 };
 const PRESENTS_A_MULTIPLEXER = presentsAMultiplexer((rel) => read(rel));
-/** The name the product was built under (23.1.4). */
-const OLD_NAMES = /\bLeeway\b/;
-const PRODUCT = /\bLedger\b/;
+/** The names the product went by: the one it was built under (23.1.4), and the one it shipped under before the name went to another tool. */
+const OLD_NAMES = /\b(?:Leeway|Ledger)\b/;
+const PRODUCT = /\bAgentic Workflows\b/;
 /** Where an old name may stand: history, telling of it, and the glossary's avoid lines, naming it. */
 const TELLS_OF_IT = (/** @type {string} */ rel, /** @type {string} */ line) => rel === path.join('docs', 'history.md') || (rel === GLOSSARY && line.startsWith('_Avoid_:'));
 
 /** What may part two words of a name: whitespace, a line break, a comment's, a quote's or a heading's marker, and the engine's string wrap, `' +`. */
 const PARTS = String.raw`(?:\s|\/\/|\*|>|#|'\s*\+\s*')+`;
-/** Not after a word or a path: `.workflows/`. */
-const FREE = String.raw`(?<![\w./])`;
+/** Not the second word of the product's own name. */
+const NOT_NAMED = String.raw`(?<!Agentic${PARTS})`;
+/** Not after a word or a path, `.workflows/`, nor in the product's own name. */
+const FREE = String.raw`(?<![\w./])${NOT_NAMED}`;
 /** The verbs a sentence that opens on the product's old name went on with. */
 const PRODUCT_VERBS = 'run|runs|can|keep|keeps|carry|carries|read|reads|write|writes|make|makes|ship|ships|own|owns|draw|draws|invoke|invokes|hand|hands|need|needs|offer|offers|ask|asks|say|says|show|shows|hold|holds|record|records|commit|commits|land|lands|give|gives|move|moves|will|never';
 
@@ -115,9 +118,9 @@ const PRODUCT_VERBS = 'run|runs|can|keep|keeps|carry|carries|read|reads|write|wr
  * "artifact", which are GitHub Actions' own words too.
  */
 const WORKFLOWS_NAMED = [
-  { form: '"the workflows"', pattern: new RegExp(String.raw`\bthe${PARTS}workflows\b`, 'gi'), catches: ['The workflows run on Claude Code', '> The mod draws the\n> workflows\' menus', '// the\n// workflows', 'nothing in the \' +\n  \'workflows runs'] },
+  { form: '"the workflows"', pattern: new RegExp(String.raw`\bthe${PARTS}workflows\b(?!-)`, 'gi'), catches: ['The workflows run on Claude Code', '> The mod draws the\n> workflows\' menus', '// the\n// workflows', 'nothing in the \' +\n  \'workflows runs'] },
   { form: '"workflows\'" before a word', pattern: new RegExp(String.raw`${FREE}workflows\\?['’](?=[ \t]+[a-z])`, 'gi'), catches: ['it holds workflows\' state', String.raw`it holds workflows\' state`, 'test(\'workflows’ harness stays on'] },
-  { form: '"Workflows" opening a sentence on a verb', pattern: new RegExp(String.raw`(?<=^[ \t>#*/|⚑(\["'\x60-]*|[.!?]\s+)Workflows(?=${PARTS}(?:${PRODUCT_VERBS})\b)`, 'gm'), catches: ['> Workflows run on Claude Code 2.1.287', 'the line before\n- Workflows offer a first session a short walk', '| Workflows keep |', '\'Workflows read up to version 3', '⚑ Workflows need a newer Claude Code', 'It stopped. Workflows can rename it'] },
+  { form: '"Workflows" opening a sentence on a verb', pattern: new RegExp(String.raw`(?<=^[ \t>#*/|⚑(\["'\x60-]*|[.!?]\s+)${NOT_NAMED}Workflows(?=${PARTS}(?:${PRODUCT_VERBS})\b)`, 'gm'), catches: ['> Workflows run on Claude Code 2.1.287', 'the line before\n- Workflows offer a first session a short walk', '| Workflows keep |', '\'Workflows read up to version 3', '⚑ Workflows need a newer Claude Code', 'It stopped. Workflows can rename it'] },
   { form: 'a workflow(s) state or project', pattern: new RegExp(String.raw`${FREE}workflows?${PARTS}(?:state|project)s?\b`, 'gi'), catches: ['there is no workflows state here', 'a workflow project', 'two workflows projects'] },
   { form: 'the singular before a word only the product takes', pattern: new RegExp(String.raw`${FREE}workflow${PARTS}(?:harness|conversation|session|skill|prose|position|ontology|vocabulary|content|render|value|migration|side|agent)s?\b`, 'gi'), catches: ['sets the workflow harness', 'A workflow\n * conversation\'s compaction', 'chore: apply workflow migrations', 'its workflow side in', 'No custom workflow agents exist'] },
   { form: '"the workflow engine"', pattern: new RegExp(String.raw`\bthe${PARTS}workflow${PARTS}engine\b|\bWorkflow${PARTS}Engine\b`, 'g'), catches: ['the workflow engine\'s gates', '# Workflow Engine'] },
@@ -127,7 +130,7 @@ const WORKFLOWS_NAMED = [
 /** Ordinary words no form may catch. */
 const ORDINARY = [
   'never the workflow around it',
-  'Ledger is not a general workflow engine',
+  'Agentic Workflows is not a general workflow engine',
   'the workflow file and the workflow artifact GitHub Actions keep',
   'the old .workflows state',
   'project: \'Agentic Engineering Workflows\'',
@@ -136,10 +139,21 @@ const ORDINARY = [
   'Workflows differ between teams.',
   '## Git Workflow',
 ];
+/** The product's own name, whole or split across a line, and the names its skills and mods take, which no form may catch. */
+const NAMED = [
+  'Agentic Workflows\' own hooks',
+  String.raw`Agentic Workflows\' state never rides a task`,
+  String.raw`own references\n\nAgentic Workflows\' own references never go`,
+  'sent for them by the workflows-gates plugin',
+  'the Agentic Workflows state branch',
+  'two Agentic Workflows projects',
+  '// Agentic\n// Workflows runs on Claude Code',
+  'it ends. Agentic\nWorkflows keeps the record',
+];
 /** The last migration released before the product was named Ledger: its words, and those its suite pins, name the system before it as it was named then. */
 const LAST_RELEASED = 72;
 /** A migration's file or its suite's, its number captured. */
-const MIGRATION_NUMBERED = /^(?:skills\/ledger-migrate\/scripts\/migrations\/|tests\/scripts\/test-migration-)(\d{3})\b/;
+const MIGRATION_NUMBERED = /^(?:skills\/workflows-migrate\/scripts\/migrations\/|tests\/scripts\/test-migration-)(\d{3})\b/;
 /** Where it stands in the tests: data standing for a project's own files, and this guard's own sentences. */
 const TESTS_NAMING_IT = [
   path.join('tests', 'fixtures'),
@@ -302,10 +316,10 @@ describe('the user docs (23.4)', () => {
     assert.ok(!withBeside(LABEL_WAYS.chapter, `${line} SitRep`, 2), 'another own name beside it, on a line of the section');
   });
 
-  it('23.S19: the docs, help and the glossary call the product Ledger, and they and the README never an old name but where history tells of it or the glossary\'s avoid line names it', () => {
-    const surfaces = { docs: docsFiles(), help: helpFiles().filter((rel) => rel !== GLOSSARY), glossary: [GLOSSARY] };
-    for (const [surface, files] of Object.entries(surfaces)) assert.ok(files.some((rel) => PRODUCT.test(read(rel))), `${surface} names Ledger`);
-    assert.deepStrictEqual(linesNaming([...Object.values(surfaces).flat(), 'README.md'], OLD_NAMES, TELLS_OF_IT), []);
+  it('23.S19: the docs, the README, help and the glossary call the product Agentic Workflows, never an old name but where history tells of it or the glossary\'s avoid line names it', () => {
+    const surfaces = { docs: docsFiles(), readme: ['README.md'], help: helpFiles().filter((rel) => rel !== GLOSSARY), glossary: [GLOSSARY] };
+    for (const [surface, files] of Object.entries(surfaces)) assert.ok(files.some((rel) => PRODUCT.test(read(rel))), `${surface} names Agentic Workflows`);
+    assert.deepStrictEqual(linesNaming(Object.values(surfaces).flat(), OLD_NAMES, TELLS_OF_IT), []);
   });
 
   it('the skills, the briefs, the agents, the engine, the migrations not yet released, the tests, the docs and the README never call the product the workflows, but the glossary\'s avoid line naming it', () => {
@@ -316,7 +330,7 @@ describe('the user docs (23.4)', () => {
       'README.md',
     ];
     const named = files.flatMap(workflowsNamed);
-    const migration = (/** @type {string} */ name) => path.join('skills', 'ledger-migrate', 'scripts', 'migrations', name);
+    const migration = (/** @type {string} */ name) => path.join('skills', 'workflows-migrate', 'scripts', 'migrations', name);
 
     assert.ok(files.includes(GLOSSARY) && files.length > 100, 'the guard reads what ships');
     assert.ok(files.includes(path.join('docs', 'engine', 'commands.md')), 'the guard reads the docs in folders of their own');
@@ -327,12 +341,12 @@ describe('the user docs (23.4)', () => {
     assert.deepStrictEqual(named.filter(({ stands }) => !stands).map(({ at }) => at), []);
   });
 
-  it('each form of the workflows catches its own sentences, and none catches an ordinary word', () => {
+  it('each form of the workflows catches its own sentences, and none catches an ordinary word or the product\'s own name', () => {
     const catching = (/** @type {RegExp} */ pattern, /** @type {string} */ text) => [...text.matchAll(pattern)].length > 0;
     for (const { form, pattern, catches } of WORKFLOWS_NAMED) {
       for (const text of catches) assert.ok(catching(pattern, text), `${form} catches ${JSON.stringify(text)}`);
     }
-    assert.deepStrictEqual(ORDINARY.filter((text) => WORKFLOWS_NAMED.some(({ pattern }) => catching(pattern, text))), []);
+    assert.deepStrictEqual([...ORDINARY, ...NAMED].filter((text) => WORKFLOWS_NAMED.some(({ pattern }) => catching(pattern, text))), []);
   });
 });
 

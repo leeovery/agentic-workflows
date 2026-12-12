@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// A review round that ends the phase on the board (ledger-engine/scripts/
+// A review round that ends the phase on the board (workflows-engine/scripts/
 // domain/projections/board-review.cjs, 20.10.1, 20.10.4, 14.S15): one that
 // passed with its nits to fix, finish not yet waiting; one that passed, what
 // it found and could not prove, finish waiting and the unit's close once
@@ -25,7 +25,7 @@ const { place } = require('./board-world.cjs');
 const { writeState, readManifest, layout, commitAll } = require('./engine-harness.cjs');
 const { area, tests, FINISH, facts, placed, reviewBoard } = require('./review-board-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { projectName } = require(path.join(SCRIPTS, 'domain/state-checks.cjs'));
 
 /** @type {string} */

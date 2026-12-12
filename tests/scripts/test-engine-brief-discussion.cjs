@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Discussion's briefs (ledger-engine/scripts/domain/brief.cjs, the records
+// Discussion's briefs (workflows-engine/scripts/domain/brief.cjs, the records
 // domain/brief-records.cjs, the templates content/briefs/): `engine brief
 // <role> <unit> <topic> [--question <id>] [--kind <kind> [--path <file>]]
 // [--agent <id>]` for the deep dive, the perspective, the synthesis, the
@@ -42,13 +42,13 @@ const path = require('path');
 const { ok, callAsync, refusedPristine, statePath, layout, writeState, cleanupFixture } = require('./engine-harness.cjs');
 const { UNIT, MADE, NOTE, SPACE, MENU, row, writtenWorld, ledgerHelpers } = require('./ledger-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { briefPath, issuedPath } = require(path.join(SCRIPTS, 'domain/brief-names.cjs'));
 const { conversationDir } = require(path.join(SCRIPTS, 'domain/conversation.cjs'));
 const { DIVE_KINDS } = require(path.join(SCRIPTS, 'domain/brief-records.cjs'));
 const { POLARITY_PAIRS } = require(path.join(SCRIPTS, 'domain/lenses.cjs'));
 const { keepQuery } = require(path.join(SCRIPTS, 'domain/knowledge/last-query.cjs'));
-const TEMPLATES = path.join(__dirname, '../../skills/ledger-engine/content/briefs');
+const TEMPLATES = path.join(__dirname, '../../skills/workflows-engine/content/briefs');
 const AGENTS = path.join(__dirname, '../../agents');
 
 const SESSION_ID = 'brief-discussion-session';
@@ -157,7 +157,7 @@ describe('9.S40: the deep dive\'s brief (9.1.5)', () => {
 
     const { res, brief } = issued(diveArgs(dive.id, '--kind', 'survey'));
 
-    assert.deepStrictEqual(res, { ok: true, id: res.id, role: 'deep-dive', agent: 'ledger-deep-dive', pointer: `brief:${res.id}` });
+    assert.deepStrictEqual(res, { ok: true, id: res.id, role: 'deep-dive', agent: 'workflows-deep-dive', pointer: `brief:${res.id}` });
     assert.strictEqual(brief, `Brief ${res.id} — the deep dive's, for ${UNIT} topic ${TOPIC}\n\n${filledTemplate('deep-dive', {
       question: `${WORLD.made.open}: ${OPEN_TEXT}`,
       'dive-kind': 'survey',
@@ -166,7 +166,7 @@ describe('9.S40: the deep dive\'s brief (9.1.5)', () => {
       'report-to': `\`${dive.file}\``,
     })}`);
     assert.ok(section(brief, 'This topic\'s record').includes('"text": "A window."'), 'the replaced answer is folded beneath the answer that replaced it (9.2.5)');
-    assert.deepStrictEqual(issuedRecord(res.id), { role: 'deep-dive', agent: 'ledger-deep-dive', unit: UNIT, task: null, topic: TOPIC });
+    assert.deepStrictEqual(issuedRecord(res.id), { role: 'deep-dive', agent: 'workflows-deep-dive', unit: UNIT, task: null, topic: TOPIC });
   });
 
   it('a question named by an earlier wording is drawn in its current one', () => {
@@ -303,14 +303,14 @@ describe('the discussion reviewer\'s brief (9.8.13)', () => {
   });
 
   it('9.S46: the reviewer\'s template carries no "it is `ask`" tie-break, and neither does its agent\'s definition, whose lanes leave the call to the matrix', () => {
-    const definition = fs.readFileSync(path.join(AGENTS, 'ledger-discussion-reviewer.md'), 'utf8');
+    const definition = fs.readFileSync(path.join(AGENTS, 'workflows-discussion-reviewer.md'), 'utf8');
 
     for (const text of [template('discussion-reviewer'), definition]) assert.doesNotMatch(text, /either way|it is `ask`|is `ask`/);
     assert.match(definition, /whether it reaches the person is the matrix's to decide, never yours/);
   });
 
   it('the reviewer\'s definition names what it hunts, sweeps each decided mechanism through the edges, weighs no decision\'s choice, leaves nothing for the spec, keeps what fails the bar as observations, and never proposes a name struck', () => {
-    const definition = fs.readFileSync(path.join(AGENTS, 'ledger-discussion-reviewer.md'), 'utf8');
+    const definition = fs.readFileSync(path.join(AGENTS, 'workflows-discussion-reviewer.md'), 'utf8');
 
     assert.deepStrictEqual([
       [...definition.slice(definition.indexOf('## What You Hunt'), definition.indexOf('## The Bar')).matchAll(/^- \*\*(.+?)\*\* — /gm)].map(([, hunt]) => hunt),
@@ -320,7 +320,7 @@ describe('the discussion reviewer\'s brief (9.8.13)', () => {
 
   it('9.S28: no template of the reviews sets a cap on findings, and each review\'s definition says there is none', () => {
     for (const role of ['discussion-reviewer', 'closing-pass-reader']) assert.doesNotMatch(template(role), /\bat most\b|\bno more than\b|\bup to \d|\bcap\b|\blimit\b/i, role);
-    for (const agent of ['ledger-discussion-reviewer', 'ledger-closing-pass-reader']) {
+    for (const agent of ['workflows-discussion-reviewer', 'workflows-closing-pass-reader']) {
       assert.match(fs.readFileSync(path.join(AGENTS, `${agent}.md`), 'utf8'), /there is no cap on how many/i, agent);
     }
   });
@@ -394,9 +394,9 @@ describe('22.S23: the plain search\'s brief (22.6.10, 22.6.17)', () => {
 
     const { res, brief } = issued(['plain-search']);
 
-    assert.deepStrictEqual(res, { ok: true, id: res.id, role: 'plain-search', agent: 'ledger-plain-search', pointer: `brief:${res.id}` });
+    assert.deepStrictEqual(res, { ok: true, id: res.id, role: 'plain-search', agent: 'workflows-plain-search', pointer: `brief:${res.id}` });
     assert.strictEqual(brief, `Brief ${res.id} — the plain search's\n\n# The knowledge query you follow\n\nTerms: \`note\` \`window\`\nFilters: \`--phase discussion\`, \`--boost:topic ${TOPIC}\`\n\nIt returned:\n\n\`\`\`\n${ran.stdout.replace(/\n+$/, '')}\n\`\`\`\n`);
-    assert.deepStrictEqual(issuedRecord(res.id), { role: 'plain-search', agent: 'ledger-plain-search', unit: null, task: null, topic: null });
+    assert.deepStrictEqual(issuedRecord(res.id), { role: 'plain-search', agent: 'workflows-plain-search', unit: null, task: null, topic: null });
   });
 
   it('a query that failed is drawn with why, one that never finished as such; a conversation that has run none refuses the brief', async () => {
@@ -409,7 +409,7 @@ describe('22.S23: the plain search\'s brief (22.6.10, 22.6.17)', () => {
     const unfinished = section(issued(['plain-search']).brief, 'The knowledge query you follow');
 
     assert.deepStrictEqual([failed, unfinished], [
-      'Terms: `  `\nFilters: none\n\nIt failed: Empty search term. `engine knowledge query` requires at least one non-empty positional term. If you intended to list everything indexed, use `node .claude/skills/ledger-engine/scripts/engine.cjs knowledge status` instead.',
+      'Terms: `  `\nFilters: none\n\nIt failed: Empty search term. `engine knowledge query` requires at least one non-empty positional term. If you intended to list everything indexed, use `node .claude/skills/workflows-engine/scripts/engine.cjs knowledge status` instead.',
       'Terms: `note`\nFilters: none\n\nIt never finished.',
     ]);
   });
@@ -462,7 +462,7 @@ describe('discussion\'s agents and templates (26.1, 26.5)', () => {
   });
 
   it('the perspective\'s definition names the polarity pairs the engine holds, each lens beside its counter-lens', () => {
-    const definition = fs.readFileSync(path.join(AGENTS, 'ledger-discussion-perspective.md'), 'utf8');
+    const definition = fs.readFileSync(path.join(AGENTS, 'workflows-discussion-perspective.md'), 'utf8');
 
     const named = [...definition.matchAll(/^\| [^|]+ \(`([a-z-]+)`\) \| [^|]+ \(`([a-z-]+)`\) \|/gm)].map(([, lens, counter]) => [lens, counter]);
 
@@ -470,20 +470,20 @@ describe('discussion\'s agents and templates (26.1, 26.5)', () => {
   });
 
   it('the deep dive\'s definition names each kind of dive the brief takes', () => {
-    const definition = fs.readFileSync(path.join(AGENTS, 'ledger-deep-dive.md'), 'utf8');
+    const definition = fs.readFileSync(path.join(AGENTS, 'workflows-deep-dive.md'), 'utf8');
 
     assert.deepStrictEqual([...definition.matchAll(/^- \*\*([a-z]+)\*\* — /gm)].map(([, kind]) => kind), [...DIVE_KINDS]);
   });
 
   it('26.S15: the closing-pass reader\'s brief carries the gap review and what the person struck, and its definition looks for work no topic owns, never proposing a name struck', () => {
-    const definition = fs.readFileSync(path.join(AGENTS, 'ledger-closing-pass-reader.md'), 'utf8');
+    const definition = fs.readFileSync(path.join(AGENTS, 'workflows-closing-pass-reader.md'), 'utf8');
     const parts = [...template('closing-pass-reader').matchAll(/^# (.+)$/gm)].map(([, part]) => part);
 
     assert.deepStrictEqual([parts.includes('The gap review'), parts.includes('What the person struck or removed'), /^3\. \*\*Work the decisions create that no topic owns\.\*\* A name the person struck or removed is their answer: never propose one\.$/m.test(definition)], [true, true, true]);
   });
 
   it('9.9.6: the closing-pass reader\'s gap review is the reviewer\'s hunt and bar, read from its definition as installed and restated nowhere; its report keeps observations, and a declined finding stays declined', () => {
-    const definition = fs.readFileSync(path.join(AGENTS, 'ledger-closing-pass-reader.md'), 'utf8');
+    const definition = fs.readFileSync(path.join(AGENTS, 'workflows-closing-pass-reader.md'), 'utf8');
     const gapReview = definition.slice(definition.indexOf('\n## The Gap Review\n'), definition.indexOf('\n## Lanes\n'));
     const [, read] = /** @type {RegExpMatchArray} */ (gapReview.match(/Read `\.claude\/agents\/([\w-]+)\.md`, from the project root, for two sections alone, \*\*What You Hunt\*\* and \*\*The Bar\*\*/));
     const hunt = fs.readFileSync(path.join(AGENTS, `${read}.md`), 'utf8');
@@ -494,11 +494,11 @@ describe('discussion\'s agents and templates (26.1, 26.5)', () => {
       /^tools: (?:.+, )?Read(?:,|$)/m.test(definition),
       ['error handling', 'class of edge', 'malformed'].filter((restated) => definition.includes(restated)),
       ['a finding the person already declined among them', 'nothing waits for the spec', 'How the code achieves a decided behaviour is the builder\'s', '\n## Observations\n'].filter((said) => !definition.includes(said)),
-    ], ['ledger-discussion-reviewer', [], true, [], []]);
+    ], ['workflows-discussion-reviewer', [], true, [], []]);
   });
 
   it('the closing-pass reader marks a line for the product record as a lane of its own', () => {
-    const definition = fs.readFileSync(path.join(AGENTS, 'ledger-closing-pass-reader.md'), 'utf8');
+    const definition = fs.readFileSync(path.join(AGENTS, 'workflows-closing-pass-reader.md'), 'utf8');
 
     assert.deepStrictEqual([...definition.matchAll(/^- \*\*`([a-z]+)`\*\* — /gm)].map(([, lane]) => lane), ['apply', 'call', 'route', 'product']);
   });

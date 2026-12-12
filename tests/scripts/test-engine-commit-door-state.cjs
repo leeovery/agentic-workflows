@@ -5,7 +5,7 @@
 // branch — `engine commit --topic`, `--discovery`, `--product` and `--state`
 // — each taking its own scope and nothing beside it, a topic's in no more
 // git commands than its own reads need — and `--migrations`, the state with
-// the paths Ledger owns in the code tree.
+// the paths Agentic Workflows owns in the code tree.
 //
 // Layer: git. World: the project world and its code projects, built once and
 // copied (engine-harness.cjs), the commit door's epic over them
@@ -24,7 +24,7 @@ const { execFileSync } = require('child_process');
 const harness = require('./engine-harness.cjs');
 const { ok, refuses, git, stateGit, commitAll, cleanupFixture, fixtureFrom, statePath, layout, createFile, writeState, readState, traced } = harness;
 const { headFiles, statusLines, codeHeadFiles, codeStatusLines, epicManifest, twoTopics, setupTwoTopicFixture } = require('./commit-door-world.cjs');
-const { commitStaged } = require('../../skills/ledger-engine/scripts/kernel/git.cjs');
+const { commitStaged } = require('../../skills/workflows-engine/scripts/kernel/git.cjs');
 
 // The most git commands a topic's commit runs: the hooks' names read once,
 // the remote read from the config, and the commit's sha never asked again.
@@ -245,14 +245,14 @@ describe('engine commit --state: the files only the engine writes, the unit\'s a
     projectChanged(dir);
     for (const [file, text] of Object.entries(PEERS)) writeState(dir, file, text);
 
-    const res = ok(dir, ['commit', 'payments', '--state', '-m', 'ledger(payments): retry the commit']);
+    const res = ok(dir, ['commit', 'payments', '--state', '-m', 'workflows(payments): retry the commit']);
 
     assert.match(res.committed, /^[0-9a-f]+$/);
     assert.deepStrictEqual(headFiles(dir).sort(), [layout.projectManifest, layout.manifest('payments'), layout.run('payments', '1.S1', '001'), layout.brief('payments', 'topic-b')].sort());
     assert.deepStrictEqual(changed(dir), Object.keys(PEERS).map((file) => `?? ${file}`).sort(), 'every peer keeps every byte it had not committed');
   });
 
-  it('the global form takes the project\'s own files only the engine writes and .ledger/.state, and nothing of a unit\'s', () => {
+  it('the global form takes the project\'s own files only the engine writes and .agentic-workflows/.state, and nothing of a unit\'s', () => {
     writeState(dir, layout.migrations, '062\n');
     projectChanged(dir);
     writeState(dir, layout.manifest('payments'), JSON.stringify(epicManifest(), null, 2) + '\n\n');
@@ -283,17 +283,17 @@ describe('engine commit --state: the files only the engine writes, the unit\'s a
 
   it('never beats — a retry is not a session sitting in a topic', () => {
     writeState(dir, layout.manifest('payments'), JSON.stringify(epicManifest(), null, 2) + '\n\n');
-    ok(dir, ['commit', 'payments', '--state', '-m', 'ledger(payments): retry the commit']);
+    ok(dir, ['commit', 'payments', '--state', '-m', 'workflows(payments): retry the commit']);
     assert.ok(!fs.existsSync(statePath(dir, layout.cache('payments'))), 'no heartbeat anywhere');
   });
 });
 
-describe('engine commit --migrations: the state and the paths Ledger owns', () => {
+describe('engine commit --migrations: the state and the paths Agentic Workflows owns', () => {
   const setup = fixtureFrom('engine-commit-migrations-', (at) => {
     writeState(at, layout.manifest('payments'), '{"name":"payments"}\n');
     createFile(at, '.claude/settings.json', '{}\n');
-    createFile(at, '.worktreeinclude', '.ledger/.knowledge/store.bin\n');
-    createFile(at, '.gitignore', '.ledger/\nnode_modules\n');
+    createFile(at, '.worktreeinclude', '.agentic-workflows/.knowledge/store.bin\n');
+    createFile(at, '.gitignore', '.agentic-workflows/\nnode_modules\n');
     createFile(at, 'src/app.js', 'const x = 1;\n');
     commitAll(at, 'init');
   });
@@ -301,7 +301,7 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
   beforeEach(() => { dir = setup(); });
   afterEach(() => { cleanupFixture(dir); });
 
-  const migrate = (message = "chore: apply Ledger's migrations") => ok(dir, ['commit', '--migrations', '-m', message]);
+  const migrate = (message = "chore: apply Agentic Workflows' migrations") => ok(dir, ['commit', '--migrations', '-m', message]);
 
   /** `git show --name-status` of the code tree's HEAD, sorted. */
   function headChanges() {
@@ -321,7 +321,7 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
     git(dir, ['config', 'core.abbrev', '12']);
     createFile(dir, '.claude/settings.json', '{"permissions":{}}\n');
     fs.unlinkSync(path.join(dir, '.worktreeinclude'));
-    createFile(dir, '.gitignore', '.ledger/\nnode_modules\n.DS_Store\n');
+    createFile(dir, '.gitignore', '.agentic-workflows/\nnode_modules\n.DS_Store\n');
     writeState(dir, layout.manifest('payments'), '{"name":"payments","v":2}\n');
     writeState(dir, layout.migrations, '062\n');
     writeState(dir, layout.knowledge('store.bin'), 'local store\n');
@@ -332,8 +332,8 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
     const res = migrate();
 
     assert.deepStrictEqual(res, { ok: true, committed: stateHead(), code_committed: codeHead() });
-    assert.strictEqual(git(dir, ['log', '-1', '--pretty=%s']).trim(), "chore: apply Ledger's migrations");
-    assert.strictEqual(stateGit(dir, ['log', '-1', '--pretty=%s']).trim(), "chore: apply Ledger's migrations");
+    assert.strictEqual(git(dir, ['log', '-1', '--pretty=%s']).trim(), "chore: apply Agentic Workflows' migrations");
+    assert.strictEqual(stateGit(dir, ['log', '-1', '--pretty=%s']).trim(), "chore: apply Agentic Workflows' migrations");
     assert.deepStrictEqual(headChanges(), ['D\t.worktreeinclude', 'M\t.claude/settings.json', 'M\t.gitignore']);
     assert.deepStrictEqual(stateChanges(), [`A\t${layout.migrations}`, `M\t${layout.manifest('payments')}`]);
     assert.deepStrictEqual(codeStatusLines(dir).sort(), [' M src/app.js', '?? src/new.js'], 'code stays as it was');
@@ -354,7 +354,7 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
   });
 
   it('records a removal a migration staged in the code tree, the file left on disk', () => {
-    createFile(dir, '.gitignore', '.ledger/\nnode_modules\n.worktreeinclude\n');
+    createFile(dir, '.gitignore', '.agentic-workflows/\nnode_modules\n.worktreeinclude\n');
     git(dir, ['add', '--', '.gitignore']);
     git(dir, ['commit', '-q', '-m', 'the include is local now']);
     git(dir, ['rm', '-q', '--cached', '--', '.worktreeinclude']);
@@ -379,7 +379,7 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
   });
 
   it('leaves an owned path the project ignores to git — never forced in', () => {
-    createFile(dir, '.gitignore', '.ledger/\nnode_modules\n.claude/\n');
+    createFile(dir, '.gitignore', '.agentic-workflows/\nnode_modules\n.claude/\n');
     git(dir, ['rm', '-q', '--cached', '--', '.claude/settings.json']);
     commitAll(dir, 'the project ignores its Claude Code settings');
     createFile(dir, '.claude/settings.json', '{"hooks":{}}\n');
@@ -393,10 +393,10 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
   });
 
   it('leaves a tracked file whose directory the project ignores as it is — the rest still commit', () => {
-    createFile(dir, '.gitignore', '.ledger/\nnode_modules\n.claude/\n');
+    createFile(dir, '.gitignore', '.agentic-workflows/\nnode_modules\n.claude/\n');
     commitAll(dir, 'the project ignores .claude/ and still tracks its settings');
     createFile(dir, '.claude/settings.json', '{"hooks":{}}\n');
-    createFile(dir, '.worktreeinclude', '.ledger/.knowledge/metadata.json\n');
+    createFile(dir, '.worktreeinclude', '.agentic-workflows/.knowledge/metadata.json\n');
 
     migrate();
 
@@ -410,7 +410,7 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
     fs.symlinkSync('config/claude', path.join(dir, '.claude'));
     commitAll(dir, '.claude links to the shared config');
     createFile(dir, 'config/claude/settings.json', '{"hooks":{}}\n');
-    createFile(dir, '.worktreeinclude', '.ledger/.knowledge/metadata.json\n');
+    createFile(dir, '.worktreeinclude', '.agentic-workflows/.knowledge/metadata.json\n');
 
     migrate();
 
@@ -423,7 +423,7 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
     fs.writeFileSync(path.join(dir, '.git', 'index.lock'), '');
     const before = codeHead();
 
-    const res = refuses(dir, ['commit', '--migrations', '-m', 'x'], { env: { LEDGER_GIT_LOCK_BUDGET_MS: '200' } });
+    const res = refuses(dir, ['commit', '--migrations', '-m', 'x'], { env: { AGENTIC_WORKFLOWS_GIT_LOCK_BUDGET_MS: '200' } });
 
     assert.match(res.error, /index\.lock/);
     assert.strictEqual(codeHead(), before);
@@ -442,7 +442,7 @@ describe('engine commit --migrations: the state and the paths Ledger owns', () =
       createFile(project, '.claude/settings.json', '{"hooks":{}}\n');
       createFile(project, '.gitignore', '.DS_Store\n');
 
-      ok(project, ['commit', '--migrations', '-m', "chore: apply Ledger's migrations"]);
+      ok(project, ['commit', '--migrations', '-m', "chore: apply Agentic Workflows' migrations"]);
 
       assert.deepStrictEqual(git(repo, ['show', '--name-status', '--pretty=format:', 'HEAD']).trim().split('\n').sort(), [
         'A\tapps/web/.gitignore',

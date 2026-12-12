@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// `engine commit --whole` (ledger-engine/scripts/domain/commit.cjs):
+// `engine commit --whole` (workflows-engine/scripts/domain/commit.cjs):
 // the whole state staged and committed on the state branch, a clean tree
 // committing nothing, and mixed scopes refused.
 //
@@ -18,7 +18,7 @@ const { ok, refuses, git, stateGit, commitAll, fixtureFrom, cleanupFixture } = r
 const { createFile } = require('./discovery-test-utils.cjs');
 
 const projectWorld = fixtureFrom('engine-commit-whole-', (project) => {
-  createFile(project, '.ledger/payments/manifest.json', '{"name":"payments"}\n');
+  createFile(project, '.agentic-workflows/payments/manifest.json', '{"name":"payments"}\n');
   createFile(project, 'README.md', '# project\n');
   commitAll(project, 'init');
 });
@@ -29,16 +29,16 @@ describe('engine commit --whole', () => {
   afterEach(() => cleanupFixture(project));
 
   it('stages the whole state — many work units plus .state — and commits it on the state branch', () => {
-    createFile(project, '.ledger/payments/manifest.json', '{"name":"payments","v":2}\n');
-    createFile(project, '.ledger/auth-flow/manifest.json', '{"name":"auth-flow"}\n');
-    createFile(project, '.ledger/.state/migrations', '045\n');
+    createFile(project, '.agentic-workflows/payments/manifest.json', '{"name":"payments","v":2}\n');
+    createFile(project, '.agentic-workflows/auth-flow/manifest.json', '{"name":"auth-flow"}\n');
+    createFile(project, '.agentic-workflows/.state/migrations', '045\n');
     createFile(project, 'unrelated.txt', 'outside the scope\n');
 
-    const res = ok(project, ['commit', '--whole', '-m', "chore: apply Ledger's migrations"]);
+    const res = ok(project, ['commit', '--whole', '-m', "chore: apply Agentic Workflows' migrations"]);
 
     assert.strictEqual(res.ok, true);
     assert.strictEqual(res.committed, stateGit(project, ['rev-parse', '--short', 'HEAD']).trim());
-    assert.strictEqual(stateGit(project, ['log', '-1', '--pretty=%s']).trim(), "chore: apply Ledger's migrations");
+    assert.strictEqual(stateGit(project, ['log', '-1', '--pretty=%s']).trim(), "chore: apply Agentic Workflows' migrations");
     // Everything in the state landed in the one commit, on the state branch…
     const show = stateGit(project, ['show', '--name-only', '--pretty=format:', 'HEAD']).trim().split('\n').sort();
     assert.deepStrictEqual(show, [

@@ -4,28 +4,28 @@ Guidance for Claude Code working in this repo.
 
 ## The Principle
 
-**Ledger is a way of building software with care.** The person and Claude build the product together, in a conversation the person wants to be in; Ledger sits quietly beside it and keeps the record. It never leads the work, and nothing mechanical reaches the person as process. Its engine holds what must come out the same every time: the record's doors, the trust arithmetic, the gates, the spec's cut, the build's orchestration.
+**Agentic Workflows is a way of building software with care.** The person and Claude build the product together, in a conversation the person wants to be in; Agentic Workflows sits quietly beside it and keeps the record. It never leads the work, and nothing mechanical reaches the person as process. Its engine holds what must come out the same every time: the record's doors, the trust arithmetic, the gates, the spec's cut, the build's orchestration.
 
 **A skill defines the session first, then its tools.** What the phase is for, how Claude takes part, the steps of its arc, and the moments that call for each tool: conduct is written as concretely as the tools, since a loaded skill is Claude's definition of the job. A field is a fence with paths Claude follows by default and leaves where the work calls for it; a corridor is prescribed move by move.
 
 **A skill reads as its own flowchart.** Its steps load references that work like functions; each reaction to what the engine returns, or to what the person says, is a conditional block ending on its route; every path ends on a route, a stop, a handoff, an invoke, or the engine's `next` taking the work on. The lint holds what is decidable.
 
-**When Ledger feels wrong in use, delete the prose that causes it; never answer it with a counter-rule.** A contract that keeps slipping gets a verb or a check. `design/soul.md` and CONVENTIONS.md (The Aim, Fields and Corridors, Conditional Routing) hold the detail.
+**When Agentic Workflows feels wrong in use, delete the prose that causes it; never answer it with a counter-rule.** A contract that keeps slipping gets a verb or a check. `design/soul.md` and CONVENTIONS.md (The Aim, Fields and Corridors, Conditional Routing) hold the detail.
 
 ## Project Overview
 
-Ledger: agentic workflows for Claude Code. Installed via `npx agntc add leeovery/agentic-workflows`.
+Agentic Workflows: a phased engineering process for Claude Code. Installed via `npx agntc add leeovery/agentic-workflows`.
 
-**This project authors Ledger — it does not use it.** Never invoke Ledger's skills (`/ledger`, `/ledger-continue-*`, etc.) for work on this project. Edit skill files, references, and scripts directly. This CLAUDE.md is development documentation that does not ship with the product — installed projects get their own. Skills and agents must be self-contained — never rely on this file for runtime behaviour.
+**This project authors Agentic Workflows — it does not use it.** Never invoke Agentic Workflows' skills (`/workflows`, `/workflows-continue-*`, etc.) for work on this project. Edit skill files, references, and scripts directly. This CLAUDE.md is development documentation that does not ship with the product — installed projects get their own. Skills and agents must be self-contained — never rely on this file for runtime behaviour.
 
 This file holds the rules for working on the repo and a map of the system. How the system behaves is stated by the document that owns each part:
 
 - **The skills** — each `SKILL.md` and its `references/` are the source of truth for their own flow.
 - **`CONVENTIONS.md`** — skill authoring rules.
-- **The engine** — `skills/ledger-engine/SKILL.md` (architecture), `docs/engine/commands.md` (every verb's contract for its caller: signature, response, refusals and the state it writes), and each module's header comment (how it works).
+- **The engine** — `skills/workflows-engine/SKILL.md` (architecture), `docs/engine/commands.md` (every verb's contract for its caller: signature, response, refusals and the state it writes), and each module's header comment (how it works).
 - **`docs/`** — the user-facing book: work types, every phase, lifecycle operations (`docs/lifecycle-operations.md`), trust, verification, state and git, tracking, reliability (`docs/reliability.md`), configuration, the knowledge base. `docs/contributing.md` covers setup, the gates, migrations, the docs' checks, and the knowledge-base code.
-- **`skills/ledger-shared/references/glossary.md`** — the canonical vocabulary.
-- **`skills/ledger-gates/README.md`** and **`skills/ledger-gates-rows/README.md`** — the Claude Code mods.
+- **`skills/workflows-shared/references/glossary.md`** — the canonical vocabulary.
+- **`skills/workflows-gates/README.md`** and **`skills/workflows-gates-rows/README.md`** — the Claude Code mods.
 - **`tests/README.md`** — how a test is written: the layers, the fixture library, assertions, measuring.
 - **`design/`** — each programme's design record.
 
@@ -55,17 +55,17 @@ Improvement ideas live in `ideas/`, indexed by `ideas/INDEX.md`. The index holds
 
 The phases group into three **stages**, the top-level grouping of the epic dashboard: **Discovery** (discovery, experiment, discussion, investigation) — explore and decide; **Definition** (specification) — specify and cut into phases; **Delivery** (implementation, review) — build and verify.
 
-1. **Discovery** (`ledger-discovery`) — one conversation at two levels, not where decisions are made, though none is banned: the product's, which finds each piece of work's type and creates its unit at start this work, its other output the roadmap; and an epic's, whose map of topics lands with each topic's brief at approve the map.
-2. **Experiment** (`ledger-experiment-process`) — the laboratory a discussion spawns to measure what a decision rests on; never a topic's first phase.
-3. **Discussion** (`ledger-discussion-process`) — one conversation per topic, research one of its tools: every question, finding and decision on the ledger, the decided checklist closing it; topics send each other messages through mailboxes.
-4. **Investigation** (`ledger-investigation-process`) — bugfix: symptoms and code analysis to a root cause.
-5. **Specification** (`ledger-specification-process`) — turn a unit's decided topics (a bugfix's investigation) into its one spec, cut into phases and approved at ready to build, where the build's position is chosen.
-6. **Implementation** (`ledger-implementation-process`) — the build: one conversation through every phase of the spec's cut, each task built with the tests that prove it, held by the tests the commit door runs and its reviewers, the one or two Claude chooses (none for a one-line task); a quick-fix's is its own skill (`ledger-quick-fix-process`), each fix a task, from the first fix to its close in one conversation.
-7. **Review** (`ledger-review-process`) — verify the built change against the specification, its findings landing as fix tasks; a quick-fix's only when the person asks for one at its close.
+1. **Discovery** (`workflows-discovery`) — one conversation at two levels, not where decisions are made, though none is banned: the product's, which finds each piece of work's type and creates its unit at start this work, its other output the roadmap; and an epic's, whose map of topics lands with each topic's brief at approve the map.
+2. **Experiment** (`workflows-experiment-process`) — the laboratory a discussion spawns to measure what a decision rests on; never a topic's first phase.
+3. **Discussion** (`workflows-discussion-process`) — one conversation per topic, research one of its tools: every question, finding and decision on the ledger, the decided checklist closing it; topics send each other messages through mailboxes.
+4. **Investigation** (`workflows-investigation-process`) — bugfix: symptoms and code analysis to a root cause.
+5. **Specification** (`workflows-specification-process`) — turn a unit's decided topics (a bugfix's investigation) into its one spec, cut into phases and approved at ready to build, where the build's position is chosen.
+6. **Implementation** (`workflows-implementation-process`) — the build: one conversation through every phase of the spec's cut, each task built with the tests that prove it, held by the tests the commit door runs and its reviewers, the one or two Claude chooses (none for a one-line task); a quick-fix's is its own skill (`workflows-quick-fix-process`), each fix a task, from the first fix to its close in one conversation.
+7. **Review** (`workflows-review-process`) — verify the built change against the specification, its findings landing as fix tasks; a quick-fix's only when the person asks for one at its close.
 
 ### Work types and topics
 
-A *work type* is one of four pipeline shapes; a *work unit* is a named instance of one, with its own directory under `.ledger/` and its own `manifest.json`.
+A *work type* is one of four pipeline shapes; a *work unit* is a named instance of one, with its own directory under `.agentic-workflows/` and its own `manifest.json`.
 
 - **Epic**: multi-topic, multi-session — Discovery → Experiment (opt.) → Discussion → Specification → Implementation → Review
 - **Feature**: single-topic — Discovery → Experiment (opt.) → Discussion → Specification → Implementation → Review
@@ -76,58 +76,58 @@ A *topic* is the item within a phase; every phase keeps per-topic items in the m
 
 ### Skills and agents
 
-- **Start** (`ledger`) — the only user-invocable entry point: boot, the setup gates, the start menu, inbox triage.
-- **Discovery** (`ledger-discovery`) — the product's conversation, where new work starts, and an epic's discovery, where its map is shaped and changed.
-- **Navigation** (`ledger-continue-epic`) — an epic's menu; any other unit is continued from the start menu, where it stands.
-- **Phase skills** (`ledger-{phase}-process`) — one per phase after discovery, and a quick-fix's own, `ledger-quick-fix-process`, from its first fix to its close; what each holds is in CONVENTIONS.md (The Phase Skill).
-- **Keep** (`ledger-keep`) — keeps anything of substance said in any conversation where Ledger keeps it: the inbox or the roadmap, the product's views, directions not taken and spikes, findings, shared files, the environment's setup, a line in CLAUDE.md, a message to a topic; no framework, no gates of its own.
-- **Project-level** — `ledger-roadmap` (the product roadmap, and starting work from it through discovery).
-- **Help** — the engine's: each menu's help beside the projection that draws it (`skills/ledger-engine/scripts/domain/projections/{menu}.help.md`), and the walkthrough and reference cards in `skills/ledger-engine/content/walkthrough/`.
-- **Shared references** (`skills/ledger-shared/references/`) — protocols several skills load; `framework.md` is loaded once per conversation, `raising-a-call.md` at the point a call comes up, by each phase that raises one (CONVENTIONS.md, The Framework Load).
-- **Engine** (`ledger-engine`) — state, derivation and rendering; `ledger-migrate` holds the migrations.
-- **Drivers** (`skills/ledger-engine/scripts/drivers/{task,landing}/{name}/`) — the code behind the `task` verbs (the tracker) and the `land` verbs (the code host); `domain/drivers.cjs` loads them, one of each kind picked by the project manifest's `drivers` setting. In code, only a driver names its tool; its test fixtures (`tests/drivers/{name}/`), the user docs and design notes may too.
-- **Gate mods** (`ledger-gates`, `ledger-gates-rows`) — Claude Code mods that draw menus as buttons and carry handoffs.
+- **Start** (`workflows`) — the only user-invocable entry point: boot, the setup gates, the start menu, inbox triage.
+- **Discovery** (`workflows-discovery`) — the product's conversation, where new work starts, and an epic's discovery, where its map is shaped and changed.
+- **Navigation** (`workflows-continue-epic`) — an epic's menu; any other unit is continued from the start menu, where it stands.
+- **Phase skills** (`workflows-{phase}-process`) — one per phase after discovery, and a quick-fix's own, `workflows-quick-fix-process`, from its first fix to its close; what each holds is in CONVENTIONS.md (The Phase Skill).
+- **Keep** (`workflows-keep`) — keeps anything of substance said in any conversation where Agentic Workflows keeps it: the inbox or the roadmap, the product's views, directions not taken and spikes, findings, shared files, the environment's setup, a line in CLAUDE.md, a message to a topic; no framework, no gates of its own.
+- **Project-level** — `workflows-roadmap` (the product roadmap, and starting work from it through discovery).
+- **Help** — the engine's: each menu's help beside the projection that draws it (`skills/workflows-engine/scripts/domain/projections/{menu}.help.md`), and the walkthrough and reference cards in `skills/workflows-engine/content/walkthrough/`.
+- **Shared references** (`skills/workflows-shared/references/`) — protocols several skills load; `framework.md` is loaded once per conversation, `raising-a-call.md` at the point a call comes up, by each phase that raises one (CONVENTIONS.md, The Framework Load).
+- **Engine** (`workflows-engine`) — state, derivation and rendering; `workflows-migrate` holds the migrations.
+- **Drivers** (`skills/workflows-engine/scripts/drivers/{task,landing}/{name}/`) — the code behind the `task` verbs (the tracker) and the `land` verbs (the code host); `domain/drivers.cjs` loads them, one of each kind picked by the project manifest's `drivers` setting. In code, only a driver names its tool; its test fixtures (`tests/drivers/{name}/`), the user docs and design notes may too.
+- **Gate mods** (`workflows-gates`, `workflows-gates-rows`) — Claude Code mods that draw menus as buttons and carry handoffs.
 - **Agents** — `agents/` are the subagents the product dispatches (`docs/agents.md`).
 - **Development only** — `.claude/agents/` and `.claude/skills/` (`review-work`) serve work on this repo and never ship.
 
 ### Paths
 
-`{topic}` is `{work_unit}` for the single-topic types. `.ledger/` is the state, in the repository's main checkout: a worktree of its own branch, `ledger-state` (`kernel/state-root.cjs`).
+`{topic}` is `{work_unit}` for the single-topic types. `.agentic-workflows/` is the state, in the repository's main checkout: a worktree of its own branch, `agentic-workflows-state` (`kernel/state-root.cjs`).
 
-- `.ledger/manifest.json` — project manifest: work-unit registry, defaults, roadmap, the brownfield offer's answer
-- `.ledger/.ledger.jsonl` — the ledger: every question, finding and decision, one event a line
-- `.ledger/{work_unit}/manifest.json` — work-unit manifest
-- `.ledger/{work_unit}/discovery/session-NNN.md` — discovery session logs; `from-before.md` an epic's points from before and the shared files that bear on it, kept at its start and joined by each point its discovery meets
-- `.ledger/{work_unit}/topics/{topic}/` — a topic's own place: `brief.md` its brief, `log.md` its conversation's log, `experiments/{id}-{slug}/` one experiment record, `mail/` the messages waiting for it, `earlier/` the files a unit moved to another type set aside from before
-- `.ledger/{work_unit}/spec.md` — the unit's one spec
-- `.ledger/{work_unit}/summary.md` — a quick-fix's short record after the work
-- `.ledger/{work_unit}/build/` — the build's `log.md` and `notes.md`; `notes-answered.json`, the notes for later a quick-fix's close answered; `tasks/{task}.md` with each task's round reports, `review.json` its reviewers chosen, `figures.json` and settlements; `phases/phase-{N}/` with the phase review's reports, the consolidation and `settlement.json`; `runs/{scenario}/run-NNN.json`, the verification runs
-- `.ledger/{work_unit}/review/` — the review phase's rounds: `round-{N}.json`, `round-{N}.md`, `round-{N}-checks.md`, `round-{N}-reads.json`, and `round-{N}/` holding the readers' reports
-- `.ledger/{work_unit}/seeds/` — the inbox items the unit was started from
-- `.ledger/{work_unit}/assets/` — the files the user shared; `assets/legacy/` the unit's files from before Ledger the migration had no other place for, each at its path from the unit's old folder
-- `.ledger/{work_unit}/spikes/{NNN}-{slug}/` — the unit's spikes
-- `.ledger/.state/` — the migrations ledger
-- `.ledger/.cache/{work_unit}/{phase}/{topic}/` — gitignored session state, scratch, presence and `entered.json`, when the place was last entered, and the entry before the last (`{at, before}`), `conversations.json`, the conversations that entered it and whether an entry has named each since, and in `.showings/` the learned gates' showings held there; `.cache/.session-labels/` the session-label store, tmux's records at its top and Portal's in `portal/`
-- `.ledger/.cache/{work_unit}/earlier/` — the old cache's reports from before Ledger, and the files the old system's agents and trackers wrote in the unit's folder, copied by the migration, each at its path below the unit's folder in the old cache or the old state, purged with the unit's cache; `.cache/earlier/` those of no unit, each at its path below the old cache
-- `.ledger/.cache/.showings/` — the import reprompt's showing held, at no place
-- `.ledger/.cache/migrate/` — the migration's staging: the split's plans (`split/`), each topic's record as composed (`records/`) and as carried (`carried/`), each building unit's pieces and plan (`cut-and-merges/{unit}/`), the cut's and the closed plans' marks (`cut/`, `closed/`), and the finish's drops (`finish.json`)
-- `.ledger/.cache/.set-aside/{work_unit}/round-{N}/put-{k}/` — what the review's put back set aside; outlives the unit
-- `.ledger/.inbox/{ideas,bugs,quickfixes}/` — undecided captures; `.archived/` the declined ones
-- `.ledger/.product/` — the product's conversation: `sessions/session-NNN.md` its logs, `picture.md` its picture of where the product stands, rewritten in place, `notes/{YYYY-MM-DD}--{slug}.md` the roadmap items' notes, `assets/` the files shared and, as `assets/{unit}/`, each retired unit's folder kept whole as reference, `assets/legacy/` the files from before Ledger of no unit's the migration had no other place for, each at its path from `.workflows/`, and in `assets/legacy/{unit}/` a retired unit's legacy files, `spikes/{NNN}-{slug}/` its spikes
-- `.ledger/.knowledge/` — the checkout-local knowledge store and config, gitignored
-- `.claude/worktrees/ledger-{work_unit}` — in the main checkout, a quick-fix's worktree on `fix/{work_unit}`, where its fixes are built: laid out at its first fix's start, taken apart at its close, cancel or move
-- `.claude/worktrees/ledger-{work_unit}-{task}` — in the main checkout, a one-line task's layout of the whole project, every repository on the task's branch: laid out by `task worktree`, taken apart whole as the task ends
-- `refs/ledger/aside/{work_unit}/{task_id}` — in each code repository, the work a quick-fix's fix had not committed, set aside when a question parked it or the quick-fix moved
-- `~/.config/ledger/` (or `LEDGER_CONFIG_DIR`) — system config, credentials, `trust.jsonl` the trust log, `person.md` the record of the person, `decision-checks.jsonl` the one-decision check's log, and `conversations/{session-id}/`, per-conversation state: `booted.json` boot's stamp, which the verbs that touch work refuse without, `briefs/` the briefs the conversation issued, and `set-aside.json` the parks of the questions it set aside
+- `.agentic-workflows/manifest.json` — project manifest: work-unit registry, defaults, roadmap, the brownfield offer's answer
+- `.agentic-workflows/.ledger.jsonl` — the ledger: every question, finding and decision, one event a line
+- `.agentic-workflows/{work_unit}/manifest.json` — work-unit manifest
+- `.agentic-workflows/{work_unit}/discovery/session-NNN.md` — discovery session logs; `from-before.md` an epic's points from before and the shared files that bear on it, kept at its start and joined by each point its discovery meets
+- `.agentic-workflows/{work_unit}/topics/{topic}/` — a topic's own place: `brief.md` its brief, `log.md` its conversation's log, `experiments/{id}-{slug}/` one experiment record, `mail/` the messages waiting for it, `earlier/` the files a unit moved to another type set aside from before
+- `.agentic-workflows/{work_unit}/spec.md` — the unit's one spec
+- `.agentic-workflows/{work_unit}/summary.md` — a quick-fix's short record after the work
+- `.agentic-workflows/{work_unit}/build/` — the build's `log.md` and `notes.md`; `notes-answered.json`, the notes for later a quick-fix's close answered; `tasks/{task}.md` with each task's round reports, `review.json` its reviewers chosen, `figures.json` and settlements; `phases/phase-{N}/` with the phase review's reports, the consolidation and `settlement.json`; `runs/{scenario}/run-NNN.json`, the verification runs
+- `.agentic-workflows/{work_unit}/review/` — the review phase's rounds: `round-{N}.json`, `round-{N}.md`, `round-{N}-checks.md`, `round-{N}-reads.json`, and `round-{N}/` holding the readers' reports
+- `.agentic-workflows/{work_unit}/seeds/` — the inbox items the unit was started from
+- `.agentic-workflows/{work_unit}/assets/` — the files the user shared; `assets/legacy/` the unit's files from before the reshape the migration had no other place for, each at its path from the unit's old folder
+- `.agentic-workflows/{work_unit}/spikes/{NNN}-{slug}/` — the unit's spikes
+- `.agentic-workflows/.state/` — the migrations ledger
+- `.agentic-workflows/.cache/{work_unit}/{phase}/{topic}/` — gitignored session state, scratch, presence and `entered.json`, when the place was last entered, and the entry before the last (`{at, before}`), `conversations.json`, the conversations that entered it and whether an entry has named each since, and in `.showings/` the learned gates' showings held there; `.cache/.session-labels/` the session-label store, tmux's records at its top and Portal's in `portal/`
+- `.agentic-workflows/.cache/{work_unit}/earlier/` — the old cache's reports from before the reshape, and the files the old system's agents and trackers wrote in the unit's folder, copied by the migration, each at its path below the unit's folder in the old cache or the old state, purged with the unit's cache; `.cache/earlier/` those of no unit, each at its path below the old cache
+- `.agentic-workflows/.cache/.showings/` — the import reprompt's showing held, at no place
+- `.agentic-workflows/.cache/migrate/` — the migration's staging: the split's plans (`split/`), each topic's record as composed (`records/`) and as carried (`carried/`), each building unit's pieces and plan (`cut-and-merges/{unit}/`), the cut's and the closed plans' marks (`cut/`, `closed/`), and the finish's drops (`finish.json`)
+- `.agentic-workflows/.cache/.set-aside/{work_unit}/round-{N}/put-{k}/` — what the review's put back set aside; outlives the unit
+- `.agentic-workflows/.inbox/{ideas,bugs,quickfixes}/` — undecided captures; `.archived/` the declined ones
+- `.agentic-workflows/.product/` — the product's conversation: `sessions/session-NNN.md` its logs, `picture.md` its picture of where the product stands, rewritten in place, `notes/{YYYY-MM-DD}--{slug}.md` the roadmap items' notes, `assets/` the files shared and, as `assets/{unit}/`, each retired unit's folder kept whole as reference, `assets/legacy/` the files from before the reshape of no unit's the migration had no other place for, each at its path from `.workflows/`, and in `assets/legacy/{unit}/` a retired unit's legacy files, `spikes/{NNN}-{slug}/` its spikes
+- `.agentic-workflows/.knowledge/` — the checkout-local knowledge store and config, gitignored
+- `.claude/worktrees/workflows-{work_unit}` — in the main checkout, a quick-fix's worktree on `fix/{work_unit}`, where its fixes are built: laid out at its first fix's start, taken apart at its close, cancel or move
+- `.claude/worktrees/workflows-{work_unit}-{task}` — in the main checkout, a one-line task's layout of the whole project, every repository on the task's branch: laid out by `task worktree`, taken apart whole as the task ends
+- `refs/workflows/aside/{work_unit}/{task_id}` — in each code repository, the work a quick-fix's fix had not committed, set aside when a question parked it or the quick-fix moved
+- `~/.config/agentic-workflows/` (or `AGENTIC_WORKFLOWS_CONFIG_DIR`) — system config, credentials, `trust.jsonl` the trust log, `person.md` the record of the person, `decision-checks.jsonl` the one-decision check's log, and `conversations/{session-id}/`, per-conversation state: `booted.json` boot's stamp, which the verbs that touch work refuse without, `briefs/` the briefs the conversation issued, and `set-aside.json` the parks of the questions it set aside
 
 ### State
 
-Ledger's state is engine-owned (CONVENTIONS.md, What the Engine Owns). Never hand-write a manifest: outside a migration (see Migrations), field reads and writes go through `engine manifest`, and lifecycle changes through their own verbs (`workunit`, `topic`, `experiment`); every verb's reference is `docs/engine/commands.md`.
+Agentic Workflows' state is engine-owned (CONVENTIONS.md, What the Engine Owns). Never hand-write a manifest: outside a migration (see Migrations), field reads and writes go through `engine manifest`, and lifecycle changes through their own verbs (`workunit`, `topic`, `experiment`); every verb's reference is `docs/engine/commands.md`.
 
 ## Tool Names (IMPORTANT)
 
 **NEVER name a tool a driver wraps (tick, linear, etc.) anywhere except:**
-- `skills/ledger-engine/scripts/drivers/**` - the drivers, the only engine code that names a tool
+- `skills/workflows-engine/scripts/drivers/**` - the drivers, the only engine code that names a tool
 - `tests/drivers/**` - a driver's test fixtures, which find and pin its real tool; a new suite generic over drivers names none
 - `README.md` and `docs/` - user-facing documentation where the tool options are presented
 - `design/` - the design notes
@@ -136,31 +136,31 @@ Everything else reaches a tool through the driver the project manifest's `driver
 
 ## Migrations
 
-Migrations keep existing projects' `.ledger/` in step with the current design, run by `engine boot` at `/ledger`. Writing one: `docs/contributing.md`; the module contract: the header of `skills/ledger-migrate/scripts/migrate.cjs`.
+Migrations keep existing projects' `.agentic-workflows/` in step with the current design, run by `engine boot` at `/workflows`. Writing one: `docs/contributing.md`; the module contract: the header of `skills/workflows-migrate/scripts/migrate.cjs`.
 
-The migration into Ledger runs from a project's `.workflows/` at 072: the guard (074) first, then what the chain still owes (073), the split (075–077, its directive 076), the move (078), the records (directive 079), the cut and the merges (directive 080), and the finish (081). Boot stops at each directive for the session to carry it out, then at the finish for the review, whose yes makes the migration's commit. `tests/scripts/migration-audit.cjs` checks a migrated project migrated cleanly.
+The reshape, the migration from the old layout, runs from a project's `.workflows/` at 072: the guard (074) first, then what the chain still owes (073), the split (075–077, its directive 076), the move (078), the records (directive 079), the cut and the merges (directive 080), and the finish (081). Boot stops at each directive for the session to carry it out, then at the finish for the review, whose yes makes the migration's commit. `tests/scripts/migration-audit.cjs` checks a migrated project migrated cleanly.
 
 - **Upgrades live in migrations, never in code.** Converting, renaming, deleting or tolerating a shape an older version left behind is a migration. Runtime code may keep the current version's own requirements in place, but never recognises what an earlier version did — runtime code handling old leftovers can never be deleted.
 - **A released migration is repaired by a new one, improved in place** — a repair of projects that already ran it is a new migration; a change only for projects yet to run it, those that ran it left sound, may edit it in place with its suite, keeping whole a project part-way through it when the upgrade lands. Never deleted.
 - **A migration may stage in git and never commits** — the migration commit, on the user's yes at the migration gate, records it.
 - **Migrations must not use `engine manifest`** — they read and write `manifest.json` directly; the field surface validates against today's schema, and a migration is a point-in-time snapshot.
-- **The paths Ledger owns are `OWNED_PATHS`** (`skills/ledger-engine/scripts/domain/commit.cjs`); a path a migration writes that the list does not hold joins it in the same change.
+- **The paths Agentic Workflows owns are `OWNED_PATHS`** (`skills/workflows-engine/scripts/domain/commit.cjs`); a path a migration writes that the list does not hold joins it in the same change.
 - **Every migration has a test suite.**
 
 ## Tests
 
-The gates, run locally before every commit (`docs/contributing.md` lists what each covers): `npm test`, `npm run test:cli`, `npm run test:migrations`, `npm run typecheck`, and for any change under `skills/ledger-gates*/`, `npm run test:mod`.
+The gates, run locally before every commit (`docs/contributing.md` lists what each covers): `npm test`, `npm run test:cli`, `npm run test:migrations`, `npm run typecheck`, and for any change under `skills/workflows-gates*/`, `npm run test:mod`.
 
 - **Add or update a test alongside any change** to engine scripts (the knowledge base's among them), adapters, migrations, or the gate mods.
 - **Node suites** require `tests/scripts/hermetic-env.cjs` first and drive the engine through `tests/scripts/engine-harness.cjs`.
 - **How a test is written** — its layer, its fixtures, its assertions, its cost — is `tests/README.md`; read it before writing a suite.
-- **The Claude Code floor** is one value written three times — the engine's `MIN_VERSION` (`skills/ledger-engine/scripts/domain/gate-surface.cjs`), the mod's `OLDEST`, and the `outdated` stop's text — held equal by `tests/scripts/test-claude-code-floor.cjs`. A change that relies on a newer Claude Code raises all three, and the docs that name the floor, in the same PR.
-- **The git floor** is one value — the engine's `GIT_FLOOR` (`skills/ledger-engine/scripts/domain/git-floor.cjs`), behind boot's stop on an older git or none — and the docs that name it, held equal by `tests/scripts/test-git-floor.cjs`. A change that runs a git command or option a newer git brought raises it, and those docs, in the same PR.
-- **Any change to Ledger updates the pipeline simulation** (`tests/scripts/test-pipeline-simulation-*.cjs`, its oracle `pipeline-oracle.cjs`) — a new engine verb, a changed prose call sequence, a new phase ordering, a new manifest field. A red simulation is the design speaking: decide deliberately whether the flow or the scenario is wrong, never paper over it.
+- **The Claude Code floor** is one value written three times — the engine's `MIN_VERSION` (`skills/workflows-engine/scripts/domain/gate-surface.cjs`), the mod's `OLDEST`, and the `outdated` stop's text — held equal by `tests/scripts/test-claude-code-floor.cjs`. A change that relies on a newer Claude Code raises all three, and the docs that name the floor, in the same PR.
+- **The git floor** is one value — the engine's `GIT_FLOOR` (`skills/workflows-engine/scripts/domain/git-floor.cjs`), behind boot's stop on an older git or none — and the docs that name it, held equal by `tests/scripts/test-git-floor.cjs`. A change that runs a git command or option a newer git brought raises it, and those docs, in the same PR.
+- **Any change to Agentic Workflows updates the pipeline simulation** (`tests/scripts/test-pipeline-simulation-*.cjs`, its oracle `pipeline-oracle.cjs`) — a new engine verb, a changed prose call sequence, a new phase ordering, a new manifest field. A red simulation is the design speaking: decide deliberately whether the flow or the scenario is wrong, never paper over it.
 - **A change that moves retrieval re-pins the knowledge eval baseline** in the same PR (`node tests/scripts/knowledge-eval.cjs --pin`).
 - **Where a tool may be named** is held by `tests/scripts/test-tool-names.cjs`: a driver's tool, in the forms only it takes, nowhere outside the places Tool Names allows, and in help and the glossary not even as a word.
 - **The glossary** is held by `tests/scripts/test-glossary.cjs`: no retired term, every term the design adds, and no entry speaking in an engine verb, a path or a skill name.
-- **The docs** are held by `tests/scripts/test-docs.cjs`: the book's chapters, the effort line, the README's pipeline table, none of the author's own products named, the product called Ledger in the docs, help and the glossary, and never workflows in the skills, the agents, the book, the README and the tests — but in the glossary's avoid line, `history.md`, the migrations released before the product was named Ledger and their suites, fixtures, `.cache` folders, and the suite itself.
+- **The docs** are held by `tests/scripts/test-docs.cjs`: the book's chapters, the effort line, the README's pipeline table, none of the author's own products named, the product called Agentic Workflows in the docs, the README, help and the glossary, and never workflows in the skills, the agents, the book, the README and the tests — but in the glossary's avoid line, `history.md`, the migrations released before the reshape and their suites, fixtures, `.cache` folders, and the suite itself.
 
 ## Skill Authoring
 

@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // A topic leaving the board from its own conversation — cancelled or
-// postponed (ledger-engine/scripts/domain/topic-leave.cjs, with the gates in
+// postponed (workflows-engine/scripts/domain/topic-leave.cjs, with the gates in
 // domain/render.cjs and the verbs in domain/transitions.cjs and
 // domain/workunit-lifecycle.cjs). Each gate row's `next`, answered through
 // `gate`: the postpone gate's yes running the postpone, the horizon pick
@@ -39,11 +39,11 @@ const os = require('os');
 const path = require('path');
 const { ok, output, refusedPristine, writeState, readState, layout, commitAll, stateGit, statePath, fixtureFrom, cleanupFixture } = require('./engine-harness.cjs');
 const { createManifest, withEnv } = require('./discovery-test-utils.cjs');
-const { leftUnit } = require('../../skills/ledger-engine/scripts/domain/topic-leave.cjs');
-const { readPosition, positionPath } = require('../../skills/ledger-engine/scripts/domain/conversation.cjs');
-const { leavePosition } = require('../../skills/ledger-engine/scripts/domain/position.cjs');
-const { shellRefusal } = require('../../skills/ledger-engine/scripts/domain/shell-guard.cjs');
-const { beatPresence } = require('../../skills/ledger-engine/scripts/domain/presence.cjs');
+const { leftUnit } = require('../../skills/workflows-engine/scripts/domain/topic-leave.cjs');
+const { readPosition, positionPath } = require('../../skills/workflows-engine/scripts/domain/conversation.cjs');
+const { leavePosition } = require('../../skills/workflows-engine/scripts/domain/position.cjs');
+const { shellRefusal } = require('../../skills/workflows-engine/scripts/domain/shell-guard.cjs');
+const { beatPresence } = require('../../skills/workflows-engine/scripts/domain/presence.cjs');
 
 const EPIC = 'fumi';
 const SOLO = 'solo';
@@ -84,7 +84,7 @@ afterEach(() => {
   fs.rmSync(config, { recursive: true, force: true });
 });
 
-const ENV = () => ({ LEDGER_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'sess-1', CLAUDE_PID: String(process.pid), TMUX: undefined, TMUX_PANE: undefined });
+const ENV = () => ({ AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: 'sess-1', CLAUDE_PID: String(process.pid), TMUX: undefined, TMUX_PANE: undefined });
 
 /** An engine call as this conversation runs it. @param {string[]} args */
 const run = (args) => ok(dir, args, { env: ENV() });
@@ -105,7 +105,7 @@ const labelled = (unit, phase, topic) => run(['session', 'label', unit, phase, t
 const seated = () => fs.existsSync(path.join(config, 'conversations', 'sess-1', 'position.json'));
 
 const CONTINUE = { kind: 'continue' };
-const ONTO_MENU = { kind: 'handoff', skill: 'ledger-continue-epic', args: [EPIC] };
+const ONTO_MENU = { kind: 'handoff', skill: 'workflows-continue-epic', args: [EPIC] };
 
 /** This conversation in the build of `unit`, the quick-fix's by default, `task start` having put its first task in flight there. @param {string} [unit] */
 function building(unit = QUICK_FIX) {
@@ -178,7 +178,7 @@ describe('the verbs say what follows', () => {
     assert.deepStrictEqual(run(['topic', 'cancel', EPIC, 'discovery', 'onboarding']).next, CONTINUE);
   });
 
-  it('a feature cancelled from inside its own session draws no menu unasked: the conversation leaves its position and carries on, a line after the receipt saying what waits on the person, the menu one `/ledger` away', () => {
+  it('a feature cancelled from inside its own session draws no menu unasked: the conversation leaves its position and carries on, a line after the receipt saying what waits on the person, the menu one `/workflows` away', () => {
     run(['enter', 'discussion', SOLO, SOLO]);
 
     const [json, ...receipt] = output(dir, ['workunit', 'cancel', SOLO], { env: ENV() }).split('\n');
@@ -186,7 +186,7 @@ describe('the verbs say what follows', () => {
     assert.deepStrictEqual([JSON.parse(json).next, seated()], [CONTINUE, false]);
     assert.deepStrictEqual(receipt.slice(receipt.findIndex((line) => line.startsWith('=== DISPLAY: ended'))).filter((line) => line !== ''), [
       '=== DISPLAY: ended (emit verbatim as markdown (not a code block) after the response) ===',
-      'Nothing waits on you. The menu is one `/ledger` away.',
+      'Nothing waits on you. The menu is one `/workflows` away.',
     ]);
   });
 

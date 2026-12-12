@@ -41,8 +41,8 @@ function opened(sim, wu) {
  * @param {Sim} sim @param {string} wu @param {string} to
  */
 function movedTo(sim, wu, to) {
-  const brief = sim.write(`.ledger/.cache/${wu}/build/brief.md`, `# ${wu}\n\nWhat the fixes showed.\n`);
-  const file = sim.write(`.ledger/.cache/${wu}/build/move.json`, { description: `The ${wu} work, as ${to} work.`, reason: 'It needs a decision beyond a quick call.', brief });
+  const brief = sim.write(`.agentic-workflows/.cache/${wu}/build/brief.md`, `# ${wu}\n\nWhat the fixes showed.\n`);
+  const file = sim.write(`.agentic-workflows/.cache/${wu}/build/move.json`, { description: `The ${wu} work, as ${to} work.`, reason: 'It needs a decision beyond a quick call.', brief });
   sim.run(['workunit', 'move', wu, '--to', to, '--file', file]);
   const { next } = answerGate(sim, 'start this work', '--pick', 'y');
   return sim.run(next.argv);
@@ -58,7 +58,7 @@ describe('pipeline simulation: quick-fix moves', () => {
     opened(sim, wu);
 
     // Its fix 1.1 begun, and a call of Claude's made for it.
-    sim.run(['task', 'create', wu, '1', '--file', sim.write(`.ledger/.cache/${wu}-fix.md`, [
+    sim.run(['task', 'create', wu, '1', '--file', sim.write(`.agentic-workflows/.cache/${wu}-fix.md`, [
       '# Spell the flag', '', '## Type', 'fix', '', '## Problem', 'p', '', '## Solution', 's', '', '## Outcome', 'o', '',
       '## Acceptance scenarios', '- 1.S1 Given the help, when read, then spelt right.', '', '## Spec reference', 'none',
     ].join('\n'))]);
@@ -76,8 +76,8 @@ describe('pipeline simulation: quick-fix moves', () => {
     // feature's discussion, which it runs normally to its yes: moved
     // mid-fix, it asks, decides and closes at its topic as a unit before
     // its spec.
-    assert.deepStrictEqual(next, { kind: 'invoke', skill: 'ledger-discussion-process', args: ['feature', wu] });
-    assert.deepStrictEqual(discussed(sim, wu, wu).next, { kind: 'handoff', skill: 'ledger-specification-process', args: ['feature', wu] });
+    assert.deepStrictEqual(next, { kind: 'invoke', skill: 'workflows-discussion-process', args: ['feature', wu] });
+    assert.deepStrictEqual(discussed(sim, wu, wu).next, { kind: 'handoff', skill: 'workflows-specification-process', args: ['feature', wu] });
     assert.deepStrictEqual(sim.run(['ledger', 'record', wu, wu]).decisions.map((d) => [d.text, d.phase]), [['QUICK-FIX CALL: the help says colour.', 'discussion'], ['This.', 'discussion']]);
 
     // Its spec to ready to build, which shows the call the fix made among
@@ -107,7 +107,7 @@ describe('pipeline simulation: quick-fix moves', () => {
     const [fix] = writeTasks(sim, wu, 1, [{ title: 'Spell the flag --colour', type: 'fix', reference: 'none', scenarios: ['1.S1 Given the flag, when it is passed, then it reads --colour.'] }]);
     sim.run(['task', 'start', wu, fix]);
     fixBuilt(sim, wu, fix, ['src/flag.js'], { record: 'The flag.' });
-    sim.write(`.ledger/${wu}/build/log.md`, '# The fixes\n');
+    sim.write(`.agentic-workflows/${wu}/build/log.md`, '# The fixes\n');
     finishClosed(sim, wu);
     sim.render(['finish', wu], { expect: 'content' });
     sim.run(answerGate(sim, 'finish', '--pick', 'r').next.argv);
@@ -115,13 +115,13 @@ describe('pipeline simulation: quick-fix moves', () => {
     reviewNext(sim, wu);
 
     const { next } = movedTo(sim, wu, 'feature');
-    assert.deepStrictEqual(next, { kind: 'invoke', skill: 'ledger-discussion-process', args: ['feature', wu] });
+    assert.deepStrictEqual(next, { kind: 'invoke', skill: 'workflows-discussion-process', args: ['feature', wu] });
   });
 
   it('quick-fix moved to a bugfix opens its investigation in this conversation', () => {
     const wu = 'deeper';
     opened(sim, wu);
     const { next } = movedTo(sim, wu, 'bugfix');
-    assert.deepStrictEqual(next, { kind: 'invoke', skill: 'ledger-investigation-process', args: ['bugfix', wu] });
+    assert.deepStrictEqual(next, { kind: 'invoke', skill: 'workflows-investigation-process', args: ['bugfix', wu] });
   });
 });

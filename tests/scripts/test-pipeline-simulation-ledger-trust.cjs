@@ -38,7 +38,7 @@ const { labelAnswers } = require('./labels.cjs');
 const { DAY, idOf, lines, history } = require('./trust-world.cjs');
 const { undrawn } = require('./raise-world.cjs');
 
-const DOMAIN = path.join(__dirname, '../../skills/ledger-engine/scripts/domain');
+const DOMAIN = path.join(__dirname, '../../skills/workflows-engine/scripts/domain');
 const { TRUST_LOG } = require(path.join(DOMAIN, 'trust-log.cjs'));
 
 /**
@@ -270,13 +270,13 @@ describe('pipeline simulation: the trust log', () => {
     assert.deepStrictEqual([kept.decision, kept.raise], ['proceed', undefined]);
     assert.deepStrictEqual(sim.run(['ledger', 'since', wu, wu]).calls.map((/** @type {{id: string}} */ { id }) => id), [kept.id]);
     assert.match(sim.render(['map', `${wu}.${wu}`], { expect: 'content' }), /^SINCE YOU LAST LOOKED \(1 call by Claude\)\n.*Does a note keep its place\?/m);
-    sim.write(`.ledger/${wu}/topics/${wu}/log.md`, `# ${wu}\n\n${KEEPS} It keeps its place.\n`);
+    sim.write(`.agentic-workflows/${wu}/topics/${wu}/log.md`, `# ${wu}\n\n${KEEPS} It keeps its place.\n`);
     const { next } = decideTopic(sim, wu, wu);
     handoff(sim, [`/${next.skill}`, ...next.args].join(' '));
     specEntry(sim, wu, [wu]);
     const decision = JSON.parse(sim.read(['ledger', 'record', wu, wu])).decisions.find((/** @type {{id: string}} */ { id }) => id === kept.id);
     sim.run(['brief', 'spec-writer', wu]);
-    sim.write(`.ledger/${wu}/spec.md`, [
+    sim.write(`.agentic-workflows/${wu}/spec.md`, [
       '# Yuki', '', '## 1. Placing', '', '### 1.1 After a restart', '', `1.1.1 A note keeps its place after a restart. [${decision.id}]`, '',
       '## 1-S. Scenarios for §1', '', '1.S1 Given a note, when the app restarts, then the note is where it was. (1.1.1)', '',
     ].join('\n'));
@@ -288,7 +288,7 @@ describe('pipeline simulation: the trust log', () => {
     const settled = await sim.runAsync(['raise', `${wu}.specification`, '--answers', clash], null, JSON.stringify({ ...leaningCall('Pinned holds.', 'Archived holds.'), question: CLASH }));
     passSurfaced(sim, wu, pass, [...gap], { 0: clash });
 
-    const entry = fs.readFileSync(path.join(sim.dir, '.ledger/.ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)).find(({ id }) => id.startsWith(settled.id));
+    const entry = fs.readFileSync(path.join(sim.dir, '.agentic-workflows/.ledger.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line)).find(({ id }) => id.startsWith(settled.id));
     assert.deepStrictEqual([settled.decision, settled.raise, entry.event, entry.by, entry.unit, entry.phase, entry.topic], ['proceed', undefined, 'decided', 'claude', wu, 'specification', null]);
   });
 });

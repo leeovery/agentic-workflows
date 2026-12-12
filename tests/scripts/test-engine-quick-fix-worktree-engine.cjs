@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 /** This test's conversation, as a call's options. */
-const as = () => ({ env: { LEDGER_CONFIG_DIR: config(), CLAUDE_CODE_SESSION_ID: 'sess-1', TMUX: undefined, TMUX_PANE: undefined } });
+const as = () => ({ env: { AGENTIC_WORKFLOWS_CONFIG_DIR: config(), CLAUDE_CODE_SESSION_ID: 'sess-1', TMUX: undefined, TMUX_PANE: undefined } });
 
 /**
  * The worktree's copy of the engine run on `args` in a process of its own,
@@ -65,7 +65,7 @@ function byWorktreeCopy(folder, args) {
     if (value === undefined) delete env[key];
     else env[key] = value;
   }
-  const ran = spawnSync(process.execPath, [path.join(fixTree(dir), SKILLS, 'ledger-engine', 'scripts', 'engine.cjs'), ...args], { cwd: folder, env, encoding: 'utf8', timeout: ENGINE_TIMEOUT_MS });
+  const ran = spawnSync(process.execPath, [path.join(fixTree(dir), SKILLS, 'workflows-engine', 'scripts', 'engine.cjs'), ...args], { cwd: folder, env, encoding: 'utf8', timeout: ENGINE_TIMEOUT_MS });
   const [line] = ran.stdout.split('\n');
   return { code: ran.status, res: line.startsWith('{') ? JSON.parse(line) : null, stderr: ran.stderr };
 }

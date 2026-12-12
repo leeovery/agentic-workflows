@@ -14,11 +14,11 @@ const path = require('path');
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 
-const store = require('../../skills/ledger-engine/scripts/kernel/knowledge/store.cjs');
-const { chunk } = require('../../skills/ledger-engine/scripts/kernel/knowledge/chunker.cjs');
-const { withPassages } = require('../../skills/ledger-engine/scripts/domain/knowledge/passages.cjs');
+const store = require('../../skills/workflows-engine/scripts/kernel/knowledge/store.cjs');
+const { chunk } = require('../../skills/workflows-engine/scripts/kernel/knowledge/chunker.cjs');
+const { withPassages } = require('../../skills/workflows-engine/scripts/domain/knowledge/passages.cjs');
 
-const SOURCE = '.ledger/.knowledge/records/auth/auth.md';
+const SOURCE = '.agentic-workflows/.knowledge/records/auth/auth.md';
 
 const FILE = [
   '---',

@@ -26,7 +26,7 @@ const { execFileSync, spawnSync } = require('child_process');
 const harness = require('./engine-harness.cjs');
 const { worldKey } = require('./run-worlds.cjs');
 const { GIT_TIMEOUT_MS, layout, writeState } = require('./discovery-test-utils.cjs');
-const io = require('../../skills/ledger-engine/scripts/kernel/manifest-io.cjs');
+const io = require('../../skills/workflows-engine/scripts/kernel/manifest-io.cjs');
 const {
   call, ok, okSections, refuses, output, git, stateGit, statePath, commitAll, setupGitFixture, cleanupFixture,
 } = harness;
@@ -134,10 +134,10 @@ describe('engine harness — the git fixture', () => {
   });
 
   it('holds its state worktree, locked on the state branch, and the code tree ignores it', () => {
-    assert.strictEqual(stateGit(dir, ['symbolic-ref', '--short', 'HEAD']).trim(), 'ledger-state');
+    assert.strictEqual(stateGit(dir, ['symbolic-ref', '--short', 'HEAD']).trim(), 'agentic-workflows-state');
     assert.match(git(dir, ['worktree', 'list', '--porcelain']),
-      new RegExp(`worktree ${statePath(dir)}\nHEAD [0-9a-f]+\nbranch refs/heads/ledger-state\nlocked Ledger state, do not remove`));
-    assert.strictEqual(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), '.ledger/\n');
+      new RegExp(`worktree ${statePath(dir)}\nHEAD [0-9a-f]+\nbranch refs/heads/agentic-workflows-state\nlocked Agentic Workflows state, do not remove`));
+    assert.strictEqual(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), '.agentic-workflows/\n');
     seed(dir);
     assert.deepStrictEqual(git(dir, ['ls-files']).trim().split('\n'), ['.gitignore']);
     assert.strictEqual(git(dir, ['status', '--porcelain']), '', 'the code tree is clean');
@@ -250,7 +250,7 @@ describe('engine harness — a world made once and copied', () => {
    * `folder`, or where there is none: the folder it was built in, and the copy.
    * @param {string|undefined} folder @param {string} name @param {unknown[]} [by]
    */
-  const askedWhere = (folder, name, by) => harness.withEnv({ LEDGER_TEST_WORLDS: folder }, () => {
+  const askedWhere = (folder, name, by) => harness.withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: folder }, () => {
     /** @type {string[]} */
     const built = [];
     const copy = harness.fixtureFrom(name, (at) => { built.push(at); seed(at); }, { by })();
@@ -292,7 +292,7 @@ describe('engine harness — a world made once and copied', () => {
       'const copied = fs.existsSync(path.join(copy, ".git"));',
       'harness.cleanupFixture(copy);',
       'report({ kept, pid: process.pid, copied });',
-    ].join('\n'), [], { ...process.env, LEDGER_TEST_WORLDS: folder });
+    ].join('\n'), [], { ...process.env, AGENTIC_WORKFLOWS_TEST_WORLDS: folder });
     try {
       const [built] = await asker();
       const [took] = await asker();

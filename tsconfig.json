@@ -11,5 +11,5 @@
     "lib": ["es2022"],
     "types": ["node"]
   },
-  "include": ["skills/ledger-engine/scripts/**/*.cjs"]
+  "include": ["skills/workflows-engine/scripts/**/*.cjs"]
 }

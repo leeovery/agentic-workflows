@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // The pipeline simulation's discussion, at its close: a topic's close in
-// the order its skill's prose runs it (ledger-discussion-process,
+// the order its skill's prose runs it (workflows-discussion-process,
 // closing.md). The close sent back and come round again: a question the
 // reads put on the map talked through first, another closing pass
 // declined, then taken; the close refused for a message waiting. A closing reader lost with the conversation that sent

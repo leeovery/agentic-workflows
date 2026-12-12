@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The layout hook (ledger-engine/scripts/domain/layout-hook.cjs): `engine
+// The layout hook (workflows-engine/scripts/domain/layout-hook.cjs): `engine
 // layout guard`, Claude Code's hook before Write, Edit and NotebookEdit, fed
 // its JSON on stdin as Claude Code sends it. In the state it refuses, with
 // exit 2 and the reason on stderr, a path the layout has no place for (6.S4)
@@ -34,7 +34,7 @@ const harness = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 
 const { STATE_DIR_NAME, statePath, layout } = harness;
-const { ignoresCase } = require('../../skills/ledger-engine/scripts/kernel/state-root.cjs');
+const { ignoresCase } = require('../../skills/workflows-engine/scripts/kernel/state-root.cjs');
 
 // Whether the filesystem every folder of these tests is on ignores case.
 const IGNORES_CASE = ignoresCase(fs.realpathSync(os.tmpdir()));
@@ -110,7 +110,7 @@ const ENGINE_FILES = Object.freeze({
 });
 
 /** The reason a write to the state-relative `rel` is refused with where the layout has no place for it. @param {string} rel */
-const outsideReason = (rel) => `${STATE_DIR_NAME}/${rel} is outside Ledger's layout — the state holds only the places Ledger keeps; scratch goes in ${STATE_DIR_NAME}/.cache/`;
+const outsideReason = (rel) => `${STATE_DIR_NAME}/${rel} is outside Agentic Workflows' layout — the state holds only the places Agentic Workflows keeps; scratch goes in ${STATE_DIR_NAME}/.cache/`;
 
 /**
  * @param {{code: number, stdout: string, stderr: string}} res @param {string} what
@@ -137,7 +137,7 @@ function assertRefusedInAnotherCase(res, what, reason) {
 
 describe('the layout, held (6.2.1, 6.2.3)', () => {
   /** The session without the mod and with it: the hook is the project's, so the two answer alike (6.2.2). */
-  const SURFACES = Object.freeze({ 'the mod off': {}, 'the mod on': { LEDGER_GATE_SURFACE: '1' } });
+  const SURFACES = Object.freeze({ 'the mod off': {}, 'the mod on': { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } });
 
   it('6.S4: a Write to a folder of its own in a unit is refused, naming the path and where scratch goes, and a Write to a topic\'s log goes through — with the mod off and on', () => {
     const [scratchNotes, topicLog] = [layout.unit('pay', 'scratch', 'notes.md'), layout.unit('pay', 'topics', 'auth', 'log.md')];
@@ -197,7 +197,7 @@ describe('the layout, held (6.2.1, 6.2.3)', () => {
 });
 
 describe('the ledger, refused (5.S7, 5.1.9, 5.4.2)', () => {
-  it('Write, Edit and NotebookEdit on .ledger/.ledger.jsonl are refused with exit 2 — the code Claude Code blocks on — the reason on stderr, the ledger untouched', () => {
+  it('Write, Edit and NotebookEdit on .agentic-workflows/.ledger.jsonl are refused with exit 2 — the code Claude Code blocks on — the reason on stderr, the ledger untouched', () => {
     fs.writeFileSync(ledger, '{"id":"e1"}\n');
     for (const tool of ['Write', 'Edit', 'NotebookEdit']) assertRefused(guard(dir, ledger, { tool }), tool);
     assert.strictEqual(fs.readFileSync(ledger, 'utf8'), '{"id":"e1"}\n');
@@ -251,7 +251,7 @@ describe('the ledger, refused (5.S7, 5.1.9, 5.4.2)', () => {
       for (const name of ['.LEDGER.jsonl', '.ledger.JSONL']) {
         assertRefused(guard(dir, path.join(root, name)), `${name} ${what}`, IGNORES_CASE ? ledgerReason(written ? layout.ledger : name) : outsideReason(name));
       }
-      assertRefusedInAnotherCase(guard(dir, path.join(dir, '.Ledger', layout.ledger)), `.Ledger/${layout.ledger} ${what}`);
+      assertRefusedInAnotherCase(guard(dir, path.join(dir, '.Agentic-Workflows', layout.ledger)), `.Agentic-Workflows/${layout.ledger} ${what}`);
     };
     check('before the ledger is written', false);
     fs.writeFileSync(ledger, '{"id":"e1"}\n');
@@ -283,11 +283,11 @@ describe('everything else, allowed', () => {
   it('a file at user level passes — the trust log, a conversation\'s brief', () => {
     const config = outside('config');
     for (const rel of ['trust.jsonl', 'conversations/sess-1/briefs/b1.md']) {
-      assertAllowed(guard(dir, path.join(config, rel), { env: { LEDGER_CONFIG_DIR: config } }), rel);
+      assertAllowed(guard(dir, path.join(config, rel), { env: { AGENTIC_WORKFLOWS_CONFIG_DIR: config } }), rel);
     }
   });
 
-  it('a project with no state passes every write, its .ledger/.ledger.jsonl among them — and so does a folder in no repository', () => {
+  it('a project with no state passes every write, its .agentic-workflows/.ledger.jsonl among them — and so does a folder in no repository', () => {
     const fresh = harness.initRepo(outside('fresh'));
     assertAllowed(guard(fresh, statePath(fresh, layout.ledger)), 'no state');
     const bare = outside('no-repo');
@@ -302,8 +302,8 @@ describe('everything else, allowed', () => {
 
   it('writes nothing — the project, the state and the conversation\'s folder as they were', () => {
     const config = outside('config');
-    guard(dir, ledger, { env: { CLAUDE_CODE_SESSION_ID: 'sess-1', LEDGER_CONFIG_DIR: config } });
-    guard(dir, path.join(root, layout.projectManifest), { env: { CLAUDE_CODE_SESSION_ID: 'sess-1', LEDGER_CONFIG_DIR: config } });
+    guard(dir, ledger, { env: { CLAUDE_CODE_SESSION_ID: 'sess-1', AGENTIC_WORKFLOWS_CONFIG_DIR: config } });
+    guard(dir, path.join(root, layout.projectManifest), { env: { CLAUDE_CODE_SESSION_ID: 'sess-1', AGENTIC_WORKFLOWS_CONFIG_DIR: config } });
     assert.strictEqual(harness.git(dir, ['status', '--porcelain', '--untracked-files=all']), '');
     assert.strictEqual(harness.stateGit(dir, ['status', '--porcelain', '--untracked-files=all', '--ignored']), '');
     assert.deepStrictEqual(fs.readdirSync(config), [], 'a hook target never marks the conversation');

@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // A bugfix's one screen, its investigation's conclude and ready to build
-// (ledger-engine/scripts/domain/ready-to-build.cjs, its close's half
+// (workflows-engine/scripts/domain/ready-to-build.cjs, its close's half
 // investigation-conclude.cjs, drawn by projections/ready-to-build.cjs): its
 // investigation closed into its spec with no gate, `render ready-to-build`
 // draws the recap — the hunt, the symptoms, the root cause and the fix
@@ -166,7 +166,7 @@ describe('a root cause or a fix the person changes at ready to build (11.8.5, 19
     const replacement = changedAtTheSpec(made.cause, 'A save trusts a capture taken mid-shutdown.');
     const { id } = ok(dir(), ['brief', 'spec-writer', BUGFIX], { env: SESSION });
 
-    const brief = fs.readFileSync(path.join(/** @type {string} */ (process.env.LEDGER_CONFIG_DIR), 'conversations', SESSION.CLAUDE_CODE_SESSION_ID, 'briefs', `${id}.md`), 'utf8');
+    const brief = fs.readFileSync(path.join(/** @type {string} */ (process.env.AGENTIC_WORKFLOWS_CONFIG_DIR), 'conversations', SESSION.CLAUDE_CODE_SESSION_ID, 'briefs', `${id}.md`), 'utf8');
     assert.strictEqual(brief.split('# The investigation\n\n')[1].split('\n\n# ')[0], [
       `- The root cause, ${replacement}: A save trusts a capture taken mid-shutdown.`,
       `- The fix, ${made.fix}: Never save an empty capture over a full one.`,
@@ -177,7 +177,7 @@ describe('a root cause or a fix the person changes at ready to build (11.8.5, 19
 
 describe('the one screen\'s verdicts (16.10.5, 16.10.11)', () => {
   it('asks the investigation\'s first, given at the conclusion, the yes refused until it is', () => {
-    process.env.LEDGER_CONFIG_DIR = worldConfig(dir());
+    process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = worldConfig(dir());
     const out = screen();
 
     assert.match(out, /^YOUR VERDICT \(1 of 1 call you changed\)$/m);

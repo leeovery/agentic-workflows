@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The lifecycle transactions (ledger-engine/scripts/domain/transitions.cjs
+// The lifecycle transactions (workflows-engine/scripts/domain/transitions.cjs
 // and workunit-lifecycle.cjs): `topic cancel` and `topic reactivate` at an
 // epic's discovery map, the stash and the map's order each keeps; a topic's
 // start as `enter` runs it, the discovery map gating the birth of a phase
@@ -28,7 +28,7 @@ const fs = require('fs');
 const path = require('path');
 
 const harness = require('./engine-harness.cjs');
-const { computeTopicLifecycle } = require('../../skills/ledger-engine/scripts/domain/derivations.cjs');
+const { computeTopicLifecycle } = require('../../skills/workflows-engine/scripts/domain/derivations.cjs');
 
 const { git, stateGit, commitAll, cleanupFixture, call, ok: engine, okSections, refuses: engineFails, completeUnit, startItem, sectionOf } = harness;
 
@@ -52,7 +52,7 @@ function shortHead(dir) {
 }
 
 function readManifest(dir, wu) {
-  return JSON.parse(fs.readFileSync(path.join(dir, '.ledger', wu, 'manifest.json'), 'utf8'));
+  return JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows', wu, 'manifest.json'), 'utf8'));
 }
 
 /** An epic manifest with plural phase items and a discovery-map entry carrying `order`. */
@@ -73,13 +73,13 @@ function epicManifest() {
 function parkStub(dir, phase, topic) {
   const m = readManifest(dir, 'payments');
   m.phases[phase].items[topic] = { status: 'unstarted' };
-  writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
+  writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
 }
 
 /** A world built once over the payments epic as `manifest` gives it, named `name`, every test given a copy. @param {string} name @param {Record<string, unknown>} manifest */
 function paymentsFixture(name, manifest) {
   return harness.fixtureFrom(name, (dir) => {
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(manifest, null, 2) + '\n');
     commitAll(dir, 'init');
   });
 }
@@ -134,7 +134,7 @@ describe('engine topic cancel — the discovery unit', () => {
     });
     assert.deepStrictEqual(readManifest(dir, 'payments').phases.discovery.items['data-export'],
       { source: 'discovery', cancelled: true, previous_order: 1 });
-    assert.strictEqual(lastMessage(dir), 'ledger(payments): cancel data-export (discovery)');
+    assert.strictEqual(lastMessage(dir), 'workflows(payments): cancel data-export (discovery)');
     assert.strictEqual(sectionOf(sections, 'DISPLAY: confirmation'), 'Cancelled "Data Export".\n', 'its receipt after its JSON');
   });
 
@@ -154,14 +154,14 @@ describe('engine topic cancel — the discovery unit', () => {
     assert.strictEqual(series.experiments['E1.1'].reason, 'topic cancelled');
     assert.deepStrictEqual(m.phases.discovery.items['auth-flow'],
       { source: 'discovery', cancelled: true, previous_order: 2 });
-    assert.strictEqual(lastMessage(dir), 'ledger(payments): cancel auth-flow (discovery)');
+    assert.strictEqual(lastMessage(dir), 'workflows(payments): cancel auth-flow (discovery)');
     assert.strictEqual(sectionOf(sections, 'DISPLAY: confirmation'), 'Cancelled "Auth Flow".\n');
   });
 
   it('a parked stub is taken with the topic — unstarted stashed like any status', () => {
     const m = unitManifest();
     m.phases.discussion.items['data-export'] = { status: 'unstarted' };
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
     const res = engine(dir, ['topic', 'cancel', 'payments', 'discovery', 'data-export']);
     assert.deepStrictEqual(res.cancelled, [{ phase: 'discussion', previous_status: 'unstarted' }]);
     assert.deepStrictEqual(readManifest(dir, 'payments').phases.discussion.items['data-export'], { status: 'cancelled', previous_status: 'unstarted' });
@@ -170,7 +170,7 @@ describe('engine topic cancel — the discovery unit', () => {
   it('an off-map topic reads cancelled, and reactivates', () => {
     const m = unitManifest();
     m.phases.discussion.items.legacy = { status: 'cancelled', previous_status: 'completed' };
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
     assert.strictEqual(computeTopicLifecycle(readManifest(dir, 'payments'), 'legacy').lifecycle, 'cancelled');
     assert.match(engineFails(dir, ['topic', 'cancel', 'payments', 'discovery', 'legacy']).error, /"legacy" is already cancelled/);
     const res = engine(dir, ['topic', 'reactivate', 'payments', 'discovery', 'legacy']);
@@ -181,7 +181,7 @@ describe('engine topic cancel — the discovery unit', () => {
   it('a legacy topic with no map row cancels through its items and reads cancelled', () => {
     const m = unitManifest();
     m.phases.discussion.items.legacy = { status: 'completed' };
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
     const res = engine(dir, ['topic', 'cancel', 'payments', 'discovery', 'legacy']);
     assert.deepStrictEqual(res.cancelled, [{ phase: 'discussion', previous_status: 'completed' }]);
     assert.strictEqual(computeTopicLifecycle(readManifest(dir, 'payments'), 'legacy').lifecycle, 'cancelled');
@@ -231,7 +231,7 @@ describe('engine topic reactivate', () => {
     });
     assert.deepStrictEqual(readManifest(dir, 'payments').phases.discovery.items['data-export'],
       { source: 'discovery', order: 1 });
-    assert.strictEqual(lastMessage(dir), 'ledger(payments): reactivate data-export (discovery)');
+    assert.strictEqual(lastMessage(dir), 'workflows(payments): reactivate data-export (discovery)');
     assert.strictEqual(sectionOf(sections, 'DISPLAY: confirmation'), 'Reactivated "Data Export".\n');
   });
 
@@ -246,14 +246,14 @@ describe('engine topic reactivate', () => {
     assert.deepStrictEqual(m.phases.discussion.items['auth-flow'], { status: 'in-progress' });
     assert.deepStrictEqual(m.phases.discovery.items['auth-flow'], { source: 'discovery', order: 2 });
     assert.strictEqual(m.phases.experiment.items['auth-flow'].experiments.E1.status, 'abandoned', 'the abandoned records stand on the register');
-    assert.strictEqual(lastMessage(dir), 'ledger(payments): reactivate auth-flow (discovery)');
+    assert.strictEqual(lastMessage(dir), 'workflows(payments): reactivate auth-flow (discovery)');
     assert.strictEqual(sectionOf(sections, 'DISPLAY: confirmation'), 'Reactivated "Auth Flow". Restored discussion [in-progress].\n');
   });
 
   it('a stash-less cancelled item returns to never-attempted — the per-item cancel of a status-less item stashed nothing', () => {
     const m = unitManifest();
     m.phases.discussion.items.stuck = { status: 'cancelled', dismissed_grounds: ['not this year'] };
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
     const topic = engine(dir, ['topic', 'reactivate', 'payments', 'discovery', 'stuck']);
     assert.deepStrictEqual(topic.restored, [{ phase: 'discussion', status: null }]);
     const after = readManifest(dir, 'payments');
@@ -263,7 +263,7 @@ describe('engine topic reactivate', () => {
   it('a legacy topic with no map row reactivates the item carrying a stash', () => {
     const m = unitManifest();
     m.phases.discussion.items.legacy = { status: 'cancelled', previous_status: 'in-progress' };
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m, null, 2) + '\n');
     const res = engine(dir, ['topic', 'reactivate', 'payments', 'discovery', 'legacy']);
     assert.deepStrictEqual(res.restored, [{ phase: 'discussion', status: 'in-progress' }]);
   });
@@ -289,7 +289,7 @@ describe('a topic\'s start — the function `enter` runs', () => {
   it('creates an absent phase item with status in-progress — init-phase semantics, no commit', () => {
     const m0 = epicManifest();
     delete m0.phases.investigation;
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m0, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m0, null, 2) + '\n');
     commitAll(dir, 'no investigation');
     const res = startItem(dir, 'payments', 'investigation', 'auth-flow');
 
@@ -317,7 +317,7 @@ describe('a topic\'s start — the function `enter` runs', () => {
   it('resumes an existing in-progress item: created false, fields preserved', () => {
     const m0 = epicManifest();
     m0.phases.investigation.items['auth-flow'].note = 'keep me';
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify(m0, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify(m0, null, 2) + '\n');
 
     const res = startItem(dir, 'payments', 'investigation', 'auth-flow');
 
@@ -342,25 +342,25 @@ describe('a topic\'s start — the function `enter` runs', () => {
   });
 
   it('refuses a specification item on every unit, a quick-fix\'s too — the spec is entered at the work unit', () => {
-    writeFile(dir, '.ledger/typo/manifest.json', JSON.stringify({ name: 'typo', work_type: 'quick-fix', status: 'in-progress', phases: {} }, null, 2) + '\n');
-    const before = ['payments', 'typo'].map((unit) => fs.readFileSync(path.join(dir, '.ledger', unit, 'manifest.json'), 'utf8'));
+    writeFile(dir, '.agentic-workflows/typo/manifest.json', JSON.stringify({ name: 'typo', work_type: 'quick-fix', status: 'in-progress', phases: {} }, null, 2) + '\n');
+    const before = ['payments', 'typo'].map((unit) => fs.readFileSync(path.join(dir, '.agentic-workflows', unit, 'manifest.json'), 'utf8'));
     for (const unit of ['payments', 'typo']) {
       assert.throws(() => startItem(dir, unit, 'specification', unit),
         { message: `${unit}'s spec keeps no items — it is entered at the work unit: engine enter specification ${unit}` }, unit);
     }
-    assert.deepStrictEqual(['payments', 'typo'].map((unit) => fs.readFileSync(path.join(dir, '.ledger', unit, 'manifest.json'), 'utf8')), before, 'nothing written');
+    assert.deepStrictEqual(['payments', 'typo'].map((unit) => fs.readFileSync(path.join(dir, '.agentic-workflows', unit, 'manifest.json'), 'utf8')), before, 'nothing written');
   });
 
   it('refuses the build\'s places on every unit, a quick-fix\'s too — they stand by the build\'s cut, entered by `enter`', () => {
-    writeFile(dir, '.ledger/typo/manifest.json', JSON.stringify({
+    writeFile(dir, '.agentic-workflows/typo/manifest.json', JSON.stringify({
       name: 'typo', work_type: 'quick-fix', status: 'in-progress', phases: {},
     }, null, 2) + '\n');
-    const before = fs.readFileSync(path.join(dir, '.ledger/typo/manifest.json'), 'utf8');
+    const before = fs.readFileSync(path.join(dir, '.agentic-workflows/typo/manifest.json'), 'utf8');
     for (const phase of ['implementation', 'review']) {
       assert.throws(() => startItem(dir, 'typo', phase, 'typo'),
         { message: `${phase} stands by the build's cut — it is entered by \`engine enter ${phase} <work-unit>\`, never written by a topic verb` }, phase);
     }
-    assert.strictEqual(fs.readFileSync(path.join(dir, '.ledger/typo/manifest.json'), 'utf8'), before, 'nothing written');
+    assert.strictEqual(fs.readFileSync(path.join(dir, '.agentic-workflows/typo/manifest.json'), 'utf8'), before, 'nothing written');
   });
 
   it('flips an unstarted stub to in-progress — the one exit from unstarted', () => {
@@ -399,12 +399,12 @@ describe('topic start, reopen and complete — no verbs of their own', () => {
   afterEach(() => { cleanupFixture(dir); });
 
   it('each answers the usage, writing nothing: a topic starts at `enter`, and closes and reopens through its phase\'s own doors', () => {
-    const before = fs.readFileSync(path.join(dir, '.ledger/payments/manifest.json'), 'utf8');
+    const before = fs.readFileSync(path.join(dir, '.agentic-workflows/payments/manifest.json'), 'utf8');
     for (const [verb, topic] of [['start', 'brand-new'], ['reopen', 'fee-model'], ['complete', 'auth-flow']]) {
       assert.match(engineFails(dir, ['topic', verb, 'payments', 'investigation', topic]).error,
         /^Usage: engine topic <send\|cancel\|reactivate\|postpone\|mailbox\|waiting\|answered\|/, verb);
     }
-    assert.strictEqual(fs.readFileSync(path.join(dir, '.ledger/payments/manifest.json'), 'utf8'), before);
+    assert.strictEqual(fs.readFileSync(path.join(dir, '.agentic-workflows/payments/manifest.json'), 'utf8'), before);
   });
 });
 
@@ -424,30 +424,30 @@ function featureManifest() {
 }
 
 const setupFeatureFixture = harness.fixtureFrom('engine-tx-feature-', (dir) => {
-  writeFile(dir, '.ledger/auth-flow/manifest.json', JSON.stringify(featureManifest(), null, 2) + '\n');
+  writeFile(dir, '.agentic-workflows/auth-flow/manifest.json', JSON.stringify(featureManifest(), null, 2) + '\n');
   // The completed phase artifacts (the re-index discovers only files that
   // exist on disk).
-  writeFile(dir, '.ledger/auth-flow/topics/auth-flow/log.md', '# Discussion\n');
+  writeFile(dir, '.agentic-workflows/auth-flow/topics/auth-flow/log.md', '# Discussion\n');
   // A log, never indexed.
-  writeFile(dir, '.ledger/auth-flow/discovery/session-001.md', '# Session 001\n');
+  writeFile(dir, '.agentic-workflows/auth-flow/discovery/session-001.md', '# Session 001\n');
   // A store that cannot be loaded, checkout-local and never committed: a
   // removal or re-index fails deterministically, so warn-don't-block is
   // provable as a warning.
-  writeFile(dir, '.ledger/.gitignore', '.knowledge/\n');
+  writeFile(dir, '.agentic-workflows/.gitignore', '.knowledge/\n');
   harness.unreadableKnowledge(dir);
   commitAll(dir, 'init');
 });
 
 /** A quick-fix, over a knowledge store that cannot be loaded. */
 const setupBrokenStoreQuickFixFixture = harness.fixtureFrom('engine-tx-broken-store-', (dir) => {
-  writeFile(dir, '.ledger/caching/manifest.json', JSON.stringify({
+  writeFile(dir, '.agentic-workflows/caching/manifest.json', JSON.stringify({
     name: 'caching',
     work_type: 'quick-fix',
     status: 'in-progress',
     phases: {},
   }, null, 2) + '\n');
   // Deterministic KB failure: a store that cannot be loaded.
-  writeFile(dir, '.ledger/.gitignore', '.knowledge/\n');
+  writeFile(dir, '.agentic-workflows/.gitignore', '.knowledge/\n');
   harness.unreadableKnowledge(dir);
   commitAll(dir, 'init');
 });
@@ -459,7 +459,7 @@ describe('work-unit completion — finish\'s, in process', () => {
 
   it('sets status completed, stamps completed_at today, commits with the given message', () => {
     writeFile(dir, 'unrelated.txt', 'outside the scope\n');
-    const res = completeUnit(dir, 'auth-flow', 'ledger(auth-flow): complete feature pipeline');
+    const res = completeUnit(dir, 'auth-flow', 'workflows(auth-flow): complete feature pipeline');
 
     const today = new Date().toISOString().slice(0, 10);
     assert.strictEqual(res.work_unit, 'auth-flow');
@@ -472,17 +472,17 @@ describe('work-unit completion — finish\'s, in process', () => {
     const m = readManifest(dir, 'auth-flow');
     assert.strictEqual(m.status, 'completed');
     assert.strictEqual(m.completed_at, today);
-    assert.strictEqual(lastMessage(dir), 'ledger(auth-flow): complete feature pipeline');
+    assert.strictEqual(lastMessage(dir), 'workflows(auth-flow): complete feature pipeline');
     // Scoped: the unrelated file stays uncommitted.
     assert.match(git(dir, ['status', '--porcelain']), /\?\? unrelated\.txt/);
     assert.strictEqual(res.work_type, 'feature');
   });
 
   it('purges the work unit\'s scratch cache on complete, the old cache\'s reports the migration copied into its earlier/ with it — untracked scratch leaves no dirt', () => {
-    writeFile(dir, '.ledger/.cache/auth-flow/discussion/auth-flow/review-1.md', 'scratch\n');
-    writeFile(dir, '.ledger/.cache/auth-flow/earlier/discussion/auth-flow/review-001.md', 'an old report\n');
-    completeUnit(dir, 'auth-flow', 'ledger(auth-flow): complete feature pipeline');
-    assert.strictEqual(fs.existsSync(path.join(dir, '.ledger/.cache/auth-flow')), false, 'cache dir removed');
+    writeFile(dir, '.agentic-workflows/.cache/auth-flow/discussion/auth-flow/review-1.md', 'scratch\n');
+    writeFile(dir, '.agentic-workflows/.cache/auth-flow/earlier/discussion/auth-flow/review-001.md', 'an old report\n');
+    completeUnit(dir, 'auth-flow', 'workflows(auth-flow): complete feature pipeline');
+    assert.strictEqual(fs.existsSync(path.join(dir, '.agentic-workflows/.cache/auth-flow')), false, 'cache dir removed');
     assert.strictEqual(git(dir, ['status', '--porcelain']).trim() + stateGit(dir, ['status', '--porcelain']).trim(), '', 'no stray dirt');
   });
 
@@ -509,7 +509,7 @@ describe('work-unit completion — finish\'s, in process', () => {
     assert.throws(() => completeUnit(dir, 'auth-flow', 'msg'), /is cancelled — reactivate it first/);
 
     engine(dir, ['workunit', 'reactivate', 'auth-flow']);
-    completeUnit(dir, 'auth-flow', 'ledger(auth-flow): mark as completed');
+    completeUnit(dir, 'auth-flow', 'workflows(auth-flow): mark as completed');
     assert.throws(() => completeUnit(dir, 'auth-flow', 'again'), /already completed/);
   });
 
@@ -529,10 +529,10 @@ describe('engine workunit cancel', () => {
   afterEach(() => { cleanupFixture(dir); });
 
   it('purges the work unit\'s scratch cache on cancel, the old cache\'s reports the migration copied into its earlier/ with it', () => {
-    writeFile(dir, '.ledger/.cache/auth-flow/discussion/auth-flow/deep-dive-1.md', 'scratch\n');
-    writeFile(dir, '.ledger/.cache/auth-flow/earlier/discussion/auth-flow/review-001.md', 'an old report\n');
+    writeFile(dir, '.agentic-workflows/.cache/auth-flow/discussion/auth-flow/deep-dive-1.md', 'scratch\n');
+    writeFile(dir, '.agentic-workflows/.cache/auth-flow/earlier/discussion/auth-flow/review-001.md', 'an old report\n');
     engine(dir, ['workunit', 'cancel', 'auth-flow']);
-    assert.strictEqual(fs.existsSync(path.join(dir, '.ledger/.cache/auth-flow')), false, 'cache dir removed');
+    assert.strictEqual(fs.existsSync(path.join(dir, '.agentic-workflows/.cache/auth-flow')), false, 'cache dir removed');
     assert.strictEqual(git(dir, ['status', '--porcelain']).trim() + stateGit(dir, ['status', '--porcelain']).trim(), '', 'no stray dirt');
   });
 
@@ -550,7 +550,7 @@ describe('engine workunit cancel', () => {
     const m = readManifest(dir, 'auth-flow');
     assert.strictEqual(m.status, 'cancelled');
     assert.strictEqual(m.completed_at, undefined);
-    assert.strictEqual(lastMessage(dir), 'ledger(auth-flow): mark as cancelled');
+    assert.strictEqual(lastMessage(dir), 'workflows(auth-flow): mark as cancelled');
     // Its receipt after its JSON: the warning it answered above the
     // confirmation, with no flag carried — the conventions-form callout,
     // 2-space flag, 4-space continuation.
@@ -564,7 +564,7 @@ describe('engine workunit cancel', () => {
     assert.match(engineFails(dir, ['workunit', 'cancel', 'auth-flow']).error, /already cancelled/);
 
     engine(dir, ['workunit', 'reactivate', 'auth-flow']);
-    completeUnit(dir, 'auth-flow', 'ledger(auth-flow): mark as completed');
+    completeUnit(dir, 'auth-flow', 'workflows(auth-flow): mark as completed');
     assert.strictEqual(
       engineFails(dir, ['workunit', 'cancel', 'auth-flow']).error,
       'work unit "auth-flow" is completed — a finished unit stays finished; a later change is new work');
@@ -584,7 +584,7 @@ describe('engine workunit reactivate', () => {
 
   it('refuses a completed feature, bugfix, quick-fix and epic, writing nothing: a finished unit stays finished, and a later change is new work', () => {
     for (const type of ['feature', 'bugfix', 'quick-fix', 'epic']) {
-      writeFile(dir, `.ledger/done-${type}/manifest.json`, `${JSON.stringify({ name: `done-${type}`, work_type: type, status: 'completed', completed_at: '2026-11-01' }, null, 2)}\n`);
+      writeFile(dir, `.agentic-workflows/done-${type}/manifest.json`, `${JSON.stringify({ name: `done-${type}`, work_type: type, status: 'completed', completed_at: '2026-11-01' }, null, 2)}\n`);
     }
     commitAll(dir, 'the finished units');
     const before = { head: shortHead(dir), manifests: ['feature', 'bugfix', 'quick-fix', 'epic'].map((type) => readManifest(dir, `done-${type}`)) };
@@ -606,21 +606,21 @@ describe('engine workunit reactivate', () => {
     // record. The store cannot be loaded, so the pass fails → one warn-don't-block warning.
     assert.strictEqual(res.warnings.length, 1, res.warnings.join('\n'));
     assert.match(res.warnings[0], /^knowledge index failed: loadStore: corrupted store file at /);
-    assert.strictEqual(lastMessage(dir), 'ledger(auth-flow): reactivate work unit');
+    assert.strictEqual(lastMessage(dir), 'workflows(auth-flow): reactivate work unit');
   });
 
   it('epic reactivate re-indexes in one scoped bulk pass — failure is a warning', () => {
     const epicDir = harness.setupGitFixture('engine-tx-');
-    writeFile(epicDir, '.ledger/payments/manifest.json', JSON.stringify({
+    writeFile(epicDir, '.agentic-workflows/payments/manifest.json', JSON.stringify({
       name: 'payments', work_type: 'epic', status: 'in-progress',
       phases: {
         discovery: { items: { 'auth-flow': { source: 'discovery' } } },
         discussion: { items: { 'auth-flow': { status: 'completed' } } },
       },
     }, null, 2) + '\n');
-    writeFile(epicDir, '.ledger/payments/topics/auth-flow/log.md', '# Discussion\n');
+    writeFile(epicDir, '.agentic-workflows/payments/topics/auth-flow/log.md', '# Discussion\n');
     // Deterministic KB failure: a store that cannot be loaded.
-    writeFile(epicDir, '.ledger/.gitignore', '.knowledge/\n');
+    writeFile(epicDir, '.agentic-workflows/.gitignore', '.knowledge/\n');
     harness.unreadableKnowledge(epicDir);
     commitAll(epicDir, 'init');
 
@@ -657,7 +657,7 @@ describe('engine workunit reactivate', () => {
 
     const m = featureManifest();
     m.status = 'archived';
-    writeFile(dir, '.ledger/auth-flow/manifest.json', JSON.stringify(m, null, 2) + '\n');
+    writeFile(dir, '.agentic-workflows/auth-flow/manifest.json', JSON.stringify(m, null, 2) + '\n');
     assert.match(
       engineFails(dir, ['workunit', 'reactivate', 'auth-flow']).error,
       /not cancelled \(status: archived\)/);
@@ -665,17 +665,17 @@ describe('engine workunit reactivate', () => {
 });
 
 describe('schema enforcement: transitions refuse what the field surface refuses', () => {
-  const { VALID_PHASE_STATUSES } = require('../../skills/ledger-engine/scripts/kernel/manifest-schema.cjs');
+  const { VALID_PHASE_STATUSES } = require('../../skills/workflows-engine/scripts/kernel/manifest-schema.cjs');
 
   it('discovery is not a lifecycle phase — a start refuses it; cancel addresses the unit', () => {
     const dir = harness.setupGitFixture('engine-tx-');
-    writeFile(dir, '.ledger/payments/manifest.json', JSON.stringify({
+    writeFile(dir, '.agentic-workflows/payments/manifest.json', JSON.stringify({
       name: 'payments', work_type: 'epic', status: 'in-progress',
       phases: { discovery: { items: { 'auth-flow': {} } } },
     }, null, 2));
     assert.throws(() => startItem(dir, 'payments', 'discovery', 'auth-flow'), { message: /non-lifecycle phase "discovery"[\s\S]*discovery tooling/ });
     // the invalid state the live drive produced must now be impossible
-    const m = JSON.parse(fs.readFileSync(path.join(dir, '.ledger/payments/manifest.json'), 'utf8'));
+    const m = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows/payments/manifest.json'), 'utf8'));
     assert.strictEqual(m.phases.discovery.items['auth-flow'].status, undefined);
     cleanupFixture(dir);
   });
@@ -683,7 +683,7 @@ describe('schema enforcement: transitions refuse what the field surface refuses'
   it('the enforcement table IS the kernel schema (shared module, no mirror)', () => {
     assert.deepStrictEqual(VALID_PHASE_STATUSES.discovery, []);  // map items carry no status — empty vocabulary refuses every write
     const src = fs.readFileSync(
-      path.join(__dirname, '../../skills/ledger-engine/scripts/domain/transitions.cjs'), 'utf8');
+      path.join(__dirname, '../../skills/workflows-engine/scripts/domain/transitions.cjs'), 'utf8');
     assert.ok(src.includes("require('../kernel/manifest-schema.cjs')"),
       'transitions must require the shared schema, not mirror it');
     assert.ok(!/VALID_PHASE_STATUSES\s*=\s*{/.test(src), 'no local copy of the status table');
@@ -713,7 +713,7 @@ describe('engine usage banner', () => {
 
 describe('a topic\'s start — the discovery map gates the birth of a phase item', () => {
   const mapped = harness.fixtureFrom('engine-tx-mapped-', (dir) => {
-    writeFile(dir, '.ledger/mapped/manifest.json', JSON.stringify({
+    writeFile(dir, '.agentic-workflows/mapped/manifest.json', JSON.stringify({
       name: 'mapped',
       work_type: 'epic',
       status: 'in-progress',
@@ -749,10 +749,10 @@ describe('a topic\'s start — the discovery map gates the birth of a phase item
   });
 
   it('a topic off the map is refused, writing nothing; a non-epic work unit is ungated by the map', () => {
-    const before = fs.readFileSync(path.join(dir, '.ledger/mapped/manifest.json'), 'utf8');
+    const before = fs.readFileSync(path.join(dir, '.agentic-workflows/mapped/manifest.json'), 'utf8');
     assert.throws(() => startItem(dir, 'mapped', 'discussion', 'unmapped'), { message: 'discussion can\'t start on "unmapped" — it is not on the map; a topic starts from its row on the epic menu' });
-    assert.strictEqual(fs.readFileSync(path.join(dir, '.ledger/mapped/manifest.json'), 'utf8'), before);
-    writeFile(dir, '.ledger/feat/manifest.json', JSON.stringify({
+    assert.strictEqual(fs.readFileSync(path.join(dir, '.agentic-workflows/mapped/manifest.json'), 'utf8'), before);
+    writeFile(dir, '.agentic-workflows/feat/manifest.json', JSON.stringify({
       name: 'feat', work_type: 'feature', status: 'in-progress',
       phases: { discovery: { items: { feat: { source: 'discovery' } } } },
     }, null, 2) + '\n');

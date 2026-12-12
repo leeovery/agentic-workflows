@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 // The migration's directives (21.10): a directive's head, linted over every
 // directive the migrations hold (21.S34; the format is the header of
-// ledger-migrate/scripts/migrate.cjs, the lint directive-lint.cjs); `engine
+// workflows-migrate/scripts/migrate.cjs, the lint directive-lint.cjs); `engine
 // migrate check`, its check run (domain/directives.cjs); `engine migrate
 // checked`, the checks before the reshape's move recorded made; its checklist,
 // whose one item is the check, the engine's, and whose close records the
@@ -48,8 +48,8 @@ const {
   UNIT, SESSION, RECORDED, FIXTURES, directiveEngine, midMigration, stateUnborn, codeHead, enter, enterTopic, refusedUntouched, recorded,
 } = require('./migration-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
-const MIGRATIONS = path.join(__dirname, '../../skills/ledger-migrate/scripts/migrations');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
+const MIGRATIONS = path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations');
 const { TRUST_LOG, PENDING } = require(path.join(SCRIPTS, 'domain/trust-log.cjs'));
 const { directiveArrival, directiveCarryOn } = require(path.join(SCRIPTS, 'domain/projections/boot.cjs'));
 const { listDrivers } = require(path.join(SCRIPTS, 'domain/drivers.cjs'));
@@ -108,7 +108,7 @@ describe('a directive\'s head (21.S34)', () => {
 
 describe('the sections a directive\'s agents\' briefs draw (21.10.5)', () => {
   it('each a heading the directive holds, with what nests beneath it, none calling the engine; a check naming none has none to lint', () => {
-    const text = '# Records\n\n## The Record\n\nCompose it.\n\n### Its Shape\n\nOne object.\n\n## Carrying\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs ledger carry {place}\n```\n';
+    const text = '# Records\n\n## The Record\n\nCompose it.\n\n### Its Shape\n\nOne object.\n\n## Carrying\n\n```bash\nnode .claude/skills/workflows-engine/scripts/engine.cjs ledger carry {place}\n```\n';
     assert.deepStrictEqual([
       briefedProblems(text, undefined),
       briefedProblems(text, ['The Record']),
@@ -412,7 +412,7 @@ describe('the stop\'s screens (21.10.9, 21.10.11)', () => {
       '=== DISPLAY: directive carry on (emit verbatim as markdown (not a code block)) ===',
       '**`▪ Migration · records`**',
       '',
-      'Ledger is part-way through bringing this project\'s past work into its new format.',
+      'Agentic Workflows is part-way through bringing this project\'s past work into its new format.',
       '',
       '> This step writes a record of each topic. It takes a while: nothing is needed from you until it asks.',
       '>',
@@ -429,7 +429,7 @@ describe('the stop\'s screens (21.10.9, 21.10.11)', () => {
       '=== DISPLAY: directive arrival (emit verbatim as markdown (not a code block)) ===',
       '**`▪ Migration · records`**',
       '',
-      'Ledger is bringing this project\'s past work into its new format.',
+      'Agentic Workflows is bringing this project\'s past work into its new format.',
       '',
       '> This step writes a record of each topic. It takes a while: nothing is needed from you until it asks.',
       '>',
@@ -445,7 +445,7 @@ describe('the stop\'s screens (21.10.9, 21.10.11)', () => {
     assert.deepStrictEqual(['076-legacy-split', '079-records', '080-cut-and-merges'].map(accountOf), [
       '> This step plans how each piece of broad research splits into topics, asking you to choose each cut. It takes a while: nothing is needed from you until it asks.',
       '> This step writes a record of what each piece of past work decided, and checks each one against its documents. It takes a while: nothing is needed from you until it asks.',
-      '> This step gives each piece of work the shape Ledger builds from, cutting work already under way into phases and carrying its tasks across. It takes a while: nothing is needed from you until it asks.',
+      '> This step gives each piece of work the shape Agentic Workflows builds from, cutting work already under way into phases and carrying its tasks across. It takes a while: nothing is needed from you until it asks.',
     ]);
   });
 
@@ -464,7 +464,7 @@ describe('the stop\'s screens (21.10.9, 21.10.11)', () => {
       '>',
       '> That session was last active 3m ago, so this one stops here.',
       '>',
-      '> Run `/ledger` here again once that session has finished the migration, or has ended.',
+      '> Run `/workflows` here again once that session has finished the migration, or has ended.',
       '',
     ].join('\n'));
     assert.strictEqual(taken('checks'), [
@@ -473,11 +473,11 @@ describe('the stop\'s screens (21.10.9, 21.10.11)', () => {
       '',
       'Another session is carrying the migration on: its checks before the move.',
       '',
-      "> Earlier migrations of this project left checks their code couldn't make, and some fix files the move carries into Ledger, so they come first. No session works in this project until the migration is done.",
+      "> Earlier migrations of this project left checks their code couldn't make, and some fix files the move carries into the new layout, so they come first. No session works in this project until the migration is done.",
       '>',
       '> That session was last active 3m ago, so this one stops here.',
       '>',
-      '> Run `/ledger` here again once that session has finished the migration, or has ended.',
+      '> Run `/workflows` here again once that session has finished the migration, or has ended.',
       '',
     ].join('\n'));
     assert.deepStrictEqual([['--active', '180'], ['--at', RECORDS], ['--at', RECORDS, '--active', '3m']].map((args) => refusedUntouched(dir, ['render', 'migration-taken-stop', ...args])), [
@@ -542,11 +542,11 @@ describe('while the migration runs (21.1.5, 21.9.3)', () => {
     const written = enter(dir, 'search', 'ranking');
 
     assert.deepStrictEqual([written.committed, written.note], [null, 'commit pending — the entry is in the ledger, and the next ledger write or boot commits it']);
-    assert.match(String(written.warnings), /holds fumi\/tmp\/notes\.md, outside Ledger's layout/);
+    assert.match(String(written.warnings), /holds fumi\/tmp\/notes\.md, outside Agentic Workflows' layout/);
   });
 
   it('nothing reaches the trust log — not Claude\'s decision, not a gate\'s answer, nothing kept waiting in the conversation — until the migration\'s commit makes the state branch\'s first', () => {
-    const env = { ...SESSION, LEDGER_CONFIG_DIR: config() };
+    const env = { ...SESSION, AGENTIC_WORKFLOWS_CONFIG_DIR: config() };
     const tell = () => {
       const question = engine.ok(dir, ['ledger', 'ask', `${UNIT}.discussion.licensing`], { env, stdin: JSON.stringify({ text: 'How long is the trial?', by: 'person', who_moved_whom: 'none' }) }).id;
       engine.ok(dir, ['ledger', 'decide', `${UNIT}.discussion.licensing`, '--answers', question], { env, stdin: JSON.stringify({ text: 'Fourteen days.', why: 'Long enough to try a release.', by: 'claude', who_moved_whom: 'none' }) });

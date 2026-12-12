@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The start menu (ledger-engine/scripts/domain/start-menu.cjs, its screen
+// The start menu (workflows-engine/scripts/domain/start-menu.cjs, its screen
 // projections/start-menu.cjs; 18.2.12): a row per unit in progress, type
 // first, with how far it has come and what waits on the person in it
 // counted, each kind of wait in one count, the units with something waiting
@@ -40,7 +40,7 @@ const { SOLO, SOLO_AT, NO_PAYLOAD, NOTE_MAP, writeIn, answeredIn, useDecidedWorl
 const review = require('./review-world.cjs');
 const { fixture } = require('./board-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { SHOWN } = require(path.join(SCRIPTS, 'domain/gate.cjs'));
 const { NBSP } = require(path.join(SCRIPTS, 'domain/projections/surfaces.cjs'));
 const { WAIT_KINDS } = require(path.join(SCRIPTS, 'domain/waits.cjs'));
@@ -84,7 +84,7 @@ describe('the start menu (18.2.12)', () => {
 
   /** Each row of the gate the conversation `session` was last shown, with where it leads. @param {string} [session] */
   function rowsShown(session = HERE) {
-    const shown = JSON.parse(fs.readFileSync(path.join(/** @type {string} */ (process.env.LEDGER_CONFIG_DIR), 'conversations', session, SHOWN), 'utf8'));
+    const shown = JSON.parse(fs.readFileSync(path.join(/** @type {string} */ (process.env.AGENTIC_WORKFLOWS_CONFIG_DIR), 'conversations', session, SHOWN), 'utf8'));
     return Object.fromEntries(shown.options.map((/** @type {{key: string, next: unknown}} */ { key, next }) => [key, next]));
   }
 
@@ -116,7 +116,7 @@ describe('the start menu (18.2.12)', () => {
   const mailFor = (unit, topic) => writeState(dir(), `${unit}/topics/${topic}/mail/001-a-note.md`, '# A note\n\nFrom Discovery · 1 Oct\n');
 
   it('the start menu the gate mod\'s band tests draw (18.S42) is the engine\'s answer under the gate surface', async () => {
-    const out = output(dir(), ['render', 'start-menu'], { env: { CLAUDE_CODE_SESSION_ID: HERE, LEDGER_GATE_SURFACE: '1' } });
+    const out = output(dir(), ['render', 'start-menu'], { env: { CLAUDE_CODE_SESSION_ID: HERE, AGENTIC_WORKFLOWS_GATE_SURFACE: '1' } });
 
     assert.strictEqual(out, await fixture('menu-start.mjs'));
   });
@@ -173,7 +173,7 @@ describe('the start menu (18.2.12)', () => {
     assert.deepStrictEqual([solo.replace(/^\S+ /, ''), lettered(menu).find((row) => row.startsWith('e/')), e, continued], [
       '→ Continue feature: Solo — discussion', 'e/verdicts → Give the verdict waiting on a call you changed', VERDICTS, { kind: 'engine', argv: ['handoff', 'unit', SOLO] },
     ]);
-    assert.match(output(dir(), ['handoff', 'unit', SOLO], { env: { CLAUDE_CODE_SESSION_ID: HERE } }), /^skill: ledger-discussion-process\nargs: feature solo$/m);
+    assert.match(output(dir(), ['handoff', 'unit', SOLO], { env: { CLAUDE_CODE_SESSION_ID: HERE } }), /^skill: workflows-discussion-process\nargs: feature solo$/m);
   });
 
   it('18.2.3: the count says each kind waiting — the gates, the questions and the topics a changed answer holds — and the verdicts\' row how many wait', () => {
@@ -202,7 +202,7 @@ describe('the start menu (18.2.12)', () => {
     ]);
   });
 
-  it('after a finish or a cancel from inside the work, one line in the menu\'s place says what waits on the person — each unit\'s count, the verdicts, the inbox where it holds anything — and that the menu is one `/ledger` away, a finish opening on the work done', () => {
+  it('after a finish or a cancel from inside the work, one line in the menu\'s place says what waits on the person — each unit\'s count, the verdicts, the inbox where it holds anything — and that the menu is one `/workflows` away, a finish opening on the work done', () => {
     /** The line, `units` waiting, `verdicts` and `ideas` in the inbox, `opening` first. @param {string|null} opening @param {Array<[string, {gates: number, questions: number, topics: number}]>} units @param {number} verdicts @param {number} ideas */
     const line = (opening, units, verdicts, ideas) => endedReceipt(opening, {
       units: units.map(([name, waiting]) => ({ name, type: 'feature', progress: 'specification', waiting, mail: false })),
@@ -214,8 +214,8 @@ describe('the start menu (18.2.12)', () => {
       line('Tally is done.', [['tally', { gates: 1, questions: 2, topics: 0 }], ['search', none]], 3, 2),
       line(null, [['search', none]], 0, 0),
     ], [
-      'Tally is done. Waiting on you: Tally — 1 gate and 2 questions; 3 verdicts. Inbox: 2 ideas. The menu is one `/ledger` away.',
-      'Nothing waits on you. The menu is one `/ledger` away.',
+      'Tally is done. Waiting on you: Tally — 1 gate and 2 questions; 3 verdicts. Inbox: 2 ideas. The menu is one `/workflows` away.',
+      'Nothing waits on you. The menu is one `/workflows` away.',
     ]);
   });
 
@@ -261,7 +261,7 @@ describe('the start menu (18.2.12)', () => {
       't/triage → Triage the inbox',
       'r/roadmap → Open the product roadmap',
       'm/manage → Manage work units, the project\'s setup and drivers, and the matrix',
-      'h/help → How Ledger works',
+      'h/help → How Agentic Workflows works',
     ]);
     assert.match(lettered(full.menu)[1], /^p\/product → Talk about the product — 1 session, last on \d{1,2} [A-Z][a-z]{2} · research owed$/);
     assert.deepStrictEqual([lettered(full.menu)[0], ...lettered(full.menu).slice(2)], [
@@ -270,15 +270,15 @@ describe('the start menu (18.2.12)', () => {
       'r/roadmap → Open the product roadmap',
       'v/view → View completed & cancelled work units',
       'm/manage → Manage work units, the project\'s setup and drivers, and the matrix',
-      'h/help → How Ledger works',
+      'h/help → How Agentic Workflows works',
     ]);
     assert.deepStrictEqual(rowsShown(), {
       1: { kind: 'engine', argv: ['handoff', 'unit', 'solo'] },
       2: { kind: 'engine', argv: ['handoff', 'unit', FUMI] },
-      p: { kind: 'handoff', skill: 'ledger-discovery', args: ['none', 'none'] },
-      s: { kind: 'handoff', skill: 'ledger-discovery', args: ['start', 'none'] },
+      p: { kind: 'handoff', skill: 'workflows-discovery', args: ['none', 'none'] },
+      s: { kind: 'handoff', skill: 'workflows-discovery', args: ['start', 'none'] },
       t: { kind: 'engine', argv: ['render', 'triage'] },
-      r: { kind: 'handoff', skill: 'ledger-roadmap', args: [] },
+      r: { kind: 'handoff', skill: 'workflows-roadmap', args: [] },
       v: { kind: 'engine', argv: ['render', 'closed'] },
       m: { kind: 'engine', argv: ['render', 'manage'] },
       h: { kind: 'engine', argv: ['render', 'help', 'start-menu'] },
@@ -337,13 +337,13 @@ describe('the start menu (18.2.12)', () => {
       'e/verdicts → Give the verdict waiting on a call you changed',
       'v/view → View completed & cancelled work units',
       'm/manage → Manage work units, the project\'s setup and drivers, and the matrix',
-      'h/help → How Ledger works',
+      'h/help → How Agentic Workflows works',
     ]);
   });
 
   it('20.3.3: drawn, the start menu leaves the conversation at no position, and `gate` answers a row with where it leads', () => {
     const position = () => {
-      const file = path.join(/** @type {string} */ (process.env.LEDGER_CONFIG_DIR), 'conversations', HERE, 'position.json');
+      const file = path.join(/** @type {string} */ (process.env.AGENTIC_WORKFLOWS_CONFIG_DIR), 'conversations', HERE, 'position.json');
       return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
     };
     ok(dir(), ['session', 'label', FUMI], { env: { CLAUDE_CODE_SESSION_ID: HERE } });
@@ -354,10 +354,10 @@ describe('the start menu (18.2.12)', () => {
     assert.deepStrictEqual(ok(dir(), ['gate', 'start menu', '--pick', '2'], { env: { CLAUDE_CODE_SESSION_ID: HERE } }).next, { kind: 'engine', argv: ['handoff', 'unit', FUMI] });
   });
 
-  it('23.2.3: its help, until the help home, a row into the walk through Ledger, which the start skill carries on into', () => {
+  it('23.2.3: its help, until the help home, a row into the walk through Agentic Workflows, which the start skill carries on into', () => {
     const out = output(dir(), ['render', 'help', 'start-menu'], { env: { CLAUDE_CODE_SESSION_ID: HERE } });
 
-    assert.match(sectionOf(out, 'MENU: help'), /w\/walk`\*\* +→ Walk through how Ledger works/);
+    assert.match(sectionOf(out, 'MENU: help'), /w\/walk`\*\* +→ Walk through how Agentic Workflows works/);
     assert.deepStrictEqual(rowsShown().w, { kind: 'continue' });
   });
 });

@@ -16,7 +16,7 @@
 // hooks and `.worktreeinclude` in its code tree, and today's user-level
 // folder holding its config, credentials and a conversation. The move runs
 // once over that project, and each test reads one rule off what it left:
-// the state worktree on an unborn `ledger-state`, locked, with nothing
+// the state worktree on an unborn `agentic-workflows-state`, locked, with nothing
 // committed, nothing staged, and `.workflows/` and the store untouched;
 // each
 // unit's files in the layout, each review never folded in folded into its
@@ -51,10 +51,10 @@
 // area of spec.md; and an experiment record's instruments, a folder and a loose
 // file, under its data/, its problem, design and report as they are, and a
 // file of no record kept as legacy. A small project of its own
-// covers the runner's record and journals already in `.ledger/`, the
-// `.ledger/` ignore line written with hooks off and the caller's git
+// covers the runner's record and journals already in `.agentic-workflows/`, the
+// `.agentic-workflows/` ignore line written with hooks off and the caller's git
 // environment cleared, the move run again over one cut short, over one
-// whose `.ledger/` the person removed and over one killed writing each file
+// whose `.agentic-workflows/` the person removed and over one killed writing each file
 // it reads back, a project nested in its repository, the specs past their
 // gate of a unit whose building started joined into its spec, its fences
 // read as the spec's reader reads them, the topics joined named, a spec
@@ -75,7 +75,7 @@
 // settings that do not parse, and user-level folders that are links
 // elsewhere. The
 // tracker's store is where its driver's declaration says a project
-// from before Ledger keeps it, read as the move reads it. The mail holds
+// from before the reshape keeps it, read as the move reads it. The mail holds
 // messages as today's sessions wrote them, the sender's line under the title
 // and under a blank line after it. The linters' carry (reshape/linters.cjs)
 // is driven alone over a state of its own, with the linters' entries of a
@@ -106,38 +106,38 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const { git, initRepo, cleanupFixture } = require('./engine-harness.cjs');
-const MIGRATION = require('../../skills/ledger-migrate/scripts/migrations/078-reshape-move.cjs');
-const { writeNew } = require('../../skills/ledger-migrate/scripts/migrations/reshape/shared.cjs');
-const { copyUserFiles } = require('../../skills/ledger-migrate/scripts/migrations/reshape/user-files.cjs');
-const { carryLinters } = require('../../skills/ledger-migrate/scripts/migrations/reshape/linters.cjs');
-const { setupNote } = require('../../skills/ledger-migrate/scripts/migrations/reshape/old-system.cjs');
-const { setupOf } = require('../../skills/ledger-engine/scripts/domain/environment.cjs');
-const { environmentSetupScreen } = require('../../skills/ledger-engine/scripts/domain/projections/environment-setup.cjs');
-const { layoutPlace } = require('../../skills/ledger-engine/scripts/domain/layout.cjs');
-const { huntIn, HUNT_HEADINGS } = require('../../skills/ledger-engine/scripts/domain/investigation-log.cjs');
-const { heardIn } = require('../../skills/ledger-engine/scripts/domain/discovery-log.cjs');
-const { withEntry } = require('../../skills/ledger-engine/scripts/domain/log-lists.cjs');
-const { knowledgeFiles } = require('../../skills/ledger-engine/scripts/kernel/knowledge/files.cjs');
-const { chosenDriver, listDrivers } = require('../../skills/ledger-engine/scripts/domain/drivers.cjs');
-const { specReading } = require('../../skills/ledger-engine/scripts/domain/spec-sections.cjs');
+const MIGRATION = require('../../skills/workflows-migrate/scripts/migrations/078-reshape-move.cjs');
+const { writeNew } = require('../../skills/workflows-migrate/scripts/migrations/reshape/shared.cjs');
+const { copyUserFiles } = require('../../skills/workflows-migrate/scripts/migrations/reshape/user-files.cjs');
+const { carryLinters } = require('../../skills/workflows-migrate/scripts/migrations/reshape/linters.cjs');
+const { setupNote } = require('../../skills/workflows-migrate/scripts/migrations/reshape/old-system.cjs');
+const { setupOf } = require('../../skills/workflows-engine/scripts/domain/environment.cjs');
+const { environmentSetupScreen } = require('../../skills/workflows-engine/scripts/domain/projections/environment-setup.cjs');
+const { layoutPlace } = require('../../skills/workflows-engine/scripts/domain/layout.cjs');
+const { huntIn, HUNT_HEADINGS } = require('../../skills/workflows-engine/scripts/domain/investigation-log.cjs');
+const { heardIn } = require('../../skills/workflows-engine/scripts/domain/discovery-log.cjs');
+const { withEntry } = require('../../skills/workflows-engine/scripts/domain/log-lists.cjs');
+const { knowledgeFiles } = require('../../skills/workflows-engine/scripts/kernel/knowledge/files.cjs');
+const { chosenDriver, listDrivers } = require('../../skills/workflows-engine/scripts/domain/drivers.cjs');
+const { specReading } = require('../../skills/workflows-engine/scripts/domain/spec-sections.cjs');
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const json = (/** @type {unknown} */ value) => JSON.stringify(value, null, 2) + '\n';
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff]);
 const STATE_GITIGNORE = '/.knowledge/\n/.cache/\n/.lock\n/.lock.*\n.manifest.json.*.tmp\n/.ledger.jsonl.*.tmp\n';
 
-// Where a project from before Ledger keeps the tracker's store, as the task
+// Where a project from before the reshape keeps the tracker's store, as the task
 // driver's folder declares it, read from its declaration as the move reads
 // it; and one file its tool keeps local, named from the first pattern.
-const TASK_DRIVERS = path.join(__dirname, '../../skills/ledger-engine/scripts/drivers/task');
-const [PRE_LEDGER] = fs.readdirSync(TASK_DRIVERS).map((name) => path.join(TASK_DRIVERS, name, 'pre-ledger-store.json')).filter((file) => fs.existsSync(file))
+const TASK_DRIVERS = path.join(__dirname, '../../skills/workflows-engine/scripts/drivers/task');
+const [PRE_RESHAPE] = fs.readdirSync(TASK_DRIVERS).map((name) => path.join(TASK_DRIVERS, name, 'pre-reshape-store.json')).filter((file) => fs.existsSync(file))
   .map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
-const [STORE] = PRE_LEDGER.files;
-const LOCAL = PRE_LEDGER.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
+const [STORE] = PRE_RESHAPE.files;
+const LOCAL = PRE_RESHAPE.localFiles[0].replace(/^\//, '').replace(/\*.*$/, '');
 const STORE_LINES = '{"id":"a1","title":"Ranking"}\n{"id":"a2","title":"Ranking, phase 2"}\n';
 
 const OLD_ENGINE = 'node "$CLAUDE_PROJECT_DIR/.claude/skills/workflow-engine/scripts/engine.cjs"';
-const NEW_ENGINE = 'node "$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs"';
+const NEW_ENGINE = 'node "$CLAUDE_PROJECT_DIR/.claude/skills/workflows-engine/scripts/engine.cjs"';
 const FOREIGN_HOOK = { type: 'command', command: 'npx prettier --check .' };
 /**
  * The project's settings, its hooks naming the engine at `engine` and its
@@ -166,11 +166,11 @@ process.on('exit', () => fs.rmSync(HOMES, { recursive: true, force: true }));
  */
 function homes(name, files = {}, fresh = {}) {
   const old = path.join(HOMES, name, 'workflows');
-  const current = path.join(HOMES, name, 'ledger');
+  const current = path.join(HOMES, name, 'agentic-workflows');
   for (const [rel, content] of Object.entries(files)) write(old, rel, content);
   for (const [rel, content] of Object.entries(fresh)) write(current, rel, content);
   process.env.WORKFLOWS_CONFIG_DIR = old;
-  process.env.LEDGER_CONFIG_DIR = current;
+  process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = current;
   return { old, current };
 }
 
@@ -257,7 +257,7 @@ const EDGES = [
 // The old environment setup file as its template laid it out, mint's, and
 // the note its words make on the environment.
 const ENVIRONMENT_SETUP = '# Environment Setup\n\nGo must be available on the system (`go` toolchain in PATH).\nNo other special setup required.\n';
-const SETUP_NOTE = { name: 'From before Ledger', when: 'first', note: 'Go must be available on the system (`go` toolchain in PATH).\nNo other special setup required.' };
+const SETUP_NOTE = { name: 'From before the reshape', when: 'first', note: 'Go must be available on the system (`go` toolchain in PATH).\nNo other special setup required.' };
 // A review never marked incorporated whose report, of two headings, the
 // discussion holds already, word for word.
 const FOLDED_REPORT = '### F1: Two saves\n\nOne wins.\n\n### F2: No lock\n\nNothing orders them.\n';
@@ -671,7 +671,7 @@ function todaysProject(dir) {
   w('gone/discussion/gone.md', '# Discussion: Gone\n');
 }
 
-describe('migration 078: the move into the layout in .ledger/', () => {
+describe('migration 078: the move into the layout in .agentic-workflows/', () => {
   /** @type {string} */
   let dir;
   /** @type {string} */
@@ -691,18 +691,18 @@ describe('migration 078: the move into the layout in .ledger/', () => {
     todaysProject(dir);
     commitAll(dir);
     headBefore = git(dir, ['rev-parse', 'HEAD']).trim();
-    user = homes('today', USER_FOLDER, { 'conversations/s1/position.json': USER_FOLDER['conversations/s1/position.json'], 'conversations/s2/position.json': '{"at":"ledger"}\n', '.DS_Store': 'the engine side\'s own sidecar\n' });
+    user = homes('today', USER_FOLDER, { 'conversations/s1/position.json': USER_FOLDER['conversations/s1/position.json'], 'conversations/s2/position.json': '{"at":"workflows"}\n', '.DS_Store': 'the engine side\'s own sidecar\n' });
     fs.chmodSync(path.join(user.old, 'credentials.json'), 0o600);
     result = run(dir);
-    state = path.join(dir, '.ledger');
+    state = path.join(dir, '.agentic-workflows');
   });
   after(() => { cleanupFixture(dir); });
 
   describe('where it writes (E2, 21.9.3)', () => {
-    it('adds the state worktree at .ledger/ on ledger-state, unborn, and locked as the engine locks it', () => {
-      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/ledger-state');
-      assert.throws(() => git(dir, ['rev-parse', '--verify', '--quiet', 'refs/heads/ledger-state']), 'the branch has no commit');
-      assert.strictEqual(lockOf(dir, state), 'Ledger state, do not remove');
+    it('adds the state worktree at .agentic-workflows/ on agentic-workflows-state, unborn, and locked as the engine locks it', () => {
+      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/agentic-workflows-state');
+      assert.throws(() => git(dir, ['rev-parse', '--verify', '--quiet', 'refs/heads/agentic-workflows-state']), 'the branch has no commit');
+      assert.strictEqual(lockOf(dir, state), 'Agentic Workflows state, do not remove');
     });
 
     it('commits nothing, stages nothing in the state or the code, and leaves the default branch\'s .workflows/ as it was', () => {
@@ -719,12 +719,12 @@ describe('migration 078: the move into the layout in .ledger/', () => {
     it('reports an update for the project and one for each unit, and hands back each place it kept legacy files in with how many, never the files, and each experiment instrument it moved under its record\'s data/', () => {
       assert.deepStrictEqual({ updates: result.updates, skips: result.skips }, { updates: 13, skips: 0 });
       assert.deepStrictEqual(result.returned, {
-        verify: 'These had no place of their own in .ledger/, so each is kept, as it was, as legacy, at its path from its old folder: '
-          + '7 files in .ledger/.product/assets/legacy/, 9 in .ledger/core/assets/legacy/, 3 in .ledger/shop/assets/legacy/, '
-          + '1 in .ledger/stall/assets/legacy/, 3 in .ledger/tally/assets/legacy/. '
+        verify: 'These had no place of their own in .agentic-workflows/, so each is kept, as it was, as legacy, at its path from its old folder: '
+          + '7 files in .agentic-workflows/.product/assets/legacy/, 9 in .agentic-workflows/core/assets/legacy/, 3 in .agentic-workflows/shop/assets/legacy/, '
+          + '1 in .agentic-workflows/stall/assets/legacy/, 3 in .agentic-workflows/tally/assets/legacy/. '
           + 'These files of experiment records, neither a record\'s problem, design or report nor in its data/, were moved under its data/, at their paths from the record\'s folder: '
-          + '.ledger/core/topics/alpha/experiments/E1-frame-budget/E1.1-one-monitor/data/sample.tsv, .ledger/core/topics/alpha/experiments/E1-frame-budget/data/harness/run.sh, '
-          + '.ledger/core/topics/alpha/experiments/E1-frame-budget/data/rubric.md. A path a record\'s text or script spells out is left as written.',
+          + '.agentic-workflows/core/topics/alpha/experiments/E1-frame-budget/E1.1-one-monitor/data/sample.tsv, .agentic-workflows/core/topics/alpha/experiments/E1-frame-budget/data/harness/run.sh, '
+          + '.agentic-workflows/core/topics/alpha/experiments/E1-frame-budget/data/rubric.md. A path a record\'s text or script spells out is left as written.',
       });
     });
   });
@@ -808,7 +808,7 @@ describe('migration 078: the move into the layout in .ledger/', () => {
         '.archived/bugs/2026-01-02--old-crash.md', 'ideas/2026-02-01--dark-mode.md',
       ]);
       assert.strictEqual(read('.inbox/ideas/2026-02-01--dark-mode.md'), '# Dark mode\n');
-      assert.strictEqual(read('.gitignore'), `${STATE_GITIGNORE}${PRE_LEDGER.localFiles.join('\n')}\n`);
+      assert.strictEqual(read('.gitignore'), `${STATE_GITIGNORE}${PRE_RESHAPE.localFiles.join('\n')}\n`);
     });
 
     it('22.5.11: carries the environment setup file\'s words, its template\'s heading aside, as a note among the steps that prepare the environment, unconfirmed, which the setup\'s screen at the first ready to build draws line by line under its row; the file kept nowhere — neither legacy nor in the cache', () => {
@@ -816,7 +816,7 @@ describe('migration 078: the move into the layout in .ledger/', () => {
       assert.deepStrictEqual([setup.prepare, setup.confirmed], [[SETUP_NOTE], null]);
       assert.ok(environmentSetupScreen({ project: 'Shop', setup, manage: false }).includes([
         'TO PREPARE THE ENVIRONMENT, AS FOUND',
-        '  · From before Ledger — a note, never run',
+        '  · From before the reshape — a note, never run',
         '    Go must be available on the system (`go` toolchain in PATH).',
         '    No other special setup required.',
         '',
@@ -884,8 +884,8 @@ describe('migration 078: the move into the layout in .ledger/', () => {
   });
 
   describe('the project\'s own files (21.5.19, 21.S52)', () => {
-    it('names the engine by its new path in each settings hook and the state as .ledger/ in each permission rule, every other hook, rule and key as it was', () => {
-      assert.strictEqual(fs.readFileSync(path.join(dir, '.claude/settings.json'), 'utf8'), json(settings(NEW_ENGINE, '.ledger')));
+    it('names the engine by its new path in each settings hook and the state as .agentic-workflows/ in each permission rule, every other hook, rule and key as it was', () => {
+      assert.strictEqual(fs.readFileSync(path.join(dir, '.claude/settings.json'), 'utf8'), json(settings(NEW_ENGINE, '.agentic-workflows')));
     });
 
     it('takes the .workflows/ lines out of .worktreeinclude, the person\'s kept', () => {
@@ -899,10 +899,10 @@ describe('migration 078: the move into the layout in .ledger/', () => {
       assert.ok(fs.lstatSync(path.join(dir, rel)).isFile(), `${rel} a file of its own`);
       return [rel, fs.readFileSync(path.join(dir, rel), 'utf8')];
     }));
-    const LEDGER_OWN = { 'conversations/s1/position.json': USER_FOLDER['conversations/s1/position.json'], 'conversations/s2/position.json': '{"at":"ledger"}\n', '.DS_Store': 'the engine side\'s own sidecar\n' };
+    const WORKFLOWS_OWN = { 'conversations/s1/position.json': USER_FOLDER['conversations/s1/position.json'], 'conversations/s2/position.json': '{"at":"workflows"}\n', '.DS_Store': 'the engine side\'s own sidecar\n' };
 
     it('copies today\'s settings and credentials into the engine\'s folder, nothing else, beside what the engine already wrote there, and leaves today\'s folder exactly as it was, a folder of its own', () => {
-      assert.deepStrictEqual(held(user.current), { ...LEDGER_OWN, 'config.json': USER_FOLDER['config.json'], 'credentials.json': USER_FOLDER['credentials.json'] });
+      assert.deepStrictEqual(held(user.current), { ...WORKFLOWS_OWN, 'config.json': USER_FOLDER['config.json'], 'credentials.json': USER_FOLDER['credentials.json'] });
       assert.strictEqual(fs.statSync(path.join(user.current, 'credentials.json')).mode & 0o777, 0o600, 'the credentials kept private');
       assert.ok(fs.lstatSync(user.old).isDirectory(), 'a folder still, never a link');
       assert.deepStrictEqual(held(user.old), USER_FOLDER);
@@ -920,7 +920,7 @@ describe('migration 078: the move into the layout in .ledger/', () => {
         commitAll(next);
         const { returned } = run(next);
         assert.strictEqual(returned, undefined);
-        assert.deepStrictEqual(held(user.current), { ...LEDGER_OWN, 'config.json': '{"provider":"ollama"}\n', 'credentials.json': USER_FOLDER['credentials.json'] });
+        assert.deepStrictEqual(held(user.current), { ...WORKFLOWS_OWN, 'config.json': '{"provider":"ollama"}\n', 'credentials.json': USER_FOLDER['credentials.json'] });
         assert.ok(fs.lstatSync(user.old).isDirectory(), 'a folder still, never a link');
         assert.deepStrictEqual(held(user.old), old);
       } finally {
@@ -1262,7 +1262,7 @@ describe('migration 078: a small project', () => {
   before(() => { homes('none'); });
 
   /** The project manifest the move wrote, from the project at `dir`. */
-  const movedProject = () => JSON.parse(fs.readFileSync(path.join(dir, '.ledger/manifest.json'), 'utf8'));
+  const movedProject = () => JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows/manifest.json'), 'utf8'));
 
   it('21.S50: keeps a native or completed baseline as the brownfield offer\'s answer, in today\'s words, and none for a baseline under way — when the old state arrived kept instead — the status fields gone either way (21.11.2, 8.12.11)', () => {
     const cases = /** @type {const} */ ([['native', { brownfield_offer: 'native' }], ['completed', { brownfield_offer: 'completed' }], ['in-progress', { arrived: ARRIVED }]]);
@@ -1331,7 +1331,7 @@ describe('migration 078: a small project', () => {
       write(dir, '.workflows/.state/environment-setup.md', '');
       commitAll(dir);
       const { returned } = run(dir);
-      assert.deepStrictEqual([tree(path.join(dir, '.ledger'), '.product'), returned?.verify ?? null, 'environment' in movedProject()], [[], null, false]);
+      assert.deepStrictEqual([tree(path.join(dir, '.agentic-workflows'), '.product'), returned?.verify ?? null, 'environment' in movedProject()], [[], null, false]);
       assert.deepStrictEqual(['# Environment Setup\n\n', '# Environment Setup\n\nNo special setup required.\n', 'No special setup required.'].map(setupNote), [null, null, null]);
     } finally {
       cleanupFixture(dir);
@@ -1353,7 +1353,7 @@ describe('migration 078: a small project', () => {
       commitAll(dir);
       run(dir);
       const brief = (/** @type {string} */ topic) => {
-        const file = path.join(dir, '.ledger/atlas/topics', topic, 'brief.md');
+        const file = path.join(dir, '.agentic-workflows/atlas/topics', topic, 'brief.md');
         return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
       };
 
@@ -1373,9 +1373,9 @@ describe('migration 078: a small project', () => {
       feature();
       run(dir);
       assert.ok(!fs.existsSync(path.join(dir, '.worktreeinclude')));
-      assert.strictEqual(fs.readFileSync(path.join(dir, '.claude/settings.json'), 'utf8'), json({ permissions: { allow: ['Edit(.ledger/**)'] } }));
+      assert.strictEqual(fs.readFileSync(path.join(dir, '.claude/settings.json'), 'utf8'), json({ permissions: { allow: ['Edit(.agentic-workflows/**)'] } }));
       assert.deepStrictEqual(git(dir, ['status', '--porcelain']).split('\n').filter(Boolean).sort(), [' D .worktreeinclude', ' M .claude/settings.json', '?? .gitignore']);
-      assert.strictEqual(fs.readFileSync(path.join(dir, '.ledger/.gitignore'), 'utf8'), STATE_GITIGNORE);
+      assert.strictEqual(fs.readFileSync(path.join(dir, '.agentic-workflows/.gitignore'), 'utf8'), STATE_GITIGNORE);
       assert.deepStrictEqual([fs.existsSync(user.old), fs.existsSync(user.current)], [false, false]);
     } finally {
       cleanupFixture(dir);
@@ -1439,12 +1439,12 @@ describe('migration 078: a small project', () => {
       buildingSpecs(dir);
       commitAll(dir);
       run(dir);
-      const at = (/** @type {string} */ rel) => fs.readFileSync(path.join(dir, '.ledger/store', rel), 'utf8');
+      const at = (/** @type {string} */ rel) => fs.readFileSync(path.join(dir, '.agentic-workflows/store', rel), 'utf8');
       const reading = specReading(at('spec.md'), true);
       assert.deepStrictEqual([at('spec.md'), reading.faults, reading.headings.map(({ kind, title }) => `${kind} ${title}`)], [STORE_SPEC, [], ['area Cart', 'area Pay', 'area Ship']]);
       const { spec, phases } = JSON.parse(at('manifest.json'));
       assert.deepStrictEqual([spec, Object.keys(phases.specification.items).sort(), phases.discussion.items.stock], [{ joined: ['cart', 'pay', 'ship'] }, ['cart', 'dropped', 'later', 'old-cart', 'pay', 'ship'], { status: 'completed' }]);
-      assert.deepStrictEqual(tree(path.join(dir, '.ledger/store'), 'assets'), ['sketch.md', 'specs/dropped.md', 'specs/later.md', 'specs/old-cart.md', 'specs/stock.md']);
+      assert.deepStrictEqual(tree(path.join(dir, '.agentic-workflows/store'), 'assets'), ['sketch.md', 'specs/dropped.md', 'specs/later.md', 'specs/old-cart.md', 'specs/stock.md']);
     } finally {
       cleanupFixture(dir);
     }
@@ -1474,13 +1474,13 @@ describe('migration 078: a small project', () => {
       write(dir, '.workflows/done/specification/pay/specification.md', '# Specification: Pay\n\nBy card.\n');
       commitAll(dir);
       run(dir);
-      const at = (/** @type {string} */ rel, of = 'done') => fs.readFileSync(path.join(dir, '.ledger', of, rel), 'utf8');
+      const at = (/** @type {string} */ rel, of = 'done') => fs.readFileSync(path.join(dir, '.agentic-workflows', of, rel), 'utf8');
       const { status, phases, spec } = JSON.parse(at('manifest.json'));
       assert.deepStrictEqual([at('spec.md'), spec, status], ['# Done\n\n## 1. Cart\n\nOne tap.\n\n## 2. Pay\n\nBy card.\n', { joined: ['cart', 'pay'] }, 'completed']);
       const gone = JSON.parse(at('manifest.json', 'gone'));
       assert.deepStrictEqual([Object.keys(phases).sort(), Object.keys(gone.phases), gone.spec, gone.status], [['discovery', 'discussion'], ['discussion'], { joined: ['gone'] }, 'cancelled']);
       assert.deepStrictEqual([phases.discussion.items.loyalty, phases.discussion.items.gifts, Object.keys(phases.discovery.items)], [{ status: 'completed' }, { status: 'completed' }, ['cart', 'pay', 'loyalty', 'gifts']]);
-      assert.ok(['loyalty', 'gifts'].every((topic) => fs.existsSync(path.join(dir, '.ledger/done/topics', topic, 'log.md'))));
+      assert.ok(['loyalty', 'gifts'].every((topic) => fs.existsSync(path.join(dir, '.agentic-workflows/done/topics', topic, 'log.md'))));
     } finally {
       cleanupFixture(dir);
     }
@@ -1501,7 +1501,7 @@ describe('migration 078: a small project', () => {
       for (const topic of topics) write(dir, `.workflows/relay/specification/${topic}/specification.md`, `# Specification: ${topic}\n`);
       commitAll(dir);
       run(dir);
-      const at = (/** @type {string} */ rel) => fs.readFileSync(path.join(dir, '.ledger/relay', rel), 'utf8');
+      const at = (/** @type {string} */ rel) => fs.readFileSync(path.join(dir, '.agentic-workflows/relay', rel), 'utf8');
       assert.deepStrictEqual([JSON.parse(at('manifest.json')).spec, at('spec.md')], [
         { joined: ['docs', 'peer', 'bluetooth', 'shell'] },
         '# Relay\n\n## 1. docs\n\n## 2. peer\n\n## 3. bluetooth\n\n## 4. shell\n',
@@ -1520,7 +1520,7 @@ describe('migration 078: a small project', () => {
       write(dir, '.workflows/husk/notes.md', '# Husk\n');
       commitAll(dir);
       const { returned } = run(dir);
-      const state = path.join(dir, '.ledger');
+      const state = path.join(dir, '.agentic-workflows');
       assert.deepStrictEqual([Object.keys(JSON.parse(fs.readFileSync(path.join(state, 'manifest.json'), 'utf8')).work_units), tree(state, '.product')], [['tally'], ['assets/legacy/husk/notes.md']]);
       assert.match(String(returned?.verify), /^The registry named these units, and \.workflows\/ held no folder of theirs with a manifest, so the registry drops their entries: ghost, husk\./);
     } finally {
@@ -1536,7 +1536,7 @@ describe('migration 078: a small project', () => {
       write(dir, '.workflows/mint/manifest.json', json(unit('mint', 'epic', 'completed', { discussion: { items: { release: { status: 'completed' } } } })));
       commitAll(dir);
       run(dir);
-      const state = path.join(dir, '.ledger');
+      const state = path.join(dir, '.agentic-workflows');
       const journal = path.join(state, '.cache/migrate/move.json');
       assert.deepStrictEqual([JSON.parse(fs.readFileSync(path.join(state, 'manifest.json'), 'utf8')).work_units, JSON.parse(fs.readFileSync(journal, 'utf8'))], [
         { tally: { work_type: 'feature' }, mint: { work_type: 'epic' } },
@@ -1580,7 +1580,7 @@ describe('migration 078: a small project', () => {
       write(dir, '.workflows/Old_Tally/discussion/Old_Tally.md', '# Discussion: Old Tally\n');
       commitAll(dir);
       const { returned } = run(dir);
-      const state = path.join(dir, '.ledger');
+      const state = path.join(dir, '.agentic-workflows');
       const read = (/** @type {string} */ rel) => fs.readFileSync(path.join(state, rel), 'utf8');
       const { work_units: units, roadmap } = JSON.parse(read('manifest.json'));
       const fix = JSON.parse(read('drop-a-flag/manifest.json'));
@@ -1597,7 +1597,7 @@ describe('migration 078: a small project', () => {
       assert.strictEqual(read('.cache/drop-a-flag/earlier/planning/drop-a-flag/planning.md'), `# Plan: ${FIX}\n`);
       assert.ok(tree(state).every((rel) => !rel.includes(FIX) && (rel.includes('/assets/legacy/') || rel.startsWith('.cache/') || !fs.readFileSync(path.join(state, rel)).includes(FIX))), 'no path names the old name, and no word but a legacy file\'s or a cache copy\'s');
       assert.match(String(returned?.verify), /^This unit's name broke the rule a unit's name keeps .* by case alone, so it is carried under its lowercase name.*: drop-A-flag is drop-a-flag\./);
-      assert.match(String(returned?.verify), / 1 file in \.ledger\/drop-a-flag\/assets\/legacy\/\.$/, 'the place named by the unit\'s new name');
+      assert.match(String(returned?.verify), / 1 file in \.agentic-workflows\/drop-a-flag\/assets\/legacy\/\.$/, 'the place named by the unit\'s new name');
     } finally {
       cleanupFixture(dir);
     }
@@ -1619,7 +1619,7 @@ describe('migration 078: a small project', () => {
         fs.writeFileSync = realWrite;
       }
       run(dir);
-      const at = (/** @type {string} */ rel) => fs.readFileSync(path.join(dir, '.ledger/store', rel), 'utf8');
+      const at = (/** @type {string} */ rel) => fs.readFileSync(path.join(dir, '.agentic-workflows/store', rel), 'utf8');
       assert.deepStrictEqual([at('spec.md'), JSON.parse(at('manifest.json')).spec], [STORE_SPEC, { joined: ['cart', 'pay', 'ship'] }]);
     } finally {
       fs.writeFileSync = realWrite;
@@ -1638,7 +1638,7 @@ describe('migration 078: a small project', () => {
       write(dir, '.workflows/blank/manifest.json', json(unit('blank', 'epic', 'in-progress', {})));
       commitAll(dir);
       run(dir);
-      const approved = (/** @type {string} */ name) => JSON.parse(fs.readFileSync(path.join(dir, `.ledger/${name}/manifest.json`), 'utf8')).phases?.discovery?.approved_at ?? null;
+      const approved = (/** @type {string} */ name) => JSON.parse(fs.readFileSync(path.join(dir, `.agentic-workflows/${name}/manifest.json`), 'utf8')).phases?.discovery?.approved_at ?? null;
       assert.deepStrictEqual([approved('mapped'), approved('blank')], ['2026-03-04T00:00:00.000Z', null]);
     } finally {
       cleanupFixture(dir);
@@ -1657,7 +1657,7 @@ describe('migration 078: a small project', () => {
       }), created: '2025-07-02' }));
       commitAll(dir);
       run(dir);
-      const discovery = (/** @type {string} */ name) => JSON.parse(fs.readFileSync(path.join(dir, `.ledger/${name}/manifest.json`), 'utf8')).phases.discovery;
+      const discovery = (/** @type {string} */ name) => JSON.parse(fs.readFileSync(path.join(dir, `.agentic-workflows/${name}/manifest.json`), 'utf8')).phases.discovery;
       assert.deepStrictEqual([discovery('done'), discovery('dropped')], [
         {
           items: { intake: { source: 'migration-seeded', order: 1 }, billing: { source: 'migration-seeded', order: 2 } },
@@ -1695,7 +1695,7 @@ describe('migration 078: a small project', () => {
       })));
       commitAll(dir);
       run(dir);
-      const { items } = JSON.parse(fs.readFileSync(path.join(dir, '.ledger/mixed/manifest.json'), 'utf8')).phases.discovery;
+      const { items } = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows/mixed/manifest.json'), 'utf8')).phases.discovery;
       assert.deepStrictEqual(Object.fromEntries(Object.entries(items).map(([topic, { order, previous_order: stashed }]) => [topic, [order ?? null, stashed ?? null]])), {
         seeded: [5, null], second: [2, null], parked: [null, 6], stashed: [null, 4], first: [1, null], later: [7, null],
       });
@@ -1725,7 +1725,7 @@ describe('migration 078: a small project', () => {
       write(dir, '.workflows/lab/discussion/.mailbox/stalled/001-late-word.md', message('Late word', 'spun'));
       commitAll(dir);
       run(dir);
-      const { phases } = JSON.parse(fs.readFileSync(path.join(dir, '.ledger/lab/manifest.json'), 'utf8'));
+      const { phases } = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows/lab/manifest.json'), 'utf8'));
       assert.deepStrictEqual(phases.discovery.items, {
         settled: { source: 'discovery', summary: 'Settled', order: 1 },
         umbrella: { source: 'migration-seeded', summary: 'Umbrella', order: 2 },
@@ -1738,8 +1738,8 @@ describe('migration 078: a small project', () => {
         spun: { status: 'completed' },
         umbrella: { status: 'completed' },
       });
-      assert.strictEqual(fs.readFileSync(path.join(dir, `.ledger/.inbox/ideas/${TODAY}--late-word.md`), 'utf8'), '# Late word\nFrom Spun · 1 Jan\n\nDetails of late word.\n');
-      assert.deepStrictEqual(tree(path.join(dir, '.ledger'), 'lab/topics/stalled'), ['log.md']);
+      assert.strictEqual(fs.readFileSync(path.join(dir, `.agentic-workflows/.inbox/ideas/${TODAY}--late-word.md`), 'utf8'), '# Late word\nFrom Spun · 1 Jan\n\nDetails of late word.\n');
+      assert.deepStrictEqual(tree(path.join(dir, '.agentic-workflows'), 'lab/topics/stalled'), ['log.md']);
     } finally {
       cleanupFixture(dir);
     }
@@ -1749,12 +1749,12 @@ describe('migration 078: a small project', () => {
     dir = tempProject('migration-078-unread-');
     const skills = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'migration-078-skills-')));
     try {
-      const migrations = path.join(skills, 'ledger-migrate/scripts/migrations');
-      const drivers = path.join(skills, 'ledger-engine/scripts/drivers/task');
-      fs.cpSync(path.join(__dirname, '../../skills/ledger-migrate/scripts/migrations'), migrations, { recursive: true });
+      const migrations = path.join(skills, 'workflows-migrate/scripts/migrations');
+      const drivers = path.join(skills, 'workflows-engine/scripts/drivers/task');
+      fs.cpSync(path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations'), migrations, { recursive: true });
       fs.cpSync(TASK_DRIVERS, drivers, { recursive: true });
-      write(drivers, 'broken/pre-ledger-store.json', '{"files": ".broken/store", "localFiles": []}\n');
-      write(drivers, 'unused/pre-ledger-store.json', '{"files": ".unused/store", "localFiles": []}\n');
+      write(drivers, 'broken/pre-reshape-store.json', '{"files": ".broken/store", "localFiles": []}\n');
+      write(drivers, 'unused/pre-reshape-store.json', '{"files": ".unused/store", "localFiles": []}\n');
       feature();
       write(dir, '.workflows/tally/manifest.json', json(unit('tally', 'feature', 'in-progress', {
         discussion: { items: { tally: { status: 'completed' } } }, planning: { items: { tally: { status: 'in-progress', format: 'broken' } } },
@@ -1763,7 +1763,7 @@ describe('migration 078: a small project', () => {
       const copy = require(path.join(migrations, '078-reshape-move.cjs'));
       const returned = copy.run({ projectDir: dir, reportUpdate: () => {}, reportSkip: () => {} });
       assert.deepStrictEqual(returned, {
-        notice: `The task driver folder ${path.join(drivers, 'broken')} holds no pre-ledger-store.json that reads, so the store this project's plans kept for its tracker stays where it is, outside the state.`,
+        notice: `The task driver folder ${path.join(drivers, 'broken')} holds no pre-reshape-store.json that reads, so the store this project's plans kept for its tracker stays where it is, outside the state.`,
       });
     } finally {
       cleanupFixture(dir);
@@ -1781,7 +1781,7 @@ describe('migration 078: a small project', () => {
       assert.strictEqual(git(dir, ['status', '--porcelain']).trim(), '?? .gitignore');
       assert.deepStrictEqual(returned, {
         verify: `${dir}/.claude/settings.json does not parse, so it was left naming the engine at .claude/skills/workflow-engine/scripts/engine.cjs and the state at .workflows/: `
-          + 'once it parses, name .claude/skills/ledger-engine/scripts/engine.cjs in each hook and .ledger/ in each permission rule.',
+          + 'once it parses, name .claude/skills/workflows-engine/scripts/engine.cjs in each hook and .agentic-workflows/ in each permission rule.',
       });
     } finally {
       cleanupFixture(dir);
@@ -1792,42 +1792,42 @@ describe('migration 078: a small project', () => {
     dir = tempProject('migration-078-dotfiles-');
     const user = homes('dotfiles');
     const dotfiles = path.join(HOMES, 'dotfiles', 'dotfiles-workflows');
-    const ledger = path.join(HOMES, 'dotfiles', 'dotfiles-ledger');
+    const ours = path.join(HOMES, 'dotfiles', 'dotfiles-agentic-workflows');
     try {
       write(dotfiles, 'config.json', USER_FOLDER['config.json']);
-      write(ledger, 'credentials.json', '{"openai":"sk-ledger"}\n');
+      write(ours, 'credentials.json', '{"openai":"sk-agentic-workflows"}\n');
       fs.symlinkSync(dotfiles, user.old);
-      fs.symlinkSync(ledger, user.current);
+      fs.symlinkSync(ours, user.current);
       feature();
       const { returned } = run(dir);
       assert.strictEqual(returned, undefined);
-      assert.deepStrictEqual([fs.readlinkSync(user.old), tree(dotfiles), fs.readlinkSync(user.current)], [dotfiles, ['config.json'], ledger]);
-      assert.deepStrictEqual(tree(ledger), ['config.json', 'credentials.json']);
-      assert.strictEqual(fs.readFileSync(path.join(ledger, 'config.json'), 'utf8'), USER_FOLDER['config.json']);
-      assert.ok(fs.lstatSync(path.join(ledger, 'config.json')).isFile(), 'a copy, never a link');
+      assert.deepStrictEqual([fs.readlinkSync(user.old), tree(dotfiles), fs.readlinkSync(user.current)], [dotfiles, ['config.json'], ours]);
+      assert.deepStrictEqual(tree(ours), ['config.json', 'credentials.json']);
+      assert.strictEqual(fs.readFileSync(path.join(ours, 'config.json'), 'utf8'), USER_FOLDER['config.json']);
+      assert.ok(fs.lstatSync(path.join(ours, 'config.json')).isFile(), 'a copy, never a link');
     } finally {
       homes('none');
       cleanupFixture(dir);
     }
   });
 
-  it('puts the runner\'s record and journals, written in a plain .ledger/ before the move, inside the state worktree, the journals ignored, and keeps on the project\'s manifest the checklist a directive closed there', () => {
+  it('puts the runner\'s record and journals, written in a plain .agentic-workflows/ before the move, inside the state worktree, the journals ignored, and keeps on the project\'s manifest the checklist a directive closed there', () => {
     dir = tempProject('migration-078-record-');
     try {
       feature();
       const checklists = { directive: { '076-legacy-split': { items: {}, closed: '2026-01-01T00:00:00Z' } } };
-      write(dir, '.ledger/.state/migrations', '001\n073\n076\n');
-      write(dir, '.ledger/.cache/migrate/pending-tally.json', '{"ran":["073"]}\n');
-      write(dir, '.ledger/manifest.json', json({ checklists }));
+      write(dir, '.agentic-workflows/.state/migrations', '001\n073\n076\n');
+      write(dir, '.agentic-workflows/.cache/migrate/pending-tally.json', '{"ran":["073"]}\n');
+      write(dir, '.agentic-workflows/manifest.json', json({ checklists }));
       run(dir);
-      const state = path.join(dir, '.ledger');
+      const state = path.join(dir, '.agentic-workflows');
       const { project_id: _id, ...project } = movedProject();
       assert.deepStrictEqual(project, { work_units: { tally: { work_type: 'feature' } }, arrived: ARRIVED, checklists });
       assert.strictEqual(fs.readFileSync(path.join(state, '.state/migrations'), 'utf8'), '001\n073\n076\n');
       assert.strictEqual(fs.readFileSync(path.join(state, '.cache/migrate/pending-tally.json'), 'utf8'), '{"ran":["073"]}\n');
       assert.doesNotThrow(() => git(state, ['check-ignore', '--quiet', '.cache/migrate/pending-tally.json']), 'the journal ignored in the state');
-      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/ledger-state');
-      assert.ok(!fs.existsSync(path.join(dir, '.ledger-set-aside')));
+      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/agentic-workflows-state');
+      assert.ok(!fs.existsSync(path.join(dir, '.agentic-workflows-set-aside')));
     } finally {
       cleanupFixture(dir);
     }
@@ -1838,14 +1838,14 @@ describe('migration 078: a small project', () => {
     try {
       write(dir, '.workflows/.knowledge/config.json', KNOWLEDGE_CONFIG);
       feature(dir, 'cancelled');
-      const state = path.join(dir, '.ledger');
-      git(dir, ['worktree', 'add', '--quiet', '--detach', '--no-checkout', '.ledger', 'HEAD']);
-      git(state, ['switch', '--quiet', '--orphan', 'ledger-state']);
+      const state = path.join(dir, '.agentic-workflows');
+      git(dir, ['worktree', 'add', '--quiet', '--detach', '--no-checkout', '.agentic-workflows', 'HEAD']);
+      git(state, ['switch', '--quiet', '--orphan', 'agentic-workflows-state']);
       write(state, 'manifest.json', json({ project_id: 'CutShort0123456789abc', work_units: {} }));
       write(state, `.inbox/ideas/${TODAY}--dropped.md`, DROPPED_IDEA);
       write(state, '.knowledge/config.json', KNOWLEDGE_CONFIG.slice(0, 12));
       write(state, 'tally/topics/tally/log.md', '## Disc');
-      write(dir, '.gitignore', '.ledger/\n');
+      write(dir, '.gitignore', '.agentic-workflows/\n');
       run(dir);
       assert.deepStrictEqual(tree(state).filter((rel) => rel !== '.git'), [
         '.gitignore', `.inbox/ideas/${TODAY}--dropped.md`, '.knowledge/config.json', 'manifest.json', 'tally/manifest.json', 'tally/topics/tally/log.md',
@@ -1855,8 +1855,8 @@ describe('migration 078: a small project', () => {
       assert.strictEqual(fs.readFileSync(path.join(state, '.knowledge/config.json'), 'utf8'), KNOWLEDGE_CONFIG);
       assert.strictEqual(fs.readFileSync(path.join(state, 'tally/topics/tally/log.md'), 'utf8'), '## Discussion\n\n## Discussion: Tally\n');
       assert.strictEqual(fs.readFileSync(path.join(state, `.inbox/ideas/${TODAY}--dropped.md`), 'utf8'), DROPPED_IDEA);
-      assert.strictEqual(lockOf(dir, state), 'Ledger state, do not remove');
-      assert.strictEqual(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), '.ledger/\n', 'the ignore line written once');
+      assert.strictEqual(lockOf(dir, state), 'Agentic Workflows state, do not remove');
+      assert.strictEqual(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), '.agentic-workflows/\n', 'the ignore line written once');
       const whole = Object.fromEntries(tree(state).map((rel) => [rel, fs.readFileSync(path.join(state, rel), 'utf8')]));
       run(dir);
       assert.deepStrictEqual(Object.fromEntries(tree(state).map((rel) => [rel, fs.readFileSync(path.join(state, rel), 'utf8')])), whole, 'run again over a whole move, its worktree locked, the same state');
@@ -1872,29 +1872,29 @@ describe('migration 078: a small project', () => {
       const app = path.join(dir, 'app');
       feature(app);
       const { updates, skips } = run(app);
-      const state = path.join(dir, '.ledger');
+      const state = path.join(dir, '.agentic-workflows');
       assert.deepStrictEqual({ updates, skips }, { updates: 2, skips: 0 });
-      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/ledger-state');
+      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/agentic-workflows-state');
       assert.strictEqual(fs.readFileSync(path.join(state, 'tally/topics/tally/log.md'), 'utf8'), '## Discussion\n\n## Discussion: Tally\n');
-      assert.ok(!fs.existsSync(path.join(app, '.ledger')), 'no state in the project folder');
-      assert.strictEqual(fs.readFileSync(path.join(app, '.gitignore'), 'utf8'), '.ledger/\n');
+      assert.ok(!fs.existsSync(path.join(app, '.agentic-workflows')), 'no state in the project folder');
+      assert.strictEqual(fs.readFileSync(path.join(app, '.gitignore'), 'utf8'), '.agentic-workflows/\n');
       assert.ok(!fs.existsSync(path.join(dir, '.gitignore')), 'the repository\'s top untouched');
     } finally {
       cleanupFixture(dir);
     }
   });
 
-  it('run again after the person removed a cut-short .ledger/, clears the registration it left and adds the worktree again', () => {
+  it('run again after the person removed a cut-short .agentic-workflows/, clears the registration it left and adds the worktree again', () => {
     dir = tempProject('migration-078-removed-');
     try {
       feature();
       run(dir);
-      fs.rmSync(path.join(dir, '.ledger'), { recursive: true, force: true });
-      write(dir, '.ledger/.state/migrations', '001\n073\n');
+      fs.rmSync(path.join(dir, '.agentic-workflows'), { recursive: true, force: true });
+      write(dir, '.agentic-workflows/.state/migrations', '001\n073\n');
       run(dir);
-      const state = path.join(dir, '.ledger');
-      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/ledger-state');
-      assert.strictEqual(lockOf(dir, state), 'Ledger state, do not remove');
+      const state = path.join(dir, '.agentic-workflows');
+      assert.strictEqual(git(state, ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/agentic-workflows-state');
+      assert.strictEqual(lockOf(dir, state), 'Agentic Workflows state, do not remove');
       assert.strictEqual(fs.readFileSync(path.join(state, '.state/migrations'), 'utf8'), '001\n073\n');
       assert.strictEqual(fs.readFileSync(path.join(state, 'tally/topics/tally/log.md'), 'utf8'), '## Discussion\n\n## Discussion: Tally\n');
     } finally {
@@ -1916,7 +1916,7 @@ describe('migration 078: a small project', () => {
       commitAll(dir);
       for (const { holding, torn } of [
         { holding: 'node_modules/', torn: part },
-        { holding: '.ledger/**', torn: none },
+        { holding: '.agentic-workflows/**', torn: none },
         { holding: '.env.local', torn: part },
         { holding: '"defaults"', torn: part },
         { holding: '"environment"', torn: none },
@@ -1932,9 +1932,9 @@ describe('migration 078: a small project', () => {
       run(dir);
       assert.deepStrictEqual(
         ['.gitignore', '.claude/settings.json', '.worktreeinclude'].map((rel) => fs.readFileSync(path.join(dir, rel), 'utf8')),
-        ['node_modules/\n.ledger/\n', json({ permissions: { allow: ['Edit(.ledger/**)'] } }), '.env.local\n'],
+        ['node_modules/\n.agentic-workflows/\n', json({ permissions: { allow: ['Edit(.agentic-workflows/**)'] } }), '.env.local\n'],
       );
-      const project = JSON.parse(fs.readFileSync(path.join(dir, '.ledger/manifest.json'), 'utf8'));
+      const project = JSON.parse(fs.readFileSync(path.join(dir, '.agentic-workflows/manifest.json'), 'utf8'));
       assert.deepStrictEqual([Object.keys(project), project.environment], [['project_id', 'work_units', 'arrived', 'environment'], { linters: [{ name: 'eslint', command: 'eslint' }] }]);
     } finally {
       fs.writeFileSync = realWrite;
@@ -1956,14 +1956,14 @@ describe('migration 078: a small project', () => {
       commitAll(dir);
       assert.throws(() => git(dir, ['merge', '--quiet', 'other']), 'the merge stops on its conflict');
       assert.throws(() => run(dir), /^Error: a merge \(MERGE_HEAD\) is stopped in .* — finish or abort it, then start again$/);
-      assert.ok(!fs.existsSync(path.join(dir, '.ledger')));
+      assert.ok(!fs.existsSync(path.join(dir, '.agentic-workflows')));
       assert.ok(!fs.existsSync(path.join(dir, '.gitignore')));
     } finally {
       cleanupFixture(dir);
     }
   });
 
-  it('ignores .ledger/ in the code tree\'s .gitignore, staging nothing, with hooks off and the caller\'s git environment cleared', () => {
+  it('ignores .agentic-workflows/ in the code tree\'s .gitignore, staging nothing, with hooks off and the caller\'s git environment cleared', () => {
     dir = tempProject('migration-078-code-');
     const decoy = tempProject('migration-078-decoy-');
     const marker = path.join(decoy, 'hook-ran');
@@ -1986,9 +1986,9 @@ describe('migration 078: a small project', () => {
         else process.env.GIT_DIR = held;
       }
       assert.deepStrictEqual({ updates: counts.updates, skips: counts.skips }, { updates: 2, skips: 0 });
-      assert.strictEqual(git(path.join(dir, '.ledger'), ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/ledger-state');
+      assert.strictEqual(git(path.join(dir, '.agentic-workflows'), ['symbolic-ref', 'HEAD']).trim(), 'refs/heads/agentic-workflows-state');
       assert.ok(!fs.existsSync(marker), 'no hook ran');
-      assert.strictEqual(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), 'node_modules/\n.ledger/\n');
+      assert.strictEqual(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8'), 'node_modules/\n.agentic-workflows/\n');
       assert.deepStrictEqual(git(dir, ['status', '--porcelain', '--untracked-files=all']).split('\n').filter(Boolean).sort(), [' M .gitignore', ' M src/app.js']);
     } finally {
       cleanupFixture(dir);
@@ -1996,12 +1996,12 @@ describe('migration 078: a small project', () => {
     }
   });
 
-  it('skips a project whose ledger-state has a commit already, its state written over by nothing', () => {
+  it('skips a project whose agentic-workflows-state has a commit already, its state written over by nothing', () => {
     dir = tempProject('migration-078-born-');
     try {
       feature();
       run(dir);
-      const state = path.join(dir, '.ledger');
+      const state = path.join(dir, '.agentic-workflows');
       git(state, ['add', '-A']);
       git(state, ['commit', '-q', '-m', 'the migration\'s commit']);
       write(state, 'manifest.json', json({ project_id: 'kept' }));
@@ -2040,7 +2040,7 @@ describe('migration 078: a small project', () => {
 });
 
 describe('migration 078: the linters carried onto the project\'s environment (reshape/linters.cjs)', () => {
-  const help = (/** @type {string} */ those) => `read the linters recorded with \`node .claude/skills/ledger-engine/scripts/engine.cjs environment show\`, then record the whole list, ${those}, with \`node .claude/skills/ledger-engine/scripts/engine.cjs environment set linters\`, its JSON on stdin.`;
+  const help = (/** @type {string} */ those) => `read the linters recorded with \`node .claude/skills/workflows-engine/scripts/engine.cjs environment show\`, then record the whole list, ${those}, with \`node .claude/skills/workflows-engine/scripts/engine.cjs environment set linters\`, its JSON on stdin.`;
   /** @type {string} */
   let state;
   const writeState = (/** @type {string} */ rel, /** @type {object|string} */ value) => write(state, rel, typeof value === 'string' ? value : json(value));
@@ -2162,7 +2162,7 @@ describe('migration 078: the user-level settings and credentials copied (reshape
     const at = path.join(HOMES, 'copy', String(n += 1));
     for (const [rel, content] of Object.entries(files)) write(path.join(at, 'workflows'), rel, content);
     fs.mkdirSync(path.join(at, 'workflows'), { recursive: true });
-    return { old: path.join(at, 'workflows'), current: path.join(at, 'ledger'), at };
+    return { old: path.join(at, 'workflows'), current: path.join(at, 'agentic-workflows'), at };
   };
   /** Each name in `dir` with its mtime, a link's own. @param {string} dir */
   const stamps = (dir) => fs.readdirSync(dir).sort().map((name) => [name, fs.lstatSync(path.join(dir, name)).mtimeMs]).concat([['.', fs.lstatSync(dir).mtimeMs]]);
@@ -2183,7 +2183,7 @@ describe('migration 078: the user-level settings and credentials copied (reshape
 
   it('stops where the engine\'s folder is a link to nothing, copying nothing and leaving the link; once it names a folder, copies both there', () => {
     const { old, current, at } = folders(BOTH);
-    const target = path.join(at, 'real-ledger');
+    const target = path.join(at, 'real-agentic-workflows');
     fs.symlinkSync(target, current);
     assert.throws(() => copyUserFiles(old, current), { code: 'ENOENT' });
     assert.deepStrictEqual([fs.readlinkSync(current), fs.existsSync(target)], [target, false]);
@@ -2203,14 +2203,14 @@ describe('migration 078: the user-level settings and credentials copied (reshape
     const before = [same.old, reverse.current, nested.old].map(stamps);
     copyUserFiles(same.old, same.current);
     copyUserFiles(reverse.old, reverse.current);
-    copyUserFiles(nested.old, path.join(nested.old, 'ledger'));
+    copyUserFiles(nested.old, path.join(nested.old, 'agentic-workflows'));
     assert.deepStrictEqual([same.old, reverse.current, nested.old].map(stamps), before);
   });
 
   it('makes no scratch in the engine\'s folder where it holds both already, so it is never touched', () => {
     const { old, current } = folders(BOTH);
     write(current, 'config.json', '{"provider":"ollama"}\n');
-    write(current, 'credentials.json', '{"openai":"sk-ledger"}\n');
+    write(current, 'credentials.json', '{"openai":"sk-agentic-workflows"}\n');
     const before = stamps(current);
     copyUserFiles(old, current);
     assert.deepStrictEqual(stamps(current), before);

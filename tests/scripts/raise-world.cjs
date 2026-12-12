@@ -24,13 +24,13 @@ const { ledgerHelpers } = require('./ledger-world.cjs');
 const { DAY, UNDRAWN, lines, history, trustLogHelpers } = require('./trust-world.cjs');
 const { labelling } = require('./labels.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { RAISE_SHOWN } = require(path.join(SCRIPTS, 'domain/gate.cjs'));
 const { TRUST_LOG } = require(path.join(SCRIPTS, 'domain/trust-log.cjs'));
 const decisionPoint = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { decide } = decisionPoint;
 
-/** @typedef {import('../../skills/ledger-engine/scripts/domain/event-fields.cjs').Kind} Kind */
+/** @typedef {import('../../skills/workflows-engine/scripts/domain/event-fields.cjs').Kind} Kind */
 /** @typedef {import('./labels.cjs').Marks} Marks */
 
 // A Claude Code session's id: the conversation the raises are drawn in.
@@ -51,7 +51,7 @@ function raiseHelpers(dir, config, call) {
   const { logText, logEvents, project } = trustLogHelpers(dir, config);
 
   /** The calling conversation's environment, over `env`. @param {Record<string, string|undefined>} [env] */
-  const conversation = (env = {}) => ({ CLAUDE_CODE_SESSION_ID: SESSION, LEDGER_CONFIG_DIR: config(), ...env });
+  const conversation = (env = {}) => ({ CLAUDE_CODE_SESSION_ID: SESSION, AGENTIC_WORKFLOWS_CONFIG_DIR: config(), ...env });
 
   /** A file in the conversation's folder. @param {string} name */
   const inFolder = (name) => path.join(config(), 'conversations', SESSION, name);

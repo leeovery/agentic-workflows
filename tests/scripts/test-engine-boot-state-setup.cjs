@@ -1,14 +1,14 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// A project being set up (ledger-engine/scripts/domain/boot.cjs with
+// A project being set up (workflows-engine/scripts/domain/boot.cjs with
 // domain/state-checks.cjs and domain/code-trace.cjs): the orphan state
-// branch checked out at .ledger/ and locked, pushed where there is a remote,
+// branch checked out at .agentic-workflows/ and locked, pushed where there is a remote,
 // then the ignore line committed through the code door; a boot cut short
 // leaving no trace; the line kept in a nested project's .gitignore and the
 // exclude file; a boot from a code worktree; and a project owing the
 // reshape, whose migration boot runs in the main checkout's project folder
-// under its lock, a plain .ledger/ left to it to set aside — its guard's
+// under its lock, a plain .agentic-workflows/ left to it to set aside — its guard's
 // refusal a stop with nothing written, boot reading that refusal alone and
 // only its facts, a warning naming what a boot from another checkout leaves
 // unmoved, held to what the main checkout's HEAD holds, for a project in a
@@ -32,7 +32,7 @@ const path = require('path');
 const { execFileSync, spawn, spawnSync } = require('child_process');
 const harness = require('./engine-harness.cjs');
 const { TEMPLATE_DATE, createFile, readFile } = require('./discovery-test-utils.cjs');
-const { git, commitCode, initRepo, tip, remoteTip, lockAttempts, STATE_DIR_NAME, statePath, layout, hooked, LEDGER_HOOKS } = harness;
+const { git, commitCode, initRepo, tip, remoteTip, lockAttempts, STATE_DIR_NAME, statePath, layout, hooked, WORKFLOWS_HOOKS } = harness;
 
 const SCRIPTS = path.dirname(harness.ENGINE);
 const { STATE_BRANCH, STATE_GITIGNORE } = require(path.join(SCRIPTS, 'domain/state-worktree.cjs'));
@@ -42,7 +42,7 @@ const { TODAYS_HOOKS_UNLABELLED, sessionEndAsInstalled } = require('./boot-world
 
 const world = useWorld();
 
-/** A project on the layout before Ledger's, its `.workflows/` and Ledger's own hooks committed: its main checkout. */
+/** A project on the layout before the reshape, its `.workflows/` and Agentic Workflows' own hooks committed: its main checkout. */
 function owingProject() {
   const main = projectInWorld();
   createFile(main, '.workflows/payments/manifest.json', '{}\n');
@@ -67,7 +67,7 @@ async function until(holds) {
 // --- setting the state up ---------------------------------------------------
 
 describe('a project being set up (4.S12, 4.5.2)', () => {
-  it('gets the orphan ledger-state checked out at .ledger/ and locked, then the ignore line in .gitignore committed through the code door — and the next boot has nothing to do', () => {
+  it('gets the orphan agentic-workflows-state checked out at .agentic-workflows/ and locked, then the ignore line in .gitignore committed through the code door — and the next boot has nothing to do', () => {
     const main = projectInWorld();
 
     const res = boot(main);
@@ -77,11 +77,11 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.deepStrictEqual(git(main, ['rev-list', STATE_BRANCH]).trim().split('\n'), [tip(main, STATE_BRANCH)], 'one commit, with no parent');
     assert.strictEqual(git(main, ['show', `${STATE_BRANCH}:.gitignore`]), STATE_GITIGNORE);
     assert.deepStrictEqual(placed(root), IN_PLACE);
-    assert.strictEqual(readFile(main, '.gitignore'), '.ledger/\n');
+    assert.strictEqual(readFile(main, '.gitignore'), '.agentic-workflows/\n');
     const ignored = git(main, ['log', '--format=%H %s', '--', '.gitignore']).trim();
-    assert.match(ignored, / chore: ignore \.ledger\/, Ledger's state$/);
+    assert.match(ignored, / chore: ignore \.agentic-workflows\/, Agentic Workflows' state$/);
     assert.deepStrictEqual(git(main, ['show', '--name-only', '--format=', ignored.split(' ')[0]]).trim().split('\n'), ['.gitignore']);
-    assert.strictEqual(git(main, ['status', '--porcelain', '--', '.gitignore', '.ledger']), '');
+    assert.strictEqual(git(main, ['status', '--porcelain', '--', '.gitignore', '.agentic-workflows']), '');
 
     bootsWithNothingToDo(main, null);
   });
@@ -102,13 +102,13 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     git(main, ['commit', '-q', '-m', 'ignore']);
 
     boot(main);
-    assert.strictEqual(readFile(main, '.gitignore'), 'node_modules\n.ledger/\n');
+    assert.strictEqual(readFile(main, '.gitignore'), 'node_modules\n.agentic-workflows/\n');
 
-    createFile(main, '.gitignore', 'node_modules\n/.ledger\n');
+    createFile(main, '.gitignore', 'node_modules\n/.agentic-workflows\n');
     git(main, ['commit', '-q', '-am', 'anchored']);
     const before = tip(main, 'main');
     boot(main);
-    assert.strictEqual(readFile(main, '.gitignore'), 'node_modules\n/.ledger\n');
+    assert.strictEqual(readFile(main, '.gitignore'), 'node_modules\n/.agentic-workflows\n');
     assert.strictEqual(tip(main, 'main'), before);
   });
 
@@ -129,7 +129,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
 
     assert.strictEqual(boot(main).state, 'ready');
     assert.strictEqual(tip(main, STATE_BRANCH), made, 'the state was made once');
-    assert.strictEqual(readFile(main, '.gitignore'), '.ledger/\n');
+    assert.strictEqual(readFile(main, '.gitignore'), '.agentic-workflows/\n');
   });
 
   it('a boot whose branch cannot be checked out writes no trace', () => {
@@ -145,10 +145,10 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.ok(!fs.existsSync(path.join(main, '.claude/settings.json')));
     assert.strictEqual(boot(main).state, 'ready', 'the branch made is checked out at the next boot');
     assert.deepStrictEqual(placed(statePath(main)), IN_PLACE);
-    assert.strictEqual(readFile(main, '.gitignore'), '.ledger/\n');
+    assert.strictEqual(readFile(main, '.gitignore'), '.agentic-workflows/\n');
   });
 
-  it('reads only the person\'s own commits as the history before Ledger — never the setup\'s ignore line and hooks', () => {
+  it('reads only the person\'s own commits as the history before Agentic Workflows — never the setup\'s ignore line and hooks', () => {
     const main = projectInWorld();
 
     const { brownfield_signal: signal } = boot(main);
@@ -166,13 +166,13 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.strictEqual(boot(app).state, 'ready');
 
     assert.deepStrictEqual(placed(statePath(top)), IN_PLACE);
-    assert.strictEqual(readFile(app, '.gitignore'), '.ledger/\n');
+    assert.strictEqual(readFile(app, '.gitignore'), '.agentic-workflows/\n');
     assert.ok(fs.existsSync(path.join(app, '.claude/settings.json')), 'the hooks it sits beside');
     assert.ok(!fs.existsSync(path.join(top, '.gitignore')), 'nothing written outside the project');
     assert.deepStrictEqual(git(top, ['show', '--name-only', '--format=', 'HEAD~1', 'HEAD']).trim().split('\n').filter(Boolean).sort(), ['app/.claude/settings.json', 'app/.gitignore']);
     assert.strictEqual(git(top, ['status', '--porcelain']), '');
     assert.strictEqual(boot(app).state, 'ready');
-    assert.strictEqual(readFile(app, '.gitignore'), '.ledger/\n');
+    assert.strictEqual(readFile(app, '.gitignore'), '.agentic-workflows/\n');
   });
 
   it('keeps the state folder in the repository\'s exclude file, once, on every boot — so no branch takes it in', () => {
@@ -180,11 +180,11 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     const exclude = path.join(main, '.git/info/exclude');
 
     boot(main);
-    fs.writeFileSync(exclude, readFile(main, '.git/info/exclude').replace('/.ledger/\n', ''));
+    fs.writeFileSync(exclude, readFile(main, '.git/info/exclude').replace('/.agentic-workflows/\n', ''));
     boot(main);
     boot(main);
 
-    assert.strictEqual(readFile(main, '.git/info/exclude').split('\n').filter((line) => line === '/.ledger/').length, 1);
+    assert.strictEqual(readFile(main, '.git/info/exclude').split('\n').filter((line) => line === '/.agentic-workflows/').length, 1);
   });
 
   it('a code branch cut before setup, checked out in the main checkout, takes nothing of the state in — `git add -A` stages none of it (4.1.2, 4.1.3)', () => {
@@ -197,7 +197,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     git(main, ['add', '-A']);
 
     assert.strictEqual(git(main, ['status', '--porcelain']), '');
-    assert.strictEqual(git(main, ['ls-files', '--stage', '--', '.ledger']), '', 'no gitlink, no file of the state');
+    assert.strictEqual(git(main, ['ls-files', '--stage', '--', '.agentic-workflows']), '', 'no gitlink, no file of the state');
   });
 
   it('a fresh clone ignores the state at once, before any commit — even a boot killed as the worktree is locked', () => {
@@ -216,7 +216,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.ok(fs.existsSync(statePath(fresh, layout.gitignore)), 'the state is checked out');
     assert.strictEqual(git(fresh, ['status', '--porcelain']), '');
     git(fresh, ['add', '-A']);
-    assert.strictEqual(git(fresh, ['ls-files', '--stage', '--', '.ledger']), '');
+    assert.strictEqual(git(fresh, ['ls-files', '--stage', '--', '.agentic-workflows']), '');
   });
 
   it('a boot from a code worktree commits the line and the hooks on that worktree\'s branch, never on the main checkout\'s', () => {
@@ -232,8 +232,8 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.strictEqual(tip(fresh, 'main'), before.main, 'the main checkout\'s branch gained nothing');
     assert.strictEqual(git(fresh, ['status', '--porcelain']), '');
     assert.deepStrictEqual(git(fresh, ['log', '--format=%s', `${before.feature}..feature`]).trim().split('\n'),
-      ['chore: install Ledger session hooks', 'chore: ignore .ledger/, Ledger\'s state']);
-    assert.strictEqual(readFile(code, '.gitignore'), '.ledger/\n');
+      ['chore: install Agentic Workflows session hooks', 'chore: ignore .agentic-workflows/, Agentic Workflows\' state']);
+    assert.strictEqual(readFile(code, '.gitignore'), '.agentic-workflows/\n');
     assert.ok(!fs.existsSync(path.join(code, STATE_DIR_NAME)));
   });
 
@@ -264,7 +264,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.deepStrictEqual(placed(statePath(main)), IN_PLACE);
   });
 
-  it('a plain .ledger/ in a project owing the reshape, holding no link git can read, is the migration\'s to set aside: boot runs it, the state is in place, and what the folder held is kept inside it', () => {
+  it('a plain .agentic-workflows/ in a project owing the reshape, holding no link git can read, is the migration\'s to set aside: boot runs it, the state is in place, and what the folder held is kept inside it', () => {
     const main = owingProject();
     createFile(main, path.join(STATE_DIR_NAME, 'notes.md'), 'kept\n');
 
@@ -281,7 +281,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     const main = owingProject();
     const refused = { cause: 'live', unit: 'payments', phase: 'discussion', topic: 'checkout', active: 42, paths: null };
     const config = path.join(world(), 'config');
-    const env = { STUB_MIGRATE_MODE: 'refuse', STUB_MIGRATE_REFUSAL: JSON.stringify(refused), CLAUDE_CODE_SESSION_ID: 'guarded', LEDGER_CONFIG_DIR: config };
+    const env = { STUB_MIGRATE_MODE: 'refuse', STUB_MIGRATE_REFUSAL: JSON.stringify(refused), CLAUDE_CODE_SESSION_ID: 'guarded', AGENTIC_WORKFLOWS_CONFIG_DIR: config };
     const before = untouched(main, null);
 
     assert.deepStrictEqual(boot(main, env), { ok: true, state: 'guard', ...refused, stop: GUARDED, warnings: [] });
@@ -289,7 +289,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.deepStrictEqual(untouched(main, null), before);
     assert.ok(!fs.existsSync(statePath(main)), 'no state folder, so no record, lock or journal');
     assert.ok(!fs.existsSync(path.join(config, 'conversations', 'guarded', 'booted.json')), 'nothing may touch the work at the stop (22.1.7)');
-    assert.strictEqual(readFile(main, '.git/info/exclude').split('\n').filter((line) => line === '/.ledger/').length, 1);
+    assert.strictEqual(readFile(main, '.git/info/exclude').split('\n').filter((line) => line === '/.agentic-workflows/').length, 1);
     assert.strictEqual(boot(main, env).state, 'guard');
   });
 
@@ -374,7 +374,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
 
     assert.strictEqual(boot(code, { STUB_MIGRATE_MODE: 'reshape' }).state, 'finish');
 
-    assert.deepStrictEqual([main, code].map((at) => [readFile(at, '.claude/settings.json'), git(at, ['status', '--porcelain', '--', '.claude']).trim()]), [main, code].map(() => [hooked(LEDGER_HOOKS), 'M .claude/settings.json']));
+    assert.deepStrictEqual([main, code].map((at) => [readFile(at, '.claude/settings.json'), git(at, ['status', '--porcelain', '--', '.claude']).trim()]), [main, code].map(() => [hooked(WORKFLOWS_HOOKS), 'M .claude/settings.json']));
     assert.deepStrictEqual(heads(), before);
     assert.deepStrictEqual(sessionEndAsInstalled(code, 'ending'), [0, 0]);
   });
@@ -387,7 +387,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     const first = spawn(process.execPath, [STUB_ENGINE, 'boot'], { cwd: main, env: { ...process.env, ...env }, stdio: 'ignore', timeout: 30000, killSignal: 'SIGKILL' });
     const firstEnded = new Promise((resolve) => first.on('close', resolve));
     await until(() => runsOf(runs).length === 1);
-    const attempts = lockAttempts(t, path.join(main, '.git/ledger-boot.lock'), (taken) => { if (taken === 1) fs.writeFileSync(go, ''); });
+    const attempts = lockAttempts(t, path.join(main, '.git/workflows-boot.lock'), (taken) => { if (taken === 1) fs.writeFileSync(go, ''); });
 
     assert.strictEqual(boot(main, env).state, 'finish');
 
@@ -396,7 +396,7 @@ describe('a project being set up (4.S12, 4.5.2)', () => {
     assert.deepStrictEqual(runsOf(runs).map((run) => [run.at, run.writer]), [['start', false], ['end', false], ['start', true], ['end', true]]);
   });
 
-  it('the old layout beside a remote holding ledger-state is a clone to bring the state into, not refused', () => {
+  it('the old layout beside a remote holding agentic-workflows-state is a clone to bring the state into, not refused', () => {
     const { main, bare } = setUp({ remote: true });
     const other = cloneInWorld(bare, 'other');
     createFile(other, '.workflows/payments/manifest.json', '{}\n');

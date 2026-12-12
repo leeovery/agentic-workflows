@@ -1,10 +1,10 @@
 # Tracking
 
-A model holds nothing between sessions, and memory doesn't replace knowing where every piece of work stands. Tracking is the part of Ledger that does: the start menu, the inbox, the roadmap and the menus of the work itself. Together they hold your work across sessions, so you never have to remember which phase something is in or what command continues it.
+A model holds nothing between sessions, and memory doesn't replace knowing where every piece of work stands. Tracking is the part of Agentic Workflows that does: the start menu, the inbox, the roadmap and the menus of the work itself. Together they hold your work across sessions, so you never have to remember which phase something is in or what command continues it.
 
 ## The start menu
 
-`/ledger` opens on the start menu, and every piece of work begins and resumes there:
+`/workflows` opens on the start menu, and every piece of work begins and resumes there:
 
 ```text
 Inbox: 2 ideas · 1 bug · 1 quick-fix
@@ -23,7 +23,7 @@ r/roadmap → Open the product roadmap
 v/view    → View completed & cancelled work units
 m/manage  → Manage work units, the project's setup and drivers, and
             the matrix
-h/help    → How Ledger works
+h/help    → How Agentic Workflows works
 ```
 
 Each piece of work in flight is one row, its kind first, with where it stands — "discussion, 1 of 3 topics decided", "build, phase 1 of 3" — and never its topics. What waits on you in a piece of work shows as a count on its row, "1 question waiting for you", and those rows come first. Picking one takes you straight to where it stands: a feature, bugfix or quick-fix into its current phase, an epic onto its own menu, where what waits on you is listed first again.
@@ -36,15 +36,15 @@ The other rows:
 - **`e/verdicts`** shows only while a call you changed waits for your verdict, the [verdict queue](trust.md#verdicts).
 - **`v/view`** lists completed and cancelled work once any has closed, each opening in manage.
 - **`m/manage`** is where work changes shape — pivot, absorb, cancel, bring back — and where the project's setup, its drivers and [the matrix](trust.md#the-matrix) are changed. [Lifecycle operations](lifecycle-operations.md) covers the reshaping; [configuration](configuration.md) the setup and drivers.
-- **`h/help`** is on every menu: what the screen is for and what each row does, then an invitation to ask about anything else. The start menu's help also leads to the walkthrough and to a card on each part of Ledger.
+- **`h/help`** is on every menu: what the screen is for and what each row does, then an invitation to ask about anything else. The start menu's help also leads to the walkthrough and to a card on each part of Agentic Workflows.
 
-You rarely need the menu to start. Ask Claude for a change in the middle of any conversation and it takes your words into Ledger itself, going straight into Start or into the piece of work they name; talk that turns to the product itself at length, what it is, who it is for and where it is going, carries the product's conversation on the same way, even where it names a piece of work; a remark in passing is kept where it goes, and the conversation carries on as it was. The start menu is drawn only when you type the bare command.
+You rarely need the menu to start. Ask Claude for a change in the middle of any conversation and it takes your words into Agentic Workflows itself, going straight into Start or into the piece of work they name; talk that turns to the product itself at length, what it is, who it is for and where it is going, carries the product's conversation on the same way, even where it names a piece of work; a remark in passing is kept where it goes, and the conversation carries on as it was. The start menu is drawn only when you type the bare command.
 
 ## The inbox
 
 Not every thought arrives ready to become a piece of work. Mid-way through building one thing you notice another that is broken, an idea worth exploring later, or a small change that ought to happen sometime. The inbox is where such thoughts wait so you can keep working.
 
-Claude keeps what comes up in any conversation, Ledger's or not, where Ledger keeps it, and carries on with what you were doing: an idea, a bug or a fix for later goes into the inbox of the project it concerns, committed at once, with one line saying so, whether you asked or it came up in passing; say "drop that" and it goes. There are three kinds:
+Claude keeps what comes up in any conversation, Agentic Workflows' or not, where Agentic Workflows keeps it, and carries on with what you were doing: an idea, a bug or a fix for later goes into the inbox of the project it concerns, committed at once, with one line saying so, whether you asked or it came up in passing; say "drop that" and it goes. There are three kinds:
 
 - an **idea**: something you might build or explore;
 - a **bug**: something broken — its symptoms, the conditions, the impact;
@@ -52,7 +52,7 @@ Claude keeps what comes up in any conversation, Ledger's or not, where Ledger ke
 
 A capture writes your thought down as you said it, never padded; the thinking happens later, if you decide the thought is worth it. A capture made from a session in another project lands in the inbox of the project it concerns.
 
-The rest has its places too. A view of the product said in passing, a direction you dropped and why, and what a spike showed go into the product's conversation's log, from whichever conversation you said them in; a fact about the code or the platform becomes a finding the knowledge base can find, on the work it came up in or the product's; a file you share is kept among the product's files, linked from what it shows; and a point for a topic already under way reaches it as a message. None of these asks you anything. Two do, and wait for your yes: a change to the project's setup — how it builds, tests and runs, which the commit door runs before every code commit — and a line for its `CLAUDE.md`, an instruction for working in the code. When Ledger has been updated and its migration is due, Claude says so and asks first; on your yes the migration runs, and the conversation carries on where it was.
+The rest has its places too. A view of the product said in passing, a direction you dropped and why, and what a spike showed go into the product's conversation's log, from whichever conversation you said them in; a fact about the code or the platform becomes a finding the knowledge base can find, on the work it came up in or the product's; a file you share is kept among the product's files, linked from what it shows; and a point for a topic already under way reaches it as a message. None of these asks you anything. Two do, and wait for your yes: a change to the project's setup — how it builds, tests and runs, which the commit door runs before every code commit — and a line for its `CLAUDE.md`, an instruction for working in the code. When Agentic Workflows has been updated and its migration is due, Claude says so and asks first; on your yes the migration runs, and the conversation carries on where it was.
 
 ## Triage
 

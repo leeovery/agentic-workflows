@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The ledger's data layer (ledger-engine/scripts/domain/ledger.cjs): the
+// The ledger's data layer (workflows-engine/scripts/domain/ledger.cjs): the
 // events and their schemas (domain/ledger-events.cjs), their ids
 // (domain/ledger-ids.cjs), the streamed read, the append, the append-only
 // check on every read and at every state commit (domain/ledger-check.cjs),
@@ -41,7 +41,7 @@ const { git, codeProject, tip, traced, withFrozenClock, FROZEN_MS, holdLock, loc
 const { auditMarkers } = require('./gate-audit.cjs');
 const { MADE } = require('./ledger-world.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const LEDGER_MODULE = path.join(SCRIPTS, 'domain/ledger.cjs');
 const CONVERSION_MODULE = path.join(SCRIPTS, 'domain/ledger-conversion.cjs');
 const { checkLedger, withOneCheck, commitUncommitted, withLedger, appendEntry, ledgerStopSurface } = require(LEDGER_MODULE);
@@ -57,7 +57,7 @@ const { READ_BUDGET_BYTES } = require(path.join(SCRIPTS, 'kernel/git.cjs'));
 let world;
 
 beforeEach(() => {
-  world = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'ledger-')));
+  world = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'workflows-')));
 });
 
 afterEach(() => {
@@ -448,7 +448,7 @@ describe('the streamed reader', () => {
     const read = [];
     assert.throws(() => withLedger(root, [], (ledger) => { for (const { event } of ledger.entries()) read.push(event); }),
       (err) => err instanceof LedgerNewer && !(err instanceof LedgerLineError) && err.payload.stop === 'ledger'
-        && new RegExp(`holds entries a newer release wrote, at schema version ${LEDGER_VERSION + 1}, and Ledger here reads up to version ${LEDGER_VERSION} — update Ledger on this machine \\(pull the project's code\\) and start again`).test(err.message));
+        && new RegExp(`holds entries a newer release wrote, at schema version ${LEDGER_VERSION + 1}, and Agentic Workflows here reads up to version ${LEDGER_VERSION} — update Agentic Workflows on this machine \\(pull the project's code\\) and start again`).test(err.message));
     assert.deepStrictEqual(read, [q]);
     assert.deepStrictEqual(keptStop(gitDir), { stop: 'newer', version: LEDGER_VERSION + 1, reads: LEDGER_VERSION });
     assert.strictEqual(ledgerStopSurface(main, {}), [
@@ -456,9 +456,9 @@ describe('the streamed reader', () => {
       '⚑ The engine stopped: the ledger holds entries a newer release wrote',
       '',
       '=== DISPLAY: ledger account (emit verbatim as markdown (not a code block)) ===',
-      `> Fumi's ledger holds entries at schema version ${LEDGER_VERSION + 1}, and Ledger on this machine reads up to version ${LEDGER_VERSION}, so the engine reads none of it.`,
+      `> Fumi's ledger holds entries at schema version ${LEDGER_VERSION + 1}, and Agentic Workflows on this machine reads up to version ${LEDGER_VERSION}, so the engine reads none of it.`,
       '>',
-      "> Update Ledger on this machine — pull the project's code — and start again.",
+      "> Update Agentic Workflows on this machine — pull the project's code — and start again.",
       '',
     ].join('\n'));
 
@@ -828,7 +828,7 @@ describe('the append-only check on a state commit (5.S6)', () => {
   it('judges the ledger the commit holds, not the file, where the two differ', () => {
     const { main, root } = codeProject(world, FUMI);
     const [a, b] = threeCommitted(root);
-    const worktree = /** @type {import('../../skills/ledger-engine/scripts/domain/state-worktree.cjs').OpenWorktree} */ (openWorktree(root));
+    const worktree = /** @type {import('../../skills/workflows-engine/scripts/domain/state-worktree.cjs').OpenWorktree} */ (openWorktree(root));
     /** @param {string} text */
     const treeHolding = (text) => {
       const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: main, encoding: 'utf8', input: text }).trim();

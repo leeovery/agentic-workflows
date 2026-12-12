@@ -2,8 +2,8 @@
 
 ## The Idea
 
-Decide whether Ledger needs prose tests at all, and if it does, build
-them for Ledger's own model. The engine owns the menus, the gates, the
+Decide whether Agentic Workflows needs prose tests at all, and if it does, build
+them for Agentic Workflows' own model. The engine owns the menus, the gates, the
 state and the handoffs, and its node suites and the pipeline simulation
 hold all of them. What no suite holds is whether Claude follows the
 skills: reads what a phase says to read, asks what it says to ask, takes
@@ -14,20 +14,20 @@ thing a prose test would test.
 ## Where It Came From
 
 Lee, 2026-11-17, during the sweep of what the reshape left behind. The
-old harness built pre-Ledger worlds and its suites tested a stale model:
+old harness built pre-Agentic Workflows worlds and its suites tested a stale model:
 its corpus had gone at #1522, and the harness — `tests/prose/`, its node
 suites, the `/prose-test` skill and its three agents — was removed whole
 in the change that added this entry. Git history keeps what it did.
 
 ## Shape
 
-What a rebuild has to get right, each found true of Ledger when the old
+What a rebuild has to get right, each found true of Agentic Workflows when the old
 harness was swept:
 
-- **A world is a Ledger project.** Boot first, so the state worktree on
-  `ledger-state` exists before any write; then the engine's own verbs,
-  never a hand-written manifest. A write to `.ledger/manifest.json` needs
-  an engine commit on `ledger-state`, so a choice is set through its
+- **A world is an Agentic Workflows project.** Boot first, so the state worktree on
+  `agentic-workflows-state` exists before any write; then the engine's own verbs,
+  never a hand-written manifest. A write to `.agentic-workflows/manifest.json` needs
+  an engine commit on `agentic-workflows-state`, so a choice is set through its
   verb: `brownfield record native`, `walkthrough record skipped`,
   `session label-config`. The test library's `copyWorld`, `codeProject`
   and `fixtureFrom` already build such projects. A project that holds a
@@ -43,7 +43,7 @@ harness was swept:
   needs the same, since `presence beat` is not boot-exempt.
 - **Nothing reaches the developer's own config.** A walk writes the boot
   stamp, briefs, `trust.jsonl`, `person.md` and `decision-checks.jsonl`
-  under `LEDGER_CONFIG_DIR`, so each world pins its own, and several
+  under `AGENTIC_WORKFLOWS_CONFIG_DIR`, so each world pins its own, and several
   walkers never share one conversation folder.
 - **A dispatch is a brief pointer.** Agents are dispatched with
   `brief:{id}`: a recorder resolves the pointer as the brief guard does
@@ -51,8 +51,8 @@ harness was swept:
   reads the brief, not the pointer.
 - **The project's guards run.** Boot installs the layout, brief and shell
   guards; a walk that skips them is not the product's.
-- **State writes are recognised under `.ledger/`,** in the state
-  worktree, and `.ledger/.cache/` is judged for what in it is world state.
+- **State writes are recognised under `.agentic-workflows/`,** in the state
+  worktree, and `.agentic-workflows/.cache/` is judged for what in it is world state.
 - **What no world can pin:** the effort notice shows whenever
   `CLAUDE_EFFORT` is set.
 

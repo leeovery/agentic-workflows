@@ -1,7 +1,7 @@
 'use strict';
 
 // The lint over the migration's directives (21.S34; the format is the
-// header of skills/ledger-migrate/scripts/migrate.cjs): each directive,
+// header of skills/workflows-migrate/scripts/migrate.cjs): each directive,
 // `NNN-{slug}.md`, opens on its title, then its head — `## Touches`, the
 // files it may touch, and `## Asks`, what it asks the person, each a list
 // of one item or more and nothing else, an item wrapped onto lines indented
@@ -14,7 +14,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { isCheck, briefedSections } = require('../../skills/ledger-engine/scripts/domain/directives.cjs');
+const { isCheck, briefedSections } = require('../../skills/workflows-engine/scripts/domain/directives.cjs');
 
 const HEAD = ['Touches', 'Asks'];
 
@@ -51,7 +51,7 @@ function modelProblems(text) {
 }
 
 /** How a directive's command calls the engine. */
-const ENGINE_CALL = 'ledger-engine/scripts/engine.cjs';
+const ENGINE_CALL = 'workflows-engine/scripts/engine.cjs';
 
 /**
  * What the sections a directive's check names `briefed` lack, one sentence

@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // A parked task and the tracker agreeing (13.4.6;
-// ledger-engine/scripts/domain/task-parks.cjs, the questions
+// workflows-engine/scripts/domain/task-parks.cjs, the questions
 // domain/questions.cjs): a raise parks only a task the tracker holds, not
 // yet ended; a task a question waiting parks is never ready, nor done; and
 // `task close` takes the task off the questions parking it — an `unparked`
@@ -45,7 +45,7 @@ const { UNIT, MADE, PHASES, ledgerHelpers } = require('./ledger-world.cjs');
 const { SESSION, raiseHelpers } = require('./raise-world.cjs');
 const { labelling } = require('./labels.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const decisionPoint = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { LEDGER_VERSION } = require(path.join(SCRIPTS, 'domain/ledger-events.cjs'));
 const { recordReviewer, roundReportPath, settlementPath } = require(path.join(SCRIPTS, 'domain/round-report.cjs'));
@@ -128,7 +128,7 @@ const ready = () => ok(dir, ['task', 'ready', UNIT, '2']).tasks.map((/** @type {
 /** `task {verb}` of `task` in the conversation: its response. @param {string} verb @param {string} task @param {string[]} [more] */
 const taskVerb = (verb, task, more = []) => ok(dir, ['task', verb, UNIT, task, ...more], { env: conversation() });
 
-/** The task reopened in the tracker by the person, outside Ledger. @param {string} task */
+/** The task reopened in the tracker by the person, outside Agentic Workflows. @param {string} task */
 function reopened(task) {
   const store = path.join(statePath(dir), '.tick', 'tasks.jsonl');
   const ref = `task:${UNIT}-${task.replace('.', '-')}`;
@@ -245,7 +245,7 @@ describe('a blind question whose call went ahead holds its task open at its done
   async function wentAhead(target, configDir, more = []) {
     const blind = mock.method(decisionPoint, 'decide', () => ({ decision: 'blind', reason: 'Asked cold.', by: 'counts' }));
     try {
-      const env = { CLAUDE_CODE_SESSION_ID: SESSION, LEDGER_CONFIG_DIR: configDir, ...labelling(CALL.question, 'behaviour', { hardToUndo: false }) };
+      const env = { CLAUDE_CODE_SESSION_ID: SESSION, AGENTIC_WORKFLOWS_CONFIG_DIR: configDir, ...labelling(CALL.question, 'behaviour', { hardToUndo: false }) };
       const { res } = await okSectionsAsync(target, ['raise', BUILD, '--answers', made.where, ...more, '--parks', '2.3'], { env, stdin: JSON.stringify(CALL) });
       assert.deepStrictEqual([res.decision, res.task], ['blind', null], 'the call goes ahead, its question parking no task');
     } finally {

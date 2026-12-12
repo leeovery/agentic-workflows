@@ -2,7 +2,7 @@
 
 // ---------------------------------------------------------------------------
 // Boot's stamp and the refusal until boot has run (22.1.7, 22.1.8, 18.6.8,
-// 18.S74; ledger-engine/scripts/domain/boot-stamp.cjs, boot.cjs, and
+// 18.S74; workflows-engine/scripts/domain/boot-stamp.cjs, boot.cjs, and
 // `BOOT_EXEMPT` in engine.cjs): boot stamps the calling conversation for the
 // project's main checkout at the highest migration installed, beside every
 // other project's entry; a command called with a session id refuses,
@@ -20,7 +20,7 @@
 //
 // Layer: verb, with one process test, the boot killed as it stamps. World:
 // the project fixture, a git repository with its state worktree and
-// Ledger's hooks in its settings, made once per run and copied for
+// Agentic Workflows' hooks in its settings, made once per run and copied for
 // each test, beside it a second project where a test needs one; each test
 // under a system config of its own, every call made in a conversation the
 // harness stamps nothing for (`unbooted`); boot runs the repo's real
@@ -36,29 +36,29 @@ const path = require('path');
 
 const {
   call, callAsync, ok, refusedPristine, fixtureFrom, git, commitAll, createFile, stateGit, stampBooted, killedAt, commitOnState, statePath,
-  failingStateCommits, engineHook, LEDGER_HOOKS, GUARD_GROUPS, hooked,
+  failingStateCommits, engineHook, WORKFLOWS_HOOKS, GUARD_GROUPS, hooked,
 } = require('./engine-harness.cjs');
 const { useTempFolder, createManifest, writeState, readState } = require('./discovery-test-utils.cjs');
-const { COMMANDS, BOOT_EXEMPT } = require('../../skills/ledger-engine/scripts/engine.cjs');
-const { highestMigration } = require('../../skills/ledger-migrate/scripts/migration-ids.cjs');
+const { COMMANDS, BOOT_EXEMPT } = require('../../skills/workflows-engine/scripts/engine.cjs');
+const { highestMigration } = require('../../skills/workflows-migrate/scripts/migration-ids.cjs');
 
 const SESSION = 'stamp-session';
 
 /** The refusal, for the project whose main checkout is `main`. @param {string} command @param {string} main */
-const refusal = (command, main) => `${command}: this conversation has not booted Ledger for ${main} on this version — invoke the start skill, /ledger, which runs engine boot before anything else`;
+const refusal = (command, main) => `${command}: this conversation has not booted Agentic Workflows for ${main} on this version — invoke the start skill, /workflows, which runs engine boot before anything else`;
 
 /** Whether an answer is the refusal until boot has run. @param {{code: number, stderr: string}} res */
-const refusedUnbooted = (res) => res.code === 1 && /has not booted Ledger/.test(res.stderr);
+const refusedUnbooted = (res) => res.code === 1 && /has not booted Agentic Workflows/.test(res.stderr);
 
 /** A verb that touches work: the brownfield offer's answer, written to the project manifest and committed. */
 const WORK = Object.freeze(['brownfield', 'record', 'native']);
 
 /**
- * A project: its state worktree, Ledger's hooks committed in its
+ * A project: its state worktree, Agentic Workflows' hooks committed in its
  * settings, so boot writes nothing of its own there. Made once per run.
  */
 const projectWorld = fixtureFrom('engine-boot-stamp-', (dir) => {
-  createFile(dir, '.claude/settings.json', hooked(LEDGER_HOOKS));
+  createFile(dir, '.claude/settings.json', hooked(WORKFLOWS_HOOKS));
   createFile(dir, 'src/app.js', '// the code\n');
   commitAll(dir, 'init');
 });
@@ -71,7 +71,7 @@ const folder = useTempFolder('engine-boot-stamp-');
 beforeEach(() => {
   dir = projectWorld(path.join(folder(), 'project'));
   config = fs.mkdtempSync(path.join(folder(), 'config-'));
-  env = { LEDGER_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: SESSION };
+  env = { AGENTIC_WORKFLOWS_CONFIG_DIR: config, CLAUDE_CODE_SESSION_ID: SESSION };
 });
 
 /** The conversation `session`'s folder under this test's config. @param {string} [session] */
@@ -146,7 +146,7 @@ describe('the refusal until boot has run (18.S74)', () => {
   });
 
   it('a call with no session id is no conversation\'s, and nothing refuses it', () => {
-    ok(dir, WORK, { env: { LEDGER_CONFIG_DIR: config }, unbooted: true });
+    ok(dir, WORK, { env: { AGENTIC_WORKFLOWS_CONFIG_DIR: config }, unbooted: true });
   });
 
   it('a call from a folder in no repository is in no project, with no work to touch and no boot that could stamp it, and nothing refuses it', () => {
@@ -221,7 +221,7 @@ describe('what goes through before boot has run (BOOT_EXEMPT)', () => {
   });
 
   it('every hook boot installs runs in a conversation boot has not run in, so a fresh conversation\'s first tool call meets no refusal', () => {
-    const hooks = [...LEDGER_HOOKS, ...GUARD_GROUPS.flatMap((group) => group.hooks), engineHook('session cleanup'), engineHook('session resume')];
+    const hooks = [...WORKFLOWS_HOOKS, ...GUARD_GROUPS.flatMap((group) => group.hooks), engineHook('session cleanup'), engineHook('session resume')];
     const argvs = hooks.map(({ command }) => command.slice(command.indexOf('engine.cjs" ') + 'engine.cjs" '.length).split(' '));
 
     assert.deepStrictEqual(argvs.filter((argv) => refusedUnbooted(call(dir, argv, { env, stdin: JSON.stringify({ session_id: SESSION, cwd: dir }), unbooted: true }))).map((argv) => argv.join(' ')), []);
@@ -234,7 +234,7 @@ describe('a capture from another project\'s conversation (22.1.8, 18.6.8)', () =
 
     const res = ok(dir, ['inbox', 'capture', 'idea', '--project', other], { env, stdin: '# Retry the sync\n', unbooted: true });
 
-    assert.strictEqual(res.captured, path.join(other, '.ledger', '.inbox/ideas', path.basename(res.captured)));
+    assert.strictEqual(res.captured, path.join(other, '.agentic-workflows', '.inbox/ideas', path.basename(res.captured)));
     assert.strictEqual(fs.readFileSync(res.captured, 'utf8'), '# Retry the sync\n');
     assert.ok(res.committed, 'committed in the project it concerns');
     assert.strictEqual(stamps(), null, 'no boot ran');
@@ -256,7 +256,7 @@ describe('the keep\'s doors before boot has run (22.1.8, 18.11.7)', () => {
   /** The migrations record holding `ids`, one a line. @param {...string} ids */
   const record = (...ids) => ids.map((id) => `${id}\n`).join('');
   /** The record committed holding `ids`, as boot leaves it once its migrations are through. @param {...string} ids */
-  const recorded = (...ids) => commitOnState(statePath(dir), { '.state/migrations': record(...ids) }, 'chore: record Ledger\'s migrations');
+  const recorded = (...ids) => commitOnState(statePath(dir), { '.state/migrations': record(...ids) }, 'chore: record Agentic Workflows\' migrations');
   const VIEW = Object.freeze(['discovery-log', 'view', 'product', '--text', 'Notes are furniture.']);
   const KEPT = [
     VIEW,
@@ -267,7 +267,7 @@ describe('the keep\'s doors before boot has run (22.1.8, 18.11.7)', () => {
     ['topic', 'send', 'fumi', 'licence', '--from', 'product', '--content', 'm.md', '--slug', 'm'],
     ['render', 'send-report', 'fumi.licence', '--sent', 'm.md'],
     ['roadmap', 'state'], ['roadmap', 'add', 'sync', '--horizon', 'v2', '--summary', 'Sync', '--origin', 'park:product'], ['roadmap', 'archive', 'sync'],
-    ['inbox', 'archive', '.ledger/.inbox/ideas/2026-01-01--sync.md'], ['environment', 'show'], ['environment', 'set', 'run'],
+    ['inbox', 'archive', '.agentic-workflows/.inbox/ideas/2026-01-01--sync.md'], ['environment', 'show'], ['environment', 'set', 'run'],
   ];
   const OTHERS = [
     ['discovery-log', 'view', 'fumi', '--text', 'x'], ['ledger', 'find', 'fumi.discovery'], ['ledger', 'decide', 'product.discovery'],
@@ -292,7 +292,7 @@ describe('the keep\'s doors before boot has run (22.1.8, 18.11.7)', () => {
     assert.strictEqual(stamps(), null, 'no boot ran');
   });
 
-  it('marks no conversation as one that runs Ledger, as the capture line marks none, nor does boot, which a keep\'s way into a migration runs; a real start is marked by its next verb', () => {
+  it('marks no conversation as one that runs Agentic Workflows, as the capture line marks none, nor does boot, which a keep\'s way into a migration runs; a real start is marked by its next verb', () => {
     recorded('001', highestMigration());
     const marked = () => fs.existsSync(path.join(conversation(), 'workflow'));
 
@@ -306,7 +306,7 @@ describe('the keep\'s doors before boot has run (22.1.8, 18.11.7)', () => {
   });
 
   it('refuses, writing nothing and naming the migration, while the record lacks the installed migrations\' highest id, holds it uncommitted as a migration waiting on its review leaves it, or the reshape waits on its commit — the last two in a conversation boot stamped too; once the commit is made and boot has run, the door goes through', () => {
-    const owed = 'discovery-log: this checkout owes Ledger\'s migration on this version — on the person\'s yes, run boot\'s migration, then this again';
+    const owed = 'discovery-log: this checkout owes Agentic Workflows\' migration on this version — on the person\'s yes, run boot\'s migration, then this again';
     const unrecorded = refusedPristine(dir, VIEW, { env, unbooted: true }).error;
     recorded('001');
     const behind = refusedPristine(dir, VIEW, { env, unbooted: true }).error;
@@ -329,17 +329,17 @@ describe('a migration waiting on its review, in two windows (18.11.7)', () => {
   it('owes the migration in both: the keep refused in the window that ran it and in one never booted, the second\'s boot naming the review and committing nothing; once the review\'s yes commits it, the keep goes through, committing its own paths alone', () => {
     ok(dir, ['boot'], { env, unbooted: true });
     const ran = readState(dir, '.state/migrations');
-    commitOnState(statePath(dir), { '.state/migrations': ran.split('\n').filter(Boolean).slice(0, -1).map((id) => `${id}\n`).join('') }, 'chore: record Ledger\'s migrations');
+    commitOnState(statePath(dir), { '.state/migrations': ran.split('\n').filter(Boolean).slice(0, -1).map((id) => `${id}\n`).join('') }, 'chore: record Agentic Workflows\' migrations');
     writeState(dir, '.state/migrations', ran);
     const PARK = ['roadmap', 'add', 'sync', '--horizon', 'v2', '--summary', 'Sync', '--origin', 'park:product'];
     const other = { ...env, CLAUDE_CODE_SESSION_ID: 'other-window' };
-    const owed = 'roadmap: this checkout owes Ledger\'s migration on this version — on the person\'s yes, run boot\'s migration, then this again';
+    const owed = 'roadmap: this checkout owes Agentic Workflows\' migration on this version — on the person\'s yes, run boot\'s migration, then this again';
 
     const refusals = [refusedPristine(dir, PARK, { env, unbooted: true }).error, refusedPristine(dir, PARK, { env: other, unbooted: true }).error];
     const second = ok(dir, ['boot'], { env: other, unbooted: true });
     const waiting = [second.gates.includes('migration-review'), second.migrations_committed, readState(dir, '.state/migrations') === ran, stateGit(dir, ['status', '--porcelain', '--', '.state']).trim()];
     const after = refusedPristine(dir, PARK, { env: other, unbooted: true }).error;
-    ok(dir, ['commit', '--migrations', '-m', 'chore: apply Ledger\'s migrations'], { env: other, unbooted: true });
+    ok(dir, ['commit', '--migrations', '-m', 'chore: apply Agentic Workflows\' migrations'], { env: other, unbooted: true });
     const log = writeState(dir, '.product/sessions/session-001.md', '## Pricing\n\nOne-time.\n');
     ok(dir, PARK, { env: other, unbooted: true });
 

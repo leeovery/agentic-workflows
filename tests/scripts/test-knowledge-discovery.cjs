@@ -17,8 +17,8 @@ const path = require('path');
 const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert');
 
-const { discoverArtifacts, readManifests, deriveIdentity, retirements } = require('../../skills/ledger-engine/scripts/domain/knowledge/artifacts.cjs');
-const { UserError } = require('../../skills/ledger-engine/scripts/kernel/knowledge/retry.cjs');
+const { discoverArtifacts, readManifests, deriveIdentity, retirements } = require('../../skills/workflows-engine/scripts/domain/knowledge/artifacts.cjs');
+const { UserError } = require('../../skills/workflows-engine/scripts/kernel/knowledge/retry.cjs');
 const { setupGitFixture: setupFixture, cleanupFixture, statePath, output } = require('./engine-harness.cjs');
 
 /** Every artifact the project's manifests name. @param {string} root */
@@ -69,7 +69,7 @@ function buildFixture(root) {
   for (const topic of ['ledger', 'refunds', 'chargebacks']) {
     writeFile(path.join(wf, 'payments', 'topics', topic, 'log.md'), `# ${topic} — the conversation, never indexed\n`);
   }
-  writeFile(path.join(wf, '.knowledge', 'records', 'payments', 'ledger.md'), '# Ledger\n');
+  writeFile(path.join(wf, '.knowledge', 'records', 'payments', 'ledger.md'), '# Agentic Workflows\n');
   writeFile(path.join(wf, '.knowledge', 'records', 'payments', 'refunds.md'), '# Refunds\n');
   writeFile(path.join(wf, '.knowledge', 'records', 'payments.md'), '# Payments\n');
   writeFile(path.join(wf, 'payments', 'spec.md'), '# The unit\'s spec — never indexed\n');

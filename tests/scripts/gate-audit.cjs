@@ -17,10 +17,10 @@
 // wherever it renders.
 
 const assert = require('node:assert');
-const { RENDER_FORMS: FORMS, STATEMENT_INSTRUCTION, emitAs, openGate, statementSection } = require('../../skills/ledger-engine/scripts/domain/projections/surfaces.cjs');
-const { SCHEMA } = require('../../skills/ledger-engine/scripts/domain/trust-events.cjs');
+const { RENDER_FORMS: FORMS, STATEMENT_INSTRUCTION, emitAs, openGate, statementSection } = require('../../skills/workflows-engine/scripts/domain/projections/surfaces.cjs');
+const { SCHEMA } = require('../../skills/workflows-engine/scripts/domain/trust-events.cjs');
 
-const SURFACE_ENV = 'LEDGER_GATE_SURFACE';
+const SURFACE_ENV = 'AGENTIC_WORKFLOWS_GATE_SURFACE';
 const GATE_MARKER = '=== GATE (json for a gate surface — never display) ===';
 const MENU_RULE = '· · · · · · · · · · · ·';
 const CONTINUATION = /^ +/;

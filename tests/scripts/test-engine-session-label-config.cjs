@@ -17,7 +17,7 @@ const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
-const { syncSessionHooks } = require('../../skills/ledger-engine/scripts/domain/session-label.cjs');
+const { syncSessionHooks } = require('../../skills/workflows-engine/scripts/domain/session-label.cjs');
 const harness = require('./engine-harness.cjs');
 const { world, LAYOUT_GROUP, GUARD_GROUPS, RESUME_GROUP, SESSION_HOOK, RESUME_HOOK, PRESENCE_HOOK, END_HOOK, LABELS_ON, LABELS_OFF, git, stateGit, setup, teardown, engine, resume, projectManifest, settingsPath, settings, writeSettings, head, CHOICE } = require('./session-label-world.cjs');
 
@@ -27,7 +27,7 @@ describe('engine session label-config', () => {
 
   it('records the opt-in on the project manifest, installs the session hooks, and commits each where it lives, confined', () => {
     fs.writeFileSync(path.join(world.dir, 'peer-dirt.txt'), 'a peer session\'s file\n');
-    fs.writeFileSync(path.join(world.dir, '.ledger', 'pay', 'spec.md'), 'a peer session\'s state\n');
+    fs.writeFileSync(path.join(world.dir, '.agentic-workflows', 'pay', 'spec.md'), 'a peer session\'s state\n');
     const before = projectManifest();
     const res = engine(['session', 'label-config', 'true']);
     assert.deepStrictEqual(res, { ok: true, session_labels: true });
@@ -39,26 +39,26 @@ describe('engine session label-config', () => {
   });
 
   it('preserves every other manifest key and every other default', () => {
-    fs.writeFileSync(path.join(world.dir, '.ledger', 'manifest.json'),
+    fs.writeFileSync(path.join(world.dir, '.agentic-workflows', 'manifest.json'),
       JSON.stringify({ work_units: { pay: { work_type: 'feature' } }, defaults: { plan_format: 'tick' } }, null, 2) + '\n');
     engine(['session', 'label-config', 'true']);
     assert.deepStrictEqual(projectManifest(), {
       work_units: { pay: { work_type: 'feature' } },
       defaults: { plan_format: 'tick', session_labels: true },
     });
-    assert.strictEqual(fs.readFileSync(path.join(world.dir, '.ledger', 'manifest.json'), 'utf8').slice(-2), '}\n', 'the manifest\'s own formatting');
+    assert.strictEqual(fs.readFileSync(path.join(world.dir, '.agentic-workflows', 'manifest.json'), 'utf8').slice(-2), '}\n', 'the manifest\'s own formatting');
   });
 
-  it('opting out records false, takes `session cleanup` out, leaves Ledger\'s own hooks standing, and commits both', () => {
+  it('opting out records false, takes `session cleanup` out, leaves Agentic Workflows\' own hooks standing, and commits both', () => {
     engine(['session', 'label-config', 'true']);
     const res = engine(['session', 'label-config', 'false']);
     assert.deepStrictEqual(res, { ok: true, session_labels: false });
     assert.strictEqual(projectManifest().defaults.session_labels, false);
-    assert.deepStrictEqual(settings(), LABELS_OFF, 'Ledger\'s own hooks are no label preference');
+    assert.deepStrictEqual(settings(), LABELS_OFF, 'Agentic Workflows\' own hooks are no label preference');
     assert.deepStrictEqual({ state: head(stateGit), code: head(git) }, CHOICE);
   });
 
-  it('declining on a project the hooks never reached still installs Ledger\'s own hooks', () => {
+  it('declining on a project the hooks never reached still installs Agentic Workflows\' own hooks', () => {
     const res = engine(['session', 'label-config', 'false']);
     assert.deepStrictEqual(res, { ok: true, session_labels: false });
     assert.deepStrictEqual(settings(), LABELS_OFF);
@@ -74,7 +74,7 @@ describe('engine session label-config', () => {
   });
 
   it('refuses to replace a project manifest that no longer parses', () => {
-    const p = path.join(world.dir, '.ledger', 'manifest.json');
+    const p = path.join(world.dir, '.agentic-workflows', 'manifest.json');
     fs.writeFileSync(p, '{not json', 'utf8');
     const err = engine(['session', 'label-config', 'true'], { expectFail: true });
     assert.match(err.error, /not valid JSON/);
@@ -124,9 +124,9 @@ describe('syncSessionHooks', () => {
   beforeEach(setup);
   afterEach(teardown);
 
-  const BOTH = { session: true, ledger: true };
-  const LEDGER_ONLY = { session: false, ledger: true };
-  const NONE = { session: false, ledger: false };
+  const BOTH = { session: true, workflows: true };
+  const WORKFLOWS_ONLY = { session: false, workflows: true };
+  const NONE = { session: false, workflows: false };
 
   it('installs the labels-on set into an absent settings file — one group per matcher, the SessionStart group matched to resume, the layout, brief and shell groups under PreToolUse', () => {
     assert.deepStrictEqual(syncSessionHooks(world.dir, BOTH), { changed: true });
@@ -134,8 +134,8 @@ describe('syncSessionHooks', () => {
     assert.ok(fs.readFileSync(settingsPath(), 'utf8').endsWith('}\n'));
   });
 
-  it('installs Ledger\'s own alone while labels are off — the resume group among them, no `session cleanup`', () => {
-    assert.deepStrictEqual(syncSessionHooks(world.dir, LEDGER_ONLY), { changed: true });
+  it('installs Agentic Workflows\' own alone while labels are off — the resume group among them, no `session cleanup`', () => {
+    assert.deepStrictEqual(syncSessionHooks(world.dir, WORKFLOWS_ONLY), { changed: true });
     assert.deepStrictEqual(settings(), LABELS_OFF);
   });
 
@@ -176,7 +176,7 @@ describe('syncSessionHooks', () => {
         ],
       },
     });
-    assert.deepStrictEqual(syncSessionHooks(world.dir, LEDGER_ONLY), { changed: true });
+    assert.deepStrictEqual(syncSessionHooks(world.dir, WORKFLOWS_ONLY), { changed: true });
     assert.deepStrictEqual(settings(), {
       hooks: {
         SessionEnd: [{ hooks: [PRESENCE_HOOK, END_HOOK] }],
@@ -189,7 +189,7 @@ describe('syncSessionHooks', () => {
         SessionStart: [RESUME_GROUP],
       },
     });
-    assert.deepStrictEqual(syncSessionHooks(world.dir, LEDGER_ONLY), { changed: false });
+    assert.deepStrictEqual(syncSessionHooks(world.dir, WORKFLOWS_ONLY), { changed: false });
   });
 
   it('a second sync changes nothing — the hooks are recognised by their command, whatever surrounds them', () => {
@@ -238,7 +238,7 @@ describe('syncSessionHooks', () => {
       },
     });
 
-    assert.deepStrictEqual(syncSessionHooks(world.dir, LEDGER_ONLY), { changed: true });
+    assert.deepStrictEqual(syncSessionHooks(world.dir, WORKFLOWS_ONLY), { changed: true });
 
     assert.deepStrictEqual(settings(), {
       hooks: {
@@ -247,7 +247,7 @@ describe('syncSessionHooks', () => {
         SessionStart: [RESUME_GROUP],
       },
     });
-    assert.deepStrictEqual(syncSessionHooks(world.dir, LEDGER_ONLY), { changed: false });
+    assert.deepStrictEqual(syncSessionHooks(world.dir, WORKFLOWS_ONLY), { changed: false });
   });
 
   it('a SessionEnd hook of ours with no timeout is given one where it sits, Claude Code cancelling the event\'s hooks after 1.5 seconds between them otherwise; a timeout set by hand stays', () => {
@@ -261,14 +261,14 @@ describe('syncSessionHooks', () => {
   });
 
   it('the mark is the exact `engine.cjs" <verb>` form — a re-quoted command is not recognised', () => {
-    writeSettings({ hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: "node '$CLAUDE_PROJECT_DIR/.claude/skills/ledger-engine/scripts/engine.cjs' presence cleanup" }] }] } });
-    assert.deepStrictEqual(syncSessionHooks(world.dir, LEDGER_ONLY), { changed: true });
+    writeSettings({ hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: "node '$CLAUDE_PROJECT_DIR/.claude/skills/workflows-engine/scripts/engine.cjs' presence cleanup" }] }] } });
+    assert.deepStrictEqual(syncSessionHooks(world.dir, WORKFLOWS_ONLY), { changed: true });
     assert.strictEqual(settings().hooks.SessionEnd.length, 2, 'the re-quoted copy reads as foreign and ours lands beside it');
   });
 
-  it('turning labels off takes `session cleanup` out and leaves Ledger\'s own, `session resume` among them; nothing wanted empties the file', () => {
+  it('turning labels off takes `session cleanup` out and leaves Agentic Workflows\' own, `session resume` among them; nothing wanted empties the file', () => {
     syncSessionHooks(world.dir, BOTH);
-    assert.deepStrictEqual(syncSessionHooks(world.dir, LEDGER_ONLY), { changed: true });
+    assert.deepStrictEqual(syncSessionHooks(world.dir, WORKFLOWS_ONLY), { changed: true });
     assert.deepStrictEqual(settings(), LABELS_OFF);
     assert.deepStrictEqual(syncSessionHooks(world.dir, NONE), { changed: true });
     assert.deepStrictEqual(settings(), {}, 'the hook, its group, the event, and the emptied hooks object all go');

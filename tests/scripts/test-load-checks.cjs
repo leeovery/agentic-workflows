@@ -58,7 +58,7 @@ test('check 7b (load lines) — catches a load carried mid-sentence, in either c
 test('check 11 (the route beneath a load) — catches a bare proceed or return directly beneath a load, to the caller, a section or the skill, a load at its moment and a list of loads among them; permits each On return form, a route below a stop, a bold conditional or further work, and fenced content', () => {
   withTemp((dir) => {
     const load = 'Load **[a.md](references/a.md)** and follow its instructions as written.';
-    const file = write(dir, 'skills/ledger-x/SKILL.md', [
+    const file = write(dir, 'skills/workflows-x/SKILL.md', [
       '## Step 1: A', '', load, '', '→ Proceed to **Step 2**.', '',
       '## Step 2: B', '', load, '', '→ On return, proceed to **Step 3**.', '',
       '## Step 3: C', '', '- A report: load **[a.md](references/a.md)** and follow its instructions as written.', '', '→ Proceed to **Step 4**.', '',
@@ -79,17 +79,17 @@ test('check 11 (the route beneath a load) — catches a bare proceed or return d
 
 test('check 12 (a marker is earned) — catches a marker, fenced or said, on a step that only loads a reference showing the person nothing at any depth; permits a reference that stops, runs a command, invokes, or speaks of or to the person, at any depth, a step with conditionals or more work, a step with no marker, and an unresolvable or parameterised load', () => {
   withTemp((dir) => {
-    write(dir, 'skills/ledger-x/references/inert.md', '# Inert\n\nRead the file and hold its values.\n\nLoad **[deeper.md](deeper.md)** and follow its instructions as written.\n');
-    write(dir, 'skills/ledger-x/references/deeper.md', '# Deeper\n\nHold the values.\n');
-    write(dir, 'skills/ledger-x/references/stops.md', "# Stops\n\n**STOP.** Wait for the person's answer.\n");
-    write(dir, 'skills/ledger-x/references/runs.md', '# Runs\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs enter x\n```\n');
-    write(dir, 'skills/ledger-x/references/invokes.md', '# Invokes\n\nInvoke `/ledger-y`.\n');
-    write(dir, 'skills/ledger-x/references/speaks.md', '# Speaks\n\nTell them what landed.\n');
-    write(dir, 'skills/ledger-x/references/nested.md', '# Nested\n\nLoad **[speaks.md](speaks.md)** and follow its instructions as written.\n');
+    write(dir, 'skills/workflows-x/references/inert.md', '# Inert\n\nRead the file and hold its values.\n\nLoad **[deeper.md](deeper.md)** and follow its instructions as written.\n');
+    write(dir, 'skills/workflows-x/references/deeper.md', '# Deeper\n\nHold the values.\n');
+    write(dir, 'skills/workflows-x/references/stops.md', "# Stops\n\n**STOP.** Wait for the person's answer.\n");
+    write(dir, 'skills/workflows-x/references/runs.md', '# Runs\n\n```bash\nnode .claude/skills/workflows-engine/scripts/engine.cjs enter x\n```\n');
+    write(dir, 'skills/workflows-x/references/invokes.md', '# Invokes\n\nInvoke `/workflows-y`.\n');
+    write(dir, 'skills/workflows-x/references/speaks.md', '# Speaks\n\nTell them what landed.\n');
+    write(dir, 'skills/workflows-x/references/nested.md', '# Nested\n\nLoad **[speaks.md](speaks.md)** and follow its instructions as written.\n');
     const step = (n, body) => [`## Step ${n}: S`, '', ...body, '', `→ On return, proceed to **Step ${n + 1}**.`, ''];
     const loads = (ref) => `Load **[${ref}](references/${ref})** and follow its instructions as written.`;
     const fenced = ['```markdown', '**`□ Reading`**', '```', ''];
-    const skill = write(dir, 'skills/ledger-x/SKILL.md', [
+    const skill = write(dir, 'skills/workflows-x/SKILL.md', [
       ...step(1, [...fenced, loads('inert.md')]),
       ...step(2, ['Say the marker **`▪ Reading`** on a line of its own.', '', loads('inert.md')]),
       ...step(3, [...fenced, loads('stops.md')]),

@@ -73,13 +73,13 @@ const { ok, okSections, okSectionsAsync, git, statePath, layout, writeState, rea
 const { SESSION, recordsMigration, refusedKeeping, refusedUntouched, passedBeside, recordText, DESCRIBED } = require('./migration-world.cjs');
 const { templateFolder, copyWorld } = require('./discovery-test-utils.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { composedPath, carriedPath, findingsPath, checkedPath, verifyingPath, refusedPath, settledPath, roundsPath, handbackPath } = require(path.join(SCRIPTS, 'domain/ledger-carry.cjs'));
 
 /** Where the session marks the sections of a unit's specs holding no topic's decision. @param {string} unit */
 const sectionsMarked = (unit) => `.cache/migrate/records/${unit}.sections.json`;
-const DIRECTIVE = path.join(__dirname, '../../skills/ledger-migrate/scripts/migrations/079-records.md');
-const MOVE = require('../../skills/ledger-migrate/scripts/migrations/078-reshape-move.cjs');
+const DIRECTIVE = path.join(__dirname, '../../skills/workflows-migrate/scripts/migrations/079-records.md');
+const MOVE = require('../../skills/workflows-migrate/scripts/migrations/078-reshape-move.cjs');
 
 const RECORDS = '079-records';
 // A piece of the directive's work is a record: each topic's, and a unit's own.
@@ -700,7 +700,7 @@ describe('a unit\'s own record, `{unit}.discovery` (21.6.2)', () => {
 describe('the points to raise (21.6.10, 21.S25)', () => {
   it('lists a started topic\'s points of a unit in progress alone, at its specification where it has its spec: a completed unit\'s none, its code settling what it built, nor a cancelled unit\'s', () => {
     dir = world();
-    const raises = require('../../skills/ledger-migrate/scripts/migrations/079-records.check.cjs').raises;
+    const raises = require('../../skills/workflows-migrate/scripts/migrations/079-records.check.cjs').raises;
     const point = (/** @type {string} */ unit, /** @type {string} */ topic) => {
       const record = { entries: [{ ref: 'q1', event: 'asked', text: `What of ${topic}?`, by: 'claude', raise: true, cites: [logCite(unit, topic, 'Discussion')] }] };
       writeState(dir, carriedPath(unit, topic), JSON.stringify({ unit, phase: 'discussion', topic, entries: [{ ref: 'q1', id: `${topic}-id` }], record }));
@@ -747,7 +747,7 @@ describe('the points to raise (21.6.10, 21.S25)', () => {
 
   it('21.8.9: a topic of a building epic that no spec joined into its spec.md draws on, by its name or among its sources, leaves the unit at the cut, so its point is raised nowhere, the mark refused at the carry — but a dead end the old map marked stays, its point raised at the unit\'s specification (21.8.15), as is a topic of a building unit no epic, which never leaves', () => {
     dir = world();
-    const raises = require('../../skills/ledger-migrate/scripts/migrations/079-records.check.cjs').raises;
+    const raises = require('../../skills/workflows-migrate/scripts/migrations/079-records.check.cjs').raises;
     const old = path.join(dir, '.workflows/shop/manifest.json');
     const before = JSON.parse(fs.readFileSync(old, 'utf8'));
     before.phases.discovery = { items: { gifts: { handled: true } } };
@@ -784,11 +784,11 @@ describe('the points to raise (21.6.10, 21.S25)', () => {
       'raise each, one at a time, as a decision only the person can make, at its `place`, answering its question. Judge from the texts whether a candidate, or any other point listed, is the same point: the same sections at odds never say so alone. A point two records carry is raised once, its answer recorded on the other; where it was raised and left open, it stays open on the other record too, raised no further; a different point between the same sections is raised on its own.',
       'Where another record carries the point, record the answer on it too: merge its question, at its own `place` as listed, into the answer,',
       'each `{"key", "name", "text", "notice"}` — its key, a short name for the answer, the answer, and what the person would notice were it the one, each one line;',
-      'node .claude/skills/ledger-engine/scripts/engine.cjs ledger merge {place} --question {answers} --into {answered}',
+      'node .claude/skills/workflows-engine/scripts/engine.cjs ledger merge {place} --question {answers} --into {answered}',
       'and, as `settled_on`, each record marked as its own log\'s for the same sections, `{"place", "decisions"}`, each decision of it citing a side still current, `{"id", "text"}`. A point with `settled_on` stays listed, once answered with its own `answered`, until each is done; one the person leaves open is raised, and listed no more.',
       'Where a point is `settled_on` a record, tell the person, as its mechanism, that that record\'s own log settled it after the approval, and how: its decisions\' texts.',
       'Where a point is `settled_on` a record, once the person answers it: where the answer agrees with that record\'s decisions, nothing changes on that record — mark it so, `"agrees": true` beside its `log` mark. Where it differs, the person\'s answer is the newer one: record it on that record too, replacing each of its decisions listed,',
-      'node .claude/skills/ledger-engine/scripts/engine.cjs ledger replace {place} --replaces {id} --reason other-topic --cause {answered}',
+      'node .claude/skills/workflows-engine/scripts/engine.cjs ledger replace {place} --replaces {id} --reason other-topic --cause {answered}',
       'The raise takes one JSON object on stdin, `{"question", "rows", "lean", "why", "mechanism", "product_wide"}`',
       'where there are rows, the key of the row you would pick as `lean` and your reason as `why`, one line, both left out where there are none;',
       'what the sources say of it and where, as the mechanism;',
@@ -896,7 +896,7 @@ describe('the points to raise (21.6.10, 21.S25)', () => {
       if (place === built.place) ok(dir, ['raise', 'answer', res.raise, '--own'], { env: SESSION, stdin: JSON.stringify({ text: 'By price.', why: 'The person said so.' }) });
     }
 
-    assert.deepStrictEqual(asking, Array(2).fill('Only you can decide this: nothing from before Ledger settles it.'), 'a decision only the person can make, never a fact');
+    assert.deepStrictEqual(asking, Array(2).fill('Only you can decide this: nothing from before the reshape settles it.'), 'a decision only the person can make, never a fact');
     assert.deepStrictEqual(titled, ['Fumi · Licensing', 'Shop · Weights'], 'a point raised at a unit\'s specification titled with its topic');
     assert.deepStrictEqual(leaning, ['I lean: The trial takes no card', '**`2`**           → The trial takes no card (recommended)', '', ''], 'a point with rows drawn with Claude\'s lean, one with none drawn with none');
 
@@ -1616,7 +1616,7 @@ describe('the directive\'s example record, released with 079, and changed only w
       'Once the per-topic agent has returned, settle first each finding it handed back, as below: the verifier\'s brief and the carry are refused while its hand-back file stands. Then, where no `Settled:` finding stands, check the record as the carry would',
       'Settle every handed-back finding before anything else.',
       'Once every handed-back finding is settled, remove the hand-back file. Then, where a `Settled:` finding stands, a fresh per-topic agent amends the record to answer it, and a fresh verifier reads it again, its brief keeping it as a round.',
-      'The verifier\'s round and the session\'s after it are kept with the rounds, and the record goes to the carry as it stands:\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs ledger settle {place}\n```',
+      'The verifier\'s round and the session\'s after it are kept with the rounds, and the record goes to the carry as it stands:\n\n```bash\nnode .claude/skills/workflows-engine/scripts/engine.cjs ledger settle {place}\n```',
       'Where none stands after a hand-back, the findings left are those the agent answered: check the record, and a fresh verifier reads it next. Where none stands after a reversal, a finding left goes to a fresh per-topic agent, and where none is left, the file empty, the record has passed.',
       '- Nothing for any one entry, but a point the record\'s sources do not\n  settle that a verifier reverses, that a composer hands back, or that a\n  finding of the third round or a later one raises.',
       'each brief carries the verifier\'s findings, every round\'s rulings, the carry\'s refusal and the points this session settled',
@@ -1735,7 +1735,7 @@ describe('the directive\'s example record, released with 079, and changed only w
     const text = fs.readFileSync(DIRECTIVE, 'utf8');
 
     assert.deepStrictEqual([
-      'Run the check after each agent returns. It names each record\'s next step, `next`, as the rules below have it; take that step:\n\n```bash\nnode .claude/skills/ledger-engine/scripts/engine.cjs migrate check 079-records\n```',
+      'Run the check after each agent returns. It names each record\'s next step, `next`, as the rules below have it; take that step:\n\n```bash\nnode .claude/skills/workflows-engine/scripts/engine.cjs migrate check 079-records\n```',
     ].filter((rule) => !text.includes(rule)), []);
   });
 
@@ -1748,6 +1748,6 @@ describe('the directive\'s example record, released with 079, and changed only w
   it('spells no path from the session\'s folder: every state path is the brief\'s or the engine\'s, the carry naming the record\'s place alone, a topic\'s or a unit\'s own', () => {
     const text = fs.readFileSync(DIRECTIVE, 'utf8');
 
-    assert.deepStrictEqual([text.includes('.ledger/'), /ledger carry \{place\}\n/.test(text), text.includes('a topic\'s, `{unit}.{phase}.{topic}`, or a unit\'s own, `{unit}.discovery`')], [false, true, true]);
+    assert.deepStrictEqual([text.includes('.agentic-workflows/'), /ledger carry \{place\}\n/.test(text), text.includes('a topic\'s, `{unit}.{phase}.{topic}`, or a unit\'s own, `{unit}.discovery`')], [false, true, true]);
   });
 });

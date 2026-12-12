@@ -57,7 +57,7 @@ describe('pipeline simulation: quick-fix merged by hand', () => {
     git(sim.dir, ['commit', '-q', '-m', 'Spell it the British way']);
     const third = built(3, 'Spell the docs --colour', ['docs/flags.md', 'api/flags.md']);
     const recorded = sim.manifest(wu).fixes.repos;
-    sim.write(`.ledger/${wu}/build/log.md`, '# The fixes\n');
+    sim.write(`.agentic-workflows/${wu}/build/log.md`, '# The fixes\n');
     finishClosed(sim, wu);
     sim.render(['finish', wu], { expect: 'content' });
     const closing = sim.run(['board', sim.env.CLAUDE_CODE_SESSION_ID]).view;
@@ -71,7 +71,7 @@ describe('pipeline simulation: quick-fix merged by hand', () => {
 
     assert.deepStrictEqual([first.branch, third.branch, third.cut_again?.map((/** @type {any} */ { replayed }) => replayed)], [branch, branch, [[]]]);
     assert.deepStrictEqual([recorded, yes.landed.map((/** @type {{repo: string, merged: string[]}} */ { repo, merged }) => [repo, merged]), yes.next, yes.back_to], [
-      ['api'], [['api', ['1.3']], ['.', ['1.3']]], { kind: 'invoke', skill: 'ledger-discovery', args: ['none', 'none'] }, 'product',
+      ['api'], [['api', ['1.3']], ['.', ['1.3']]], { kind: 'invoke', skill: 'workflows-discovery', args: ['none', 'none'] }, 'product',
     ], 'the close goes back into the product\'s conversation by its entry');
     assert.match(receipt, /^=== DISPLAY: ended .*\n✓ Typo · quick-fix · complete$/m, 'its receipt the done line the board no longer shows (D38)');
     assert.deepStrictEqual([back.position, sim.conversations, sim.manifest('.').product_session], [{ name: 'product' }, conversation, '001'], 'the close carries on in the conversation, back in the product\'s, its talk in the session the yes left open');

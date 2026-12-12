@@ -22,8 +22,8 @@ const {
   credentialsPath,
   DEFAULTS,
   PROVIDER_ENV_VARS,
-} = require('../../skills/ledger-engine/scripts/kernel/knowledge/config.cjs');
-const { StubProvider } = require('../../skills/ledger-engine/scripts/kernel/knowledge/embeddings.cjs');
+} = require('../../skills/workflows-engine/scripts/kernel/knowledge/config.cjs');
+const { StubProvider } = require('../../skills/workflows-engine/scripts/kernel/knowledge/embeddings.cjs');
 const {
   buildSystemConfigOpenAI,
   buildSystemConfigStub,
@@ -31,10 +31,10 @@ const {
   detectSystemConfig,
   detectProjectInit,
   describeValidationError,
-} = require('../../skills/ledger-engine/scripts/domain/knowledge/setup.cjs');
-const { resolveSimilarityThreshold } = require('../../skills/ledger-engine/scripts/domain/knowledge/query.cjs');
-const { knowledgeFiles } = require('../../skills/ledger-engine/scripts/kernel/knowledge/files.cjs');
-const { QuotaError, RateLimitError, WaitBudget } = require('../../skills/ledger-engine/scripts/kernel/knowledge/providers/openai-engine.cjs');
+} = require('../../skills/workflows-engine/scripts/domain/knowledge/setup.cjs');
+const { resolveSimilarityThreshold } = require('../../skills/workflows-engine/scripts/domain/knowledge/query.cjs');
+const { knowledgeFiles } = require('../../skills/workflows-engine/scripts/kernel/knowledge/files.cjs');
+const { QuotaError, RateLimitError, WaitBudget } = require('../../skills/workflows-engine/scripts/kernel/knowledge/providers/openai-engine.cjs');
 
 let tmpDir;
 
@@ -955,16 +955,16 @@ describe('detectSystemConfig', () => {
   });
 });
 
-describe('systemConfigPath — LEDGER_CONFIG_DIR override', () => {
+describe('systemConfigPath — AGENTIC_WORKFLOWS_CONFIG_DIR override', () => {
   it('resolves the config and credentials paths from the override, like the engine', () => {
-    const prev = process.env.LEDGER_CONFIG_DIR;
-    process.env.LEDGER_CONFIG_DIR = '/tmp/wf-elsewhere';
+    const prev = process.env.AGENTIC_WORKFLOWS_CONFIG_DIR;
+    process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = '/tmp/wf-elsewhere';
     try {
       assert.strictEqual(systemConfigPath(), path.join('/tmp/wf-elsewhere', 'config.json'));
       assert.strictEqual(credentialsPath(), path.join('/tmp/wf-elsewhere', 'credentials.json'));
     } finally {
-      if (prev === undefined) delete process.env.LEDGER_CONFIG_DIR;
-      else process.env.LEDGER_CONFIG_DIR = prev;
+      if (prev === undefined) delete process.env.AGENTIC_WORKFLOWS_CONFIG_DIR;
+      else process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = prev;
     }
   });
 });
@@ -1015,7 +1015,7 @@ describe('describeValidationError', () => {
 });
 
 describe('metadataMissing — the store left without its metadata', () => {
-  const { metadataMissing } = require('../../skills/ledger-engine/scripts/domain/knowledge/embedder.cjs');
+  const { metadataMissing } = require('../../skills/workflows-engine/scripts/domain/knowledge/embedder.cjs');
   beforeEach(setup);
   afterEach(teardown);
 

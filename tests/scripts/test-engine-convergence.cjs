@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// Convergence (16.8; ledger-engine/scripts/domain/convergence.cjs, its DATA
+// Convergence (16.8; workflows-engine/scripts/domain/convergence.cjs, its DATA
 // domain/projections/convergence.cjs, the decision point's seam
 // domain/decision-point.cjs `convergenceDue`, and the cue on a raise's answer
 // in domain/raise.cjs): the run of the person's agreements in a topic's
@@ -50,7 +50,7 @@ const { SESSION, raiseHelpers, undrawn } = require('./raise-world.cjs');
 const { DAY, lines, history, trustLogHelpers } = require('./trust-world.cjs');
 const { labelAnswers } = require('./labels.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const decisionPoint = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { offerDue } = require(path.join(SCRIPTS, 'domain/convergence.cjs'));
 const { offerTalk } = require(path.join(SCRIPTS, 'domain/projections/convergence.cjs'));
@@ -165,7 +165,7 @@ function logOf(build, start = Date.now() - DAY) {
 const agreeing = (h, n, from = 0) => made.here.slice(from, from + n).forEach((entry) => h.answered(entry, '1'));
 
 /** The offer due on `topic` as the decision point reads it: its run, or null. */
-const due = (topic = TOPIC) => withEnv({ LEDGER_CONFIG_DIR: config() }, () => offerDue(dir, UNIT, topic));
+const due = (topic = TOPIC) => withEnv({ AGENTIC_WORKFLOWS_CONFIG_DIR: config() }, () => offerDue(dir, UNIT, topic));
 
 /** The offer said in the conversation `env` names: the whole render. @param {Record<string, string>} [env] */
 const offer = (env = {}) => output(dir, ['render', 'convergence', AT], { env: conversation(env) });
@@ -410,7 +410,7 @@ describe('the offer (16.8.2)', () => {
 
   it('16.8.5: the forecast reads the person\'s care entries — a quiet kind under one in this project comes to them', () => {
     logOf((h) => settling(h, 8));
-    fs.writeFileSync(path.join(config(), 'person.md'), `<!-- Ledger: the record of you, version 1 -->\n\n# The record of you\n\n## Care entries\n\n- Fumi: behaviour · ${project()} · 2026-01-01T00:00:00.000Z\n`);
+    fs.writeFileSync(path.join(config(), 'person.md'), `<!-- Agentic Workflows: the record of you, version 1 -->\n\n# The record of you\n\n## Care entries\n\n- Fumi: behaviour · ${project()} · 2026-01-01T00:00:00.000Z\n`);
 
     const out = dueOffer();
 
@@ -576,7 +576,7 @@ describe('a point from before, and a soft decision', () => {
 
 describe('the defaults (16.20.1)', () => {
   it('16.S60: a fresh install decides at the release\'s numbers — 20%, 10% where hard to undo, asking again at 25% and 12.5%, the other projects capped at 10 answers\' weight, half at six months old and for a new model\'s inheritance, blind questions at one in ten — and offers convergence after 8 agreements in a row', () => {
-    const { threshold, build_threshold: build } = withEnv({ LEDGER_CONFIG_DIR: config() }, () => settings.trustSettings());
+    const { threshold, build_threshold: build } = withEnv({ AGENTIC_WORKFLOWS_CONFIG_DIR: config() }, () => settings.trustSettings());
 
     assert.deepStrictEqual({
       threshold, build, hard: threshold * settings.HARD_TO_UNDO, again: threshold * settings.ASK_AGAIN, hardAgain: threshold * settings.HARD_TO_UNDO * settings.ASK_AGAIN,

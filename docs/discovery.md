@@ -1,6 +1,6 @@
 # Discovery
 
-Discovery is where you talk the product through and the work takes shape before anything is committed to. It is not where decisions are made, though none is banned: what you say is input, carried forward in the log and in each topic's brief to the [discussion](discussion.md) that decides it. A suggestion of Claude's that you never took up is never recorded as yours. Claude follows where you take the talk, and keeps what is said where Ledger keeps it.
+Discovery is where you talk the product through and the work takes shape before anything is committed to. It is not where decisions are made, though none is banned: what you say is input, carried forward in the log and in each topic's brief to the [discussion](discussion.md) that decides it. A suggestion of Claude's that you never took up is never recorded as yours. Claude follows where you take the talk, and keeps what is said where Agentic Workflows keeps it.
 
 It runs at two levels, each one conversation carried on across as many sessions as you like:
 
@@ -15,7 +15,7 @@ A file you share, such as notes, a design document, a screenshot or an error rep
 
 ### What you bring from before
 
-Work shaped before it came to Ledger, such as notes, a decision log, a model of the product or research, is the **record from before**, and its points **the points from before**. When an epic starts, the points from before and the shared files that bear on it are kept with the epic, in its discovery's `from-before.md`, joined by each point from before its discovery meets; start this work's screen lists them, and the map's approval names any point nothing places yet: no brief, park, direction not taken, message or question citing it.
+Work shaped before it came to Agentic Workflows, such as notes, a decision log, a model of the product or research, is the **record from before**, and its points **the points from before**. When an epic starts, the points from before and the shared files that bear on it are kept with the epic, in its discovery's `from-before.md`, joined by each point from before its discovery meets; start this work's screen lists them, and the map's approval names any point nothing places yet: no brief, park, direction not taken, message or question citing it.
 
 ## The product's conversation
 
@@ -23,7 +23,7 @@ There is one product and one conversation about it. When a session ends, what th
 
 The conversation keeps one **product picture**: where the product stands now, while the log keeps the journey there. Claude starts it the first time there is something to hold, and brings it up to date before a session ends, before work starts and before the talk moves to an epic. It holds what no started work holds yet: your views, the points from before with their ids, the open questions, and the files you shared with their marks. It decides nothing, pointing at a decision rather than restating it, and thins as work starts: start this work lands the picture with the work's own detail taken out and a pointer to the work in its place. Every way into the product's conversation can read it, a return with the last session's closing line and the work started since, and you can ask to see it at any time.
 
-On a codebase that was built before Ledger arrived, and if you asked for it at setup, the first session opens with a read of the existing code. A researcher agent reads it and puts what the code shows on the ledger as findings, so every topic opened later starts from them; the questions it leaves open are yours to talk through, and what still stands at the session's end is proposed for the roadmap. Until the read has run, the start menu's product row says the research is owed.
+On a codebase that was built before Agentic Workflows arrived, and if you asked for it at setup, the first session opens with a read of the existing code. A researcher agent reads it and puts what the code shows on the ledger as findings, so every topic opened later starts from them; the questions it leaves open are yours to talk through, and what still stands at the session's end is proposed for the roadmap. Until the read has run, the start menu's product row says the research is owed.
 
 ## Starting a piece of work
 

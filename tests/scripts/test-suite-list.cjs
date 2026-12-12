@@ -30,7 +30,7 @@ const HOOKS = ['before', 'after', 'beforeEach', 'afterEach', 'mock'];
 // removed as the script exits, a Ctrl-C among the ways out: /bin/sh runs no
 // EXIT trap on an INT it has no trap for; and the sources hash the worlds
 // are keyed by, hashed once for the run.
-const WORLDS = 'export LEDGER_TEST_WORLDS=$(mktemp -d) LEDGER_TEST_SOURCES=$(node tests/scripts/run-worlds.cjs); trap \'rm -rf "$LEDGER_TEST_WORLDS"\' EXIT; trap \'exit 130\' INT; ';
+const WORLDS = 'export AGENTIC_WORKFLOWS_TEST_WORLDS=$(mktemp -d) AGENTIC_WORKFLOWS_TEST_SOURCES=$(node tests/scripts/run-worlds.cjs); trap \'rm -rf "$AGENTIC_WORKFLOWS_TEST_WORLDS"\' EXIT; trap \'exit 130\' INT; ';
 
 /** The `npm test` script. */
 const script = () => JSON.parse(fs.readFileSync(PACKAGE, 'utf8')).scripts.test;

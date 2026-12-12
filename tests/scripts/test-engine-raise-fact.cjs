@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// A fact raised (ledger-engine/scripts/domain/raise.cjs, its screen
+// A fact raised (workflows-engine/scripts/domain/raise.cjs, its screen
 // domain/projections/raise.cjs): `engine raise <place> --answers <question>
 // --fact`, a fact Claude cannot check and only the person holds, on stdin
 // with no sort — asked whatever the decision point would answer, never
@@ -35,7 +35,7 @@ const { UNIT, NOTE, PHASES, askedWorld, ledgerHelpers, leaningCall } = require('
 const { SESSION, WHY, raiseHelpers } = require('./raise-world.cjs');
 const { auditGate } = require('./gate-audit.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const decisionPoint = require(path.join(SCRIPTS, 'domain/decision-point.cjs'));
 const { LEDGER_VERSION } = require(path.join(SCRIPTS, 'domain/ledger-events.cjs'));
 
@@ -192,7 +192,7 @@ describe('the draw (16.S75, 16.3.8)', () => {
     assert.deepStrictEqual([res.decision, res.reason, sections], ['ask', ONLY_YOU_KNOW, screen(res.raise, LEANING)]);
     assert.deepStrictEqual([seals()[res.raise].call, seals()[res.raise].fact, seals()[res.raise].blind], [LEANING, true, false]);
     assert.strictEqual(output(dir, ['raise', 'show', res.raise], { env: conversation() }), `{"ok":true,"raise":"${res.raise}"}\n${screen(res.raise, LEANING)}`);
-    assert.strictEqual(auditGate(okSections(dir, ['raise', 'show', res.raise], { env: conversation({ LEDGER_GATE_SURFACE: '1' }) }).sections, 'a fact with a lean')?.gate, `raise — ${res.raise}`);
+    assert.strictEqual(auditGate(okSections(dir, ['raise', 'show', res.raise], { env: conversation({ AGENTIC_WORKFLOWS_GATE_SURFACE: '1' }) }).sections, 'a fact with a lean')?.gate, `raise — ${res.raise}`);
     assert.strictEqual(point.mock.callCount(), 0, 'the decision point was consulted on a fact');
   });
 
@@ -211,8 +211,8 @@ describe('the draw (16.S75, 16.3.8)', () => {
   });
 
   it('the gate audit holds a fact\'s screen to its payload with the mod announced, with rows and with none', async () => {
-    const rowed = await raiseFact(FACT, { env: { LEDGER_GATE_SURFACE: '1' }, at: SPEC });
-    const bare = await raiseFact(BARE, { answers: asked.team, env: { LEDGER_GATE_SURFACE: '1' }, at: SPEC });
+    const rowed = await raiseFact(FACT, { env: { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' }, at: SPEC });
+    const bare = await raiseFact(BARE, { answers: asked.team, env: { AGENTIC_WORKFLOWS_GATE_SURFACE: '1' }, at: SPEC });
 
     assert.strictEqual(auditGate(rowed.sections, 'a fact with rows')?.gate, `raise — ${rowed.res.raise}`);
     assert.strictEqual(auditGate(bare.sections, 'a fact with none')?.gate, `raise — ${bare.res.raise}`);

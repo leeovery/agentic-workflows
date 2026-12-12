@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The `task` verbs (ledger-engine/scripts/domain/task-verbs.cjs, the task
+// The `task` verbs (workflows-engine/scripts/domain/task-verbs.cjs, the task
 // template in domain/task-file.cjs): `engine task phase|create|add|type|
 // link|ready|start|done|close|list|show|stopped`, through the project's task
 // driver.
@@ -42,7 +42,7 @@ const {
 } = require('./engine-harness.cjs');
 const { createManifest } = require('./discovery-test-utils.cjs');
 
-const SCRIPTS = path.join(__dirname, '../../skills/ledger-engine/scripts');
+const SCRIPTS = path.join(__dirname, '../../skills/workflows-engine/scripts');
 const { listDrivers } = require(path.join(SCRIPTS, 'domain/drivers.cjs'));
 const { readPosition, conversationDir } = require(path.join(SCRIPTS, 'domain/conversation.cjs'));
 const { processStartTime } = require(path.join(SCRIPTS, 'kernel/process.cjs'));
@@ -433,7 +433,7 @@ describe('task link, ready, list and show (7.1.5, 12.6.4)', () => {
     assert.deepStrictEqual(ok(dir, ['task', 'show', UNIT, '2.1']).after, ['1.2']);
   });
 
-  it('the tracker\'s refusal of a cycle reads in the engine\'s names — a task of a person\'s own named as one Ledger did not make — writing nothing', () => {
+  it('the tracker\'s refusal of a cycle reads in the engine\'s names — a task of a person\'s own named as one Agentic Workflows did not make — writing nothing', () => {
     const cycle = refusesPristine(['task', 'link', UNIT, '1.1', '--after', '1.3']);
     assert.match(cycle, /\b1\.1\b.*\b1\.3\b|\b1\.3\b.*\b1\.1\b/);
     SIDE.makeTask(statePath(dir), 'Mine');

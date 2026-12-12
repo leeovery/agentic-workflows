@@ -32,7 +32,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { contend, withEnv } = require('./engine-harness.cjs');
-const { tryClaimFile } = require('../../skills/ledger-engine/scripts/kernel/manifest-io.cjs');
+const { tryClaimFile } = require('../../skills/workflows-engine/scripts/kernel/manifest-io.cjs');
 const { worldOfTheRun, worldKey } = require('./run-worlds.cjs');
 
 const RUN_WORLDS = path.join(__dirname, 'run-worlds.cjs');
@@ -113,17 +113,17 @@ describe('worlds built once per run', () => {
       'const key = worldKey("stand-in");',
       'report({ key, reads });',
     ].join('\n'), [], env);
-    const [run] = await asker({ ...process.env, LEDGER_TEST_SOURCES: hashed });
+    const [run] = await asker({ ...process.env, AGENTIC_WORKFLOWS_TEST_SOURCES: hashed });
     const ofTheRun = `stand-in-${crypto.createHash('sha256').update(`stand-in\0${hashed}`).digest('hex').slice(0, 16)}`;
     assert.deepStrictEqual(run, { key: ofTheRun, reads: 0 }, 'the run\'s hash, no source read');
-    const [alone] = await asker({ ...process.env, LEDGER_TEST_SOURCES: undefined });
+    const [alone] = await asker({ ...process.env, AGENTIC_WORKFLOWS_TEST_SOURCES: undefined });
     const script = execFileSync(process.execPath, [RUN_WORLDS], { encoding: 'utf8' });
     assert.match(script, /^[0-9a-f]{64}$/);
     assert.strictEqual(alone.key, `stand-in-${crypto.createHash('sha256').update(`stand-in\0${script}`).digest('hex').slice(0, 16)}`, 'outside a run, its own hash of the sources, the script\'s');
   });
 
   it('a run naming no folder: the world built in this process, in a folder of its own, once however often it is asked for', () => {
-    withEnv({ LEDGER_TEST_WORLDS: undefined }, () => {
+    withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: undefined }, () => {
       const world = worldOfTheRun(named('alone'), build);
       assert.strictEqual(world.how, 'alone');
       assert.strictEqual(fs.readFileSync(path.join(world.dir, 'built-by'), 'utf8'), String(process.pid));
@@ -167,7 +167,7 @@ describe('worlds built once per run', () => {
       '  fs.writeFileSync(path.join(into, "built-by"), String(process.pid));',
       '}, { pollMs: 10 });',
       'report({ how, dir, builtBy: fs.readFileSync(path.join(dir, "built-by"), "utf8") });',
-    ].join('\n'), [marks, world], { ...process.env, LEDGER_TEST_WORLDS: folder });
+    ].join('\n'), [marks, world], { ...process.env, AGENTIC_WORKFLOWS_TEST_WORLDS: folder });
 
     assert.deepStrictEqual(reports.map((report) => report.how).sort(), ['built', 'waited'], 'one built it while the other waited');
     const builder = fs.readFileSync(path.join(marks, 'builds'), 'utf8');
@@ -180,7 +180,7 @@ describe('worlds built once per run', () => {
 
   it('a build that fails leaves its error in place of the world, nothing half built and no claim: the next to ask fails with it at once, building nothing', () => {
     const name = named('failing');
-    withEnv({ LEDGER_TEST_WORLDS: folder }, () => {
+    withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: folder }, () => {
       assert.throws(() => worldOfTheRun(name, (dir) => {
         fs.writeFileSync(path.join(dir, 'half'), '');
         throw new Error('the build failed');
@@ -199,7 +199,7 @@ describe('worlds built once per run', () => {
       if (to === `${dir}.claim`) placedBy(dir, build, 'placed');
       return link(from, to);
     });
-    const world = withEnv({ LEDGER_TEST_WORLDS: folder }, () => worldOfTheRun(name, build));
+    const world = withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: folder }, () => worldOfTheRun(name, build));
     assert.deepStrictEqual(world, { dir, how: 'found', kept: 'placed' });
     assert.deepStrictEqual(builds, []);
     assert.deepStrictEqual(fs.readdirSync(folder).sort(), [path.basename(dir), `${path.basename(dir)}.built`], 'the claim let go');
@@ -210,7 +210,7 @@ describe('worlds built once per run', () => {
     fs.writeFileSync(path.join(folder, `${worldKey(name)}.claim`), DEAD);
     fs.mkdirSync(path.join(folder, worldKey(name)));
     fs.writeFileSync(path.join(folder, worldKey(name), 'half'), '');
-    const world = withEnv({ LEDGER_TEST_WORLDS: folder }, () => worldOfTheRun(name, build, AT_ONCE));
+    const world = withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: folder }, () => worldOfTheRun(name, build, AT_ONCE));
     assert.deepStrictEqual(world, { dir: path.join(folder, worldKey(name)), how: 'built', kept: undefined });
     assert.deepStrictEqual(fs.readdirSync(world.dir), ['built-by'], 'what the dead builder left gone');
     assert.strictEqual(fs.readFileSync(path.join(world.dir, 'built-by'), 'utf8'), String(process.pid));
@@ -224,7 +224,7 @@ describe('worlds built once per run', () => {
       'atBarrier();',
       'const { how, kept } = worldOfTheRun("stand-in kept", () => ({ minted: `q-${process.pid}` }));',
       'report({ how, kept, pid: process.pid });',
-    ].join('\n'), [], { ...process.env, LEDGER_TEST_WORLDS: folder });
+    ].join('\n'), [], { ...process.env, AGENTIC_WORKFLOWS_TEST_WORLDS: folder });
     const [built] = await asker();
     const [found] = await asker();
     assert.deepStrictEqual([built.how, built.kept], ['built', { minted: `q-${built.pid}` }]);
@@ -233,7 +233,7 @@ describe('worlds built once per run', () => {
 
   it('one name to one build: a world built by a builder of another source is refused, naming where each asked for it', () => {
     const name = named('two builders');
-    withEnv({ LEDGER_TEST_WORLDS: folder }, () => {
+    withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: folder }, () => {
       placedBy(path.join(folder, worldKey(name)), (/** @type {string} */ dir) => fs.writeFileSync(path.join(dir, 'other'), ''), undefined, 'elsewhere.cjs:1:1');
       assert.throws(() => worldOfTheRun(name, build), (/** @type {Error} */ err) => err.message.startsWith(`the world ${name} has two builders, at elsewhere.cjs:1:1 and at ${__filename}:`));
     });
@@ -244,7 +244,7 @@ describe('worlds built once per run', () => {
     const name = named('two in one');
     const wrapped = () => (/** @type {string} */ dir) => build(dir);
     const other = (/** @type {string} */ dir) => { build(dir); };
-    withEnv({ LEDGER_TEST_WORLDS: undefined }, () => {
+    withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: undefined }, () => {
       const world = worldOfTheRun(name, wrapped(), { by: [wrapped()] });
       assert.deepStrictEqual(worldOfTheRun(name, wrapped(), { by: [wrapped()] }), world, 'the same source, made afresh: the same world');
       assert.throws(() => worldOfTheRun(name, wrapped(), { by: [other] }), new RegExp(`^Error: the world ${name} has two builders, at ${__filename}:\\d+:\\d+ and at ${__filename}:\\d+:\\d+`));
@@ -260,7 +260,7 @@ describe('worlds built once per run', () => {
       `module.exports = (build) => worldOfTheRun(${JSON.stringify(name)}, (dir) => build(dir), { by: [build] });`,
     ].join('\n'));
     const ask = require(helper);
-    withEnv({ LEDGER_TEST_WORLDS: undefined }, () => {
+    withEnv({ AGENTIC_WORKFLOWS_TEST_WORLDS: undefined }, () => {
       ask(build);
       assert.throws(() => ask((/** @type {string} */ dir) => { build(dir); }), new RegExp(`^Error: the world ${name} has two builders, at ${__filename}:\\d+:\\d+ and at ${__filename}:\\d+:\\d+:`));
     });
@@ -283,7 +283,7 @@ describe('worlds built once per run', () => {
         'const started = Date.now();',
         'const { dir, how } = worldOfTheRun("stand-in", (into) => fs.writeFileSync(path.join(into, "built-by"), ""), { limitMs: Number(limitMs), pollMs: Number(pollMs) });',
         'report({ how, apart: !dir.startsWith(path.dirname(world)), waitedMs: Date.now() - started, looks });',
-      ].join('\n'), [world, String(LIMIT_MS), String(POLL_MS)], { ...process.env, LEDGER_TEST_WORLDS: folder });
+      ].join('\n'), [world, String(LIMIT_MS), String(POLL_MS)], { ...process.env, AGENTIC_WORKFLOWS_TEST_WORLDS: folder });
 
       assert.deepStrictEqual({ how: waiter.how, apart: waiter.apart }, { how: 'own', apart: true }, 'built its own, in a folder of its own');
       assert.ok(waiter.waitedMs >= LIMIT_MS, `built its own after ${waiter.waitedMs} ms, inside the ${LIMIT_MS} ms limit`);

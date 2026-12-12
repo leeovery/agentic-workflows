@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The hook before Bash (ledger-engine/scripts/domain/shell-guard.cjs, its
+// The hook before Bash (workflows-engine/scripts/domain/shell-guard.cjs, its
 // reader kernel/shell-reader.cjs, and the guards' door guards.cjs): `engine
 // shell guard`, Claude Code's hook before every shell command, fed its JSON
 // on stdin as Claude Code sends it. Ordinary commands pass silently and
@@ -54,14 +54,14 @@ const PARALLEL = 'parallel-session';
 const IDLE = 'idle-session';
 const PLACED = 'placed-session';
 const NAMELESS = 'nameless-session';
-const CONFIG = /** @type {string} */ (process.env.LEDGER_CONFIG_DIR);
+const CONFIG = /** @type {string} */ (process.env.AGENTIC_WORKFLOWS_CONFIG_DIR);
 const CLAUDE = /** @type {string} */ (process.env.CLAUDE_CONFIG_DIR);
 const TASK = [
   '# Take a card', '', '## Type', 'feat', '', '## Problem', 'A card cannot be taken.', '', '## Solution', 'Add the card form.', '',
   '## Outcome', 'A card is taken.', '', '## Acceptance scenarios', '- Given a card, when it is taken, then it is charged.', '', '## Spec reference', '§1',
 ].join('\n');
 
-const STATE_COMMIT = 'a raw git commit in the state worktree (.ledger) is refused — every state commit is the engine\'s, made by the verb that changes the state';
+const STATE_COMMIT = 'a raw git commit in the state worktree (.agentic-workflows) is refused — every state commit is the engine\'s, made by the verb that changes the state';
 const BUILD_COMMIT = `a raw git commit is refused while task 1.1 of ${UNIT} is in flight — the build commits through the commit door: \`engine commit --paths <file>… --task ${UNIT} 1.1 -m "<message>"\``;
 
 /** The engine's modules a pass of the shell guard loads, by their paths in the scripts folder. */
@@ -184,27 +184,27 @@ describe('ordinary commands pass silently, writing nothing', () => {
       'git commit-tree HEAD^{tree} -p HEAD -m "a tree"',
       'grep -rn "git commit" skills/',
       'git log --grep \'git commit\'',
-      'echo "the state is on ledger-state" && git log ledger-state -3',
-      'cat <<EOF > notes.md\ngit commit -am "from the body"\nrm -rf .ledger\ngit push -f origin ledger-state\nEOF',
+      'echo "the state is on agentic-workflows-state" && git log agentic-workflows-state -3',
+      'cat <<EOF > notes.md\ngit commit -am "from the body"\nrm -rf .agentic-workflows\ngit push -f origin agentic-workflows-state\nEOF',
       'cat <<-\'END\' | wc -l\n\tgit commit -m x\n\tEND',
       '# git commit -am "kept for later"\nls -la',
-      'printf \'%s\\n\' "git push --force origin ledger-state"',
+      'printf \'%s\\n\' "git push --force origin agentic-workflows-state"',
       'git push origin card && git push --force-with-lease origin card && git push -f origin HEAD @',
       'git branch -d card',
       'git worktree list && git worktree remove ../card',
-      'rm -rf node_modules dist && rm -rf .ledger/pay/stray.md',
-      'rm -r .ledger/.cache/x',
-      'ls -la .ledger && cat .ledger/manifest.json',
+      'rm -rf node_modules dist && rm -rf .agentic-workflows/pay/stray.md',
+      'rm -r .agentic-workflows/.cache/x',
+      'ls -la .agentic-workflows && cat .agentic-workflows/manifest.json',
       `jq .status ${manifest} && jq . < ${manifest} && wc -l < ${ledger} && grep -c found ${ledger} && head -3 ${ledger}`,
       `git -C ${STATE_DIR_NAME} diff && cat ${manifest} > held.json && cp ${manifest} ${ledger} ${os.tmpdir()} && mv held.json kept.json`,
       `sed -n 1p ${manifest} && sed -e 's/i/x/' ${manifest} && perl -MList::Util -ne 'print' ${manifest} && node build.js 2>&1 | tee build.log`,
       `cat <<EOF > notes.md\necho '{}' >> ${ledger}\nEOF`,
       `echo "- tried the form" >> ${inState(layout.topic(UNIT, UNIT, 'log.md'))} && sed -i '' s/draft/final/ ${spec} && cp draft.md ${spec}`,
       `echo '{}' > manifest.json && sed -i '' s/a/b/ ${layout.manifest(UNIT)} && echo '{}' >> ${layout.ledger} && rm -f ${path.join(os.tmpdir(), 'manifest.json')}`,
-      'node .claude/skills/ledger-engine/scripts/engine.cjs commit --paths src/card.js --task pay 1.1 -m "Take the card"',
+      'node .claude/skills/workflows-engine/scripts/engine.cjs commit --paths src/card.js --task pay 1.1 -m "Take the card"',
       'npm test -- --grep "git commit"',
       `ls ${conversation} && cat ${path.join(conversation, 'position.json')}`,
-      'cat "$LEDGER_CONFIG_DIR/trust.jsonl" "$(dirname "$X")/briefs/b1.md"',
+      'cat "$AGENTIC_WORKFLOWS_CONFIG_DIR/trust.jsonl" "$(dirname "$X")/briefs/b1.md"',
     ];
     writingNothing(() => {
       for (const command of commands) {
@@ -255,7 +255,7 @@ describe('raw commits (6.3.7, 6.3.12, 12.9.8)', () => {
     };
     const cases = [
       { command: 'git status && git log -1 && git push origin card && rm -rf dist', session: BUILDING, reads: 0 },
-      { command: 'git -C .ledger commit -m x', session: BUILDING, reads: 0 },
+      { command: 'git -C .agentic-workflows commit -m x', session: BUILDING, reads: 0 },
       { command: 'git commit -m x', session: BUILDING, reads: 1 },
       { command: 'git commit -m a; git commit --amend --no-edit', session: PLACED, reads: 1 },
     ];
@@ -285,22 +285,22 @@ describe('raw commits (6.3.7, 6.3.12, 12.9.8)', () => {
     assertRefused(guard(state, 'git commit -am x'), STATE_COMMIT, 'from inside it');
     assertRefused(guard(dir, 'git commit -am x', { session: BUILDING }), BUILD_COMMIT, 'during a build, the build\'s refusal beside it');
     for (const command of [
-      'cd .ledger && git add -A && git commit -m x', 'pushd .ledger && git commit -m x', `cd .ledger && pushd ${os.tmpdir()} && popd && git commit -m x`,
-      'git -C .ledger commit -m x', `git -C ${os.tmpdir()} -C ${state} commit`, 'git --work-tree=.ledger commit', 'git --git-dir .ledger/.git commit',
+      'cd .agentic-workflows && git add -A && git commit -m x', 'pushd .agentic-workflows && git commit -m x', `cd .agentic-workflows && pushd ${os.tmpdir()} && popd && git commit -m x`,
+      'git -C .agentic-workflows commit -m x', `git -C ${os.tmpdir()} -C ${state} commit`, 'git --work-tree=.agentic-workflows commit', 'git --git-dir .agentic-workflows/.git commit',
     ]) {
       assertRefused(guard(dir, command), STATE_COMMIT, command);
     }
-    for (const command of ['git commit -m x', 'git -C .ledger log -1', 'cd .ledger && git status', '(cd .ledger && git status) && git commit -m x', 'pushd .ledger && popd && git commit -m x']) {
+    for (const command of ['git commit -m x', 'git -C .agentic-workflows log -1', 'cd .agentic-workflows && git status', '(cd .agentic-workflows && git status) && git commit -m x', 'pushd .agentic-workflows && popd && git commit -m x']) {
       assertPassed(guard(dir, command), command);
     }
   });
 
   it('6.S22: with the mod not running, a raw commit during a build is refused, and so is a dispatch of the builder with no brief, by the hook before Agent', () => {
-    const env = { LEDGER_GATE_SURFACE: undefined };
+    const env = { AGENTIC_WORKFLOWS_GATE_SURFACE: undefined };
     assertRefused(guard(worktree, 'git commit -m x', { session: BUILDING, env }), BUILD_COMMIT, 'the raw commit');
     const dispatch = call(dir, ['brief', 'guard'], {
       env,
-      stdin: JSON.stringify({ session_id: BUILDING, cwd: dir, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { subagent_type: 'ledger-builder', prompt: 'Build task 1.1.' } }),
+      stdin: JSON.stringify({ session_id: BUILDING, cwd: dir, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_input: { subagent_type: 'workflows-builder', prompt: 'Build task 1.1.' } }),
     });
     fs.rmSync(path.join(CONFIG, 'brief-refusals.jsonl'), { force: true });
     assert.deepStrictEqual([dispatch.code, dispatch.stdout], [2, '']);
@@ -460,7 +460,7 @@ describe('the shell door', () => {
     fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\necho "$*" >> '${ran}'\n`, { mode: 0o755 });
     const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` };
     const runs = [
-      [dir, 'git status && git commit -m x && git push origin card && rm -rf .ledger/pay/stray.md', 0],
+      [dir, 'git status && git commit -m x && git push origin card && rm -rf .agentic-workflows/pay/stray.md', 0],
       [path.join(dir, STATE_DIR_NAME), 'git commit -am x', 2],
       [path.join(dir, STATE_DIR_NAME), 'git log -1 && git push origin HEAD && ls', 0],
     ];
@@ -474,7 +474,7 @@ describe('the shell door', () => {
   });
 
   it('a stray argument is a usage error, which lets the call through', () => {
-    const res = call(dir, ['shell', 'guard', 'extra'], { stdin: hookInput(dir, 'rm -rf .ledger') });
+    const res = call(dir, ['shell', 'guard', 'extra'], { stdin: hookInput(dir, 'rm -rf .agentic-workflows') });
     assert.deepStrictEqual([res.code, res.stdout, res.stderr], [1, '', 'Usage: engine shell guard\n']);
   });
 });

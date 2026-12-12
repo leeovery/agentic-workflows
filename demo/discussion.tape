@@ -1,6 +1,6 @@
 # art: still
 # art: from-last #373737
-# A topic's map mid-discussion: `/ledger carry on with the billing
+# A topic's map mid-discussion: `/workflows carry on with the billing
 # discussion` takes the session into Launch Core's Billing topic, Claude
 # opens the conversation, and asked to show the map, draws it: what is open,
 # what is decided, and the calls Claude made since the person last looked.
@@ -19,7 +19,7 @@ Source "demo/look.tape"
 Set Height 1766
 
 Hide
-Type 'demo/world.sh discussion && source "${DEMO_WORLD:-/tmp/ledger-demo}/profile.sh"' Enter
+Type 'demo/world.sh discussion && source "${DEMO_WORLD:-/tmp/workflows-demo}/profile.sh"' Enter
 Wait@60s
 Type 'claude --setting-sources project --permission-mode manual --model opus' Enter
 # The trust question, where it is asked: Down and Enter say yes.
@@ -30,7 +30,7 @@ Sleep 500ms
 Enter
 Wait+Screen@60s /for shortcuts|shift\+tab to cycle/
 Sleep 3s
-Type "/ledger carry on with the billing discussion"
+Type "/workflows carry on with the billing discussion"
 Sleep 1s
 Enter
 # The line Claude Code writes as a turn ends: the opening is over.

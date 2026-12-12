@@ -30,7 +30,7 @@ Read **CLAUDE.md** before the diff — the standing rules and a map of the
 system — then whichever your dimension needs: **CONVENTIONS.md** for skill
 prose; **`design/soul.md`** for July's shape, the person's walk and the
 design, with July's skills read through `git show e4869c14a^:…`;
-`skills/ledger-engine/SKILL.md` for code; for state, engine and gate
+`skills/workflows-engine/SKILL.md` for code; for state, engine and gate
 contracts, `docs/engine/commands.md` and the header
 comment of each module the diff touches. In full. They are dense
 and exact, and inferring the rules from sibling files is how non-compliant

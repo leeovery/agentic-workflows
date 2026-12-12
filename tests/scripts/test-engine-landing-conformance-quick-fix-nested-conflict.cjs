@@ -29,7 +29,7 @@ const { spawnSync } = require('child_process');
 const { ok, refuses, git, createFile, readManifest, GIT_TIMEOUT_MS } = require('./engine-harness.cjs');
 const { UNIT, quickFixNestedConformance, fixTree, onMain, recordFile, checklistClosed } = require('./quick-fix-world.cjs');
 const { NESTED } = require('./landing-world.cjs');
-const { listDrivers } = require('../../skills/ledger-engine/scripts/domain/drivers.cjs');
+const { listDrivers } = require('../../skills/workflows-engine/scripts/domain/drivers.cjs');
 
 const { into } = NESTED.lib;
 const SETTLED = 'lib --colour // settled\n';

@@ -16,15 +16,15 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const assert = require('node:assert');
-const { processStartTime } = require('../../skills/ledger-engine/scripts/kernel/process.cjs');
+const { processStartTime } = require('../../skills/workflows-engine/scripts/kernel/process.cjs');
 const { installTmuxStub, tmuxStubEnv, tmuxStubName, setTmuxStubName, setTmuxStubId } = require('./tmux-stub.cjs');
 const { installPortalStub, portalStubEnv, portalStubLabel, setPortalStubLabel, portalStubCalls, pinnedPath } = require('./portal-stub.cjs');
 const harness = require('./engine-harness.cjs');
 
-const { endHook, LEDGER_HOOKS, LAYOUT_GROUP, GUARD_GROUPS, RESUME_GROUP, OWN_HOOKS } = harness;
+const { endHook, WORKFLOWS_HOOKS, LAYOUT_GROUP, GUARD_GROUPS, RESUME_GROUP, OWN_HOOKS } = harness;
 const SESSION_HOOK = endHook('session cleanup');
 const [RESUME_HOOK] = RESUME_GROUP.hooks;
-const [PRESENCE_HOOK, END_HOOK] = LEDGER_HOOKS;
+const [PRESENCE_HOOK, END_HOOK] = WORKFLOWS_HOOKS;
 // The settings a project reaches with labels on — one group per matcher,
 // ours alone — and with them off.
 const LABELS_ON = {
@@ -60,10 +60,10 @@ function stateGit(args) {
   return harness.stateGit(world.dir, args);
 }
 
-/** A Ledger project with the named work units — this checkout, or another. @param {string} prefix @param {string[]} units */
+/** An Agentic Workflows project with the named work units — this checkout, or another. @param {string} prefix @param {string[]} units */
 function projectWith(prefix, units) {
   const root = harness.setupGitFixture(prefix);
-  for (const unit of units) fs.mkdirSync(path.join(root, '.ledger', unit), { recursive: true });
+  for (const unit of units) fs.mkdirSync(path.join(root, '.agentic-workflows', unit), { recursive: true });
   return root;
 }
 
@@ -71,12 +71,12 @@ function setup() {
   world.dir = projectWith('engine-label-', ['pay']);
   world.stubDir = installTmuxStub();
   world.configDir = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-label-config-'));
-  pinnedConfigDir = process.env.LEDGER_CONFIG_DIR;
-  process.env.LEDGER_CONFIG_DIR = world.configDir;
+  pinnedConfigDir = process.env.AGENTIC_WORKFLOWS_CONFIG_DIR;
+  process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = world.configDir;
 }
 
 function teardown() {
-  process.env.LEDGER_CONFIG_DIR = pinnedConfigDir;
+  process.env.AGENTIC_WORKFLOWS_CONFIG_DIR = pinnedConfigDir;
   for (const d of [world.dir, world.stubDir, world.portalDir, world.configDir].filter(Boolean)) harness.cleanupFixture(d);
   world.portalDir = '';
 }
@@ -172,7 +172,7 @@ function portalStash() {
 }
 
 function stashStore() {
-  return path.join(world.dir, '.ledger', '.cache', '.session-labels');
+  return path.join(world.dir, '.agentic-workflows', '.cache', '.session-labels');
 }
 
 /** The single stash file, or null when the store is empty/absent. */
@@ -233,7 +233,7 @@ function optIn() {
 }
 
 function projectManifest() {
-  return JSON.parse(fs.readFileSync(path.join(world.dir, '.ledger', 'manifest.json'), 'utf8'));
+  return JSON.parse(fs.readFileSync(path.join(world.dir, '.agentic-workflows', 'manifest.json'), 'utf8'));
 }
 
 function settingsPath() {

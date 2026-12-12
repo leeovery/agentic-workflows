@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The build's gates in step (ledger-engine/scripts/domain/build-screens.cjs,
+// The build's gates in step (workflows-engine/scripts/domain/build-screens.cjs,
 // drawn by domain/projections/build.cjs): the gate after a task and the gate
 // before a phase's stack merges, naming the unit's own branch where it has
 // one; and in step, every process gate of the
@@ -28,9 +28,9 @@ const { ok, git, writeState, readManifest, layout, cleanupFixture, sectionOf, ac
 const { withEnv, createManifest } = require('./discovery-test-utils.cjs');
 const { UNIT, ACCOUNT_DRAWN, taskText, reportOf, branchWith, buildScreensWorld, buildScreenHelpers } = require('./build-screens-world.cjs');
 const { lines, trustLogHelpers, history } = require('./trust-world.cjs');
-const { gateStep } = require('../../skills/ledger-engine/scripts/domain/decision-point.cjs');
-const { TRUST_LOG } = require('../../skills/ledger-engine/scripts/domain/trust-log.cjs');
-const { taskBranch } = require('../../skills/ledger-engine/scripts/domain/landing-names.cjs');
+const { gateStep } = require('../../skills/workflows-engine/scripts/domain/decision-point.cjs');
+const { TRUST_LOG } = require('../../skills/workflows-engine/scripts/domain/trust-log.cjs');
+const { taskBranch } = require('../../skills/workflows-engine/scripts/domain/landing-names.cjs');
 
 let dir = ''; // the project
 let config = ''; // the system config: the conversations' folders
@@ -78,7 +78,7 @@ describe('the gate after a task, in step (12.14.3, 12.12.7, 3.3.8, 13.4.7)', () 
     assert.doesNotMatch(out, /The digits show whole|Verdict:/, 'no review report is printed (12.12.6)');
   });
 
-  it('a/auto runs the rest of the build in auto through the door verb; yes carries on as Ledger says; the technical retelling and the diagrams bring the gate back (3.S20, 3.3.6)', () => {
+  it('a/auto runs the rest of the build in auto through the door verb; yes carries on as Agentic Workflows says; the technical retelling and the diagrams bring the gate back (3.S20, 3.3.6)', () => {
     const picked = Object.fromEntries(['y', 't', 's', 'a'].map((key) => {
       screen(['step-gate', UNIT, '1.1']);
       return [key, ok(dir, ['gate', 'step gate', '--pick', key], { env: env() }).next];
@@ -118,7 +118,7 @@ describe('the gate after a task, in step (12.14.3, 12.12.7, 3.3.8, 13.4.7)', () 
     assert.match(refused(['step-gate', UNIT, '1.4']), /^render step-gate: task 1\.4 of pay is not built — a one-line task goes on once its branch holds a commit of its own made through the door since anything added to it/);
     git(dir, ['checkout', '-q', taskBranch({ unit: UNIT, phase: 1, n: 4 }, 'feat', 'Bold the total')]);
     fs.writeFileSync(path.join(dir, 'src/total.js'), 'export const total = 1;\nexport const bold = 3;\n');
-    git(dir, ['commit', '-q', '-am', `feat(${UNIT}): red\n\nLedger-Task: ${UNIT}-1-4\nLedger-Additions: 1`]);
+    git(dir, ['commit', '-q', '-am', `feat(${UNIT}): red\n\nWorkflows-Task: ${UNIT}-1-4\nWorkflows-Additions: 1`]);
     git(dir, ['checkout', '-q', 'main']);
     assert.match(screen(['step-gate', UNIT, '1.4']), /\n {2}No account, and no reviewer: one word, nothing for a reviewer to read\.\n/, 'its gate again once a commit names the addition');
   });
@@ -209,7 +209,7 @@ describe('the build\'s position at its gates (3.3.3, 3.3.6, 3.3.7)', () => {
     for (let i = 0; i < 13; i += 1) h.gate('plan gate', { picked: 'y' });
     fs.writeFileSync(path.join(config, TRUST_LOG), lines(...h.events));
     const at = { cwd: dir, place: { unit: UNIT, phase: 'implementation', topic: null }, key: ['1.1'] };
-    const learnedHere = () => withEnv({ LEDGER_CONFIG_DIR: config }, () => withFrozenClock(() => gateStep('plan gate', at).step));
+    const learnedHere = () => withEnv({ AGENTIC_WORKFLOWS_CONFIG_DIR: config }, () => withFrozenClock(() => gateStep('plan gate', at).step));
     position('auto');
     const inAuto = learnedHere();
     position('step');

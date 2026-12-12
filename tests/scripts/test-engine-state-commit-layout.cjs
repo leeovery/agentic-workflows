@@ -1,7 +1,7 @@
 'use strict';
 
 // ---------------------------------------------------------------------------
-// The state commit held to the layout (ledger-engine/scripts/domain/
+// The state commit held to the layout (workflows-engine/scripts/domain/
 // state-worktree.cjs, `commitHere`): a commit reads the state worktree's
 // changes in one `status`. A file on disk the layout has no place for
 // refuses it, naming the file and the way on, with nothing committed — a
@@ -33,9 +33,9 @@ const {
   ok, refusedPristine, git, createFile, layout, touched, traced, codeProject, twoMachines, commitOnState, tip, remoteTip,
 } = require('./engine-harness.cjs');
 const { useTempFolder } = require('./discovery-test-utils.cjs');
-const { STATE_BRANCH, withStateLock, commitState } = require('../../skills/ledger-engine/scripts/domain/state-worktree.cjs');
-const { catchUpState } = require('../../skills/ledger-engine/scripts/domain/state-merge.cjs');
-const { ignoresCase } = require('../../skills/ledger-engine/scripts/kernel/state-root.cjs');
+const { STATE_BRANCH, withStateLock, commitState } = require('../../skills/workflows-engine/scripts/domain/state-worktree.cjs');
+const { catchUpState } = require('../../skills/workflows-engine/scripts/domain/state-merge.cjs');
+const { ignoresCase } = require('../../skills/workflows-engine/scripts/kernel/state-root.cjs');
 
 const folder = useTempFolder('state-commit-layout-');
 
@@ -49,7 +49,7 @@ const ARCHIVED = layout.archived('ideas', '2026-10-30--dark-mode.md');
 
 /** The refusal of a commit over files outside the layout, as the engine words it. @param {string} root @param {string} files */
 function outsideLayout(root, files) {
-  return `the state at ${root} holds ${files}, outside Ledger's layout — nothing committed; remove it, or move it into the layout`;
+  return `the state at ${root} holds ${files}, outside Agentic Workflows' layout — nothing committed; remove it, or move it into the layout`;
 }
 
 /** A state commit's short sha. @param {string} root @param {string} rev */
@@ -113,7 +113,7 @@ describe('a file outside the layout (6.2.5)', () => {
     for (const rel of [STRAY, 'notes.txt', layout.topic(UNIT, 'login', 'scratch', 'draft.md')]) createFile(root, rel, 'scratch\n');
 
     assert.throws(() => withStateLock(root, () => commitState(root, [BRIEF], 'state: the brief')), {
-      message: `the state at ${root} holds acme/tmp/x.md, acme/topics/login/scratch/draft.md, notes.txt, outside Ledger's layout — nothing committed; remove each, or move each into the layout`,
+      message: `the state at ${root} holds acme/tmp/x.md, acme/topics/login/scratch/draft.md, notes.txt, outside Agentic Workflows' layout — nothing committed; remove each, or move each into the layout`,
     });
   });
 
@@ -202,7 +202,7 @@ describe('an agent\'s staging of a file place, waiting on its rename', () => {
 });
 
 describe('the logs a state commit takes along (6.3.2)', () => {
-  it('6.S7: a topic\'s log edited since the last commit rides in the verb\'s one commit, and the remote\'s ledger-state moves to it', () => {
+  it('6.S7: a topic\'s log edited since the last commit rides in the verb\'s one commit, and the remote\'s agentic-workflows-state moves to it', () => {
     const { main, root, bare } = codeProject(folder(), { remote: true, state: true });
     commitOnState(root, { [IDEA]: '# Dark mode\n', [LOG]: '# login\n' });
     createFile(root, LOG, '# login\n\n## 2026-10-30\n\nDecided the session length.\n');
